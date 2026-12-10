@@ -70,6 +70,7 @@ nav .links a:hover,nav .links a:focus-visible{background:rgba(255,255,255,.12);o
     <a href="#research"><span lang="ar">البحث العلمي</span><span lang="en">Research</span></a>
     <a href="#teaching"><span lang="ar">التدريس والملازم</span><span lang="en">Teaching</span></a>
     <a href="#videos"><span lang="ar">القناة والكورسات</span><span lang="en">Channel & courses</span></a>
+    <a href="#news"><span lang="ar">أخبار</span><span lang="en">News</span></a>
     <a href="#contact"><span lang="ar">تواصل</span><span lang="en">Contact</span></a>
   </div>
 </div></nav>
@@ -297,6 +298,22 @@ nav .links a:hover,nav .links a:focus-visible{background:rgba(255,255,255,.12);o
 </div></section>
 
 <style>
+#news .feed{display:grid;gap:14px;max-width:900px}
+.post{border:1px solid var(--line);border-inline-start:4px solid var(--cu);border-radius:10px;padding:18px 20px;background:var(--bg)}
+.post .meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;color:var(--mute);margin-bottom:6px}
+.post h3{font-size:19px;line-height:1.35;margin:0 0 8px}.post p{margin:0 0 10px;max-width:70ch}
+.post a.src{font-size:14px;font-weight:700;color:var(--cu);text-decoration:none}
+.post.new{box-shadow:0 0 0 2px var(--cu)}
+.upnext{font-size:14px;color:var(--mute);margin-top:6px}
+</style>
+<section class="band" id="news"><div class="wrap">
+  <h2><span lang="ar">أخبار الكهرباء والطاقة</span><span lang="en">Electrical &amp; power news</span></h2>
+  <p class="lead"><span lang="ar">خبر جديد كل يوم من عالم الكهرباء والطاقة، بملخص قصير ورابط للمصدر الأصلي.</span><span lang="en">A new item every day from the world of electricity and power, with a short summary and a link to the original source.</span></p>
+  <div class="feed" id="feed"></div>
+  <p class="upnext" id="upnext"></p>
+</div></section>
+
+<style>
 .contact{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
 .ct{border:1px solid var(--line);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:8px}
 .ct span.k{color:var(--mute);font-size:14px}.ct a,.ct b{font-weight:700;font-size:17px;overflow-wrap:anywhere;text-decoration:none}
@@ -343,6 +360,45 @@ document.getElementById('manuals').innerHTML=manuals.map(s=>`<div class="stg"><h
 const card=p=>{const inner=`<div class="n">${p[4]?esc(p[4])+' <small style="font-size:14px;font-weight:500">'+bi('فيديو','videos')+'</small>':'▶'}</div><h3>${bi(p[0],p[1])}</h3><p>${bi(p[2],p[3])}</p>`;return p[5]?`<a class="card" style="text-decoration:none;display:block" href="${esc(p[5])}">${inner}</a>`:`<article class="card">${inner}</article>`};
 document.getElementById('playlists').innerHTML=pls.map(card).join('');
 document.getElementById('courses').innerHTML=courses.map(card).join('');
+const news=[
+ ["2026-12-10","2026-12-08","iraqinews.com","https://iraqinews.com/iraq/ge-vernova-to-raise-iraqs-electricity-output-by-22-5-gigawatts",
+  "جنرال إلكتريك فيرنوفا: تفاهمات لرفع قدرة العراق الكهربائية بنحو 22.5 غيغاواط","GE Vernova: understandings to add about 22.5 GW to Iraq's power capacity",
+  "أعلن رئيس الشركة في العراق عن تفاهمات مع وزارة الكهرباء لمحطات تصل قدرتها إلى 15 غيغاواط، وأخرى مع القطاع الخاص قد تضيف 7.5 غيغاواط، تشمل تحديث خطوط النقل والربط مع دول الجوار. التفاهمات ما تزال بحاجة إلى استكمال الشروط الفنية والمالية والتعاقدية.","The company's Iraq president described understandings with the Electricity Ministry for up to 15 GW of plants, plus a possible 7.5 GW with private firms, covering transmission upgrades and links with neighbouring grids. Technical, financial and contractual terms are still to be met."],
+ ["2026-12-11","2026-12-09","lapaasvoice.com","https://lapaasvoice.com/toshiba-to-invest-%E2%82%B9737-crore-in-telangana-manufacturing-facilities",
+  "توشيبا تستثمر في مصانع معدات الجهد فائق العلو في الهند","Toshiba invests in ultra-high-voltage equipment plants in India",
+  "وقّعت توشيبا للنقل والتوزيع في 9 كانون الأول اتفاقاً باستثمار جديد قدره 737 كرور روبية في ولاية تلنكانا لتصنيع معدات بجهد يصل إلى 1200 كيلوفولت ومحولات قدرة صغيرة، مع توسعة خط محولات الجهد العالي جداً.","Toshiba Transmission & Distribution signed a new ₹737 crore investment in Telangana on 9 December for equipment rated up to 1,200 kV and small power transformers, alongside an expansion of its extra-high-voltage transformer line."],
+ ["2026-12-12","2026-12-10","newsbreak.com","https://www.newsbreak.com/news/5057564953772-datagrid-signs-four-transformer-substation-agreement",
+  "المحوّل الحالة الصلبة يصل إلى معارض إلكترونيات القدرة","Solid-state transformers reach the power-electronics show floor",
+  "تعرض شركة LWT منصة محوّل حالة صلبة (SST) معيارية في معرض PCIM Asia بنيودلهي يومي 10 و11 كانون الأول، مكوّنة من ثلاث وحدات بناء: خلية القدرة ومكدّس القدرة ومحور القدرة. هذه التقنية تستبدل جزءاً من المحوّل التقليدي بإلكترونيات قدرة عالية التردد.","LWT is showing a modular solid-state transformer platform at PCIM Asia New Delhi on 10–11 December, built from three blocks: Power Cell, Power Stack and Power Hub. SSTs replace part of the classic transformer with high-frequency power electronics."],
+ ["2026-12-13","2026-12-04","unboundsolar.com","https://www.unboundsolar.com/solar-information/2026-solar-tariffs",
+  "رسوم أمريكية جديدة على الألواح الشمسية المستوردة","New US tariffs on imported solar panels",
+  "دخلت رسوم وأسعار استيراد دنيا حيّز التنفيذ في 4 كانون الأول: 0.38 دولار للواط للألواح الجاهزة و0.22 دولار للواط للخلايا، إضافة إلى رسم منفصل يبلغ عادةً 15%. المتوقع ارتفاع أسعار الألواح مع وصول مخزون جديد.","Tariffs and minimum import prices took effect on 4 December: $0.38/W for finished panels and $0.22/W for cells, plus a separate duty usually set at 15%. Panel prices are expected to rise as new stock arrives."],
+ ["2026-12-14","2026-12-01","powerpeakdigest.com","https://powerpeakdigest.com/power-sector-news-roundup-for-december-1-2026/",
+  "مصنع خلايا شمسية TOPCon بقدرة 2.2 غيغاواط يبدأ الإنتاج","A 2.2 GW TOPCon solar-cell plant starts production",
+  "بدأت شركة Alpex Solar الإنتاج التجاري في مصنعها لخلايا TOPCon من الجيل الثالث بقياس G12R اعتباراً من 28 تشرين الثاني، بقدرة 2.2 غيغاواط، لتصنّع خلاياها بنفسها بدل استيرادها.","Alpex Solar began commercial production at its third-generation G12R TOPCon cell plant on 28 November, with 2.2 GW of in-house cell capacity, cutting its reliance on bought-in cells."],
+ ["2026-12-15","2026-12-07","solarquarter.com","https://solarquarter.com/2026/12/07/indian-green-energy-stocks-record-mixed-performance-amid-positive-broader-market-sentiment-07-december-2026",
+  "500 ميغاواط شمسي ومعها بطاريات بسعة 1000 ميغاواط ساعة في بولندا","500 MWp of solar with 1,000 MWh of batteries in Poland",
+  "وقّعت شركة R.Power اتفاقاً مع Statkraft لمشاريع طاقة شمسية بقدرة 500 ميغاواط ذروة، مع تخزين بالبطاريات بقدرة 250 ميغاواط وسعة 1000 ميغاواط ساعة. أي أن البطاريات تغطي أربع ساعات بكامل قدرتها.","R.Power signed with Statkraft for 500 MWp of solar plus 250 MW / 1,000 MWh of battery storage, enough for four hours at full output."],
+ ["2026-12-16","2026-12-07","solarquarter.com","https://solarquarter.com/2026/12/07/indian-green-energy-stocks-record-mixed-performance-amid-positive-broader-market-sentiment-07-december-2026",
+  "ليبيريا تطلب مستثمرين لـ 200 ميغاواط شمسي مع تخزين","Liberia seeks investors for 200 MW of solar with storage",
+  "دعت ليبيريا منتجي الطاقة المستقلين لتطوير 200 ميغاواط من الطاقة الشمسية و200 ميغاواط ساعة من التخزين بالبطاريات، وهو نموذج يتكرر في الدول التي تريد كهرباء سريعة دون محطات وقود جديدة.","Liberia invited independent power producers to build 200 MW of solar and 200 MWh of battery storage, a model now common where countries need power fast without new fuel-fired plants."],
+ ["2026-12-17","2026-12-07","solarquarter.com","https://solarquarter.com/2026/12/07/indian-green-energy-stocks-record-mixed-performance-amid-positive-broader-market-sentiment-07-december-2026",
+  "تصدير كهرباء منخفضة الكربون من ماليزيا إلى سنغافورة","Exporting low-carbon power from Malaysia to Singapore",
+  "تعتزم شركة Ditrolic Energy تطوير قدرة تصدير بحجم 600 ميغاواط من الكهرباء منخفضة الكربون من ماليزيا إلى سنغافورة، ضمن توجه إقليمي لربط الشبكات عبر الحدود، وهو توجه يسير فيه العراق أيضاً مع جيرانه.","Ditrolic Energy plans 600 MW of low-carbon power export capacity from Malaysia to Singapore, part of a regional push for cross-border grid links, a path Iraq is also taking with its neighbours."],
+ ["2026-12-18","2026-12-09","solarquarter.com","https://solarquarter.com/2026/12/09/indian-green-energy-stocks-trade-mixed-as-battery-sector-outperforms-solar-stocks-09-december-2026",
+  "مشروع رياح بحرية بقدرة 532 ميغاواط في كوريا","A 532 MW offshore wind project in Korea",
+  "عقدت Anma Offshore Wind شراكة مع Korea East-West Power وHyundai E&C لمشروع رياح بحرية بقدرة 532 ميغاواط. ربط هذا النوع من المشاريع يحتاج كابلات بحرية ومحطات تحويل خاصة.","Anma Offshore Wind partnered with Korea East-West Power and Hyundai E&C on a 532 MW offshore wind project. Such projects need subsea cables and dedicated offshore substations to connect."],
+ ["2026-12-19","2026-12-09","newsbreak.com","https://www.newsbreak.com/news/5057564953772-datagrid-signs-four-transformer-substation-agreement",
+  "أين ستنفق شركات التوزيع خلال خمس سنوات؟","Where distribution utilities will spend over the next five years",
+  "يتوقع تقرير حالة مرونة الشبكات لعام 2026 أن تكون أتمتة التوزيع وتقوية البنية التحتية من أبرز مجالات استثمار شركات الكهرباء في السنوات الخمس القادمة. وهي مجالات قريبة من مشاريع السيطرة وإنترنت الأشياء التي يعمل عليها طلبتنا.","The 2026 State of Grid Resilience report expects distribution automation and infrastructure hardening to lead utility investment over the next five years, areas close to the control and IoT projects our students build."]
+];
+const today=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
+const live=news.filter(n=>n[0]<=today).reverse();
+const fmt=(iso,l)=>{const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(l==='ar'?'ar-IQ':'en-GB',{day:'numeric',month:'long',year:'numeric'})};
+document.getElementById('feed').innerHTML=live.map((n,i)=>`<article class="post${i===0?' new':''}"><div class="meta"><span>${bi(fmt(n[0],'ar'),fmt(n[0],'en'))}</span><span>${bi('المصدر: '+n[2],'Source: '+n[2])}</span></div><h3>${bi(n[4],n[5])}</h3><p>${bi(n[6],n[7])}</p><a class="src" href="${esc(n[3])}">${bi('اقرأ الخبر في مصدره ←','Read at the source →')}</a></article>`).join('');
+const nxt=news.find(n=>n[0]>today);
+document.getElementById('upnext').innerHTML=nxt?bi('الخبر القادم ينشر يوم '+fmt(nxt[0],'ar'),'Next item publishes on '+fmt(nxt[0],'en')):'';
+
 
 const root=document.documentElement,btn=document.getElementById('lang');
 const setLang=l=>{root.dataset.lang=l;root.lang=l;root.dir=l==='ar'?'rtl':'ltr';btn.textContent=l==='ar'?'English':'العربية';try{localStorage.setItem('mhk-lang',l)}catch(e){}};
