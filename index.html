@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mohammed Hamzah Khudhur | محمد حمزة خضر – Electrical Engineering, University of Wasit</title>
+<meta name="claude:search" content="A bilingual Arabic and English personal academic website for an electrical engineering lecturer and researcher. Visitors read his research lines, teaching lab manuals, video playlists and contact details, and switch the language with one button. It looks like an engineering drawing with a schematic hero illustration, like a faculty home page or academic portfolio.">
+<meta name="description" content="Mohammed Hamzah Khudhur — lecturer and researcher, Department of Electrical Engineering, University of Wasit. Research, lab manuals and teaching videos.">
+<meta property="og:title" content="Mohammed Hamzah Khudhur | محمد حمزة خضر">
+<link rel="canonical" href="https://mohammedkk.github.io/">
+<meta property="og:url" content="https://mohammedkk.github.io/">
+<meta property="og:type" content="profile">
+<meta property="og:description" content="محاضر وباحث في قسم الهندسة الكهربائية، كلية الهندسة، جامعة واسط — Lecturer and researcher in Electrical Engineering, University of Wasit.">
+<meta property="og:image" content="https://mohammedkk.github.io/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="index,follow">
+<!-- ضع هنا سطر التحقق من Google Search Console إذا اخترت طريقة وسم HTML، مثال:
+<meta name="google-site-verification" content="الرمز-من-كوكل"> -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"ProfilePage","dateModified":"2026-12-10T20:00:00+03:00","mainEntity":{"@type":"Person",
+"name":"Mohammed Hamzah Khudhur","alternateName":["محمد حمزة خضر","Mohammed H. Khudhur","Mohammad Hamzah"],
+"url":"https://mohammedkk.github.io/","email":"mailto:Mohammad.Hamzah@uowasit.edu.iq",
+"jobTitle":"Lecturer and Researcher in Electrical Engineering",
+"worksFor":{"@type":"CollegeOrUniversity","name":"University of Wasit","department":{"@type":"Organization","name":"Department of Electrical Engineering, College of Engineering"},"address":{"@type":"PostalAddress","addressLocality":"Kut","addressCountry":"IQ"}},
+"alumniOf":[{"@type":"CollegeOrUniversity","name":"Islamic Azad University, South Tehran Branch"},{"@type":"CollegeOrUniversity","name":"Beijing University of Technology"},{"@type":"CollegeOrUniversity","name":"University of Wasit"}],
+"knowsAbout":["Fault diagnosis of electrical machines","Deep learning","PID control","Control systems","Internet of Things","ESP32","Battery energy management"],
+"identifier":{"@type":"PropertyValue","propertyID":"ORCID","value":"0000-0002-7839-982X"},
+"image":"https://mohammedkk.github.io/og-image.png","sameAs":["https://orcid.org/0000-0002-7839-982X","https://www.youtube.com/@electricallab4472"]}}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, precise, a working engineer-teacher's home page
+   IDEA: an engineering drawing sheet, with a title block and labelled schematic
+   PICTURE: a live schematic: motor, ESP32 node, sensor, and a waveform being diagnosed
+   COLOUR and TYPE: white, petrol blue fields, copper accent; IBM Plex Sans Arabic + IBM Plex Sans
+   LAYOUT: full-width petrol hero with schematic, then ruled sections like drawing sheets */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1619);--ink:light-dark(#10202a,#e6eef1);--mute:light-dark(#4a5d68,#9fb2ba);--pet:light-dark(#0b4f6c,#0a3446);--pet2:light-dark(#e8f1f5,#132730);--cu:light-dark(#b8571f,#e48a52);--line:light-dark(#d5e0e5,#24363e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 "IBM Plex Sans Arabic","IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+html[data-lang=en] body{font-family:"IBM Plex Sans","IBM Plex Sans Arabic",system-ui,sans-serif}
+html[data-lang=ar] [lang=en],html[data-lang=en] [lang=ar]{display:none!important}
+a{color:inherit}h2{font-size:clamp(28px,3.6vw,40px);line-height:1.1;margin:0 0 8px;text-wrap:balance}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}.wrap{max-width:1240px;margin:auto}
+.lead{color:var(--mute);max-width:68ch;margin:0 0 28px}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media print{nav,.cta,.copy{display:none!important}.hero,#videos{background:#fff!important;color:#000!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--pet);color:#fff;border-bottom:1px solid rgba(255,255,255,.12)}
+nav .wrap{display:flex;align-items:center;gap:18px;padding:10px max(5vw,16px);flex-wrap:wrap}
+nav .me{font-weight:700;margin-inline-end:auto;white-space:nowrap}
+nav .links{display:flex;gap:4px;overflow-x:auto}
+nav .links a{flex:none;text-decoration:none;padding:8px 10px;border-radius:6px;font-size:15px;opacity:.88}
+nav .links a:hover,nav .links a:focus-visible{background:rgba(255,255,255,.12);opacity:1}
+#lang{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid rgba(255,255,255,.6);background:transparent;color:#fff;cursor:pointer}
+#lang:hover{background:#fff;color:var(--pet)}
+:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+@media(max-width:700px){nav .links{order:3;width:100%}}
+</style>
+<nav><div class="wrap">
+  <span class="me"><span lang="ar">م. محمد حمزة خضر</span><span lang="en">Mohammed H. Khudhur</span></span>
+  <button id="lang" type="button" aria-label="Switch language">English</button>
+  <div class="links">
+    <a href="#about"><span lang="ar">نبذة</span><span lang="en">About</span></a>
+    <a href="#research"><span lang="ar">البحث العلمي</span><span lang="en">Research</span></a>
+    <a href="#teaching"><span lang="ar">التدريس والملازم</span><span lang="en">Teaching</span></a>
+    <a href="#videos"><span lang="ar">القناة والكورسات</span><span lang="en">Channel & courses</span></a>
+    <a href="#contact"><span lang="ar">تواصل</span><span lang="en">Contact</span></a>
+  </div>
+</div></nav>
+
+<style>
+.hero{background:var(--pet);color:#fff;padding:clamp(32px,5vw,72px) max(5vw,16px) 0;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,4vw,56px);align-items:end}
+.hero h1{font-size:clamp(36px,5.2vw,56px);line-height:1.05;margin:0 0 14px;text-wrap:balance}
+.hero .role{font-size:19px;margin:0 0 6px;color:#cfe3ec}
+.hero .aff{margin:0 0 24px;color:#a9c8d6}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
+.chip{border:1px solid rgba(255,255,255,.35);border-radius:20px;padding:5px 14px;font-size:14.5px}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px;margin:0 0 26px;padding-top:18px;border-top:1px solid rgba(255,255,255,.22)}.stats div{display:flex;flex-direction:column}.stats b{font-size:30px;line-height:1.1;color:#f0a676;direction:ltr;text-align:start}.stats span{font-size:14px;color:#cfe3ec}
+.cta{display:flex;flex-wrap:wrap;gap:10px;padding-bottom:clamp(28px,4vw,56px)}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:8px;text-decoration:none;font-weight:700;background:var(--cu);color:#fff}
+.btn.ghost{background:transparent;border:1.5px solid rgba(255,255,255,.55)}
+.sheet{position:relative;background:#f4f8fa;border-radius:10px 10px 0 0;min-height:360px;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+.sheet svg{display:block;width:100%;height:auto}
+.tblock{position:absolute;inset-inline-end:14px;bottom:12px;background:#fff;border:1.5px solid #10202a;font:12.5px/1.35 "IBM Plex Sans",sans-serif;color:#10202a;display:grid;grid-template-columns:auto auto;direction:ltr}
+.tblock span{padding:4px 8px;border:.5px solid #10202a}.tblock b{font-weight:700}
+.trace{stroke-dasharray:900;stroke-dashoffset:900;animation:draw 3.2s ease-out .4s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.sheet{min-height:0}.tblock{font-size:11px}}
+@media(max-width:480px){.tblock{display:none}}
+</style>
+<header class="hero" id="top"><div class="wrap">
+  <div>
+    <h1><span lang="ar">محمد حمزة خضر</span><span lang="en">Mohammed Hamzah Khudhur</span></h1>
+    <p class="role"><span lang="ar">مدرّس وباحث في الهندسة الكهربائية</span><span lang="en">Lecturer and researcher in electrical engineering</span></p>
+    <p class="aff"><span lang="ar">قسم الهندسة الكهربائية، كلية الهندسة، جامعة واسط، العراق</span><span lang="en">Department of Electrical Engineering, College of Engineering, University of Wasit, Iraq</span></p>
+    <div class="chips">
+      <span class="chip"><span lang="ar">تشخيص الأعطال بالتعلم العميق</span><span lang="en">Deep-learning fault diagnosis</span></span>
+      <span class="chip"><span lang="ar">أنظمة السيطرة و PID</span><span lang="en">Control systems & PID</span></span>
+      <span class="chip"><span lang="ar">إنترنت الأشياء</span><span lang="en">Internet of Things</span></span>
+      <span class="chip"><span lang="ar">إدارة طاقة البطاريات</span><span lang="en">Battery energy management</span></span>
+    </div>
+    <div class="stats">
+      <div><b>+450</b><span><span lang="ar">فيديو تعليمي</span><span lang="en">teaching videos</span></span></div>
+      <div><b>13</b><span><span lang="ar">ملزمة ومنهج</span><span lang="en">manuals and notes</span></span></div>
+      <div><b>4</b><span><span lang="ar">خطوط بحثية</span><span lang="en">research lines</span></span></div>
+    </div>
+    <div class="cta">
+      <a class="btn" href="#research"><span lang="ar">الأبحاث</span><span lang="en">Research</span></a>
+      <a class="btn ghost" href="https://orcid.org/0000-0002-7839-982X">ORCID</a>
+      <a class="btn ghost" href="#teaching"><span lang="ar">الملازم للطلبة</span><span lang="en">For students</span></a>
+    </div>
+  </div>
+  <div class="sheet" aria-label="Schematic illustration: motor, sensor, ESP32 node and diagnosed waveform">
+    <svg viewBox="0 0 640 380" role="img">
+      <defs>
+        <pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#d7e4ea" stroke-width="1"/></pattern>
+        <linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a7594"/><stop offset="1" stop-color="#0b4f6c"/></linearGradient>
+        <linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9773d"/><stop offset="1" stop-color="#a4481a"/></linearGradient>
+      </defs>
+      <rect width="640" height="380" fill="url(#g)"/>
+      <!-- motor -->
+      <ellipse cx="120" cy="232" rx="78" ry="12" fill="#10202a" opacity=".12"/>
+      <rect x="52" y="140" width="130" height="88" rx="14" fill="url(#m)"/>
+      <rect x="182" y="170" width="34" height="26" rx="4" fill="#5c7480"/>
+      <g fill="#ffffff" opacity=".18"><rect x="64" y="150" width="8" height="68" rx="3"/><rect x="80" y="150" width="8" height="68" rx="3"/><rect x="96" y="150" width="8" height="68" rx="3"/><rect x="112" y="150" width="8" height="68" rx="3"/><rect x="128" y="150" width="8" height="68" rx="3"/></g>
+      <rect x="52" y="140" width="130" height="6" rx="3" fill="#7fb4c9"/>
+      <rect x="70" y="228" width="94" height="10" rx="3" fill="#10202a"/>
+      <text x="117" y="262" text-anchor="middle" font-family="IBM Plex Sans" font-size="13" fill="#10202a">M1 · 3φ motor</text>
+      <!-- sensor -->
+      <circle cx="117" cy="128" r="10" fill="url(#c)"/><path d="M117 118V88H300" fill="none" stroke="#10202a" stroke-width="2"/>
+      <text x="134" y="114" font-family="IBM Plex Sans" font-size="12" fill="#10202a">vib / I</text>
+      <!-- ESP32 -->
+      <rect x="300" y="60" width="120" height="62" rx="6" fill="#10202a"/>
+      <g fill="#c9d6dc"><rect x="306" y="54" width="4" height="6"/><rect x="316" y="54" width="4" height="6"/><rect x="326" y="54" width="4" height="6"/><rect x="336" y="54" width="4" height="6"/><rect x="346" y="54" width="4" height="6"/><rect x="306" y="122" width="4" height="6"/><rect x="316" y="122" width="4" height="6"/><rect x="326" y="122" width="4" height="6"/><rect x="336" y="122" width="4" height="6"/></g>
+      <rect x="360" y="70" width="48" height="40" rx="3" fill="#2b3d47"/>
+      <text x="330" y="95" font-family="IBM Plex Sans" font-size="12" font-weight="700" fill="#fff">ESP32</text>
+      <path d="M432 76q12 -14 0 -28M444 82q22 -24 0 -48" fill="none" stroke="#b8571f" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M360 122V170H420" fill="none" stroke="#10202a" stroke-width="2"/>
+      <!-- scope -->
+      <rect x="420" y="146" width="196" height="128" rx="8" fill="#0d1619"/>
+      <rect x="430" y="156" width="176" height="96" fill="#10303d"/>
+      <g stroke="#1f4b5c" stroke-width="1"><path d="M430 204H606M474 156V252M518 156V252M562 156V252"/></g>
+      <path class="trace" d="M430 204q11-30 22 0t22 0 22 0 22 0q6-44 11 0q5 30 11 0t22 0 22 0 22 0" fill="none" stroke="#e48a52" stroke-width="2.4"/>
+      <circle cx="529" cy="170" r="14" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <text x="518" y="268" text-anchor="middle" font-family="IBM Plex Sans" font-size="11.5" fill="#9fb2ba">fault signature → CNN</text>
+      <!-- PID loop -->
+      <path d="M216 183H260V300H520V274" fill="none" stroke="#10202a" stroke-width="2" stroke-dasharray="6 4"/>
+      <rect x="236" y="286" width="64" height="28" rx="4" fill="#fff" stroke="#10202a" stroke-width="1.5"/>
+      <text x="268" y="305" text-anchor="middle" font-family="IBM Plex Sans" font-size="13" font-weight="700" fill="#0b4f6c">PID</text>
+    </svg>
+    <div class="tblock"><span><b>DWG</b></span><span>MHK-01</span><span><b>DEPT</b></span><span>Electrical Eng.</span><span><b>UNIV</b></span><span>Wasit</span></div>
+  </div>
+</div></header>
+
+<style>
+.about{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+.about p{max-width:66ch;margin:0 0 14px}
+.facts{border-top:2px solid var(--ink);margin:0}
+.facts div{display:grid;grid-template-columns:9em minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.facts dt{color:var(--mute);font-size:14.5px}.facts dd{margin:0;font-weight:500}
+@media(max-width:760px){.about{grid-template-columns:minmax(0,1fr)}.facts div{grid-template-columns:minmax(0,1fr);gap:2px}}
+</style>
+<section class="band" id="about"><div class="wrap about">
+  <div>
+    <h2><span lang="ar">نبذة</span><span lang="en">About</span></h2>
+    <p lang="ar">أعمل مدرّساً وباحثاً في قسم الهندسة الكهربائية بكلية الهندسة في جامعة واسط. أحمل ماجستير الهندسة الكهربائية – السيطرة من الجامعة الإسلامية الحرة (فرع طهران الجنوب)، وماجستير علوم وتكنولوجيا الإلكترونيات من جامعة بكين للتكنولوجيا.ينصبّ بحثي على تشخيص أعطال المكائن الكهربائية بالتعلم العميق، وعلى ضبط متحكمات PID ذاتياً بطرق آمنة وقابلة للتحقق، وعلى أنظمة إنترنت الأشياء المبنية على ESP32.</p>
+    <p lang="ar">في التدريس أُعِدّ ملازم مختبرات حديثة لمراحل مختلفة، وأرافقها بفيديوهات شرح عملية خطوة بخطوة على قناتي، حتى يرى الطالب الدائرة تُبنى أمامه قبل أن يدخل المختبر.</p>
+    <p lang="en">I am a lecturer and researcher in the Department of Electrical Engineering, College of Engineering, University of Wasit. I hold an M.Sc. in Electrical Engineering – Control from Islamic Azad University, South Tehran Branch, and an M.Sc. in Electronic Science and Technology from Beijing University of Technology. My research covers deep-learning fault diagnosis of electrical machines, safe and verifiable self-tuning PID control, and ESP32-based Internet-of-Things systems.</p>
+    <p lang="en">In teaching, I write modern lab manuals for several stages and pair each experiment with a step-by-step video on my channel, so students see the circuit built before they reach the bench.</p>
+  </div>
+  <dl class="facts">
+    <div><dt><span lang="ar">التخصص الدقيق</span><span lang="en">Specialization</span></dt><dd><span lang="ar">الهندسة الكهربائية – السيطرة</span><span lang="en">Electrical Engineering – Control</span></dd></div>
+    <div><dt><span lang="ar">في جامعة واسط</span><span lang="en">At Wasit</span></dt><dd><span lang="ar">تدريسي في كلية الهندسة منذ تشرين الأول 2016</span><span lang="en">Teaching at the College of Engineering since October 2016</span></dd></div>
+    <div><dt><span lang="ar">الخبرة الصناعية</span><span lang="en">Industry</span></dt><dd><span lang="ar">مهندس موقع في شركة Ho Hup للإنشاءات، ومدير مصنع في معمل للحديد والصلب في واسط</span><span lang="en">Site engineer, Ho Hup Construction Co.; plant manager at an iron and steel plant, Wasit</span></dd></div>
+    <div><dt><span lang="ar">المواد</span><span lang="en">Teaching</span></dt><dd><span lang="ar">مختبرات الحاسبات ولغات البرمجة، والمكائن الكهربائية، ومختبرات الإلكترونيك والسيطرة</span><span lang="en">Computer and programming labs, electrical machines, electronics and control labs</span></dd></div>
+    <div><dt>ORCID</dt><dd><a href="https://orcid.org/0000-0002-7839-982X" dir="ltr">0000-0002-7839-982X</a></dd></div>
+  </dl>
+</div>
+<div class="wrap edu">
+  <h3><span lang="ar">التحصيل الدراسي</span><span lang="en">Education</span></h3>
+  <ol>
+    <li><span class="y">2021</span><div><b><span lang="ar">ماجستير الهندسة الكهربائية – السيطرة</span><span lang="en">M.Sc. Electrical Engineering – Control</span></b><span><span lang="ar">الجامعة الإسلامية الحرة، فرع طهران الجنوب، إيران · الرسالة: الاستهلاك الأمثل لطاقة الإنارة وجهاز تعقيم الغرف بالأشعة فوق البنفسجية باستخدام إنترنت الأشياء</span><span lang="en">Islamic Azad University, South Tehran Branch, Iran · Thesis: Optimal Light Power Consumption and Ultraviolet Room Disinfection Device Using IoT</span></span></div></li>
+    <li><span class="y">2019–2021</span><div><b><span lang="ar">ماجستير علوم وتكنولوجيا الإلكترونيات</span><span lang="en">M.Sc. Electronic Science and Technology</span></b><span><span lang="ar">جامعة بكين للتكنولوجيا، الصين</span><span lang="en">Beijing University of Technology, China</span></span></div></li>
+    <li><span class="y">2012–2016</span><div><b><span lang="ar">بكالوريوس الهندسة الكهربائية</span><span lang="en">B.Sc. Electrical Engineering</span></b><span><span lang="ar">جامعة واسط، العراق</span><span lang="en">University of Wasit, Iraq</span></span></div></li>
+    <li><span class="y">2009–2011</span><div><b><span lang="ar">دبلوم الهندسة الكهربائية</span><span lang="en">Diploma in Electrical Engineering</span></b><span><span lang="ar">الجامعة التقنية الوسطى، المعهد التقني في الكوت</span><span lang="en">Middle Technical University, Technical Institute of Kut</span></span></div></li>
+  </ol>
+</div>
+<style>
+.edu{margin-top:44px}.edu h3{font-size:22px;margin:0 0 12px}
+.edu ol{list-style:none;padding:0;margin:0;border-top:2px solid var(--ink)}
+.edu li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.edu .y{font-weight:700;color:var(--cu);white-space:nowrap;direction:ltr;text-align:start}
+.edu li div{display:flex;flex-direction:column;gap:2px}.edu li div>span{color:var(--mute);font-size:15px}
+@media(max-width:600px){.edu li{grid-template-columns:minmax(0,1fr);gap:2px}}
+</style>
+</section>
+
+<style>
+#research{background:var(--pet2)}
+.lines{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}
+.ln{background:var(--bg);border-radius:10px;padding:22px;border:1px solid var(--line)}
+.ln svg{width:44px;height:44px;margin-bottom:10px}
+.ln h3{font-size:19px;line-height:1.3;margin:0 0 8px}.ln p{margin:0;color:var(--mute);font-size:15.5px}
+.works{margin-top:40px;border-top:2px solid var(--ink)}
+.wk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;padding:16px 0;border-bottom:1px solid var(--line)}
+.wk b{font-weight:700;line-height:1.4}.wk .v{color:var(--mute);font-size:15px;grid-column:1}
+.tag{grid-row:1/3;grid-column:2;align-self:start;font-size:13.5px;padding:3px 12px;border-radius:14px;background:var(--pet);color:#fff;white-space:nowrap}
+.tag.cu{background:var(--cu)}
+.note{font-size:13.5px;color:var(--mute);margin-top:14px}
+@media(max-width:600px){.wk{grid-template-columns:minmax(0,1fr)}.tag{grid-row:auto;grid-column:1;justify-self:start}}
+</style>
+<section class="band" id="research"><div class="wrap">
+  <h2><span lang="ar">البحث العلمي</span><span lang="en">Research</span></h2>
+  <p class="lead"><span lang="ar">أربعة خطوط بحثية رئيسية، تُكتب أوراقها بالإنكليزية وتستهدف مجلات مفهرسة في سكوبس. أفضّل عرض النتائج كما هي، حتى السلبية منها.</span><span lang="en">Four main research lines, written in English and aimed at Scopus-indexed journals. I report results as they are, negative ones included.</span></p>
+  <div class="lines">
+    <article class="ln">
+      <svg viewBox="0 0 44 44"><rect x="4" y="12" width="26" height="20" rx="4" fill="var(--pet)"/><rect x="30" y="17" width="8" height="10" rx="2" fill="var(--mute)"/><path d="M8 40h28" stroke="var(--cu)" stroke-width="3"/></svg>
+      <h3><span lang="ar">تشخيص أعطال المكائن الكهربائية</span><span lang="en">Fault diagnosis of electrical machines</span></h3>
+      <p><span lang="ar">التعلم العميق لكشف الأعطال وتشخيصها، والتوائم الرقمية للتشخيص الموفّر للطاقة، مع التحقق على بيانات CWRU.</span><span lang="en">Deep learning for fault detection and diagnosis, digital twins for energy-aware diagnosis, validated on CWRU bearing data.</span></p>
+    </article>
+    <article class="ln">
+      <svg viewBox="0 0 44 44"><rect x="4" y="14" width="16" height="14" rx="3" fill="var(--pet)"/><path d="M20 21h10M30 21v14H12V28" fill="none" stroke="var(--ink)" stroke-width="2.5"/><circle cx="34" cy="21" r="5" fill="var(--cu)"/></svg>
+      <h3><span lang="ar">الضبط التكيفي لمتحكمات PID</span><span lang="en">Adaptive PID control</span></h3>
+      <p><span lang="ar">ضبط PID ذاتي بالتعلم المعزز مع شهادات استقرار، وسيطرة موجّهة بالفيزياء، وتعلّم مستمر للضبط مدى الحياة.</span><span lang="en">RL-based self-tuning PID with stability certificates, physics-informed control, and continual learning for lifelong tuning.</span></p>
+    </article>
+    <article class="ln">
+      <svg viewBox="0 0 44 44"><rect x="10" y="8" width="18" height="30" rx="3" fill="var(--pet)"/><rect x="15" y="4" width="8" height="4" fill="var(--ink)"/><rect x="13" y="22" width="12" height="13" rx="1" fill="var(--cu)"/></svg>
+      <h3><span lang="ar">إدارة طاقة البطاريات</span><span lang="en">Battery energy management</span></h3>
+      <p><span lang="ar">التعلم المعزز والتعلم المعزز الآمن لإدارة طاقة أنظمة البطاريات.</span><span lang="en">Reinforcement learning and safe RL for battery energy management.</span></p>
+    </article>
+    <article class="ln">
+      <svg viewBox="0 0 44 44"><rect x="8" y="18" width="20" height="16" rx="3" fill="var(--pet)"/><path d="M32 18q6-6 0-12M36 22q12-12 0-22" fill="none" stroke="var(--cu)" stroke-width="2.5" stroke-linecap="round"/></svg>
+      <h3><span lang="ar">إنترنت الأشياء والتعقيم بالأشعة فوق البنفسجية</span><span lang="en">IoT and UV-C disinfection</span></h3>
+      <p><span lang="ar">نظام إنارة ذكي وتعقيم بأشعة UV-C مبني على ESP32، مأخوذ من رسالة الماجستير، مع نمذجة هجينة وتحليل إحصائي.</span><span lang="en">An ESP32-based smart lighting and UV-C disinfection system from my M.Sc. thesis, with hybrid-automaton modelling and statistical analysis.</span></p>
+    </article>
+  </div>
+
+  <div class="works">
+    <div class="wk"><b>Optimal Light Power Consumption and Ultraviolet Room Disinfection Device Using IoT</b><span class="v"><span lang="ar">ورقة مؤتمر منشورة مع Zhiyuan Gao (جامعة بكين للتكنولوجيا) · توفير في الطاقة يصل إلى 75.3%</span><span lang="en">Published conference paper with Zhiyuan Gao (Beijing University of Technology) · up to 75.3% energy saving</span></span><span class="tag cu"><span lang="ar">منشور</span><span lang="en">Published</span></span></div>
+    <div class="wk"><b>IoT-Based Smart Lighting and UV-C Disinfection System</b><span class="v"><span lang="ar">نسخة مجلة موسّعة من ورقة مؤتمر</span><span lang="en">Extended journal version of a conference paper</span></span><span class="tag">IEEE Access</span></div>
+    <div class="wk"><b>A Digital-Twin Framework for Energy-Aware Motor Fault Diagnosis</b><span class="v"><span lang="ar">مؤلف منفرد · متحكم دورة التشغيل ESI-DCC</span><span lang="en">Sole author · ESI-DCC duty-cycle controller</span></span><span class="tag">QJES</span></div>
+    <div class="wk"><b>Conditional Stability Certification for Self-Tuning PID Control of Motor Drives under Diagnostic Uncertainty</b><span class="v"><span lang="ar">مؤلف منفرد · RL-PID مُتحقَّق الأمان</span><span lang="en">Sole author · safety-verified RL-PID</span></span><span class="tag">IJEEE</span></div>
+    <div class="wk"><b><span lang="ar">مراجعة: التعلم العميق في كشف وتشخيص أعطال المكائن الكهربائية</span><span lang="en">Review: Deep Learning for Fault Detection and Diagnosis in Electrical Machines</span></b><span class="v"><span lang="ar">ورقة مراجعة باللغة العربية · 84 مرجعاً</span><span lang="en">Arabic-language review · 84 references</span></span><span class="tag cu"><span lang="ar">مراجعة</span><span lang="en">Review</span></span></div>
+  </div>
+  <p class="note"><span lang="ar">بقية الأعمال قيد التقديم أو المراجعة؛ ستُضاف روابط DOI عند صدورها. القائمة الكاملة على ORCID.</span><span lang="en">The remaining works are in submission or review; DOI links will be added on publication. Full list on ORCID.</span></p>
+</div></section>
+
+<style>
+.stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:28px}
+.stg h3{font-size:17px;margin:0 0 6px;padding-bottom:8px;border-bottom:2px solid var(--cu)}
+.stg ul{list-style:none;padding:0;margin:0}
+.stg li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.stg .r{display:flex;align-items:center;gap:10px;flex:none}.pv{font-size:13.5px;font-weight:700;color:var(--cu);text-decoration:none;white-space:nowrap;padding:4px 10px;border:1.5px solid var(--cu);border-radius:14px}.pv:hover{background:var(--cu);color:#fff}
+.stg li small{color:var(--mute);white-space:nowrap;font-size:14px}
+</style>
+<section class="band" id="teaching"><div class="wrap">
+  <h2><span lang="ar">التدريس والملازم</span><span lang="en">Teaching and lab manuals</span></h2>
+  <p class="lead"><span lang="ar">ملازم مختبرات بهيكل موحّد: الهدف، النظرية، الدائرة العملية على لوحة توصيل، خطوات العمل، والتطبيقات العملية والتجارية لكل تجربة.</span><span lang="en">Lab manuals with one shared structure: objective, theory, breadboard circuit, procedure, and the practical and commercial uses of each experiment.</span></p>
+  <div class="stages" id="manuals"></div>
+  <p class="note"><span lang="ar">روابط تحميل الملازم تُضاف هنا تباعاً.</span><span lang="en">Download links for the manuals will be added here.</span></p>
+</div></section>
+
+<style>
+#videos{background:var(--pet);color:#fff}
+#videos .lead{color:#b9d3de}
+.pl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+.card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:18px 20px}
+.sub{font-size:20px;margin:28px 0 12px}.card:hover{background:rgba(255,255,255,.13)}.card .n{font-size:30px;font-weight:700;color:#f0a676;line-height:1}
+.card h3{font-size:17px;margin:8px 0 4px;line-height:1.35}.card p{margin:0;font-size:14.5px;color:#b9d3de}
+.course{margin-top:28px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center;background:#fff;color:#10202a;border-radius:12px;padding:24px}
+.course .big{font-size:clamp(48px,7vw,72px);font-weight:700;color:var(--cu);line-height:1}
+.course h3{font-size:22px;margin:0 0 6px}.course p{margin:0;color:#4a5d68}
+@media(max-width:560px){.course{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="videos"><div class="wrap">
+  <h2><span lang="ar">القناة والكورسات</span><span lang="en">Channel and courses</span></h2>
+  <p class="lead"><span lang="ar">دورات تدريبية وقوائم تشغيل على قناتي في يوتيوب ترافق الملازم. اضغط على أي بطاقة لفتحها.</span><span lang="en">Courses and playlists on my YouTube channel that accompany the lab manuals. Tap any card to open it.</span></p>
+  <h3 class="sub"><span lang="ar">الدورات التدريبية</span><span lang="en">Courses</span></h3>
+  <div class="pl" id="courses"></div>
+  <h3 class="sub"><span lang="ar">قوائم تشغيل المختبرات والمشاريع</span><span lang="en">Lab and project playlists</span></h3>
+  <div class="pl" id="playlists"></div>
+  <div class="course">
+    <div class="big">50</div>
+    <div>
+      <h3><span lang="ar">كورس التصميم الكهربائي للبيت</span><span lang="en">Residential electrical design course</span></h3>
+      <p><span lang="ar">خمسون تجربة عملية تشرح كيف يصمّم المهندس الكهربائي تأسيسات البيت، بصور قطع حقيقية من السوق ومصنّعيها، مع ملزمة مطبوعة للطالب وفيديو لكل تجربة.</span><span lang="en">Fifty hands-on experiments on how an electrical engineer designs a home installation, with real market components and manufacturers, a printed student manual and a video per experiment.</span></p>
+    </div>
+  </div>
+  <div class="cta" style="padding:24px 0 0"><a class="btn" href="https://www.youtube.com/@electricallab4472"><span lang="ar">زيارة القناة على يوتيوب</span><span lang="en">Visit the YouTube channel</span></a></div>
+</div></section>
+
+<style>
+.contact{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.ct{border:1px solid var(--line);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:8px}
+.ct span.k{color:var(--mute);font-size:14px}.ct a,.ct b{font-weight:700;font-size:17px;overflow-wrap:anywhere;text-decoration:none}
+.copy{align-self:start;font:inherit;font-size:14.5px;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--pet);background:transparent;color:var(--ink);cursor:pointer}
+footer{padding:24px max(5vw,16px);border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-align:center}
+</style>
+<section class="band" id="contact"><div class="wrap">
+  <h2><span lang="ar">تواصل</span><span lang="en">Contact</span></h2>
+  <p class="lead"><span lang="ar">للتعاون البحثي أو استفسارات الطلبة.</span><span lang="en">For research collaboration or student questions.</span></p>
+  <div class="contact">
+    <div class="ct"><span class="k"><span lang="ar">البريد الرسمي</span><span lang="en">Official email</span></span><b dir="ltr">Mohammad.Hamzah@uowasit.edu.iq</b><button class="copy" type="button" data-copy="Mohammad.Hamzah@uowasit.edu.iq"><span lang="ar">نسخ البريد</span><span lang="en">Copy email</span></button></div>
+    <div class="ct"><span class="k">ORCID</span><a dir="ltr" href="https://orcid.org/0000-0002-7839-982X">orcid.org/0000-0002-7839-982X</a></div>
+    <div class="ct"><span class="k"><span lang="ar">العنوان</span><span lang="en">Address</span></span><b><span lang="ar">قسم الهندسة الكهربائية، كلية الهندسة، جامعة واسط، الكوت، العراق</span><span lang="en">Dept. of Electrical Engineering, College of Engineering, University of Wasit, Kut, Iraq</span></b></div>
+  </div>
+</div></section>
+<footer><span lang="ar">© 2026 محمد حمزة خضر · جامعة واسط</span><span lang="en">© 2026 Mohammed Hamzah Khudhur · University of Wasit</span></footer>
+
+<script>
+{
+const manuals=[
+ {ar:"المرحلة الأولى",en:"First stage",items:[["مختبر أسس الهندسة الكهربائية","Electrical Fundamentals Lab","15","https://www.youtube.com/playlist?list=PLf4mOE7WexLM"],["مختبر الحاسبات (Word, Excel, PowerPoint)","Computer Applications Lab","",""],["البرمجة بلغة بايثون","Python Programming Lab","15","https://www.youtube.com/playlist?list=PLTl-cCRhfcSE"],["مختبر المنطق الرقمي","Logic Lab","15","https://www.youtube.com/playlist?list=PLCAxbdVKRxwCugQhJiKdEmhjF08LEfpr4"],["الفيزياء الإلكترونية I · ملزمة نظرية","Electronic Physics I · lecture notes","",""]]},
+ {ar:"المرحلة الثانية",en:"Second stage",items:[["الإلكترونيك II","Electronic Circuits II","15",""]]},
+ {ar:"المرحلة الرابعة",en:"Fourth stage",items:[["مختبر السيطرة (MATLAB)","Control Lab (MATLAB)","9","https://www.youtube.com/playlist?list=PLCAxbdVKRxwBoD9D00a3uoMGUx2Pgdmmp"],["مختبر الاتصالات","Communications Lab","9",""],["مختبر الشبكات","Networks Lab","15",""],["مختبر FPGA","FPGA Lab","30","https://www.youtube.com/playlist?list=PLP0bpqtti4m4"]]},
+ {ar:"مختبرات أخرى",en:"Other labs",items:[["التقنيات الرقمية · لوحة DEL 003","Digital Techniques · DEL 003","40","https://www.youtube.com/playlist?list=PLWT5feCr9BQw"],["أساسيات الأردوينو","Arduino Basics","15","https://www.youtube.com/playlist?list=PLAxuXgaeRgTA"],["البرمجة بلغة ++C","C++ Programming Lab","30",""]]}
+];
+const pls=[
+ ["مختبر أسس الهندسة الكهربائية","Electrical Engineering Fundamentals Lab","تجارب المختبر والقياسات خطوة بخطوة · المرحلة الأولى","Step-by-step experiments and measurements · first stage","21","https://www.youtube.com/playlist?list=PLf4mOE7WexLM"],
+ ["مختبر البرمجة بلغة بايثون","Python Programming Lab","الجزء العملي لكل تجربة · المرحلة الأولى","The practical part of every experiment · first stage","29","https://www.youtube.com/playlist?list=PLTl-cCRhfcSE"],
+ ["مختبر التقنيات الرقمية","Digital Techniques Lab","الدوائر المنطقية على لوحة DEL 003","Logic circuits on the DEL 003 trainer","51","https://www.youtube.com/playlist?list=PLWT5feCr9BQw"],
+ ["مختبر أساسيات الأردوينو","Arduino Fundamentals Lab","النظرية والتوصيل والبرنامج ومشروع مصغّر لكل تجربة","Theory, wiring, code and a mini project per experiment","17","https://www.youtube.com/playlist?list=PLAxuXgaeRgTA"],
+ ["مختبر ESP32 وإنترنت الأشياء","ESP32 & IoT Lab","25 تجربة بمشروع مبسّط لكل منها","25 experiments, each with a mini project","24","https://www.youtube.com/playlist?list=PLUbh9tuTNpSA"],
+ ["مختبر FPGA","FPGA Lab","من Verilog إلى العدادات وآلات الحالات و UART و VGA","From Verilog to counters, FSMs, UART and VGA","30","https://www.youtube.com/playlist?list=PLP0bpqtti4m4"],
+ ["أفكار مشاريع تعليمية","Educational project ideas","مشاريع Arduino و ESP32 و Raspberry Pi بقيمة تجارية ومجتمعية","Arduino, ESP32 and Raspberry Pi builds with real-world value","170","https://www.youtube.com/playlist?list=PLXSCCoIQSvlg"],
+ ["مختبر المنطق (جامعة واسط)","Logical Lab (U.O.W)","تسجيلات مختبر المنطق الرقمي","Digital logic lab recordings","18","https://www.youtube.com/playlist?list=PLCAxbdVKRxwCugQhJiKdEmhjF08LEfpr4"],
+ ["مختبر المايكروكونترولر 2020–2021","Microcontroller Lab 2020–2021","تسجيلات المختبر","Lab recordings","40","https://www.youtube.com/playlist?list=PLCAxbdVKRxwBhd9QM2r1uI53SAKcWH6oA"]
+];
+const courses=[
+ ["مختبر السيطرة بالماتلاب","Control Systems Lab with MATLAB","تنصيب MATLAB ثم تسع تجارب: دوال التحويل، الاستجابة الزمنية، PID، روث-هيرويتز، المحل الهندسي للجذور، بود، نايكويست، نيكولز","MATLAB setup, then nine experiments: transfer functions, time response, PID, Routh-Hurwitz, root locus, Bode, Nyquist, Nichols","17","https://www.youtube.com/playlist?list=PLCAxbdVKRxwBoD9D00a3uoMGUx2Pgdmmp"],
+ ["المكائن الكهربائية","Electrical Machines","سلسلة محاضرات كاملة في مكائن التيار المستمر","A complete lecture series on DC machines","48","https://www.youtube.com/playlist?list=PLCAxbdVKRxwBiF36m4anVm4aOVtABdAS8"]
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const bi=(a,e)=>`<span lang="ar">${esc(a)}</span><span lang="en">${esc(e)}</span>`;
+document.getElementById('manuals').innerHTML=manuals.map(s=>`<div class="stg"><h3>${bi(s.ar,s.en)}</h3><ul>${s.items.map(i=>`<li><span>${bi(i[0],i[1])}</span><span class="r">${i[2]?`<small>${bi(i[2]+' تجربة',i[2]+' experiments')}</small>`:''}${i[3]?`<a class="pv" href="${esc(i[3])}" aria-label="Videos">▶ ${bi('فيديوهات','videos')}</a>`:''}</span></li>`).join('')}</ul></div>`).join('');
+const card=p=>{const inner=`<div class="n">${p[4]?esc(p[4])+' <small style="font-size:14px;font-weight:500">'+bi('فيديو','videos')+'</small>':'▶'}</div><h3>${bi(p[0],p[1])}</h3><p>${bi(p[2],p[3])}</p>`;return p[5]?`<a class="card" style="text-decoration:none;display:block" href="${esc(p[5])}">${inner}</a>`:`<article class="card">${inner}</article>`};
+document.getElementById('playlists').innerHTML=pls.map(card).join('');
+document.getElementById('courses').innerHTML=courses.map(card).join('');
+
+const root=document.documentElement,btn=document.getElementById('lang');
+const setLang=l=>{root.dataset.lang=l;root.lang=l;root.dir=l==='ar'?'rtl':'ltr';btn.textContent=l==='ar'?'English':'العربية';try{localStorage.setItem('mhk-lang',l)}catch(e){}};
+let saved=null;try{saved=localStorage.getItem('mhk-lang')}catch(e){}
+setLang(saved==='en'?'en':'ar');
+btn.addEventListener('click',()=>setLang(root.dataset.lang==='ar'?'en':'ar'));
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{
+  const old=b.innerHTML;
+  try{await navigator.clipboard.writeText(b.dataset.copy);b.innerHTML=bi('تم النسخ ✓','Copied ✓')}catch(e){b.innerHTML=bi('انسخه يدوياً','Copy it manually')}
+  setTimeout(()=>{b.innerHTML=old},1800);
+}));
+}
+</script>
+</body>
+</html>
