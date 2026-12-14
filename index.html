@@ -63,9 +63,10 @@ nav .links a:hover,nav .links a:focus-visible{background:rgba(255,255,255,.12);o
 @media(max-width:700px){nav .links{order:3;width:100%}}
 </style>
 <nav><div class="wrap">
-  <span class="me"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></span>
+  <a class="me" href="#" style="color:#fff;text-decoration:none"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
   <button id="lang" type="button" aria-label="Switch language">English</button>
   <div class="links">
+    <a href="#"><span lang="ar">الرئيسية</span><span lang="en">Home</span></a>
     <a href="#news"><span lang="ar">أخبار الطاقة</span><span lang="en">Power news</span></a>
     <a href="#mobility"><span lang="ar">سيارات كهربائية ومسيّرات</span><span lang="en">EVs & drones</span></a>
     <a href="#discoveries"><span lang="ar">اكتشافات</span><span lang="en">Discoveries</span></a>
@@ -162,6 +163,31 @@ nav .links a:hover,nav .links a:focus-visible{background:rgba(255,255,255,.12);o
   <section class="cal" id="cal" aria-label="Calendar"></section>
 </div></div></header>
 
+<style>
+#tiles .tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.tl{display:flex;flex-direction:column;gap:6px;padding:18px 20px;border:1px solid var(--line);border-inline-start:4px solid var(--cu);border-radius:10px;background:var(--bg);color:var(--ink);text-decoration:none;min-height:120px}
+.tl:hover{box-shadow:0 6px 20px rgba(11,79,108,.12);transform:translateY(-1px)}
+.tl b{font-size:18px}.tl span.d{color:var(--mute);font-size:14.5px}.tl .go{margin-top:auto;font-size:13.5px;font-weight:700;color:var(--cu)}
+.back{display:inline-flex;align-items:center;min-height:44px;margin-bottom:10px;font-weight:700;color:var(--cu);text-decoration:none}
+nav .links a[aria-current=page]{background:rgba(255,255,255,.18);opacity:1}
+</style>
+<section class="band" id="tiles"><div class="wrap">
+  <h2><span lang="ar">أقسام البوابة</span><span lang="en">Explore the hub</span></h2>
+  <p class="lead"><span lang="ar">كل قسم في صفحة خاصة به. اختر ما تريد تصفّحه.</span><span lang="en">Each section has its own page. Pick one to open.</span></p>
+  <div class="tg">
+    <a class="tl" href="#news"><b><span lang="ar">أخبار الطاقة والكهرباء</span><span lang="en">Power & electricity news</span></b><span class="d"><span lang="ar">خبر جديد كل يوم عن الشبكات والتخزين والطاقة المتجددة وكهرباء العراق.</span><span lang="en">A new item daily on grids, storage, renewables and Iraq's power sector.</span></span><span class="go"><span lang="ar">افتح الصفحة ←</span><span lang="en">Open →</span></span></a>
+    <a class="tl" href="#mobility"><b><span lang="ar">السيارات الكهربائية والمسيّرات</span><span lang="en">EVs & drones</span></b><span class="d"><span lang="ar">أحدث الطرازات والبطاريات والشحن، والتوصيل بالطائرات المسيّرة.</span><span lang="en">New models, batteries and charging, plus drone delivery.</span></span><span class="go"><span lang="ar">افتح الصفحة ←</span><span lang="en">Open →</span></span></a>
+    <a class="tl" href="#discoveries"><b><span lang="ar">أحدث الاكتشافات</span><span lang="en">Latest discoveries</span></b><span class="d"><span lang="ar">نتائج بحثية جديدة في أشباه الموصلات والبطاريات والموصلية الفائقة.</span><span lang="en">New research in semiconductors, batteries and superconductors.</span></span><span class="go"><span lang="ar">افتح الصفحة ←</span><span lang="en">Open →</span></span></a>
+    <a class="tl" href="#depts"><b><span lang="ar">أخبار الأقسام</span><span lang="en">Department news</span></b><span class="d"><span lang="ar">نشاطات أقسام الكهرباء في الجامعات العراقية وجامعات العالم.</span><span lang="en">Activities of EE departments in Iraq and worldwide.</span></span><span class="go"><span lang="ar">افتح الصفحة ←</span><span lang="en">Open →</span></span></a>
+    <a class="tl" href="#deptdir"><b><span lang="ar">دليل الأقسام في العالم</span><span lang="en">World department guide</span></b><span class="d"><span lang="ar">روابط أقسام الهندسة الكهربائية في العراق وأمريكا وأوروبا وآسيا والخليج.</span><span lang="en">Links to EE departments in Iraq, the Americas, Europe, Asia and the Gulf.</span></span><span class="go"><span lang="ar">افتح الصفحة ←</span><span lang="en">Open →</span></span></a>
+    <a class="tl" href="#labs"><b><span lang="ar">المختبرات وأجهزتها</span><span lang="en">Labs & equipment</span></b><span class="d"><span lang="ar">19 مختبراً بأجهزتها وتجاربها، و15 شركة مصنّعة.</span><span lang="en">19 labs with equipment and experiments, and 15 makers.</span></span><span class="go"><span lang="ar">افتح الصفحة ←</span><span lang="en">Open →</span></span></a>
+    <a class="tl" href="#laws"><b><span lang="ar">قوانين ونظريات الكهرباء</span><span lang="en">Electrical laws & theorems</span></b><span class="d"><span lang="ar">مرجع بالصيغ والشرح والاستخدام العملي، مع بحث وتصنيف.</span><span lang="en">Formulas, explanations and uses, with search and filters.</span></span><span class="go"><span lang="ar">افتح الصفحة ←</span><span lang="en">Open →</span></span></a>
+    <a class="tl" href="#grants"><b><span lang="ar">منح دراسية</span><span lang="en">Scholarships</span></b><span class="d"><span lang="ar">منح مفتوحة حول العالم مع فلترة حسب المرحلة الدراسية.</span><span lang="en">Open scholarships worldwide, filtered by study level.</span></span><span class="go"><span lang="ar">افتح الصفحة ←</span><span lang="en">Open →</span></span></a>
+    <a class="tl" href="#teaching"><b><span lang="ar">ملازم المختبرات</span><span lang="en">Lab manuals</span></b><span class="d"><span lang="ar">ملازم مختبرات قسم الهندسة الكهربائية في جامعة واسط.</span><span lang="en">Lab manuals from the EE department, University of Wasit.</span></span><span class="go"><span lang="ar">افتح الصفحة ←</span><span lang="en">Open →</span></span></a>
+    <a class="tl" href="#videos"><b><span lang="ar">الفيديوهات والدورات</span><span lang="en">Videos & courses</span></b><span class="d"><span lang="ar">دورات وقوائم تشغيل تعليمية على يوتيوب.</span><span lang="en">Courses and teaching playlists on YouTube.</span></span><span class="go"><span lang="ar">افتح الصفحة ←</span><span lang="en">Open →</span></span></a>
+    <a class="tl" href="#about"><b><span lang="ar">عن المُعِدّ</span><span lang="en">About the editor</span></b><span class="d"><span lang="ar">م. محمد حمزة خضر: التحصيل والأبحاث والتواصل.</span><span lang="en">Mohammed Hamzah Khudhur: education, research and contact.</span></span><span class="go"><span lang="ar">افتح الصفحة ←</span><span lang="en">Open →</span></span></a>
+  </div>
+</div></section>
 <style>
 #mainc{display:flex;flex-direction:column}
 #news{order:1}#mobility{order:2}#discoveries{order:3}#depts{order:4}#deptdir{order:5}#labs{order:6}#laws{order:7}#grants{order:8}#teaching{order:9}#videos{order:10}#about{order:11}#research{order:12}#contact{order:13}
@@ -764,6 +790,16 @@ document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()
   setTimeout(()=>{b.innerHTML=old},1800);
 }));
 }
+
+{const hero=document.querySelector('header.hero'),tiles=document.getElementById('tiles');
+const views=[...document.querySelectorAll('#mainc > section.band')];
+const groups={about:['about','research','contact']};
+views.forEach(v=>{if(['research','contact'].includes(v.id))return;const w=v.querySelector('.wrap');if(w){const a=document.createElement('a');a.className='back';a.href='#';a.innerHTML=bi('→ الرئيسية','← Home');w.prepend(a)}});
+const route=()=>{const id=decodeURIComponent(location.hash.slice(1));let key=Object.keys(groups).find(g=>groups[g].includes(id))||id;const show=groups[key]||[key];const hit=views.some(v=>show.includes(v.id));
+views.forEach(v=>v.hidden=!(hit&&show.includes(v.id)));hero.hidden=hit;tiles.hidden=hit;
+document.querySelectorAll('nav .links a').forEach(a=>{const h=a.getAttribute('href').slice(1);a.toggleAttribute('aria-current',hit?h===key:h==='');if(a.hasAttribute('aria-current'))a.setAttribute('aria-current','page')});
+if(hit)window.scrollTo(0,id===key?0:(document.getElementById(id)?.offsetTop||0)-70);else if(!id)window.scrollTo(0,0)};
+window.addEventListener('hashchange',route);route();}
 </script>
 </body>
 </html>
