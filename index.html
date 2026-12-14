@@ -71,6 +71,7 @@ nav .links a:hover,nav .links a:focus-visible{background:rgba(255,255,255,.12);o
     <a href="#teaching"><span lang="ar">التدريس والملازم</span><span lang="en">Teaching</span></a>
     <a href="#videos"><span lang="ar">القناة والكورسات</span><span lang="en">Channel & courses</span></a>
     <a href="#news"><span lang="ar">أخبار</span><span lang="en">News</span></a>
+    <a href="#grants"><span lang="ar">منح دراسية</span><span lang="en">Scholarships</span></a>
     <a href="#contact"><span lang="ar">تواصل</span><span lang="en">Contact</span></a>
   </div>
 </div></nav>
@@ -94,6 +95,11 @@ nav .links a:hover,nav .links a:focus-visible{background:rgba(255,255,255,.12);o
 .hnews h3{font-size:18px;line-height:1.35;margin:0 0 6px}
 .hnews p{margin:0 0 8px;font-size:15px;color:#d6e7ee;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .hnews .src{color:#f0a676;font-weight:700;font-size:14px;text-decoration:none}
+.hg ul{list-style:none;margin:0;padding:0}
+.hg li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-top:1px solid rgba(255,255,255,.14)}
+.hg li a{color:#fff;text-decoration:none;font-weight:500;font-size:15px;line-height:1.35}
+.hg li a:hover{text-decoration:underline}
+.hg .dl{flex:none;font-size:13px;color:#f0a676;white-space:nowrap}
 .sheet{position:relative;background:#f4f8fa;border-radius:10px 10px 0 0;min-height:360px;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
 .sheet svg{display:block;width:100%;height:auto}
 .tblock{position:absolute;inset-inline-end:14px;bottom:12px;background:#fff;border:1.5px solid #10202a;font:12.5px/1.35 "IBM Plex Sans",sans-serif;color:#10202a;display:grid;grid-template-columns:auto auto;direction:ltr}
@@ -125,7 +131,7 @@ nav .links a:hover,nav .links a:focus-visible{background:rgba(255,255,255,.12);o
       <a class="btn ghost" href="#teaching"><span lang="ar">الملازم للطلبة</span><span lang="en">For students</span></a>
     </div>
   </div>
-  <div class="side"><aside class="hnews" id="hnews" aria-label="Latest news"></aside>
+  <div class="side"><aside class="hnews" id="hnews" aria-label="Latest news"></aside><aside class="hnews hg" id="hgrants" aria-label="Scholarships"></aside>
   <div class="sheet" aria-label="Schematic illustration: motor, sensor, ESP32 node and diagnosed waveform">
     <svg viewBox="0 0 640 380" role="img">
       <defs>
@@ -322,6 +328,20 @@ nav .links a:hover,nav .links a:focus-visible{background:rgba(255,255,255,.12);o
 </div></section>
 
 <style>
+#grants{background:var(--pet2)}
+.glist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.gc{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:flex;flex-direction:column;gap:6px}
+.gc .when{font-size:13.5px;font-weight:700;color:var(--cu)}
+.gc h3{font-size:18px;line-height:1.35;margin:0}.gc .f{font-size:14px;color:var(--mute)}
+.gc p{margin:0;font-size:15px}.gc a{font-weight:700;color:var(--cu);text-decoration:none;font-size:14px;margin-top:auto}
+</style>
+<section class="band" id="grants"><div class="wrap">
+  <h2><span lang="ar">منح دراسية في الكهرباء والإلكترونيك والاتصالات</span><span lang="en">Scholarships in electrical, electronics and communications engineering</span></h2>
+  <p class="lead"><span lang="ar">منح مفتوحة حالياً أو قريبة الإغلاق، مرتبة حسب آخر موعد للتقديم. تختفي المنحة من القائمة تلقائياً بعد انتهاء موعدها. تأكد دائماً من الشروط والمواعيد في الموقع الرسمي قبل التقديم.</span><span lang="en">Open or soon-closing scholarships, sorted by deadline. Each one disappears after its deadline. Always confirm terms and dates on the official site before applying.</span></p>
+  <div class="glist" id="glist"></div>
+</div></section>
+
+<style>
 .contact{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
 .ct{border:1px solid var(--line);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:8px}
 .ct span.k{color:var(--mute);font-size:14px}.ct a,.ct b{font-weight:700;font-size:17px;overflow-wrap:anywhere;text-decoration:none}
@@ -438,6 +458,18 @@ const nxt=news.find(n=>n[0]>today);
 document.getElementById('upnext').innerHTML=nxt?bi('الخبر القادم ينشر يوم '+fmt(nxt[0],'ar'),'Next item publishes on '+fmt(nxt[0],'en')):'';
 
 {const h=live[0],el=document.getElementById('hnews');if(h&&el){el.innerHTML=`<div class="k"><span>${bi('آخر خبر · '+fmt(h[0],'ar'),'Latest news · '+fmt(h[0],'en'))}</span><a href="#news">${bi('كل الأخبار','All news')}</a></div><h3>${bi(h[4],h[5])}</h3><p>${bi(h[6],h[7])}</p><a class="src" href="${esc(h[3])}">${bi('المصدر: '+h[2]+' ←','Source: '+h[2]+' →')}</a>`}else if(el){el.remove()}}
+
+const grants=[
+ ["2027-01-05","CoDaS – إيراسموس موندوس","CoDaS – Erasmus Mundus","ماجستير مشترك في علم البيانات وهندسة الاتصالات","Joint master's in data science and communications engineering","منحة الاتحاد الأوروبي تشمل إعفاء الرسوم ومخصصاً شهرياً يبلغ 1400 يورو. الوثائق تُستكمل حتى 12 كانون الثاني.","EU scholarship with a tuition waiver and a €1,400 monthly allowance; documents accepted until 12 January.","https://ourwayabroad.com/scholarships/erasmus-mundus-scholarship-2027/","ourwayabroad.com"],
+ ["2027-01-08","STEPS – إيراسموس موندوس","STEPS – Erasmus Mundus","ماجستير مشترك في النقل المستدام وأنظمة القدرة الكهربائية","Joint master's in sustainable transportation and electric power systems","سنتان بين جامعات أوروبية بمسارين: النقل المستدام أو أنظمة القدرة. يناسب المهتمين بالسيارات الكهربائية والشبكات الذكية وإلكترونيات القدرة.","Two years across European universities, with a sustainable-transport or power-systems track, suited to EVs, smart grids and power electronics.","https://www.careershelpdesk.com/steps-erasmus-mundus-scholarship/","careershelpdesk.com"],
+ ["2027-01-15","منحة ستيبنديوم هنغاريكوم 2027/2028","Stipendium Hungaricum 2027/28","بكالوريوس وماجستير ودكتوراه في الجامعات الهنغارية، ومنها برامج الهندسة الكهربائية","Bachelor's, master's and PhD at Hungarian universities, including electrical engineering","العراق من الدول الشريكة المرسِلة. تشمل الإعفاء من الرسوم ومخصصاً شهرياً وسكناً أو بدل سكن وتأميناً صحياً. آخر موعد الساعة 2 ظهراً بتوقيت وسط أوروبا.","Iraq is a sending partner. Covers tuition, a monthly stipend, a dorm place or housing allowance and health insurance. Deadline 2 p.m. CET.","https://stipendiumhungaricum.hu/wp-content/uploads/2026/12/BA_MA_OTM_Call_for_Applications_2027_28.pdf","stipendiumhungaricum.hu"],
+ ["2027-02-20","منحة الحكومة التركية (Türkiye Bursları) 2027","Türkiye Scholarships 2027","كل الاختصاصات، ومنها الكهرباء والإلكترونيك والاتصالات","All fields, including electrical, electronics and communications","يفتح باب التقديم المتوقع في 10 كانون الثاني ويغلق في 20 شباط. منحة كاملة تشمل الرسوم والسكن والراتب الشهري والتأمين وسنة لغة تركية. حد العمر للماجستير أقل من 30 وللدكتوراه أقل من 35.","Expected window 10 January to 20 February. Fully funded: tuition, housing, stipend, insurance and a year of Turkish. Age limits: under 30 for master's, under 35 for PhD.","https://guides.scholarshipunion.com/turkiye-burslari/deadline.html","scholarshipunion.com"],
+ ["2027-03-12","EMIMEP – إيراسموس موندوس","EMIMEP – Erasmus Mundus","ماجستير مشترك في إلكترونيات الموجات الدقيقة والفوتونيات والاتصالات","Joint master's in microwave electronics, photonics and telecommunications","مخصص لخريجي الهندسة الكهربائية والإلكترونية والاتصالات. يمكن التقديم قبل التخرج بشرط التخرج قبل التسجيل في أيلول. الموعد الساعة 23:59 بتوقيت باريس.","For electrical, electronic and telecom engineering graduates; final-year students may apply if they graduate before September enrolment. Closes 23:59 Paris time.","https://www.erasmus-mundus.emimep.eu/admission-applications/https-www-erasmus-mundus-emimep-eu-admission-applications-erasmus-mundus-application/","emimep.eu"]
+];
+{const open=grants.filter(g=>g[0]>=today).sort((a,b)=>a[0]<b[0]?-1:1);
+const left=iso=>{const[y,m,d]=iso.split('-').map(Number);const[ty,tm,td]=today.split('-').map(Number);return Math.round((new Date(y,m-1,d)-new Date(ty,tm-1,td))/864e5)};
+const gl=document.getElementById('glist');if(gl)gl.innerHTML=open.length?open.map(g=>`<article class="gc"><span class="when">${bi('آخر موعد: '+fmt(g[0],'ar')+' · باقي '+left(g[0])+' يوم','Deadline: '+fmt(g[0],'en')+' · '+left(g[0])+' days left')}</span><h3>${bi(g[1],g[2])}</h3><span class="f">${bi(g[3],g[4])}</span><p>${bi(g[5],g[6])}</p><a href="${esc(g[7])}">${bi('التفاصيل: '+g[8]+' ←','Details: '+g[8]+' →')}</a></article>`).join(''):`<p>${bi('لا توجد منح مفتوحة حالياً في القائمة، تُحدَّث قريباً.','No open scholarships listed right now; updating soon.')}</p>`;
+const hg=document.getElementById('hgrants');if(hg){if(open.length){hg.innerHTML=`<div class="k"><span>${bi('منح دراسية مفتوحة','Open scholarships')}</span><a href="#grants">${bi('كل المنح','All scholarships')}</a></div><ul>${open.slice(0,4).map(g=>`<li><a href="#grants">${bi(g[1],g[2])}</a><span class="dl">${bi('باقي '+left(g[0])+' يوم',left(g[0])+' days left')}</span></li>`).join('')}</ul>`}else hg.remove()}}
 
 
 const root=document.documentElement,btn=document.getElementById('lang');
