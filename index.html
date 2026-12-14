@@ -71,6 +71,9 @@ nav .links a:hover,nav .links a:focus-visible{background:rgba(255,255,255,.12);o
     <a href="#teaching"><span lang="ar">التدريس والملازم</span><span lang="en">Teaching</span></a>
     <a href="#videos"><span lang="ar">القناة والكورسات</span><span lang="en">Channel & courses</span></a>
     <a href="#news"><span lang="ar">أخبار</span><span lang="en">News</span></a>
+    <a href="#discoveries"><span lang="ar">اكتشافات</span><span lang="en">Discoveries</span></a>
+    <a href="#depts"><span lang="ar">أخبار الأقسام</span><span lang="en">Departments</span></a>
+    <a href="#laws"><span lang="ar">قوانين الكهرباء</span><span lang="en">Laws</span></a>
     <a href="#grants"><span lang="ar">منح دراسية</span><span lang="en">Scholarships</span></a>
     <a href="#contact"><span lang="ar">تواصل</span><span lang="en">Contact</span></a>
   </div>
@@ -100,6 +103,10 @@ nav .links a:hover,nav .links a:focus-visible{background:rgba(255,255,255,.12);o
 .hg li a{color:#fff;text-decoration:none;font-weight:500;font-size:15px;line-height:1.35}
 .hg li a:hover{text-decoration:underline}
 .hg .dl{flex:none;font-size:13px;color:#f0a676;white-space:nowrap}
+.htabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:-10px}
+.htabs button{flex:none;font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:0 14px;border-radius:8px 8px 0 0;border:1px solid rgba(255,255,255,.22);border-bottom:0;background:rgba(255,255,255,.04);color:#cfe3ec;cursor:pointer}
+.htabs button[aria-selected=true]{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 3px 0 #e48a52}
+.hg .tag{font-size:11.5px;padding:1px 7px;border-radius:9px;background:rgba(255,255,255,.16);margin-inline-end:6px;white-space:nowrap}
 .sheet{position:relative;background:#f4f8fa;border-radius:10px 10px 0 0;min-height:360px;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
 .sheet svg{display:block;width:100%;height:auto}
 .tblock{position:absolute;inset-inline-end:14px;bottom:12px;background:#fff;border:1.5px solid #10202a;font:12.5px/1.35 "IBM Plex Sans",sans-serif;color:#10202a;display:grid;grid-template-columns:auto auto;direction:ltr}
@@ -131,7 +138,7 @@ nav .links a:hover,nav .links a:focus-visible{background:rgba(255,255,255,.12);o
       <a class="btn ghost" href="#teaching"><span lang="ar">الملازم للطلبة</span><span lang="en">For students</span></a>
     </div>
   </div>
-  <div class="side"><aside class="hnews" id="hnews" aria-label="Latest news"></aside><aside class="hnews hg" id="hgrants" aria-label="Scholarships"></aside>
+  <div class="side"><aside class="hnews" id="hnews" aria-label="Latest news"></aside><aside class="hnews hg" id="hdisc" aria-label="Discoveries"></aside><aside class="hnews hg" id="hdept" aria-label="Department news"></aside><aside class="hnews hg" id="hgrants" aria-label="Scholarships"></aside>
   <div class="sheet" aria-label="Schematic illustration: motor, sensor, ESP32 node and diagnosed waveform">
     <svg viewBox="0 0 640 380" role="img">
       <defs>
@@ -327,6 +334,41 @@ nav .links a:hover,nav .links a:focus-visible{background:rgba(255,255,255,.12);o
   <p class="upnext" id="upnext"></p>
 </div></section>
 
+<section class="band" id="discoveries"><div class="wrap">
+  <h2><span lang="ar">أحدث الاكتشافات في الكهرباء والإلكترونيك</span><span lang="en">Latest discoveries in electricity and electronics</span></h2>
+  <p class="lead"><span lang="ar">نتائج بحثية جديدة من الجامعات ومراكز البحث، بملخص قصير ورابط للمصدر. أغلبها ما يزال في المختبر وليس منتجاً تجارياً بعد.</span><span lang="en">New research results from universities and labs, each with a short summary and a source link. Most are still lab results, not products.</span></p>
+  <div class="feed" id="dfeed"></div>
+</div></section>
+<style>
+#depts .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px}
+#depts h3.c{font-size:19px;margin:0 0 10px;padding-bottom:8px;border-bottom:2px solid var(--cu)}
+.dn{padding:12px 0;border-bottom:1px solid var(--line)}
+.dn .m{font-size:13px;color:var(--mute)}.dn h4{font-size:16.5px;margin:2px 0 4px;line-height:1.4}.dn p{margin:0 0 4px;font-size:15px}
+.dn a{font-size:13.5px;font-weight:700;color:var(--cu);text-decoration:none}
+</style>
+<section class="band" id="depts"><div class="wrap">
+  <h2><span lang="ar">أخبار أقسام الكهرباء والإلكترونيك والاتصالات</span><span lang="en">Electrical, electronics and communications department news</span></h2>
+  <p class="lead"><span lang="ar">نشاطات الأقسام في الجامعات العراقية وأخبار أقسام الهندسة الكهربائية في جامعات العالم.</span><span lang="en">Activities of departments at Iraqi universities and news from electrical engineering departments worldwide.</span></p>
+  <div class="cols"><div><h3 class="c"><span lang="ar">الجامعات العراقية</span><span lang="en">Iraqi universities</span></h3><div id="dIQ"></div></div><div><h3 class="c"><span lang="ar">جامعات العالم</span><span lang="en">Universities worldwide</span></h3><div id="dWO"></div></div></div>
+</div></section>
+<style>
+#laws .tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+#lq{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);flex:1 1 240px}
+.lf{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--pet);background:transparent;color:var(--ink);cursor:pointer}
+.lf[aria-pressed=true]{background:var(--pet);color:#fff}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
+.law{border:1px solid var(--line);border-radius:10px;padding:16px 18px;background:var(--bg)}
+.law .c{font-size:12.5px;font-weight:700;color:var(--cu)}
+.law h3{font-size:18px;margin:4px 0 8px;line-height:1.35}
+.law .eq{direction:ltr;text-align:center;font:600 17px/1.5 "IBM Plex Sans",sans-serif;background:var(--pet2);border-radius:8px;padding:8px 10px;margin:0 0 8px;overflow-x:auto;white-space:nowrap}
+.law p{margin:0 0 6px;font-size:15.5px}.law .use{font-size:14px;color:var(--mute)}
+</style>
+<section class="band" id="laws"><div class="wrap">
+  <h2><span lang="ar">قوانين ونظريات الكهرباء</span><span lang="en">Laws and theorems of electricity</span></h2>
+  <p class="lead"><span lang="ar">مرجع سريع لأهم قوانين الكهرباء والمغناطيسية والدوائر: الصيغة، وشرح مختصر، وأين نستخدمها عملياً.</span><span lang="en">A quick reference to the main laws of electricity, magnetism and circuits: the formula, a short explanation and where it is used.</span></p>
+  <div class="tools"><input id="lq" type="search" placeholder="ابحث عن قانون… Search a law…" aria-label="Search laws"><div id="lfs" style="display:flex;flex-wrap:wrap;gap:8px"></div></div>
+  <div class="lgrid" id="lgrid"></div>
+</div></section>
 <style>
 #grants{background:var(--pet2)}
 .glist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
@@ -470,6 +512,77 @@ const grants=[
 const left=iso=>{const[y,m,d]=iso.split('-').map(Number);const[ty,tm,td]=today.split('-').map(Number);return Math.round((new Date(y,m-1,d)-new Date(ty,tm-1,td))/864e5)};
 const gl=document.getElementById('glist');if(gl)gl.innerHTML=open.length?open.map(g=>`<article class="gc"><span class="when">${bi('آخر موعد: '+fmt(g[0],'ar')+' · باقي '+left(g[0])+' يوم','Deadline: '+fmt(g[0],'en')+' · '+left(g[0])+' days left')}</span><h3>${bi(g[1],g[2])}</h3><span class="f">${bi(g[3],g[4])}</span><p>${bi(g[5],g[6])}</p><a href="${esc(g[7])}">${bi('التفاصيل: '+g[8]+' ←','Details: '+g[8]+' →')}</a></article>`).join(''):`<p>${bi('لا توجد منح مفتوحة حالياً في القائمة، تُحدَّث قريباً.','No open scholarships listed right now; updating soon.')}</p>`;
 const hg=document.getElementById('hgrants');if(hg){if(open.length){hg.innerHTML=`<div class="k"><span>${bi('منح دراسية مفتوحة','Open scholarships')}</span><a href="#grants">${bi('كل المنح','All scholarships')}</a></div><ul>${open.slice(0,4).map(g=>`<li><a href="#grants">${bi(g[1],g[2])}</a><span class="dl">${bi('باقي '+left(g[0])+' يوم',left(g[0])+' days left')}</span></li>`).join('')}</ul>`}else hg.remove()}}
+
+const discoveries=[
+ ["2026-12-14","news.stanford / sciencedaily.com","https://www.sciencedaily.com/releases/2026/12/261213004654.htm","أسلاك نانوية تتفوّق على النحاس كلما صغُرت","Nanowires that beat copper as they shrink","وجد فريق من ستانفورد أن مقاومية شرائط فوسفيد النيوبيوم (NbP) تقلّ كلما ضاقت، حتى عرض 5 إلى 6 نانومتر، بينما تزداد مقاومية النحاس عند التصغير. قد يسمح ذلك برقائق أصغر وأقل استهلاكاً للطاقة، والبحث منشور في Nature ويحتاج مزيداً من العمل قبل التصنيع.","A Stanford-led team found that niobium phosphide nanoribbons become less resistive as they narrow, down to 5–6 nm, while copper gets worse. It could enable smaller, more efficient chips; published in Nature, still pre-commercial."],
+ ["2026-12-06","sciencedaily.com","https://www.sciencedaily.com/terms/semiconductor.htm","دلائل جديدة على لغز الموصلية الفائقة بدرجات حرارة عالية","New clues to high-temperature superconductivity","كشف باحثون صينيون دليلين مهمين من دراسة مواد قائمة على النيكل قد يساعدان في حل لغز الموصلية الفائقة عالية الحرارة، المستمر منذ عقود.","Chinese researchers studying nickel-based materials reported two key clues toward explaining high-temperature superconductivity, a decades-old puzzle."],
+ ["2026-12-05","sciencedaily.com","https://www.sciencedaily.com/terms/semiconductor.htm","نظرية جديدة لتثبيت البلازما في مفاعلات الاندماج","A new theory for stable fusion plasma","طوّر علماء في EPFL نظرية قد تساعد على إبقاء البلازما فائقة الحرارة مستقرة بما يكفي لإنتاج الطاقة بكفاءة، وهو من أكبر تحديات الاندماج النووي.","EPFL scientists developed a theory that could help keep superheated plasma stable enough for efficient fusion energy, one of fusion's hardest problems."],
+ ["2026-12-04","sciencedaily.com","https://www.sciencedaily.com/releases/2026/12/261201010141.htm","الضوء يكشف العيوب الخفية في أشباه الموصلات الرقيقة","Light reveals hidden flaws in ultra-thin semiconductors","طوّر باحثون في معهد NIMS الياباني تقنية تكشف عيوب أشباه الموصلات ثنائية الأبعاد من أنماط الضوء الذي تبعثه، ما يساعد على تصنيع مواد أكثر موثوقية للإلكترونيات والبصريات.","NIMS researchers decode patterns in the light emitted by 2D semiconductors to expose hidden defects, helping build more reliable electronic and optical materials."],
+ ["2026-12-04","eecs.mit.edu","https://www.eecs.mit.edu/","بروتوكول «ينقّي» الكيوبتات ليحافظ على حالاتها","A protocol that purifies qubits","أعلن قسم EECS في MIT عن بروتوكول جديد ينقّي الكيوبتات للحفاظ على حالاتها الهشّة، وهي خطوة نحو حواسيب كمية أكثر ثباتاً.","MIT EECS reported a new protocol that purifies qubits to preserve their fragile states, a step toward steadier quantum computers."],
+ ["2026-12-02","sciencedaily.com","https://www.sciencedaily.com/releases/2026/12/261202080901.htm","مادة شمسية تكسر قاعدة أساسية في الخلايا الشمسية","A solar material that breaks a basic trade-off","وجد باحثو أكسفورد أن كبريتيد البزموت يمتص الضوء بقوة ويقلّل معدل فقدان الشحنات بنحو 75% مقارنة بالمواد التقليدية، ما قد يقود إلى ألواح أعلى كفاءة. البحث ما يزال في مرحلة مبكرة.","Oxford researchers found bismuth sulfide absorbs sunlight strongly while cutting charge loss by about 75% versus conventional materials, a possible route to more efficient panels; still early-stage."]
+];
+const deptnews=[
+ ["2026-12-11","world","ece.gatech.edu","https://ece.gatech.edu/","طلبة جورجيا تك يحوّلون سيارة فورد عمرها قرن إلى كهربائية","Georgia Tech students electrify a century-old Ford","قضى فريق مشروع تخرج عاماً كاملاً في تحويل سيارة فورد موديل A قديمة إلى سيارة كهربائية بالكامل باسم eWreck.","A senior capstone team spent a year turning a near-century-old Ford Model A into the fully electric eWreck."],
+ ["2026-12-10","world","ece.osu.edu","https://ece.osu.edu/","أستاذ في أوهايو ستيت زميلاً في IEEE لأبحاث التيراهيرتز","Ohio State professor named IEEE Fellow for terahertz work","سُمّي البروفيسور كوبيلاي سيرتل زميلاً في IEEE لعام 2027 لإسهاماته في الاستشعار والتصوير والقياس بترددات التيراهيرتز والموجات المليمترية.","Prof. Kubilay Sertel was named a 2027 IEEE Fellow for terahertz and millimetre-wave sensing, imaging and metrology."],
+ ["2026-12-10","world","ece.gatech.edu","https://ece.gatech.edu/","أربعة أساتذة من جورجيا تك ينالون زمالة IEEE","Four Georgia Tech faculty elected IEEE Fellows","انتُخب الأساتذة بلوخ ودافالوس ودافنبورت وشي زملاء في IEEE.","Bloch, Davalos, Davenport and Xie were elected IEEE Fellows."],
+ ["2026-12-08","world","eng.famu.fsu.edu","https://eng.famu.fsu.edu/ece","عقدة في أول شبكة اختبار للاتصالات الكمية في فلوريدا","A node on Florida's first quantum networking test bed","تستضيف كلية الهندسة في FAMU-FSU عقدة ضمن أول شبكة اختبار متعددة العقد للاتصالات والشبكات الكمية في فلوريدا.","The FAMU-FSU College of Engineering hosts a node on Florida's first multi-node quantum communication and networking test bed."],
+ ["2026-12-07","world","bu.edu","https://www.bu.edu/eng/academics/departments-and-divisions/electrical-and-computer-engineering/","زمالة IEEE لأستاذ نقل أدوات تصميم الإلكترونيات إلى الأحياء","IEEE Fellow for bringing EDA to biology","رُفع البروفيسور دوغلاس دنسمور في جامعة بوسطن إلى زميل IEEE لنقله أدوات التصميم الإلكتروني الآلي (EDA) إلى الأنظمة البيولوجية المهندَسة.","Boston University's Douglas Densmore was elevated to IEEE Fellow for bringing electronic design automation to engineered biological systems."],
+ ["2026-12-02","world","ece.umd.edu","https://ece.umd.edu/","ورقة من ميريلاند تُختار لـ «أولمبياد الرقائق»","Maryland paper picked for the Chip Olympics","اختيرت ورقة بحثية يقودها قسم الهندسة الكهربائية والحاسوب في جامعة ميريلاند ضمن ما يُعرف بأولمبياد الرقائق.","A paper led by Maryland's ECE department was selected for the so-called Chip Olympics."],
+ ["2026-07-07","iq","uoninevah.edu.iq","https://uoninevah.edu.iq/ee/en/2026/07/14/college-of-electronics-engineering-holds-a-lecture-titled-the-importance-of-internationally-recognized-academic-search-engines-and-reputable-publishing-for-postgraduate-students/","جامعة نينوى: محاضرة عن محركات البحث الأكاديمية والنشر الرصين","University of Ninevah: lecture on academic search and reputable publishing","نظمت كلية هندسة الإلكترونيات محاضرة لطلبة الدراسات العليا في مرحلة البحث عن محركات البحث الأكاديمية المعترف بها والنشر في مجلات رصينة.","The College of Electronics Engineering held a lecture for research-stage postgraduates on recognised academic search engines and reputable publishing."],
+ ["2026-04-23","iq","uomisan.edu.iq","https://uomisan.edu.iq/eng/ar/en/blog/archives/20788","جامعة ميسان: مناقشات أولية لبحوث تخرج المرحلة الرابعة","University of Misan: preliminary reviews of graduation projects","عقد قسم الهندسة الكهربائية المناقشات الأولية لمشاريع تخرج طلبة المرحلة الرابعة للعام الدراسي 2025–2026.","The Electrical Engineering Department held preliminary reviews of fourth-year graduation projects for 2025–2026."],
+ ["2026-04-22","iq","uoanbar.edu.iq","https://engineeringcollege.uoanbar.edu.iq/News_Details.php?ID=2437","جامعة الأنبار: ورشة مشتركة مع جامعة بوترا الماليزية","University of Anbar: joint workshop with Universiti Putra Malaysia","نظم قسم الهندسة الكهربائية ورشة علمية ضمن اتفاقية التعاون بين جامعة الأنبار وجامعة بوترا ماليزيا، بحضور تدريسيين وطلبة المرحلة الرابعة.","The Electrical Engineering Department held a workshop under the Anbar–UPM cooperation agreement, attended by staff and fourth-year students."],
+ ["2026-04-12","iq","uoninevah.edu.iq","https://uoninevah.edu.iq/ee/?p=31461","جامعة نينوى: ورشة عن معايير النشر العلمي","University of Ninevah: workshop on publishing standards","نظمت كلية هندسة الإلكترونيات ورشة حضورية لطلبة الماجستير والدكتوراه عن آليات النشر في قواعد الفهرسة الرصينة واختيار المجلات الموثوقة.","The College of Electronics Engineering ran an in-person workshop for MSc and PhD students on publishing in reputable indexes and choosing trustworthy journals."]
+];
+const laws=[
+ ["c","قانون أوم","Ohm's law","V = I · R","الجهد عبر موصل يساوي التيار المار فيه مضروباً في مقاومته، عند ثبات درجة الحرارة.","Voltage across a conductor equals current times resistance, at constant temperature.","حساب المقاومات وتيارات الدوائر وسقوط الجهد في الأسلاك.","Sizing resistors, circuit currents and cable voltage drop."],
+ ["c","قانون كيرشوف للتيار (KCL)","Kirchhoff's current law (KCL)","Σ I_in = Σ I_out","مجموع التيارات الداخلة إلى عقدة يساوي مجموع الخارجة منها، لأن الشحنة لا تتراكم في العقدة.","Currents entering a node equal those leaving it; charge does not pile up at a node.","تحليل العقد (Nodal analysis) وتوزيع الأحمال في لوحات التوزيع.","Nodal analysis and load sharing in distribution boards."],
+ ["c","قانون كيرشوف للجهد (KVL)","Kirchhoff's voltage law (KVL)","Σ V = 0","مجموع الجهود حول أي مسار مغلق يساوي صفراً، تطبيقاً لحفظ الطاقة.","Voltages around any closed loop sum to zero, from conservation of energy.","تحليل الحلقات (Mesh analysis) وحساب الجهود في الدوائر المركبة.","Mesh analysis and voltages in complex circuits."],
+ ["c","قانون القدرة (واط)","Power law (Watt)","P = V · I = I²R = V²/R","القدرة الكهربائية هي معدل تحويل الطاقة، وتساوي الجهد مضروباً في التيار.","Electrical power is the rate of energy conversion: voltage times current.","اختيار القواطع والأسلاك وحساب استهلاك الأجهزة.","Choosing breakers and cables and estimating appliance use."],
+ ["c","قانون جول للتسخين","Joule's law of heating","Q = I² · R · t","الحرارة المتولدة في موصل تتناسب مع مربع التيار والمقاومة والزمن.","Heat in a conductor grows with the square of current, the resistance and time.","المدافئ والسخانات والفيوزات، وحساب فقد النقل في الخطوط.","Heaters, fuses and line losses in transmission."],
+ ["c","مقسّم الجهد ومقسّم التيار","Voltage and current dividers","V₁ = V·R₁/(R₁+R₂)   I₁ = I·R₂/(R₁+R₂)","في التوالي يتوزع الجهد بنسبة المقاومات، وفي التوازي يتوزع التيار بعكسها.","In series voltage splits in proportion to resistance; in parallel current splits inversely.","دوائر الحساسات والانحياز في الترانزستور وقياس الجهد بالأردوينو.","Sensor circuits, transistor biasing and Arduino voltage sensing."],
+ ["t","نظرية ثيفنن","Thevenin's theorem","V_th , R_th","أي دائرة خطية بين نقطتين تُستبدل بمصدر جهد واحد ومقاومة على التوالي معه.","Any linear network between two terminals equals one voltage source in series with one resistance.","تبسيط الدوائر وتحليل الحمل المتغير.","Simplifying networks and studying a changing load."],
+ ["t","نظرية نورتن","Norton's theorem","I_N , R_N   (I_N = V_th / R_th)","أي دائرة خطية بين نقطتين تُستبدل بمصدر تيار واحد ومقاومة على التوازي معه.","Any linear network between two terminals equals one current source in parallel with one resistance.","تحليل دوائر المصادر التيارية والترانزستورات.","Current-source and transistor circuit analysis."],
+ ["t","نظرية التراكب","Superposition theorem","V = Σ Vₖ (one source at a time)","في الدائرة الخطية متعددة المصادر، الاستجابة الكلية مجموع استجابات كل مصدر وحده مع إلغاء البقية.","In a linear circuit with several sources, the total response is the sum of each source acting alone.","تحليل الدوائر ذات المصادر المتعددة (AC وDC معاً).","Circuits with several sources, e.g. AC and DC together."],
+ ["t","نظرية أقصى نقل للقدرة","Maximum power transfer","R_L = R_th  ⇒  P_max = V_th² / 4R_th","يأخذ الحمل أكبر قدرة عندما تساوي مقاومته مقاومة ثيفنن للمصدر، وتكون الكفاءة عندها 50%.","A load draws maximum power when its resistance equals the source's Thevenin resistance, at 50% efficiency.","مواءمة الهوائيات والسماعات والمضخّمات.","Matching antennas, speakers and amplifiers."],
+ ["t","نظرية ميلمان","Millman's theorem","V = (Σ Vₖ/Rₖ) / (Σ 1/Rₖ)","تعطي جهد العقدة المشتركة لعدة فروع متوازية كلّ منها مصدر جهد ومقاومة.","Gives the common-node voltage of several parallel branches, each a source with a resistance.","البطاريات المتوازية ومصادر القدرة المتعددة.","Paralleled batteries and multiple supplies."],
+ ["t","تحويل دلتا ↔ ستار (كينيلي)","Delta–star transformation","R_a = R_ab·R_ca / (R_ab+R_bc+R_ca)","يحوّل ثلاث مقاومات بشكل مثلث إلى ثلاث بشكل نجمة والعكس، لتبسيط الشبكات.","Converts three resistances in a triangle to an equivalent star, and back.","تبسيط الجسور وتحليل الأنظمة ثلاثية الطور.","Bridge simplification and three-phase systems."],
+ ["e","قانون كولوم","Coulomb's law","F = k · q₁q₂ / r²","القوة بين شحنتين تتناسب مع حاصل ضربهما وعكسياً مع مربع المسافة بينهما.","The force between two charges is proportional to their product and inversely to distance squared.","أساس الكهروستاتيكا والمتسعات والطلاء الكهروستاتيكي.","Basis of electrostatics, capacitors and electrostatic painting."],
+ ["e","قانون غاوس","Gauss's law","∮ E·dA = Q_enc / ε₀","التدفق الكهربائي عبر سطح مغلق يساوي الشحنة داخله مقسومة على سماحية الفراغ.","Electric flux through a closed surface equals enclosed charge over permittivity.","حساب المجالات في الكابلات المحورية والمتسعات.","Fields in coaxial cables and capacitors."],
+ ["e","سعة المتسعة","Capacitance","C = Q/V = ε·A/d   E = ½CV²","السعة هي الشحنة المخزنة لكل فولت، وتزداد بزيادة المساحة ونقص المسافة بين الألواح.","Capacitance is stored charge per volt; it grows with plate area and shrinks with gap.","تنعيم مصادر القدرة وتحسين معامل القدرة والمرشحات.","Supply smoothing, power-factor correction and filters."],
+ ["m","قانون أمبير","Ampère's law","∮ B·dl = μ₀ · I_enc","التكامل الخطي للمجال المغناطيسي حول مسار مغلق يتناسب مع التيار المحاط به.","The line integral of magnetic field around a loop is proportional to the enclosed current.","تصميم الملفات اللولبية والمحولات وحساب المجال حول الموصلات.","Solenoids, transformer cores and fields around conductors."],
+ ["m","قانون بيو–سافار","Biot–Savart law","dB = (μ₀/4π) · I dl × r̂ / r²","يعطي المجال المغناطيسي الناتج عن جزء صغير من سلك يحمل تياراً.","Gives the magnetic field from a small current-carrying wire element.","حساب المجال في الحلقات والملفات ذات الأشكال الخاصة.","Fields of loops and odd-shaped coils."],
+ ["m","قانون فاراداي للحث","Faraday's law of induction","ε = −N · dΦ/dt","تغيّر الفيض المغناطيسي عبر ملف يولّد فيه قوة دافعة كهربائية تتناسب مع سرعة التغير وعدد اللفات.","A changing magnetic flux through a coil induces an EMF proportional to the rate of change and turns.","المولدات والمحولات والشحن اللاسلكي.","Generators, transformers and wireless charging."],
+ ["m","قانون لنز","Lenz's law","the minus sign in −dΦ/dt","التيار المحثوث يسري باتجاه يعاكس التغير الذي سببه.","An induced current flows so as to oppose the change that produced it.","الكبح الكهرومغناطيسي والتيارات الدوامية وعدادات الطاقة القديمة.","Eddy-current braking and induction meters."],
+ ["m","قوة لورنتز","Lorentz force","F = q(E + v × B)   F = B·I·L","الشحنة المتحركة في مجال مغناطيسي تتأثر بقوة عمودية على سرعتها وعلى المجال.","A moving charge in a magnetic field feels a force perpendicular to its velocity and the field.","المحركات الكهربائية والسماعات وحساسات هول.","Motors, loudspeakers and Hall sensors."],
+ ["m","قاعدتا فليمنغ","Fleming's left- and right-hand rules","Left: motor · Right: generator","اليد اليسرى تعطي اتجاه القوة في المحرك، واليمنى اتجاه التيار المتولد في المولد.","Left hand gives force direction in a motor; right hand gives induced current in a generator.","تحديد اتجاه الدوران والتيار عند تصميم المكائن.","Finding rotation and current directions in machines."],
+ ["m","معادلات ماكسويل","Maxwell's equations","∇·E=ρ/ε₀  ∇·B=0  ∇×E=−∂B/∂t  ∇×B=μ₀J+μ₀ε₀∂E/∂t","أربع معادلات تجمع الكهرباء والمغناطيسية، وتتنبأ بالموجات الكهرومغناطيسية التي تسير بسرعة الضوء.","Four equations unify electricity and magnetism and predict light-speed electromagnetic waves.","الهوائيات والاتصالات اللاسلكية والألياف والميكروويف.","Antennas, wireless, optical fibre and microwaves."],
+ ["a","معادلة المحوّل","Transformer equation","V₁/V₂ = N₁/N₂ = I₂/I₁","نسبة الجهدين تساوي نسبة عدد اللفات، والتيار يتغير بعكسها في المحوّل المثالي.","Voltage ratio equals turns ratio; current changes inversely in an ideal transformer.","رفع الجهد للنقل وخفضه للتوزيع، ومحولات الشحن.","Stepping voltage up for transmission and down for use."],
+ ["a","القدرة في دوائر التيار المتناوب","AC power","P = V·I·cosφ   Q = V·I·sinφ   S = V·I","القدرة الفعالة P تنجز الشغل، والمتفاعلة Q تتبادل بين المصدر والحمل، والظاهرية S مجموعهما الاتجاهي.","Real power P does work, reactive Q sloshes back and forth, apparent S is their vector sum.","تصحيح معامل القدرة وتسعير الكهرباء الصناعية واختيار المولدات بالـ kVA.","Power-factor correction, tariffs and sizing generators in kVA."],
+ ["a","القدرة ثلاثية الطور","Three-phase power","P = √3 · V_L · I_L · cosφ","قدرة النظام ثلاثي الطور المتوازن تساوي الجذر التربيعي لـ 3 مضروباً بجهد الخط وتيار الخط ومعامل القدرة.","Balanced three-phase power is √3 times line voltage, line current and power factor.","حساب أحمال المصانع والمكائن ثلاثية الطور.","Factory loads and three-phase machines."],
+ ["a","الممانعة والرنين","Impedance and resonance","Z = R + j(X_L − X_C)   f₀ = 1/(2π√LC)","الممانعة هي مقاومة الدائرة للتيار المتناوب، ويحدث الرنين عندما تتساوى المفاعلتان الحثية والسعوية.","Impedance is AC opposition; resonance occurs when inductive and capacitive reactances cancel.","المرشحات ودوائر التوليف في الراديو والاتصالات.","Filters and tuning circuits in radio and communications."],
+ ["a","الثابت الزمني RC وRL","RC and RL time constants","τ = R·C   τ = L/R","الزمن اللازم لوصول الشحن أو التيار إلى 63% من قيمته النهائية في الدائرة.","Time for charge or current to reach 63% of its final value.","المؤقتات ومانع الارتداد في الأزرار ودوائر التأخير.","Timers, button debouncing and delay circuits."]
+];
+const cats={c:['الدوائر','Circuits'],t:['نظريات الشبكات','Network theorems'],e:['الكهروستاتيكا','Electrostatics'],m:['المغناطيسية','Magnetism'],a:['التيار المتناوب والقدرة','AC & power']};
+{const dl=[...discoveries].sort((a,b)=>a[0]<b[0]?1:-1);
+document.getElementById('dfeed').innerHTML=dl.map(d=>`<article class="post"><div class="meta"><span>${bi(fmt(d[0],'ar'),fmt(d[0],'en'))}</span><span>${bi('المصدر: '+d[1],'Source: '+d[1])}</span></div><h3>${bi(d[3],d[4])}</h3><p>${bi(d[5],d[6])}</p><a class="src" href="${esc(d[2])}">${bi('اقرأ في المصدر ←','Read at the source →')}</a></article>`).join('');
+const dn=[...deptnews].sort((a,b)=>a[0]<b[0]?1:-1);
+const row=d=>`<div class="dn"><div class="m">${bi(fmt(d[0],'ar')+' · '+d[2],fmt(d[0],'en')+' · '+d[2])}</div><h4>${bi(d[4],d[5])}</h4><p>${bi(d[6],d[7])}</p><a href="${esc(d[3])}">${bi('المصدر ←','Source →')}</a></div>`;
+document.getElementById('dIQ').innerHTML=dn.filter(d=>d[1]==='iq').map(row).join('');
+document.getElementById('dWO').innerHTML=dn.filter(d=>d[1]!=='iq').map(row).join('');
+const hd=document.getElementById('hdisc');hd.innerHTML=`<div class="k"><span>${bi('أحدث الاكتشافات','Latest discoveries')}</span><a href="#discoveries">${bi('الكل','All')}</a></div><ul>${dl.slice(0,4).map(d=>`<li><a href="#discoveries">${bi(d[3],d[4])}</a><span class="dl">${bi(fmt(d[0],'ar'),fmt(d[0],'en'))}</span></li>`).join('')}</ul>`;
+const hp=document.getElementById('hdept');hp.innerHTML=`<div class="k"><span>${bi('أخبار الأقسام','Department news')}</span><a href="#depts">${bi('الكل','All')}</a></div><ul>${[...dn.filter(d=>d[1]==='iq').slice(0,2),...dn.filter(d=>d[1]!=='iq').slice(0,2)].map(d=>`<li><a href="#depts"><span class="tag">${d[1]==='iq'?bi('العراق','Iraq'):bi('العالم','World')}</span>${bi(d[4],d[5])}</a></li>`).join('')}</ul>`;
+let cat='';const lq=document.getElementById('lq'),lg=document.getElementById('lgrid'),lfs=document.getElementById('lfs');
+lfs.innerHTML=`<button class="lf" type="button" data-c="" aria-pressed="true">${bi('الكل','All')}</button>`+Object.entries(cats).map(([k,v])=>`<button class="lf" type="button" data-c="${k}" aria-pressed="false">${bi(v[0],v[1])}</button>`).join('');
+const drawLaws=()=>{const q=lq.value.trim().toLowerCase();const r=laws.filter(l=>(!cat||l[0]===cat)&&(!q||l.slice(1).join(' ').toLowerCase().includes(q)));lg.innerHTML=r.length?r.map(l=>`<article class="law"><span class="c">${bi(cats[l[0]][0],cats[l[0]][1])}</span><h3>${bi(l[1],l[2])}</h3><div class="eq">${esc(l[3])}</div><p>${bi(l[4],l[5])}</p><div class="use">${bi('الاستخدام: '+l[6],'Used in: '+l[7])}</div></article>`).join(''):`<p>${bi('لا يوجد قانون مطابق.','No matching law.')}</p>`};
+lfs.addEventListener('click',e=>{const b=e.target.closest('.lf');if(!b)return;cat=b.dataset.c;lfs.querySelectorAll('.lf').forEach(x=>x.setAttribute('aria-pressed',x===b));drawLaws()});
+lq.addEventListener('input',drawLaws);drawLaws();
+const side=document.querySelector('.side'),pan=['hnews','hdisc','hdept','hgrants'].map(id=>document.getElementById(id)).filter(Boolean);
+if(side&&pan.length>1){const names={hnews:['أخبار الطاقة','Power news'],hdisc:['اكتشافات','Discoveries'],hdept:['الأقسام','Departments'],hgrants:['منح','Scholarships']};
+const bar=document.createElement('div');bar.className='htabs';bar.setAttribute('role','tablist');
+bar.innerHTML=pan.map((p,i)=>`<button type="button" role="tab" data-p="${p.id}" aria-selected="${i===0}">${bi(names[p.id][0],names[p.id][1])}</button>`).join('');
+side.insertBefore(bar,pan[0]);const show=id=>{pan.forEach(p=>p.hidden=p.id!==id);bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===id))};
+let saved='hnews';try{saved=localStorage.getItem('mhk-tab')||'hnews'}catch(e){}show(pan.some(p=>p.id===saved)?saved:pan[0].id);
+bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;show(b.dataset.p);try{localStorage.setItem('mhk-tab',b.dataset.p)}catch(e){}})}}
 
 
 const root=document.documentElement,btn=document.getElementById('lang');
