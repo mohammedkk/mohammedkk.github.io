@@ -789,8 +789,6 @@ document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()
   try{await navigator.clipboard.writeText(b.dataset.copy);b.innerHTML=bi('تم النسخ ✓','Copied ✓')}catch(e){b.innerHTML=bi('انسخه يدوياً','Copy it manually')}
   setTimeout(()=>{b.innerHTML=old},1800);
 }));
-}
-
 {const hero=document.querySelector('header.hero'),tiles=document.getElementById('tiles');
 const views=[...document.querySelectorAll('#mainc > section.band')];
 const groups={about:['about','research','contact']};
@@ -800,6 +798,7 @@ views.forEach(v=>v.hidden=!(hit&&show.includes(v.id)));hero.hidden=hit;tiles.hid
 document.querySelectorAll('nav .links a').forEach(a=>{const h=a.getAttribute('href').slice(1);a.toggleAttribute('aria-current',hit?h===key:h==='');if(a.hasAttribute('aria-current'))a.setAttribute('aria-current','page')});
 if(hit)window.scrollTo(0,id===key?0:(document.getElementById(id)?.offsetTop||0)-70);else if(!id)window.scrollTo(0,0)};
 window.addEventListener('hashchange',route);route();}
+}
 </script>
 </body>
 </html>
