@@ -107,6 +107,24 @@ nav .links a:hover,nav .links a:focus-visible{background:rgba(255,255,255,.12);o
 .htabs button{flex:none;font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:0 14px;border-radius:8px 8px 0 0;border:1px solid rgba(255,255,255,.22);border-bottom:0;background:rgba(255,255,255,.04);color:#cfe3ec;cursor:pointer}
 .htabs button[aria-selected=true]{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 3px 0 #e48a52}
 .hg .tag{font-size:11.5px;padding:1px 7px;border-radius:9px;background:rgba(255,255,255,.16);margin-inline-end:6px;white-space:nowrap}
+.wx,.cal{background:#f4f8fa;color:#10202a;border-radius:10px;padding:16px 18px}
+.wxh{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;color:#0b4f6c;margin-bottom:8px}.wxs{font-weight:500;color:#4a5d68;font-size:13px}
+.wxnow{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.wxnow .t{font-size:46px;font-weight:700;line-height:1;direction:ltr}.wxnow .d{font-size:16px;font-weight:700}.wxnow .x{font-size:13.5px;color:#4a5d68}
+.wxhrs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:12px 0 10px;align-items:end;height:74px}
+.wxhrs div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:12px;color:#4a5d68;height:100%}
+.wxhrs i{display:block;width:70%;background:linear-gradient(#e48a52,#b8571f);border-radius:4px 4px 0 0;margin:2px 0}
+.wxhrs b{color:#10202a;font-size:12.5px;direction:ltr}
+.wxd{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;border-top:1px solid #d5e0e5;padding-top:8px;text-align:center;font-size:12.5px}
+.wxd b{display:block;font-size:13px;direction:ltr}.wxd span{color:#4a5d68}
+.wxm{margin:0;color:#4a5d68;font-size:14px}
+.calh{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-bottom:8px}
+.calh b{font-size:16px;color:#0b4f6c}.calh span{font-size:14px;color:#b8571f;font-weight:700}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.calg .w{font-size:11.5px;color:#4a5d68;font-weight:700;padding:2px 0}
+.calg .c{border-radius:6px;padding:3px 0;line-height:1.15}.calg .c b{display:block;font-size:14px}.calg .c small{font-size:10.5px;color:#4a5d68}
+.calg .c.today{background:#0b4f6c;color:#fff}.calg .c.today small{color:#cfe3ec}
+.calg .c.fri b{color:#b8571f}.calg .c.today.fri b{color:#fff}
 .sheet{position:relative;background:#f4f8fa;border-radius:10px 10px 0 0;min-height:360px;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
 .sheet svg{display:block;width:100%;height:auto}
 .tblock{position:absolute;inset-inline-end:14px;bottom:12px;background:#fff;border:1.5px solid #10202a;font:12.5px/1.35 "IBM Plex Sans",sans-serif;color:#10202a;display:grid;grid-template-columns:auto auto;direction:ltr}
@@ -139,46 +157,8 @@ nav .links a:hover,nav .links a:focus-visible{background:rgba(255,255,255,.12);o
     </div>
   </div>
   <div class="side"><aside class="hnews" id="hnews" aria-label="Latest news"></aside><aside class="hnews hg" id="hdisc" aria-label="Discoveries"></aside><aside class="hnews hg" id="hdept" aria-label="Department news"></aside><aside class="hnews hg" id="hgrants" aria-label="Scholarships"></aside>
-  <div class="sheet" aria-label="Schematic illustration: motor, sensor, ESP32 node and diagnosed waveform">
-    <svg viewBox="0 0 640 380" role="img">
-      <defs>
-        <pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#d7e4ea" stroke-width="1"/></pattern>
-        <linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a7594"/><stop offset="1" stop-color="#0b4f6c"/></linearGradient>
-        <linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9773d"/><stop offset="1" stop-color="#a4481a"/></linearGradient>
-      </defs>
-      <rect width="640" height="380" fill="url(#g)"/>
-      <!-- motor -->
-      <ellipse cx="120" cy="232" rx="78" ry="12" fill="#10202a" opacity=".12"/>
-      <rect x="52" y="140" width="130" height="88" rx="14" fill="url(#m)"/>
-      <rect x="182" y="170" width="34" height="26" rx="4" fill="#5c7480"/>
-      <g fill="#ffffff" opacity=".18"><rect x="64" y="150" width="8" height="68" rx="3"/><rect x="80" y="150" width="8" height="68" rx="3"/><rect x="96" y="150" width="8" height="68" rx="3"/><rect x="112" y="150" width="8" height="68" rx="3"/><rect x="128" y="150" width="8" height="68" rx="3"/></g>
-      <rect x="52" y="140" width="130" height="6" rx="3" fill="#7fb4c9"/>
-      <rect x="70" y="228" width="94" height="10" rx="3" fill="#10202a"/>
-      <text x="117" y="262" text-anchor="middle" font-family="IBM Plex Sans" font-size="13" fill="#10202a">M1 · 3φ motor</text>
-      <!-- sensor -->
-      <circle cx="117" cy="128" r="10" fill="url(#c)"/><path d="M117 118V88H300" fill="none" stroke="#10202a" stroke-width="2"/>
-      <text x="134" y="114" font-family="IBM Plex Sans" font-size="12" fill="#10202a">vib / I</text>
-      <!-- ESP32 -->
-      <rect x="300" y="60" width="120" height="62" rx="6" fill="#10202a"/>
-      <g fill="#c9d6dc"><rect x="306" y="54" width="4" height="6"/><rect x="316" y="54" width="4" height="6"/><rect x="326" y="54" width="4" height="6"/><rect x="336" y="54" width="4" height="6"/><rect x="346" y="54" width="4" height="6"/><rect x="306" y="122" width="4" height="6"/><rect x="316" y="122" width="4" height="6"/><rect x="326" y="122" width="4" height="6"/><rect x="336" y="122" width="4" height="6"/></g>
-      <rect x="360" y="70" width="48" height="40" rx="3" fill="#2b3d47"/>
-      <text x="330" y="95" font-family="IBM Plex Sans" font-size="12" font-weight="700" fill="#fff">ESP32</text>
-      <path d="M432 76q12 -14 0 -28M444 82q22 -24 0 -48" fill="none" stroke="#b8571f" stroke-width="2.5" stroke-linecap="round"/>
-      <path d="M360 122V170H420" fill="none" stroke="#10202a" stroke-width="2"/>
-      <!-- scope -->
-      <rect x="420" y="146" width="196" height="128" rx="8" fill="#0d1619"/>
-      <rect x="430" y="156" width="176" height="96" fill="#10303d"/>
-      <g stroke="#1f4b5c" stroke-width="1"><path d="M430 204H606M474 156V252M518 156V252M562 156V252"/></g>
-      <path class="trace" d="M430 204q11-30 22 0t22 0 22 0 22 0q6-44 11 0q5 30 11 0t22 0 22 0 22 0" fill="none" stroke="#e48a52" stroke-width="2.4"/>
-      <circle cx="529" cy="170" r="14" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 3"/>
-      <text x="518" y="268" text-anchor="middle" font-family="IBM Plex Sans" font-size="11.5" fill="#9fb2ba">fault signature → CNN</text>
-      <!-- PID loop -->
-      <path d="M216 183H260V300H520V274" fill="none" stroke="#10202a" stroke-width="2" stroke-dasharray="6 4"/>
-      <rect x="236" y="286" width="64" height="28" rx="4" fill="#fff" stroke="#10202a" stroke-width="1.5"/>
-      <text x="268" y="305" text-anchor="middle" font-family="IBM Plex Sans" font-size="13" font-weight="700" fill="#0b4f6c">PID</text>
-    </svg>
-    <div class="tblock"><span><b>DWG</b></span><span>MHK-01</span><span><b>DEPT</b></span><span>Electrical Eng.</span><span><b>UNIV</b></span><span>Wasit</span></div>
-  </div>
+  <section class="wx" id="wx" aria-label="Weather in Kut"><div class="wxh"><span><span lang="ar">الطقس في الكوت</span><span lang="en">Weather in Kut</span></span><span class="wxs" id="wxs"></span></div><div id="wxb"><p class="wxm"><span lang="ar">جارٍ تحميل الطقس…</span><span lang="en">Loading weather…</span></p></div></section>
+  <section class="cal" id="cal" aria-label="Calendar"></section>
 </div></div></header>
 
 <style>
@@ -576,6 +556,28 @@ lfs.innerHTML=`<button class="lf" type="button" data-c="" aria-pressed="true">${
 const drawLaws=()=>{const q=lq.value.trim().toLowerCase();const r=laws.filter(l=>(!cat||l[0]===cat)&&(!q||l.slice(1).join(' ').toLowerCase().includes(q)));lg.innerHTML=r.length?r.map(l=>`<article class="law"><span class="c">${bi(cats[l[0]][0],cats[l[0]][1])}</span><h3>${bi(l[1],l[2])}</h3><div class="eq">${esc(l[3])}</div><p>${bi(l[4],l[5])}</p><div class="use">${bi('الاستخدام: '+l[6],'Used in: '+l[7])}</div></article>`).join(''):`<p>${bi('لا يوجد قانون مطابق.','No matching law.')}</p>`};
 lfs.addEventListener('click',e=>{const b=e.target.closest('.lf');if(!b)return;cat=b.dataset.c;lfs.querySelectorAll('.lf').forEach(x=>x.setAttribute('aria-pressed',x===b));drawLaws()});
 lq.addEventListener('input',drawLaws);drawLaws();
+{const WMO={0:['صحو','Clear'],1:['صحو غالباً','Mostly clear'],2:['غائم جزئياً','Partly cloudy'],3:['غائم','Overcast'],45:['ضباب','Fog'],48:['ضباب متجمد','Rime fog'],51:['رذاذ خفيف','Light drizzle'],53:['رذاذ','Drizzle'],55:['رذاذ كثيف','Heavy drizzle'],61:['مطر خفيف','Light rain'],63:['مطر','Rain'],65:['مطر غزير','Heavy rain'],71:['ثلج خفيف','Light snow'],73:['ثلج','Snow'],75:['ثلج كثيف','Heavy snow'],80:['زخات خفيفة','Light showers'],81:['زخات مطر','Showers'],82:['زخات غزيرة','Heavy showers'],95:['عاصفة رعدية','Thunderstorm'],96:['عاصفة رعدية مع برد','Thunderstorm, hail'],99:['عاصفة رعدية مع برد','Thunderstorm, hail']};
+const w=c=>WMO[c]||['—','—'];const r=n=>Math.round(n);
+const dayName=(iso,l)=>{const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(l==='ar'?'ar-IQ':'en-GB',{weekday:'short'})};
+const wb=document.getElementById('wxb'),ws=document.getElementById('wxs');
+const url='https://api.open-meteo.com/v1/forecast?latitude=32.51&longitude=45.82&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FBaghdad&forecast_days=5';
+const loadWx=()=>fetch(url).then(x=>{if(!x.ok)throw 0;return x.json()}).then(j=>{const c=j.current;const now=c.time;const hi=j.hourly.time.findIndex(t=>t>=now);const hrs=[0,3,6,9,12,15].map(k=>hi+k).filter(i=>i>=0&&i<j.hourly.time.length);
+const temps=hrs.map(i=>j.hourly.temperature_2m[i]);const mn=Math.min(...temps),mx=Math.max(...temps);
+wb.innerHTML=`<div class="wxnow"><div class="t">${r(c.temperature_2m)}°</div><div><div class="d">${bi(w(c.weather_code)[0],w(c.weather_code)[1])}</div><div class="x">${bi('الإحساس '+r(c.apparent_temperature)+'° · الرطوبة '+r(c.relative_humidity_2m)+'% · الرياح '+r(c.wind_speed_10m)+' كم/س','Feels '+r(c.apparent_temperature)+'° · Humidity '+r(c.relative_humidity_2m)+'% · Wind '+r(c.wind_speed_10m)+' km/h')}</div></div></div>
+<div class="wxhrs" aria-label="Next hours">${hrs.map(i=>{const t=j.hourly.temperature_2m[i];const h=20+((t-mn)/((mx-mn)||1))*30;return `<div><b>${r(t)}°</b><i style="height:${h.toFixed(0)}px"></i>${esc(j.hourly.time[i].slice(11,16))}</div>`}).join('')}</div>
+<div class="wxd">${j.daily.time.map((d,i)=>`<div><span>${bi(dayName(d,'ar'),dayName(d,'en'))}</span><b>${r(j.daily.temperature_2m_max[i])}° / ${r(j.daily.temperature_2m_min[i])}°</b><span>${bi(w(j.daily.weather_code[i])[0],w(j.daily.weather_code[i])[1])}${j.daily.precipitation_probability_max[i]>=30?' · '+j.daily.precipitation_probability_max[i]+'%':''}</span></div>`).join('')}</div>`;
+ws.innerHTML=bi('تحديث '+now.slice(11,16),'Updated '+now.slice(11,16));
+}).catch(()=>{wb.innerHTML=`<p class="wxm">${bi('تعذّر تحميل الطقس الآن.','Weather is unavailable right now.')}</p>`});
+loadWx();setInterval(loadWx,30*60*1000);
+const cal=document.getElementById('cal');const T=new Date();const y=T.getFullYear(),mo=T.getMonth();
+const hij=(d,o)=>{try{return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',o).format(d)}catch(e){return ''}};
+const hijE=(d,o)=>{try{return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',o).format(d)}catch(e){return ''}};
+const hd=d=>{try{return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn',{day:'numeric'}).format(d)}catch(e){return ''}};
+const first=new Date(y,mo,1),days=new Date(y,mo+1,0).getDate(),off=(first.getDay()+1)%7;
+const wk=[['سبت','Sat'],['أحد','Sun'],['اثنين','Mon'],['ثلاثاء','Tue'],['أربعاء','Wed'],['خميس','Thu'],['جمعة','Fri']];
+let cells='';for(let i=0;i<off;i++)cells+='<div></div>';
+for(let d=1;d<=days;d++){const dt=new Date(y,mo,d);cells+=`<div class="c${d===T.getDate()?' today':''}${dt.getDay()===5?' fri':''}"><b>${d}</b><small>${esc(hd(dt))}</small></div>`}
+cal.innerHTML=`<div class="calh"><b>${bi(T.toLocaleDateString('ar-IQ',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),T.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</b><span>${bi(hij(T,{day:'numeric',month:'long',year:'numeric'}),hijE(T,{day:'numeric',month:'long',year:'numeric'}))}</span></div><div class="calg">${wk.map(x=>`<div class="w">${bi(x[0],x[1])}</div>`).join('')}${cells}</div>`;}
 const side=document.querySelector('.side'),pan=['hnews','hdisc','hdept','hgrants'].map(id=>document.getElementById(id)).filter(Boolean);
 if(side&&pan.length>1){const names={hnews:['أخبار الطاقة','Power news'],hdisc:['اكتشافات','Discoveries'],hdept:['الأقسام','Departments'],hgrants:['منح','Scholarships']};
 const bar=document.createElement('div');bar.className='htabs';bar.setAttribute('role','tablist');
