@@ -50,6 +50,31 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
 </head>
 <body>
 <div id="sky" aria-hidden="true"></div>
+<dialog id="authd" aria-labelledby="adt"><div class="ad">
+  <button class="x" type="button" id="adx" aria-label="Close">×</button>
+  <div id="aout">
+    <h3 id="adt"><span lang="ar">الاشتراك في البوابة</span><span lang="en">Join the hub</span></h3>
+    <p class="sub"><span lang="ar">سجّل حساباً مجانياً بالبريد وكلمة السر، أو ادخل مباشرة بحساب Google.</span><span lang="en">Create a free account with email and password, or continue with Google.</span></p>
+    <div class="atabs" role="tablist"><button type="button" role="tab" id="t-in" aria-selected="true"><span lang="ar">تسجيل الدخول</span><span lang="en">Sign in</span></button><button type="button" role="tab" id="t-up" aria-selected="false"><span lang="ar">حساب جديد</span><span lang="en">New account</span></button></div>
+    <form id="af" novalidate>
+      <div id="nmw" hidden><label for="anm"><span lang="ar">الاسم</span><span lang="en">Name</span></label><input id="anm" autocomplete="name" maxlength="60"></div>
+      <label for="aem"><span lang="ar">البريد الإلكتروني</span><span lang="en">Email</span></label><input id="aem" type="email" autocomplete="email" required>
+      <label for="apw"><span lang="ar">كلمة السر (6 أحرف على الأقل)</span><span lang="en">Password (at least 6 characters)</span></label><input id="apw" type="password" autocomplete="current-password" minlength="6" required>
+      <button class="pri" type="submit" id="asub"><span lang="ar">دخول</span><span lang="en">Sign in</span></button>
+      <button class="lnk" type="button" id="afg"><span lang="ar">نسيت كلمة السر؟</span><span lang="en">Forgot password?</span></button>
+    </form>
+    <p class="or"><span lang="ar">أو</span><span lang="en">or</span></p>
+    <button class="goo" type="button" id="agg"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span lang="ar">المتابعة بحساب Google</span><span lang="en">Continue with Google</span></button>
+  </div>
+  <div id="ain" hidden>
+    <h3><span lang="ar">حسابك</span><span lang="en">Your account</span></h3>
+    <div class="me2"><div class="av" id="aav"></div><div><b id="anmv"></b><div class="sub" id="aemv" style="margin:0;direction:ltr;text-align:start"></div></div></div>
+    <p class="sub"><span lang="ar">أنت مشترك في البوابة. شكراً لانضمامك.</span><span lang="en">You are a member of the hub. Thanks for joining.</span></p>
+    <button class="pri" type="button" id="aout2"><span lang="ar">تسجيل الخروج</span><span lang="en">Sign out</span></button>
+  </div>
+  <p class="msg" id="amsg" role="status"></p>
+</div></dialog>
+
 
 <style>
 nav{position:sticky;top:0;z-index:5;background:var(--pet);color:#fff;border-bottom:1px solid rgba(255,255,255,.12)}
@@ -65,10 +90,11 @@ nav .links a:hover,nav .links a:focus-visible{background:rgba(255,255,255,.12);o
 @media(max-width:700px){nav .wrap{gap:10px}nav .links{display:none;order:3;width:100%}#menu{display:inline-flex;align-items:center;gap:6px}
 nav.open .links{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px 0 12px;max-height:70vh;overflow-y:auto}
 nav.open .links a{background:rgba(255,255,255,.08);padding:12px;border-radius:8px;font-size:15px}
-nav .me{font-size:15px}#mode .mt,#menu .mt{display:none}#mode{padding:0 10px}#lang,#menu{padding:0 11px;font-size:14px;min-height:40px}.stats{display:grid!important;grid-template-columns:1fr 1fr}.hero .chips{display:none}.hero .role{font-size:16.5px}.hero h1{font-size:34px}.moon{top:60px!important}}
+nav .me{font-size:15px}#acct{padding:0 11px}#acct .mt{display:none}.lfull{display:none}.lshort{display:inline}#mode .mt,#menu .mt{display:none}#mode{padding:0 10px}#lang,#menu{padding:0 11px;font-size:14px;min-height:40px}.stats{display:grid!important;grid-template-columns:1fr 1fr}.hero .chips{display:none}.hero .role{font-size:16.5px}.hero h1{font-size:34px}.moon{top:60px!important}}
 </style>
 <nav><div class="wrap">
   <a class="me" href="#" style="color:#fff;text-decoration:none"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
+  <button id="acct" type="button" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg> <span class="mt" id="acctl"><span lang="ar">دخول / اشتراك</span><span lang="en">Sign in / Join</span></span></button>
   <button id="mode" type="button" aria-label="Day or night mode"></button>
   <button id="lang" type="button" aria-label="Switch language">English</button>
   <button id="menu" type="button" aria-expanded="false" aria-controls="navlinks" aria-label="Menu">☰ <span class="mt"><span lang="ar">القائمة</span><span lang="en">Menu</span></span></button>
@@ -117,6 +143,25 @@ nav .me{font-size:15px}#mode .mt,#menu .mt{display:none}#mode{padding:0 10px}#la
 .htabs button{flex:none;font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:0 14px;border-radius:8px 8px 0 0;border:1px solid rgba(255,255,255,.22);border-bottom:0;background:rgba(255,255,255,.04);color:#cfe3ec;cursor:pointer}
 .htabs button[aria-selected=true]{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 3px 0 #e48a52}
 .hg .tag{font-size:11.5px;padding:1px 7px;border-radius:9px;background:rgba(255,255,255,.16);margin-inline-end:6px;white-space:nowrap}
+#acct{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:0 14px;border-radius:22px;border:0;background:#e48a52;color:#10202a;cursor:pointer;white-space:nowrap}
+#acct.in{background:rgba(255,255,255,.14);color:#fff;border:1.5px solid rgba(255,255,255,.45)}
+.lshort{display:none}
+dialog#authd{border:0;border-radius:14px;padding:0;width:min(420px,94vw);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog#authd::backdrop{background:rgba(8,20,26,.55)}
+.ad{padding:22px 22px 18px}.ad h3{margin:0 0 4px;font-size:21px}.ad .sub{margin:0 0 14px;color:var(--mute);font-size:14.5px}
+.atabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px}
+.atabs button{font:inherit;font-weight:700;min-height:44px;border-radius:8px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.atabs button[aria-selected=true]{background:var(--pet);color:#fff;border-color:var(--pet)}
+.ad label{display:block;font-size:14px;font-weight:700;margin:10px 0 4px}
+.ad input{width:100%;font:inherit;font-size:16px;min-height:46px;padding:0 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.ad .pri{width:100%;margin-top:14px;font:inherit;font-weight:700;font-size:16px;min-height:48px;border:0;border-radius:8px;background:var(--cu);color:#fff;cursor:pointer}
+.ad .goo{width:100%;margin-top:10px;font:inherit;font-weight:700;font-size:15.5px;min-height:48px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:#1f1f1f;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+.ad .or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px;margin:14px 0 0}.ad .or::before,.ad .or::after{content:"";flex:1;height:1px;background:var(--line)}
+.ad .msg{min-height:20px;margin:10px 0 0;font-size:14px}.ad .msg.err{color:#c0392b}.ad .msg.ok{color:#1e8449}
+.ad .lnk{background:none;border:0;padding:0;font:inherit;font-size:14px;color:var(--cu);cursor:pointer;text-decoration:underline;margin-top:8px}
+.ad .x{float:inline-end;background:none;border:0;font-size:24px;line-height:1;color:var(--mute);cursor:pointer;min-width:44px;min-height:44px;margin:-12px -12px 0 0}
+.ad .me2{display:flex;align-items:center;gap:12px;margin:6px 0 12px}.ad .av{width:48px;height:48px;border-radius:50%;background:var(--pet);color:#fff;display:grid;place-items:center;font-weight:700;font-size:20px;overflow:hidden}.ad .av img{width:100%;height:100%;object-fit:cover}
+#visits{direction:ltr;unicode-bidi:isolate;font-weight:700;color:var(--cu)}
 #mode{font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:0 12px;border-radius:22px;border:1.5px solid rgba(255,255,255,.45);background:transparent;color:#fff;cursor:pointer;white-space:nowrap}
 body,.band,.post,.dn,.dd,.mf,.lb,.law,.tl,.gc,.wx,.cal{transition:background-color .8s ease,color .8s ease,border-color .8s ease}
 :root[data-theme=dark] .wx,:root[data-theme=dark] .cal{background:#132730;color:#e6eef1}
@@ -487,7 +532,7 @@ footer{padding:24px max(5vw,16px);border-top:1px solid var(--line);color:var(--m
   </div>
 </div></section>
 </main>
-<footer><span lang="ar">بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، جامعة واسط · 2026</span><span lang="en">Electrical Engineering Hub · edited by Mohammed Hamzah Khudhur, University of Wasit · 2026</span></footer>
+<footer><span lang="ar">عدد الزيارات: </span><span lang="en">Visits: </span><span id="visits">—</span> · <span lang="ar">بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، جامعة واسط · 2026</span><span lang="en">Electrical Engineering Hub · edited by Mohammed Hamzah Khudhur, University of Wasit · 2026</span></footer>
 
 <script>
 {
@@ -833,7 +878,7 @@ bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
 
 
 const root=document.documentElement,btn=document.getElementById('lang');
-const setLang=l=>{root.dataset.lang=l;root.lang=l;root.dir=l==='ar'?'rtl':'ltr';btn.textContent=l==='ar'?'English':'العربية';try{localStorage.setItem('mhk-lang',l)}catch(e){}};
+const setLang=l=>{root.dataset.lang=l;root.lang=l;root.dir=l==='ar'?'rtl':'ltr';btn.innerHTML=l==='ar'?'<span class="lfull">English</span><span class="lshort">EN</span>':'<span class="lfull">العربية</span><span class="lshort">ع</span>';try{localStorage.setItem('mhk-lang',l)}catch(e){}};
 let saved=null;try{saved=localStorage.getItem('mhk-lang')}catch(e){}
 setLang(saved==='en'?'en':'ar');
 btn.addEventListener('click',()=>setLang(root.dataset.lang==='ar'?'en':'ar'));
@@ -854,6 +899,34 @@ window.addEventListener('hashchange',route);route();}
 }
 
 {const nv=document.querySelector('nav'),mb=document.getElementById('menu');if(mb){mb.addEventListener('click',()=>{const o=nv.classList.toggle('open');mb.setAttribute('aria-expanded',o)});document.getElementById('navlinks').addEventListener('click',e=>{if(e.target.closest('a')){nv.classList.remove('open');mb.setAttribute('aria-expanded','false')}})}}
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+{
+const bi=(a,e)=>`<span lang="ar">${a}</span><span lang="en">${e}</span>`;
+const $=id=>document.getElementById(id);const dlg=$('authd'),msg=$('amsg');let mode='in';
+const say=(a,e,ok)=>{msg.className='msg '+(ok?'ok':'err');msg.innerHTML=a?bi(a,e):''};
+const errs={'auth/invalid-email':['البريد الإلكتروني غير صحيح.','Invalid email.'],'auth/missing-password':['اكتب كلمة السر.','Enter a password.'],'auth/weak-password':['كلمة السر قصيرة، 6 أحرف على الأقل.','Password too short (6+).'],'auth/email-already-in-use':['هذا البريد مسجّل مسبقاً، جرّب تسجيل الدخول.','Email already registered; try signing in.'],'auth/invalid-credential':['البريد أو كلمة السر غير صحيحة.','Wrong email or password.'],'auth/wrong-password':['كلمة السر غير صحيحة.','Wrong password.'],'auth/user-not-found':['لا يوجد حساب بهذا البريد.','No account with this email.'],'auth/too-many-requests':['محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة.','Too many attempts; wait and retry.'],'auth/popup-closed-by-user':['أُغلقت نافذة Google قبل الإكمال.','Google window closed.'],'auth/network-request-failed':['تعذّر الاتصال، تحقق من الإنترنت.','Network error.']};
+const fail=e=>{const m=errs[e&&e.code]||['حدث خطأ، حاول مرة أخرى.','Something went wrong; try again.'];say(m[0],m[1])};
+const setMode=m=>{mode=m;$('t-in').setAttribute('aria-selected',m==='in');$('t-up').setAttribute('aria-selected',m==='up');$('nmw').hidden=m!=='up';$('afg').hidden=m!=='in';$('apw').autocomplete=m==='up'?'new-password':'current-password';$('asub').innerHTML=m==='up'?bi('إنشاء الحساب','Create account'):bi('دخول','Sign in');say('')};
+$('t-in').onclick=()=>setMode('in');$('t-up').onclick=()=>setMode('up');
+$('acct').onclick=()=>{say('');try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}};$('adx').onclick=()=>dlg.close();
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+let auth=null;
+try{if(window.firebase){firebase.initializeApp({apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"});auth=firebase.auth();auth.useDeviceLanguage()}}catch(e){}
+const need=()=>{if(!auth){say('خدمة الحسابات غير متاحة هنا. افتح الموقع على mohammedkk.github.io','Accounts are unavailable here. Open mohammedkk.github.io');return false}return true};
+$('af').addEventListener('submit',async e=>{e.preventDefault();if(!need())return;const em=$('aem').value.trim(),pw=$('apw').value;say('جارٍ التنفيذ…','Working…',true);
+try{if(mode==='up'){const c=await auth.createUserWithEmailAndPassword(em,pw);const nm=$('anm').value.trim();if(nm)await c.user.updateProfile({displayName:nm});try{await c.user.sendEmailVerification()}catch(x){}say('تم إنشاء حسابك. أرسلنا رسالة تأكيد إلى بريدك.','Account created. We sent a verification email.',true)}else{await auth.signInWithEmailAndPassword(em,pw);say('')}}catch(x){fail(x)}});
+$('afg').onclick=async()=>{if(!need())return;const em=$('aem').value.trim();if(!em){say('اكتب بريدك أولاً ثم اضغط «نسيت كلمة السر».','Type your email first.');return}try{await auth.sendPasswordResetEmail(em);say('أرسلنا رابط إعادة تعيين كلمة السر إلى بريدك.','Password reset link sent.',true)}catch(x){fail(x)}};
+$('agg').onclick=async()=>{if(!need())return;try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(x){if(x&&x.code==='auth/popup-blocked'){try{await auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider())}catch(y){fail(y)}}else fail(x)}};
+$('aout2').onclick=()=>auth&&auth.signOut();
+const draw=u=>{$('aout').hidden=!!u;$('ain').hidden=!u;const a=$('acct');a.classList.toggle('in',!!u);
+if(u){const nm=u.displayName||(u.email||'').split('@')[0];$('acctl').textContent=nm;$('anmv').textContent=nm;$('aemv').textContent=u.email||'';const av=$('aav');av.textContent='';if(u.photoURL){const im=new Image();im.alt='';im.referrerPolicy='no-referrer';im.src=u.photoURL;av.appendChild(im)}else av.textContent=(nm[0]||'?').toUpperCase()}
+else $('acctl').innerHTML=bi('دخول / اشتراك','Sign in / Join')};
+if(auth)auth.onAuthStateChanged(u=>{draw(u);if(u&&dlg.open)setTimeout(()=>{},0)});else draw(null);
+const vs=$('visits');(async()=>{try{let first=false;try{first=!sessionStorage.getItem('mhk-v');sessionStorage.setItem('mhk-v','1')}catch(e){}const r=await fetch('https://abacus.jasoncameron.dev/'+(first?'hit':'get')+'/mohammedkk-ee-hub/visits');const j=await r.json();if(typeof j.value==='number')vs.textContent=j.value.toLocaleString('en-US')}catch(e){}})();
+}
 </script>
 </body>
 </html>
