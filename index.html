@@ -56,7 +56,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--pet);color:#fff;border-bott
 nav .wrap{display:flex;align-items:center;gap:18px;padding:10px max(5vw,16px);flex-wrap:wrap}
 nav .me{font-weight:700;margin-inline-end:auto;white-space:nowrap}
 nav .links{display:flex;gap:4px;overflow-x:auto}
-nav .links a{flex:none;text-decoration:none;padding:8px 10px;border-radius:6px;font-size:15px;opacity:.88}
+nav .links a{flex:none;text-decoration:none;padding:8px 8px;border-radius:6px;font-size:14.5px;opacity:.88}
 nav .links a:hover,nav .links a:focus-visible{background:rgba(255,255,255,.12);opacity:1}
 #lang{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid rgba(255,255,255,.6);background:transparent;color:#fff;cursor:pointer}
 #lang:hover{background:#fff;color:var(--pet)}
@@ -65,12 +65,13 @@ nav .links a:hover,nav .links a:focus-visible{background:rgba(255,255,255,.12);o
 @media(max-width:700px){nav .wrap{gap:10px}nav .links{display:none;order:3;width:100%}#menu{display:inline-flex;align-items:center;gap:6px}
 nav.open .links{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px 0 12px;max-height:70vh;overflow-y:auto}
 nav.open .links a{background:rgba(255,255,255,.08);padding:12px;border-radius:8px;font-size:15px}
-nav .me{font-size:15px}#lang,#menu{padding:0 11px;font-size:14px;min-height:40px}.stats{display:grid!important;grid-template-columns:1fr 1fr}.hero .chips{display:none}.hero .role{font-size:16.5px}.hero h1{font-size:34px}.moon{top:60px!important}}
+nav .me{font-size:15px}#mode .mt,#menu .mt{display:none}#mode{padding:0 10px}#lang,#menu{padding:0 11px;font-size:14px;min-height:40px}.stats{display:grid!important;grid-template-columns:1fr 1fr}.hero .chips{display:none}.hero .role{font-size:16.5px}.hero h1{font-size:34px}.moon{top:60px!important}}
 </style>
 <nav><div class="wrap">
   <a class="me" href="#" style="color:#fff;text-decoration:none"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
+  <button id="mode" type="button" aria-label="Day or night mode"></button>
   <button id="lang" type="button" aria-label="Switch language">English</button>
-  <button id="menu" type="button" aria-expanded="false" aria-controls="navlinks">☰ <span lang="ar">القائمة</span><span lang="en">Menu</span></button>
+  <button id="menu" type="button" aria-expanded="false" aria-controls="navlinks" aria-label="Menu">☰ <span class="mt"><span lang="ar">القائمة</span><span lang="en">Menu</span></span></button>
   <div class="links" id="navlinks">
     <a href="#"><span lang="ar">الرئيسية</span><span lang="en">Home</span></a>
     <a href="#news"><span lang="ar">أخبار الطاقة</span><span lang="en">Power news</span></a>
@@ -116,6 +117,15 @@ nav .me{font-size:15px}#lang,#menu{padding:0 11px;font-size:14px;min-height:40px
 .htabs button{flex:none;font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:0 14px;border-radius:8px 8px 0 0;border:1px solid rgba(255,255,255,.22);border-bottom:0;background:rgba(255,255,255,.04);color:#cfe3ec;cursor:pointer}
 .htabs button[aria-selected=true]{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 3px 0 #e48a52}
 .hg .tag{font-size:11.5px;padding:1px 7px;border-radius:9px;background:rgba(255,255,255,.16);margin-inline-end:6px;white-space:nowrap}
+#mode{font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:0 12px;border-radius:22px;border:1.5px solid rgba(255,255,255,.45);background:transparent;color:#fff;cursor:pointer;white-space:nowrap}
+body,.band,.post,.dn,.dd,.mf,.lb,.law,.tl,.gc,.wx,.cal{transition:background-color .8s ease,color .8s ease,border-color .8s ease}
+:root[data-theme=dark] .wx,:root[data-theme=dark] .cal{background:#132730;color:#e6eef1}
+:root[data-theme=dark] .wxh{color:#7fb4c9}:root[data-theme=dark] .wxs,:root[data-theme=dark] .wxnow .x,:root[data-theme=dark] .wxhrs div,:root[data-theme=dark] .wxd span,:root[data-theme=dark] .wxm,:root[data-theme=dark] .calg .w,:root[data-theme=dark] .calg .c small{color:#9fb2ba}
+:root[data-theme=dark] .wxhrs b,:root[data-theme=dark] .wxd b{color:#e6eef1}:root[data-theme=dark] .wxd{border-color:#24363e}
+:root[data-theme=dark] .calh b{color:#7fb4c9}:root[data-theme=dark] .calg .c.today{background:#e48a52;color:#10202a}
+:root[data-theme=dark] .skyctl{background:#0d1619;color:#cfe3ec;border-color:#24363e}
+:root[data-theme=dark] .tblock{filter:invert(1)}
+:root[data-theme=dark] #videos .course{background:#132730;color:#e6eef1}:root[data-theme=dark] #videos .course p{color:#9fb2ba}
 .wx,.cal{background:#f4f8fa;color:#10202a;border-radius:10px;padding:16px 18px}
 .wxh{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;color:#0b4f6c;margin-bottom:8px}.wxs{font-weight:500;color:#4a5d68;font-size:13px}
 .wxnow{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
@@ -666,7 +676,13 @@ lq.addEventListener('input',drawLaws);drawLaws();
 const w=c=>WMO[c]||['—','—'];const r=n=>Math.round(n);
 const dayName=(iso,l)=>{const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(l==='ar'?'ar-IQ':'en-GB',{weekday:'short'})};
 const wb=document.getElementById('wxb'),ws=document.getElementById('wxs');
-const url='https://api.open-meteo.com/v1/forecast?latitude=32.51&longitude=45.82&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FBaghdad&forecast_days=5';
+const url='https://api.open-meteo.com/v1/forecast?latitude=32.51&longitude=45.82&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,weather_code&daily=sunrise,sunset,weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FBaghdad&forecast_days=5';
+const MD=document.getElementById('mode');let modePref='auto',isNight=null;try{modePref=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
+const bgHour=()=>{try{return +new Intl.DateTimeFormat('en-GB',{hour:'numeric',hour12:false,timeZone:'Asia/Baghdad'}).format(new Date())}catch(e){return new Date().getHours()}};
+const applyMode=()=>{const night=modePref==='dark'||(modePref==='auto'&&(isNight??(bgHour()<6||bgHour()>=17)));document.documentElement.dataset.theme=night?'dark':'light';
+if(MD)MD.innerHTML=`<span class="mi">${night?'☾':'☀'}</span> <span class="mt">${modePref==='auto'?bi((night?'ليلي':'نهاري')+' · تلقائي',(night?'Night':'Day')+' · auto'):modePref==='dark'?bi('ليلي','Night'):bi('نهاري','Day')}</span>`};
+if(MD)MD.addEventListener('click',()=>{modePref={auto:'light',light:'dark',dark:'auto'}[modePref];try{localStorage.setItem('mhk-mode',modePref)}catch(e){}applyMode()});
+applyMode();setInterval(applyMode,5*60*1000);
 const sky=document.getElementById('sky'),skyc=document.getElementById('skyctl');let skyRaf=0,skyMode='',skyOn=true;try{skyOn=localStorage.getItem('mhk-sky')!=='off'}catch(e){}
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const stopSky=()=>{cancelAnimationFrame(skyRaf);sky.innerHTML=''};
@@ -689,7 +705,7 @@ const temps=hrs.map(i=>j.hourly.temperature_2m[i]);const mn=Math.min(...temps),m
 wb.innerHTML=`<div class="wxnow"><div class="t">${r(c.temperature_2m)}°</div><div><div class="d">${bi(w(c.weather_code)[0],w(c.weather_code)[1])}</div><div class="x">${bi('الإحساس '+r(c.apparent_temperature)+'° · الرطوبة '+r(c.relative_humidity_2m)+'% · الرياح '+r(c.wind_speed_10m)+' كم/س','Feels '+r(c.apparent_temperature)+'° · Humidity '+r(c.relative_humidity_2m)+'% · Wind '+r(c.wind_speed_10m)+' km/h')}</div></div></div>
 <div class="wxhrs" aria-label="Next hours">${hrs.map(i=>{const t=j.hourly.temperature_2m[i];const h=20+((t-mn)/((mx-mn)||1))*30;return `<div><b>${r(t)}°</b><i style="height:${h.toFixed(0)}px"></i>${esc(j.hourly.time[i].slice(11,16))}</div>`}).join('')}</div>
 <div class="wxd">${j.daily.time.map((d,i)=>`<div><span>${bi(dayName(d,'ar'),dayName(d,'en'))}</span><b>${r(j.daily.temperature_2m_max[i])}° / ${r(j.daily.temperature_2m_min[i])}°</b><span>${bi(w(j.daily.weather_code[i])[0],w(j.daily.weather_code[i])[1])}${j.daily.precipitation_probability_max[i]>=30?' · '+j.daily.precipitation_probability_max[i]+'%':''}</span></div>`).join('')}</div>`;
-ws.innerHTML=bi('تحديث '+now.slice(11,16),'Updated '+now.slice(11,16));let fc=c.weather_code,fd=c.is_day;try{const q=new URLSearchParams(location.search).get('sky');const F={sun:[0,1],moon:[0,0],rain:[61,1],heavy:[65,1],storm:[95,1],cloud:[3,1]};if(F[q])[fc,fd]=F[q]}catch(e){}window.__wx={c:fc,d:fd};setSky(fc,fd);
+ws.innerHTML=bi('تحديث '+now.slice(11,16),'Updated '+now.slice(11,16));let fc=c.weather_code,fd=c.is_day;try{const q=new URLSearchParams(location.search).get('sky');const F={sun:[0,1],moon:[0,0],rain:[61,1],heavy:[65,1],storm:[95,1],cloud:[3,1]};if(F[q])[fc,fd]=F[q]}catch(e){}window.__wx={c:fc,d:fd};setSky(fc,fd);isNight=!c.is_day;applyMode();
 }).catch(()=>{wb.innerHTML=`<p class="wxm">${bi('تعذّر تحميل الطقس الآن.','Weather is unavailable right now.')}</p>`});
 loadWx();setInterval(loadWx,30*60*1000);
 const cal=document.getElementById('cal');const T=new Date();const y=T.getFullYear(),mo=T.getMonth();
