@@ -49,6 +49,7 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
 </style>
 </head>
 <body>
+<div id="sky" aria-hidden="true"></div>
 
 <style>
 nav{position:sticky;top:0;z-index:5;background:var(--pet);color:#fff;border-bottom:1px solid rgba(255,255,255,.12)}
@@ -128,6 +129,20 @@ nav .links a:hover,nav .links a:focus-visible{background:rgba(255,255,255,.12);o
 .calg .c{border-radius:6px;padding:3px 0;line-height:1.15}.calg .c b{display:block;font-size:14px}.calg .c small{font-size:10.5px;color:#4a5d68}
 .calg .c.today{background:#0b4f6c;color:#fff}.calg .c.today small{color:#cfe3ec}
 .calg .c.fri b{color:#b8571f}.calg .c.today.fri b{color:#fff}
+#sky{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+#sky canvas{position:absolute;inset:0;width:100%;height:100%}
+.sun{position:absolute;top:-90px;inset-inline-start:-90px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,#fff6c8 0 18%,#ffd45a 30%,rgba(255,190,60,.55) 45%,rgba(255,190,60,0) 70%);animation:sunpulse 6s ease-in-out infinite}
+.beam{position:absolute;top:-40%;left:-30%;width:60%;height:180%;background:linear-gradient(100deg,rgba(255,236,170,0) 0%,rgba(255,226,140,.28) 45%,rgba(255,236,170,0) 90%);transform:rotate(18deg);mix-blend-mode:screen;animation:beam 22s linear infinite}
+.beam.b2{animation-delay:-11s;opacity:.7}
+@keyframes beam{from{left:-60%}to{left:120%}}
+@keyframes sunpulse{50%{transform:scale(1.06)}}
+.moon{position:absolute;top:34px;inset-inline-start:40px;width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fffbe8,#e9e4cf 60%,#cfc8ad);box-shadow:0 0 40px 14px rgba(255,250,225,.45),0 0 120px 40px rgba(200,215,255,.25);animation:moon 9s ease-in-out infinite}
+.moon::after{content:"";position:absolute;top:24%;left:22%;width:18%;height:18%;border-radius:50%;background:rgba(170,160,130,.35);box-shadow:30px 22px 0 -3px rgba(170,160,130,.3),8px 40px 0 -5px rgba(170,160,130,.25)}
+@keyframes moon{50%{transform:translateY(8px)}}
+.cloud{position:absolute;height:60px;border-radius:40px;background:rgba(255,255,255,.55);filter:blur(6px);animation:cloud linear infinite}
+@keyframes cloud{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+.skyctl{font:inherit;font-size:12.5px;border:1px solid #c9d8de;background:#fff;color:#0b4f6c;border-radius:14px;padding:2px 10px;cursor:pointer;min-height:28px}
+@media (prefers-reduced-motion:reduce){.beam,.sun,.moon,.cloud{animation:none!important}}
 .sheet{position:relative;background:#f4f8fa;border-radius:10px 10px 0 0;min-height:360px;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
 .sheet svg{display:block;width:100%;height:auto}
 .tblock{position:absolute;inset-inline-end:14px;bottom:12px;background:#fff;border:1.5px solid #10202a;font:12.5px/1.35 "IBM Plex Sans",sans-serif;color:#10202a;display:grid;grid-template-columns:auto auto;direction:ltr}
@@ -159,7 +174,7 @@ nav .links a:hover,nav .links a:focus-visible{background:rgba(255,255,255,.12);o
     </div>
   </div>
   <div class="side"><aside class="hnews" id="hnews" aria-label="Latest news"></aside><aside class="hnews hg" id="hdisc" aria-label="Discoveries"></aside><aside class="hnews hg" id="hdept" aria-label="Department news"></aside><aside class="hnews hg" id="hmob" aria-label="EVs and drones"></aside><aside class="hnews hg" id="hgrants" aria-label="Scholarships"></aside>
-  <section class="wx" id="wx" aria-label="Weather in Kut"><div class="wxh"><span><span lang="ar">الطقس في الكوت</span><span lang="en">Weather in Kut</span></span><span class="wxs" id="wxs"></span></div><div id="wxb"><p class="wxm"><span lang="ar">جارٍ تحميل الطقس…</span><span lang="en">Loading weather…</span></p></div></section>
+  <section class="wx" id="wx" aria-label="Weather in Kut"><div class="wxh"><span><span lang="ar">الطقس في الكوت</span><span lang="en">Weather in Kut</span></span><span class="wxs" id="wxs"></span><button class="skyctl" id="skyctl" type="button" hidden></button></div><div id="wxb"><p class="wxm"><span lang="ar">جارٍ تحميل الطقس…</span><span lang="en">Loading weather…</span></p></div></section>
   <section class="cal" id="cal" aria-label="Calendar"></section>
 </div></div></header>
 
@@ -646,13 +661,30 @@ lq.addEventListener('input',drawLaws);drawLaws();
 const w=c=>WMO[c]||['—','—'];const r=n=>Math.round(n);
 const dayName=(iso,l)=>{const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(l==='ar'?'ar-IQ':'en-GB',{weekday:'short'})};
 const wb=document.getElementById('wxb'),ws=document.getElementById('wxs');
-const url='https://api.open-meteo.com/v1/forecast?latitude=32.51&longitude=45.82&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FBaghdad&forecast_days=5';
+const url='https://api.open-meteo.com/v1/forecast?latitude=32.51&longitude=45.82&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FBaghdad&forecast_days=5';
+const sky=document.getElementById('sky'),skyc=document.getElementById('skyctl');let skyRaf=0,skyMode='',skyOn=true;try{skyOn=localStorage.getItem('mhk-sky')!=='off'}catch(e){}
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const stopSky=()=>{cancelAnimationFrame(skyRaf);sky.innerHTML=''};
+const rain=(heavy,storm)=>{const cv=document.createElement('canvas');sky.appendChild(cv);const x=cv.getContext('2d');let W,H;const fit=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight};fit();addEventListener('resize',fit);
+const n=Math.round((heavy?260:150)*Math.min(1,innerWidth/1200)+60);const d=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,l:10+Math.random()*16,v:9+Math.random()*9}));let fl=0;
+const tick=()=>{x.clearRect(0,0,W,H);x.strokeStyle='rgba(120,160,190,.55)';x.lineWidth=1.3;x.beginPath();for(const p of d){x.moveTo(p.x,p.y);x.lineTo(p.x-2.5,p.y+p.l);p.y+=p.v;p.x-=1.2;if(p.y>H){p.y=-20;p.x=Math.random()*(W+60)}}x.stroke();
+if(storm){if(fl>0){x.fillStyle=`rgba(255,255,255,${fl/12})`;x.fillRect(0,0,W,H);fl--}else if(Math.random()<.003)fl=10}
+if(!RM)skyRaf=requestAnimationFrame(tick)};tick()};
+const clouds=k=>{for(let i=0;i<k;i++){const c=document.createElement('div');c.className='cloud';c.style.top=(4+Math.random()*30)+'vh';c.style.width=(140+Math.random()*180)+'px';c.style.animationDuration=(60+Math.random()*60)+'s';c.style.animationDelay=(-Math.random()*90)+'s';sky.appendChild(c)}};
+const setSky=(code,isDay)=>{let m='';if([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code))m=(code>=63&&code!==80)?'rain2':'rain';else if(code>=95)m='storm';else if(!isDay&&code<=2)m='moon';else if(isDay&&code<=1)m='sun';else if(isDay&&code===2)m='sunc';else if(code===3||code===45||code===48)m='cloud';
+skyMode=m;skyc.hidden=!m;skyc.innerHTML=skyOn?bi('إيقاف تأثير الطقس','Weather effect off'):bi('تشغيل تأثير الطقس','Weather effect on');stopSky();if(!skyOn||!m)return;
+if(m==='sun'||m==='sunc'){sky.innerHTML='<div class="beam"></div><div class="beam b2"></div><div class="sun"></div>';if(m==='sunc')clouds(3)}
+else if(m==='moon'){sky.innerHTML='<div class="moon"></div>'}
+else if(m==='cloud'){clouds(5)}
+else rain(m==='rain2'||m==='storm',m==='storm')};
+skyc.addEventListener('click',()=>{skyOn=!skyOn;try{localStorage.setItem('mhk-sky',skyOn?'on':'off')}catch(e){}setSky(window.__wx?.c??0,window.__wx?.d??1)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(skyRaf);else if(window.__wx)setSky(window.__wx.c,window.__wx.d)});
 const loadWx=()=>fetch(url).then(x=>{if(!x.ok)throw 0;return x.json()}).then(j=>{const c=j.current;const now=c.time;const hi=j.hourly.time.findIndex(t=>t>=now);const hrs=[0,3,6,9,12,15].map(k=>hi+k).filter(i=>i>=0&&i<j.hourly.time.length);
 const temps=hrs.map(i=>j.hourly.temperature_2m[i]);const mn=Math.min(...temps),mx=Math.max(...temps);
 wb.innerHTML=`<div class="wxnow"><div class="t">${r(c.temperature_2m)}°</div><div><div class="d">${bi(w(c.weather_code)[0],w(c.weather_code)[1])}</div><div class="x">${bi('الإحساس '+r(c.apparent_temperature)+'° · الرطوبة '+r(c.relative_humidity_2m)+'% · الرياح '+r(c.wind_speed_10m)+' كم/س','Feels '+r(c.apparent_temperature)+'° · Humidity '+r(c.relative_humidity_2m)+'% · Wind '+r(c.wind_speed_10m)+' km/h')}</div></div></div>
 <div class="wxhrs" aria-label="Next hours">${hrs.map(i=>{const t=j.hourly.temperature_2m[i];const h=20+((t-mn)/((mx-mn)||1))*30;return `<div><b>${r(t)}°</b><i style="height:${h.toFixed(0)}px"></i>${esc(j.hourly.time[i].slice(11,16))}</div>`}).join('')}</div>
 <div class="wxd">${j.daily.time.map((d,i)=>`<div><span>${bi(dayName(d,'ar'),dayName(d,'en'))}</span><b>${r(j.daily.temperature_2m_max[i])}° / ${r(j.daily.temperature_2m_min[i])}°</b><span>${bi(w(j.daily.weather_code[i])[0],w(j.daily.weather_code[i])[1])}${j.daily.precipitation_probability_max[i]>=30?' · '+j.daily.precipitation_probability_max[i]+'%':''}</span></div>`).join('')}</div>`;
-ws.innerHTML=bi('تحديث '+now.slice(11,16),'Updated '+now.slice(11,16));
+ws.innerHTML=bi('تحديث '+now.slice(11,16),'Updated '+now.slice(11,16));window.__wx={c:c.weather_code,d:c.is_day};setSky(c.weather_code,c.is_day);
 }).catch(()=>{wb.innerHTML=`<p class="wxm">${bi('تعذّر تحميل الطقس الآن.','Weather is unavailable right now.')}</p>`});
 loadWx();setInterval(loadWx,30*60*1000);
 const cal=document.getElementById('cal');const T=new Date();const y=T.getFullYear(),mo=T.getMonth();
