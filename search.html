@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>البحث | Search – بوابة الهندسة الكهربائية</title>
+<meta name="description" content="Search labs, experiments, electrical laws and simulators.">
+<link rel="canonical" href="https://mohammedkk.github.io/search.html">
+<meta property="og:title" content="البحث | Search – بوابة الهندسة الكهربائية">
+<meta property="og:description" content="Search labs, experiments, electrical laws and simulators.">
+<meta property="og:url" content="https://mohammedkk.github.io/search.html">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mohammedkk.github.io/og-image.png">
+<meta property="og:locale" content="ar_IQ">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b4f6c">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://mohammedkk.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Search"}]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/sub.css?v=93358541">
+<script>(()=>{const r=document.documentElement;let l='ar',m='auto';try{l=localStorage.getItem('mhk-lang')||'ar';m=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
+r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
+const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
+r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</script>
+</head>
+<body>
+<header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
+<div class="acts"><a class="srch" href="/search.html" aria-label="Search">🔍</a><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
+<main>
+<nav class="crumb" aria-label="breadcrumb"><a href="/"><span lang="ar">الرئيسية</span><span lang="en">Home</span></a> › <span lang="ar">البحث</span><span lang="en">Search</span></nav>
+<h1><span lang="ar">البحث في البوابة</span><span lang="en">Search the hub</span></h1>
+<p class="sub"><span lang="ar">ابحث في المختبرات والتجارب والقوانين والمحاكيات مرة واحدة، بالعربي أو بالإنكليزي.</span><span lang="en">Search labs, experiments, laws and simulators at once, in Arabic or English.</span></p>
+<input id="q" type="search" autofocus autocomplete="off" placeholder="مثال: ثيفنن، XOR، متسعة، Ohm…" aria-label="Search" style="width:100%;font:inherit;font-size:18px;color:var(--ink);background:var(--pet2);border:1.5px solid var(--cu);border-radius:12px;padding:12px 16px;margin:16px 0 8px">
+<div id="qf" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
+<p id="qn" class="note" style="margin:0 0 6px"></p>
+<div id="qr"></div>
+<script>
+(()=>{
+const T={lab:['مختبر','Lab','📘'],exp:['تجربة','Experiment','🔬'],law:['قانون','Law','⚡'],sim:['محاكي','Simulator','🧪']};
+let D=[],f='';const $=i=>document.getElementById(i);
+const norm=s=>String(s).toLowerCase().normalize('NFKD').replace(/[ً-ٰٟـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[̀-ͯ]/g,'').replace(/[^\p{L}\p{N}+.=⊕·]+/gu,' ').trim();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const strip=w=>w.length>3&&w.startsWith('ال')?w.slice(2):w;
+function run(){const raw=$('q').value.trim();const ws=norm(raw).split(' ').filter(Boolean).map(strip);
+ history.replaceState(null,'',raw?'?q='+encodeURIComponent(raw):location.pathname);
+ if(!ws.length){$('qr').innerHTML='';$('qn').innerHTML='';return}
+ const res=[];for(const d of D){if(f&&d[0]!==f)continue;const ti=d._t,all=d._a;if(!ws.every(w=>all.includes(w)))continue;
+  let sc=ws.reduce((a,w)=>a+(ti.includes(w)?3:1)+(ti.startsWith(w)?2:0),0)+({lab:2,sim:1.5,law:1,exp:0}[d[0]]);res.push([sc,d])}
+ res.sort((a,b)=>b[0]-a[0]);
+ $('qn').innerHTML=`<span lang="ar">${res.length} نتيجة</span><span lang="en">${res.length} results</span>`;
+ $('qr').innerHTML=res.slice(0,60).map(([s,d])=>`<a class="qi" href="${esc(d[5])}"><span class="qt">${T[d[0]][2]} <span lang="ar">${T[d[0]][0]}</span><span lang="en">${T[d[0]][1]}</span></span><b><span lang="ar">${esc(d[1])}</span><span lang="en">${esc(d[2])}</span></b><small><span lang="ar">${esc(d[3]).slice(0,180)}</span><span lang="en">${esc(d[4]).slice(0,180)}</span></small></a>`).join('')||`<p class="note"><span lang="ar">لا توجد نتائج. جرّب كلمة أقصر أو بالإنكليزية.</span><span lang="en">No results. Try a shorter word or Arabic.</span></p>`}
+$('qf').innerHTML=[['','الكل','All']].concat(Object.entries(T).map(([k,v])=>[k,v[0],v[1]])).map(([k,a,e])=>`<button type="button" class="tbtn${k?' ghost':''}" data-f="${k}" style="min-height:34px"><span lang="ar">${a}</span><span lang="en">${e}</span></button>`).join('');
+$('qf').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;f=b.dataset.f;$('qf').querySelectorAll('button').forEach(x=>x.className='tbtn'+(x===b?'':' ghost'));run()});
+$('q').addEventListener('input',run);
+fetch('/assets/search-index.json?v=bf8193c3').then(r=>r.json()).then(j=>{D=j.map(d=>Object.assign(d,{_t:norm(d[1]+' '+d[2]),_a:norm(d.join(' '))}));
+ const q=new URLSearchParams(location.search).get('q');if(q)$('q').value=q;run()});
+})();
+</script>
+</main>
+<footer><span lang="ar">بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، قسم الهندسة الكهربائية، جامعة واسط</span><span lang="en">Electrical Engineering Hub · by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit</span></footer>
+<script>(()=>{const r=document.documentElement,b=document.getElementById('lng');
+const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
+b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
+const s=document.getElementById('shr');if(s)s.addEventListener('click',async()=>{const u=location.href.split('#')[0];try{if(navigator.share)await navigator.share({title:document.title,url:u});else{await navigator.clipboard.writeText(u);s.querySelector('[lang=ar]').textContent='تم نسخ الرابط ✓';s.querySelector('[lang=en]').textContent='Link copied ✓'}}catch(e){}});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="/assets/account.js?v=149b0e94"></script>
+</body>
+</html>
