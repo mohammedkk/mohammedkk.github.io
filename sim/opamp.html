@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محاكي مكبر العمليات | Op-amp amplifier</title>
+<meta name="description" content="العاكس وغير العاكس وتابع الجهد: غيّر المقاومات وشاهد الكسب وموجة الخرج والتشبع. Inverting, non-inverting and follower: change the resistors and see the gain, output wave and clipping.">
+<link rel="canonical" href="https://mohammedkk.github.io/sim/opamp.html">
+<meta property="og:title" content="محاكي مكبر العمليات | Op-amp amplifier">
+<meta property="og:description" content="العاكس وغير العاكس وتابع الجهد: غيّر المقاومات وشاهد الكسب وموجة الخرج والتشبع. Inverting, non-inverting and follower: change the resistors and see the gain, output wave and clipping.">
+<meta property="og:url" content="https://mohammedkk.github.io/sim/opamp.html">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mohammedkk.github.io/og-image.png">
+<meta property="og:locale" content="ar_IQ">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b4f6c">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Op-amp amplifier", "alternateName": "محاكي مكبر العمليات", "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "url": "https://mohammedkk.github.io/sim/opamp.html", "author": {"@type": "Person", "name": "Mohammed Hamzah Khudhur"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://mohammedkk.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Simulators", "item": "https://mohammedkk.github.io/#teaching"}, {"@type": "ListItem", "position": 3, "name": "Op-amp amplifier"}]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/sub.css?v=549f15a8">
+<script>(()=>{const r=document.documentElement;let l='ar',m='auto';try{l=localStorage.getItem('mhk-lang')||'ar';m=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
+r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
+const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
+r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</script>
+</head>
+<body>
+<header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
+<div class="acts"><a class="srch" href="/quiz.html" aria-label="Test yourself" title="اختبر نفسك">📝</a><a class="srch" href="/search.html" aria-label="Search">🔍</a><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
+<main>
+<nav class="crumb" aria-label="breadcrumb"><a href="/"><span lang="ar">الرئيسية</span><span lang="en">Home</span></a> › <a href="/#teaching"><span lang="ar">محاكيات</span><span lang="en">Simulators</span></a> › <span lang="ar">محاكي مكبر العمليات</span><span lang="en">Op-amp amplifier</span></nav>
+<h1><span lang="ar">محاكي مكبر العمليات</span><span lang="en">Op-amp amplifier</span></h1><p class='sub'><span lang="ar">العاكس وغير العاكس وتابع الجهد: غيّر المقاومات وشاهد الكسب وموجة الخرج والتشبع.</span><span lang="en">Inverting, non-inverting and follower: change the resistors and see the gain, output wave and clipping.</span></p>
+<div class="card" style="margin-top:16px">
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px" id="mb">
+<button class="tbtn" data-m="inv" type="button"><span lang="ar">عاكس</span><span lang="en">Inverting</span></button>
+<button class="tbtn ghost" data-m="non" type="button"><span lang="ar">غير عاكس</span><span lang="en">Non-inverting</span></button>
+<button class="tbtn ghost" data-m="fol" type="button"><span lang="ar">تابع جهد</span><span lang="en">Voltage follower</span></button>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px">
+<div id="rfw"><label for="Rf">R<sub>f</sub></label> <b id="Rfv" dir="ltr"></b><input id="Rf" type="range" min="0" max="12" value="6"></div>
+<div id="riw"><label for="Ri">R<sub>in</sub></label> <b id="Riv" dir="ltr"></b><input id="Ri" type="range" min="0" max="12" value="3"></div>
+<div><label for="Vi"><span lang="ar">سعة المدخل</span><span lang="en">Input amplitude</span></label> <b id="Viv" dir="ltr"></b><input id="Vi" type="range" min="1" max="50" value="5"></div>
+<div><label for="Vcc"><span lang="ar">جهد التغذية ±V<sub>CC</sub></span><span lang="en">Supply ±V<sub>CC</sub></span></label> <b id="Vccv" dir="ltr"></b><input id="Vcc" type="range" min="5" max="18" value="12"></div>
+</div>
+<svg id="sch" viewBox="0 0 420 170" style="width:100%;max-width:480px;display:block;margin:14px auto 0;direction:ltr;color:var(--ink)"></svg>
+<canvas id="cv" width="900" height="320" style="width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;margin-top:10px"></canvas>
+<p class="note" style="margin:6px 0 0"><span lang="ar">الرمادي: المدخل · النحاسي: الخرج · الخطان المتقطعان: حدود التشبع</span><span lang="en">Grey: input · copper: output · dashed: saturation limits</span></p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px">
+<div><span lang="ar">الكسب A<sub>v</sub></span><span lang="en">Gain A<sub>v</sub></span><div class="out" id="g">—</div></div>
+<div><span lang="ar">الكسب بالديسيبل</span><span lang="en">Gain in dB</span><div class="out" id="gdb">—</div></div>
+<div><span lang="ar">قمة الخرج</span><span lang="en">Output peak</span><div class="out" id="vo">—</div></div>
+</div>
+<p id="warn" class="mebox" hidden><span lang="ar">⚠️ الخرج مقصوص: المكبر وصل إلى التشبع لأن الكسب × المدخل أكبر من جهد التغذية تقريباً.</span><span lang="en">⚠️ The output is clipped: the amplifier saturates because gain × input exceeds roughly the supply.</span></p>
+</div>
+<p><span lang="ar">في العاكس A<sub>v</sub> = −R<sub>f</sub>/R<sub>in</sub> والإشارة تنقلب 180°. في غير العاكس A<sub>v</sub> = 1 + R<sub>f</sub>/R<sub>in</sub> بلا انعكاس. تابع الجهد كسبه 1 ويستخدم عازلاً بين مرحلتين. الخرج لا يتجاوز جهد التغذية، فهو يتشبع عند ±(V<sub>CC</sub> − 1.5V) تقريباً.</span><span lang="en">Inverting: A<sub>v</sub> = −R<sub>f</sub>/R<sub>in</sub>, inverted 180°. Non-inverting: A<sub>v</sub> = 1 + R<sub>f</sub>/R<sub>in</sub>, no inversion. The follower has a gain of 1 and buffers stages. The output cannot exceed the supply and saturates near ±(V<sub>CC</sub> − 1.5 V).</span></p>
+<script>
+(()=>{
+const $=i=>document.getElementById(i);let m='inv';
+const RS=[1e3,2.2e3,3.3e3,4.7e3,6.8e3,10e3,22e3,33e3,47e3,68e3,100e3,220e3,470e3];
+const fR=v=>v>=1e3?+(v/1e3).toPrecision(3)+' kΩ':v+' Ω';
+const col=v=>{const e=document.createElement('i');e.style.color=`var(${v})`;document.body.appendChild(e);const c=getComputedStyle(e).color;e.remove();return c};
+function sch(){const rf=m!=='fol';let s='<g fill="none" stroke="currentColor" stroke-width="2.4">';
+ s+='<path d="M170 40 L170 130 L250 85 Z"/><line x1="250" y1="85" x2="330" y2="85"/>';
+ const res=(x1,x2,y)=>{const c=(x1+x2)/2;return `<line x1="${x1}" y1="${y}" x2="${c-24}" y2="${y}"/><path d="M${c-24} ${y} l4 -8 8 16 8 -16 8 16 8 -16 8 16 4 -8"/><line x1="${c+24}" y1="${y}" x2="${x2}" y2="${y}"/>`};
+ if(m==='inv'){s+=res(40,150,60)+'<line x1="150" y1="60" x2="170" y2="60"/>'+'<line x1="160" y1="110" x2="170" y2="110"/><line x1="160" y1="110" x2="160" y2="140"/><line x1="150" y1="140" x2="170" y2="140"/>'+'<line x1="155" y1="60" x2="155" y2="20"/>'+res(155,290,20)+'<line x1="290" y1="20" x2="290" y2="85"/>'}
+ else if(m==='non'){s+='<line x1="40" y1="110" x2="170" y2="110"/><line x1="170" y1="60" x2="140" y2="60"/><line x1="140" y1="60" x2="140" y2="20"/>'+res(140,290,20)+'<line x1="290" y1="20" x2="290" y2="85"/>'+'<line x1="140" y1="60" x2="110" y2="60"/><line x1="110" y1="60" x2="110" y2="70"/><path d="M110 70 l-8 4 16 6 -16 6 16 6 -8 4"/><line x1="110" y1="96" x2="110" y2="150"/><line x1="98" y1="150" x2="122" y2="150"/>'}
+ else{s+='<line x1="40" y1="110" x2="170" y2="110"/><line x1="170" y1="60" x2="150" y2="60"/><line x1="150" y1="60" x2="150" y2="20"/><line x1="150" y1="20" x2="290" y2="20"/><line x1="290" y1="20" x2="290" y2="85"/>'}
+ s+='</g><text x="176" y="66" font-size="16" fill="currentColor">−</text><text x="176" y="116" font-size="16" fill="currentColor">+</text><text x="20" y="'+(m==='inv'?64:114)+'" font-size="13" fill="currentColor">Vin</text><text x="336" y="90" font-size="13" fill="currentColor">Vout</text>';
+ if(m==='inv')s+='<text x="80" y="50" font-size="13" fill="var(--cu)">Rin</text><text x="210" y="12" font-size="13" fill="var(--cu)">Rf</text>';
+ if(m==='non')s+='<text x="74" y="88" font-size="13" fill="var(--cu)">Rin</text><text x="205" y="12" font-size="13" fill="var(--cu)">Rf</text>';
+ $('sch').innerHTML=s}
+function run(){const Rf=RS[+$('Rf').value],Ri=RS[+$('Ri').value],Vi=+$('Vi').value/10,Vcc=+$('Vcc').value,sat=Vcc-1.5;
+ $('Rfv').textContent=fR(Rf);$('Riv').textContent=fR(Ri);$('Viv').textContent=Vi.toFixed(1)+' V';$('Vccv').textContent='±'+Vcc+' V';
+ $('rfw').hidden=$('riw').hidden=m==='fol';
+ const A=m==='inv'?-Rf/Ri:m==='non'?1+Rf/Ri:1;$('g').textContent=(A>0?'+':'')+(+A.toPrecision(3));$('gdb').textContent=(20*Math.log10(Math.abs(A))).toFixed(1)+' dB';
+ const peak=Math.min(Math.abs(A)*Vi,sat);$('vo').textContent=peak.toFixed(2)+' V';$('warn').hidden=Math.abs(A)*Vi<=sat;
+ const cv=$('cv'),x=cv.getContext('2d'),W=cv.width,H=cv.height,L=50,R=W-14,mid=H/2,lim=Math.max(Vcc,Vi*1.1),sc=(H/2-20)/lim;
+ const ink=col('--mute'),cu=col('--cu'),ln=col('--line');x.clearRect(0,0,W,H);x.font='14px "IBM Plex Sans",sans-serif';
+ x.strokeStyle=ln;x.lineWidth=1;[-1,0,1].forEach(k=>{const y=mid-k*Vcc*sc;x.beginPath();x.moveTo(L,y);x.lineTo(R,y);x.stroke();x.fillStyle=ink;x.textAlign='right';x.fillText((k*Vcc)+'V',L-6,y+5)});
+ x.setLineDash([6,6]);x.strokeStyle=cu;x.globalAlpha=.6;[sat,-sat].forEach(v=>{x.beginPath();x.moveTo(L,mid-v*sc);x.lineTo(R,mid-v*sc);x.stroke()});x.setLineDash([]);x.globalAlpha=1;
+ const P=t=>L+(R-L)*t;const line=(fn,c,w,a)=>{x.strokeStyle=c;x.lineWidth=w;x.globalAlpha=a;x.beginPath();for(let i=0;i<=600;i++){const t=i/600,y=mid-fn(t)*sc;i?x.lineTo(P(t),y):x.moveTo(P(t),y)}x.stroke();x.globalAlpha=1};
+ line(t=>Vi*Math.sin(4*Math.PI*t),ink,2,.6);line(t=>Math.max(-sat,Math.min(sat,A*Vi*Math.sin(4*Math.PI*t))),cu,3.2,1)}
+$('mb').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;m=b.dataset.m;$('mb').querySelectorAll('button').forEach(x=>x.className='tbtn'+(x===b?'':' ghost'));sch();run()});
+['Rf','Ri','Vi','Vcc'].forEach(k=>$(k).addEventListener('input',run));
+new MutationObserver(run).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});sch();run();
+})();
+</script>
+
+</main>
+<footer><span lang="ar">بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، قسم الهندسة الكهربائية، جامعة واسط</span><span lang="en">Electrical Engineering Hub · by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit</span></footer>
+<script>(()=>{const r=document.documentElement,b=document.getElementById('lng');
+const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
+b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
+const s=document.getElementById('shr');if(s)s.addEventListener('click',async()=>{const u=location.href.split('#')[0];try{if(navigator.share)await navigator.share({title:document.title,url:u});else{await navigator.clipboard.writeText(u);s.querySelector('[lang=ar]').textContent='تم نسخ الرابط ✓';s.querySelector('[lang=en]').textContent='Link copied ✓'}}catch(e){}});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="/assets/account.js?v=cddc9042"></script>
+</body>
+</html>

@@ -55,7 +55,7 @@ function run(){const raw=$('q').value.trim();const ws=norm(raw).split(' ').filte
 $('qf').innerHTML=[['','الكل','All']].concat(Object.entries(T).map(([k,v])=>[k,v[0],v[1]])).map(([k,a,e])=>`<button type="button" class="tbtn${k?' ghost':''}" data-f="${k}" style="min-height:34px"><span lang="ar">${a}</span><span lang="en">${e}</span></button>`).join('');
 $('qf').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;f=b.dataset.f;$('qf').querySelectorAll('button').forEach(x=>x.className='tbtn'+(x===b?'':' ghost'));run()});
 $('q').addEventListener('input',run);
-fetch('/assets/search-index.json?v=e32fb7a4').then(r=>r.json()).then(j=>{D=j.map(d=>Object.assign(d,{_t:norm(d[1]+' '+d[2]),_a:norm(d.join(' '))}));
+fetch('/assets/search-index.json?v=f8e4a955').then(r=>r.json()).then(j=>{D=j.map(d=>Object.assign(d,{_t:norm(d[1]+' '+d[2]),_a:norm(d.join(' '))}));
  const q=new URLSearchParams(location.search).get('q');if(q)$('q').value=q;run()});
 })();
 </script>

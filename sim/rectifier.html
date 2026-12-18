@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محاكي المقوّم ومتسعة التنعيم | Rectifier and smoothing capacitor</title>
+<meta name="description" content="قارن بين مقوّم نصف الموجة والقنطرة، وغيّر المتسعة والحمل وشاهد التموج والجهد المستمر. Compare half-wave and bridge rectifiers, change C and the load, and watch the ripple and DC level.">
+<link rel="canonical" href="https://mohammedkk.github.io/sim/rectifier.html">
+<meta property="og:title" content="محاكي المقوّم ومتسعة التنعيم | Rectifier and smoothing capacitor">
+<meta property="og:description" content="قارن بين مقوّم نصف الموجة والقنطرة، وغيّر المتسعة والحمل وشاهد التموج والجهد المستمر. Compare half-wave and bridge rectifiers, change C and the load, and watch the ripple and DC level.">
+<meta property="og:url" content="https://mohammedkk.github.io/sim/rectifier.html">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mohammedkk.github.io/og-image.png">
+<meta property="og:locale" content="ar_IQ">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b4f6c">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Rectifier and smoothing capacitor", "alternateName": "محاكي المقوّم ومتسعة التنعيم", "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "url": "https://mohammedkk.github.io/sim/rectifier.html", "author": {"@type": "Person", "name": "Mohammed Hamzah Khudhur"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://mohammedkk.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Simulators", "item": "https://mohammedkk.github.io/#teaching"}, {"@type": "ListItem", "position": 3, "name": "Rectifier and smoothing capacitor"}]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/sub.css?v=549f15a8">
+<script>(()=>{const r=document.documentElement;let l='ar',m='auto';try{l=localStorage.getItem('mhk-lang')||'ar';m=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
+r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
+const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
+r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</script>
+</head>
+<body>
+<header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
+<div class="acts"><a class="srch" href="/quiz.html" aria-label="Test yourself" title="اختبر نفسك">📝</a><a class="srch" href="/search.html" aria-label="Search">🔍</a><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
+<main>
+<nav class="crumb" aria-label="breadcrumb"><a href="/"><span lang="ar">الرئيسية</span><span lang="en">Home</span></a> › <a href="/#teaching"><span lang="ar">محاكيات</span><span lang="en">Simulators</span></a> › <span lang="ar">محاكي المقوّم ومتسعة التنعيم</span><span lang="en">Rectifier and smoothing capacitor</span></nav>
+<h1><span lang="ar">محاكي المقوّم ومتسعة التنعيم</span><span lang="en">Rectifier and smoothing capacitor</span></h1><p class='sub'><span lang="ar">قارن بين مقوّم نصف الموجة والقنطرة، وغيّر المتسعة والحمل وشاهد التموج والجهد المستمر.</span><span lang="en">Compare half-wave and bridge rectifiers, change C and the load, and watch the ripple and DC level.</span></p>
+<div class="card" style="margin-top:16px">
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+<button class="tbtn" id="mh" type="button"><span lang="ar">نصف موجة</span><span lang="en">Half-wave</span></button>
+<button class="tbtn ghost" id="mf" type="button"><span lang="ar">موجة كاملة (قنطرة)</span><span lang="en">Full-wave (bridge)</span></button>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px">
+<div><label for="Vm"><span lang="ar">القيمة العظمى للمدخل V<sub>m</sub></span><span lang="en">Input peak V<sub>m</sub></span></label> <b id="Vmv" dir="ltr"></b><input id="Vm" type="range" min="3" max="40" value="12"></div>
+<div><label for="C"><span lang="ar">متسعة التنعيم C</span><span lang="en">Smoothing capacitor C</span></label> <b id="Cv" dir="ltr"></b><input id="C" type="range" min="0" max="12" value="6"></div>
+<div><label for="RL"><span lang="ar">مقاومة الحمل R<sub>L</sub></span><span lang="en">Load R<sub>L</sub></span></label> <b id="RLv" dir="ltr"></b><input id="RL" type="range" min="0" max="10" value="5"></div>
+</div>
+<label style="display:inline-flex;gap:6px;align-items:center;margin-top:10px;font-weight:400"><input type="checkbox" id="dd" checked> <span lang="ar">احسب هبوط جهد الدايود (0.7V لكل دايود)</span><span lang="en">Include diode drop (0.7 V per diode)</span></label>
+<canvas id="cv" width="900" height="340" style="width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;margin-top:12px"></canvas>
+<p class="note" style="margin:6px 0 0"><span lang="ar">الرمادي: جهد المدخل · النحاسي: جهد الخرج على الحمل</span><span lang="en">Grey: input · copper: output across the load</span></p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px">
+<div><span lang="ar">الجهد المستمر V<sub>dc</sub></span><span lang="en">DC level V<sub>dc</sub></span><div class="out" id="vdc">—</div></div>
+<div><span lang="ar">التموج (قمة لقمة)</span><span lang="en">Ripple (peak to peak)</span><div class="out" id="vr">—</div></div>
+<div><span lang="ar">تردد التموج</span><span lang="en">Ripple frequency</span><div class="out" id="fr">—</div></div>
+<div><span lang="ar">معامل التموج</span><span lang="en">Ripple factor</span><div class="out" id="rf">—</div></div>
+</div>
+</div>
+<p><span lang="ar">المقوّم يحوّل التيار المتناوب إلى تيار باتجاه واحد. نصف الموجة يمرر نصف الدورة الموجب فقط، والقنطرة تقلب النصف السالب فيتضاعف تردد التموج إلى 100Hz. المتسعة تُشحن عند القمة وتُفرّغ ببطء في الحمل، فكلما كبر R<sub>L</sub>·C قلّ التموج (تقريباً V<sub>r</sub> ≈ V<sub>p</sub>/(f<sub>r</sub>·R<sub>L</sub>·C)).</span><span lang="en">A rectifier turns AC into one-way current. Half-wave passes only the positive half; a bridge flips the negative half, doubling the ripple frequency to 100 Hz. The capacitor charges at each peak and drains slowly into the load, so a larger R<sub>L</sub>·C means less ripple (roughly V<sub>r</sub> ≈ V<sub>p</sub>/(f<sub>r</sub>·R<sub>L</sub>·C)).</span></p>
+<script>
+(()=>{
+const $=i=>document.getElementById(i);let full=false;const f=50;
+const CS=[0,1,2.2,4.7,10,22,47,100,220,470,1000,2200,4700],RS=[47,100,220,470,1e3,2.2e3,4.7e3,10e3,22e3,47e3,100e3];
+const fR=v=>v>=1e3?+(v/1e3).toPrecision(3)+' kΩ':v+' Ω';
+const col=v=>{const e=document.createElement('i');e.style.color=`var(${v})`;document.body.appendChild(e);const c=getComputedStyle(e).color;e.remove();return c};
+function run(){const Vm=+$('Vm').value,C=CS[+$('C').value]*1e-6,RL=RS[+$('RL').value],drop=$('dd').checked?(full?1.4:0.7):0;
+ $('Vmv').textContent=Vm+' V';$('Cv').textContent=C?CS[+$('C').value]+' µF':'—';$('RLv').textContent=fR(RL);
+ const T=1/f,N=4000,dt=4*T/N,tau=RL*C;let v=0;const pts=[];
+ for(let k=0;k<=N;k++){const t=k*dt,s=Vm*Math.sin(2*Math.PI*f*t);let r=full?Math.max(Math.abs(s)-drop,0):Math.max(s-drop,0);
+  if(C>0){const dec=v*Math.exp(-dt/tau);v=Math.max(r,dec)}else v=r;pts.push([t,s,v])}
+ const last=pts.filter(p=>p[0]>=2*T);const vs=last.map(p=>p[2]),mx=Math.max(...vs),mn=Math.min(...vs),avg=vs.reduce((a,b)=>a+b,0)/vs.length;
+ const rms=Math.sqrt(vs.reduce((a,b)=>a+(b-avg)**2,0)/vs.length);
+ $('vdc').textContent=avg.toFixed(2)+' V';$('vr').textContent=(mx-mn).toFixed(2)+' V';$('fr').textContent=(full?2*f:f)+' Hz';$('rf').textContent=avg?(rms/avg).toFixed(3):'—';
+ const cv=$('cv'),x=cv.getContext('2d'),W=cv.width,H=cv.height,L=50,R=W-14,mid=H/2,sc=(H/2-24)/40;
+ const ink=col('--mute'),cu=col('--cu'),ln=col('--line');x.clearRect(0,0,W,H);x.font='14px "IBM Plex Sans",sans-serif';
+ x.strokeStyle=ln;x.lineWidth=1;for(let g=-40;g<=40;g+=10){const y=mid-g*sc;x.beginPath();x.moveTo(L,y);x.lineTo(R,y);x.stroke();x.fillStyle=ink;x.textAlign='right';x.fillText(g+'V',L-6,y+5)}
+ const px=t=>L+(R-L)*t/(4*T);
+ x.strokeStyle=ink;x.globalAlpha=.55;x.lineWidth=2;x.beginPath();pts.forEach((p,i)=>i?x.lineTo(px(p[0]),mid-p[1]*sc):x.moveTo(px(p[0]),mid-p[1]*sc));x.stroke();x.globalAlpha=1;
+ x.strokeStyle=cu;x.lineWidth=3.2;x.beginPath();pts.forEach((p,i)=>i?x.lineTo(px(p[0]),mid-p[2]*sc):x.moveTo(px(p[0]),mid-p[2]*sc));x.stroke();
+ x.fillStyle=ink;x.textAlign='center';for(let k=0;k<=4;k++)x.fillText(k*20+' ms',px(k*T),H-6)}
+const mode=m=>{full=m;$('mh').className='tbtn'+(m?' ghost':'');$('mf').className='tbtn'+(m?'':' ghost');run()};
+$('mh').onclick=()=>mode(false);$('mf').onclick=()=>mode(true);
+['Vm','C','RL','dd'].forEach(k=>$(k).addEventListener('input',run));
+new MutationObserver(run).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});run();
+})();
+</script>
+
+</main>
+<footer><span lang="ar">بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، قسم الهندسة الكهربائية، جامعة واسط</span><span lang="en">Electrical Engineering Hub · by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit</span></footer>
+<script>(()=>{const r=document.documentElement,b=document.getElementById('lng');
+const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
+b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
+const s=document.getElementById('shr');if(s)s.addEventListener('click',async()=>{const u=location.href.split('#')[0];try{if(navigator.share)await navigator.share({title:document.title,url:u});else{await navigator.clipboard.writeText(u);s.querySelector('[lang=ar]').textContent='تم نسخ الرابط ✓';s.querySelector('[lang=en]').textContent='Link copied ✓'}}catch(e){}});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="/assets/account.js?v=cddc9042"></script>
+</body>
+</html>

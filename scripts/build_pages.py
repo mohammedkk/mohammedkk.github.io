@@ -31,6 +31,22 @@ SIMS = {
               "شغّل المداخل وشاهد الخرج وجدول الحقيقة لكل بوابة.",
               "Toggle the inputs and see the output and the truth table of each gate.",
               ["logic", "dig", "fpga"]),
+    "circuit": ("محاكي دوائر التوالي والتوازي", "Series and parallel circuits",
+                "اكتب قيم المقاومات والجهد وشاهد التيار والجهد والقدرة في كل مقاومة، مع التحقق من قانوني كيرشوف.",
+                "Enter the resistors and supply and see the current, voltage and power in each one, with a Kirchhoff check.",
+                ["fund"]),
+    "rectifier": ("محاكي المقوّم ومتسعة التنعيم", "Rectifier and smoothing capacitor",
+                  "قارن بين مقوّم نصف الموجة والقنطرة، وغيّر المتسعة والحمل وشاهد التموج والجهد المستمر.",
+                  "Compare half-wave and bridge rectifiers, change C and the load, and watch the ripple and DC level.",
+                  ["elec2"]),
+    "opamp": ("محاكي مكبر العمليات", "Op-amp amplifier",
+              "العاكس وغير العاكس وتابع الجهد: غيّر المقاومات وشاهد الكسب وموجة الخرج والتشبع.",
+              "Inverting, non-inverting and follower: change the resistors and see the gain, output wave and clipping.",
+              ["elec3"]),
+    "kmap": ("خرائط كارنو التفاعلية", "Interactive Karnaugh maps",
+             "املأ الخريطة بالآحاد وخلايا لا يهم، واحصل على أبسط صيغة مع تلوين المجموعات.",
+             "Fill the map with 1s and don't-cares and get the simplest expression with coloured groups.",
+             ["logic", "dig"]),
 }
 
 FB_JS = """<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>

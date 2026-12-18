@@ -1,0 +1,60 @@
+<div class="card" style="margin-top:16px">
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px" id="nb">
+<button class="tbtn ghost" data-n="2" type="button"><span lang="ar">متغيران</span><span lang="en">2 variables</span></button>
+<button class="tbtn ghost" data-n="3" type="button"><span lang="ar">3 متغيرات</span><span lang="en">3 variables</span></button>
+<button class="tbtn" data-n="4" type="button"><span lang="ar">4 متغيرات</span><span lang="en">4 variables</span></button>
+<button class="tbtn tpl" id="clr" type="button"><span lang="ar">مسح</span><span lang="en">Clear</span></button>
+<button class="tbtn tpl" id="rnd" type="button"><span lang="ar">مثال عشوائي</span><span lang="en">Random example</span></button>
+</div>
+<p class="note" style="margin:0 0 10px"><span lang="ar">اضغط على أي خلية لتتغير: 0 ← 1 ← X (لا يهم) ← 0.</span><span lang="en">Tap a cell to cycle 0 → 1 → X (don't care) → 0.</span></p>
+<div style="overflow-x:auto"><div id="km" style="direction:ltr;display:inline-block"></div></div>
+<p style="margin:14px 0 0"><span lang="ar">الدالة</span><span lang="en">Function</span></p>
+<div class="note" id="sig" dir="ltr" style="text-align:start"></div>
+<p style="margin:12px 0 0"><span lang="ar">أبسط صيغة (مجموع نواتج)</span><span lang="en">Simplest form (sum of products)</span></p>
+<div class="out" id="sop" style="font-size:clamp(20px,2.6vw,26px)">—</div>
+<div id="grp" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;direction:ltr"></div>
+</div>
+<p><span lang="ar">خريطة كارنو ترتّب الصفوف بشفرة غراي، فكل خليتين متجاورتين تختلفان ببت واحد فقط. نجمع الآحاد المتجاورة في مجموعات من 1 أو 2 أو 4 أو 8 خلايا (أكبر ما يمكن)، وكل مجموعة تعطي حداً يحذف منه المتغير الذي يتغير داخلها. الحواف تلتف: العمود الأول يجاور الأخير. خلايا X يمكن ضمها إذا كبّرت المجموعة.</span><span lang="en">A Karnaugh map orders rows and columns in Gray code, so neighbouring cells differ by one bit. Group adjacent 1s in blocks of 1, 2, 4 or 8 (as large as possible); each block gives a term without the variable that changes inside it. Edges wrap around, and X cells may be used when they make a group bigger.</span></p>
+<script>
+(()=>{
+const $=i=>document.getElementById(i);let n=4,V=[];const NAMES='ABCD';const G=[0,1,3,2];
+const COLORS=['#e48a52','#3a9bd9','#2e9e5b','#c94f9a','#d2b23b','#7a6cf0','#d2452d','#3bb5a8'];
+function layout(){if(n===2)return{rv:1,cv:1};if(n===3)return{rv:1,cv:2};return{rv:2,cv:2}}
+function idx(r,c){const {rv,cv}=layout();const rb=rv===1?r:G[r],cb=cv===1?c:G[c];return (rb<<cv)|cb}
+function bits(k,w){return k.toString(2).padStart(w,'0')}
+// Quine–McCluskey
+function solve(){const ones=[],dc=[];V.forEach((v,i)=>{if(v===1)ones.push(i);if(v===2)dc.push(i)});
+ if(!ones.length)return{expr:'0',cover:[]};if(ones.length+dc.length===1<<n&&ones.length)return{expr:'1',cover:[{m:'-'.repeat(n),cells:[...Array(1<<n).keys()]}]};
+ let cur=[...ones,...dc].map(m=>({m:bits(m,n),cells:[m],used:false}));const primes=[];
+ while(cur.length){const next=[],seen=new Set();for(let i=0;i<cur.length;i++)for(let j=i+1;j<cur.length;j++){const a=cur[i].m,b=cur[j].m;let d=-1,cnt=0;
+   for(let k=0;k<n;k++)if(a[k]!==b[k]){cnt++;d=k}
+   if(cnt===1&&a[d]!=='-'&&b[d]!=='-'){const m=a.slice(0,d)+'-'+a.slice(d+1);cur[i].used=cur[j].used=true;if(!seen.has(m)){seen.add(m);next.push({m,cells:[...new Set([...cur[i].cells,...cur[j].cells])],used:false})}}}
+  cur.forEach(t=>{if(!t.used&&!primes.some(p=>p.m===t.m))primes.push(t)});cur=next}
+ // cover: essentials first, then greedy by largest new coverage
+ let left=new Set(ones);const cover=[];
+ ones.forEach(o=>{const ps=primes.filter(p=>p.cells.includes(o));if(ps.length===1&&!cover.includes(ps[0]))cover.push(ps[0])});
+ cover.forEach(p=>p.cells.forEach(c=>left.delete(c)));
+ while(left.size){let best=null,bs=-1;primes.forEach(p=>{if(cover.includes(p))return;const s=p.cells.filter(c=>left.has(c)).length;const sz=p.m.split('-').length;if(s>bs||(s===bs&&best&&sz>best.m.split('-').length)){best=p;bs=s}});
+  if(!best||bs<=0)break;cover.push(best);best.cells.forEach(c=>left.delete(c))}
+ const term=m=>[...m].map((b,k)=>b==='-'?'':NAMES[k]+(b==='0'?'\u0305':'')).join('')||'1';
+ cover.sort((a,b)=>a.m<b.m?-1:1);return{expr:cover.map(p=>term(p.m)).join(' + '),cover,term}}
+function draw(){const {rv,cv}=layout(),R=1<<rv,C=1<<cv;const res=solve();const cellCol={};
+ res.cover.forEach((p,i)=>p.cells.forEach(c=>{(cellCol[c]=cellCol[c]||[]).push(COLORS[i%COLORS.length])}));
+ const rl=NAMES.slice(0,rv),cl=NAMES.slice(rv,rv+cv);
+ let h=`<table style="border-collapse:collapse;font-size:18px;text-align:center"><tr><td style="padding:6px 10px;font-size:14px;color:var(--mute)">${rl}\\${cl}</td>`;
+ for(let c=0;c<C;c++)h+=`<th style="padding:6px 14px;font-size:14px;color:var(--mute)">${bits(cv===1?c:G[c],cv)}</th>`;h+='</tr>';
+ for(let r=0;r<R;r++){h+=`<tr><th style="padding:6px 10px;font-size:14px;color:var(--mute)">${bits(rv===1?r:G[r],rv)}</th>`;
+  for(let c=0;c<C;c++){const k=idx(r,c),v=V[k],cols=cellCol[k]||[];const sh=cols.map((cc,i)=>`inset 0 0 0 ${3+i*3}px ${cc}`).join(',');
+   h+=`<td data-k="${k}" style="width:62px;height:56px;border:1px solid var(--line);cursor:pointer;font-weight:700;${v===1?'color:var(--cu)':v===2?'color:var(--mute)':'color:var(--line)'};box-shadow:${sh||'none'};position:relative">${v===2?'X':v}<small style="position:absolute;top:2px;left:4px;font-size:10px;color:var(--mute);font-weight:400">${k}</small></td>`}h+='</tr>'}
+ $('km').innerHTML=h+'</table>';
+ const ones=V.map((v,i)=>v===1?i:-1).filter(i=>i>=0),dcs=V.map((v,i)=>v===2?i:-1).filter(i=>i>=0);
+ $('sig').textContent=`F(${NAMES.slice(0,n).split('').join(',')}) = Σm(${ones.join(', ')})`+(dcs.length?` + d(${dcs.join(', ')})`:'');
+ $('sop').textContent='F = '+res.expr;
+ $('grp').innerHTML=res.cover.map((p,i)=>`<span class="chip" style="color:${COLORS[i%COLORS.length]};border-color:${COLORS[i%COLORS.length]}">${res.term?res.term(p.m):'1'} · ${p.cells.length}</span>`).join('')}
+function setN(k){n=k;V=new Array(1<<n).fill(0);$('nb').querySelectorAll('[data-n]').forEach(b=>b.className='tbtn'+(+b.dataset.n===n?'':' ghost'));draw()}
+$('nb').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)setN(+b.dataset.n)});
+$('km').addEventListener('click',e=>{const td=e.target.closest('[data-k]');if(!td)return;const k=+td.dataset.k;V[k]=(V[k]+1)%3;draw()});
+$('clr').onclick=()=>{V.fill(0);draw()};$('rnd').onclick=()=>{V=V.map(()=>{const r=Math.random();return r<.45?1:r<.55?2:0});draw()};
+setN(4);[1,3,5,7,9,11,13,15].forEach(i=>V[i]=1);V[0]=0;draw();
+})();
+</script>
