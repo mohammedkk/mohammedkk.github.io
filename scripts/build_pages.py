@@ -8,7 +8,7 @@ one source of truth. After you edit a lab on the home page, run:
 
 It rewrites labs/, sim/, the Course list in index.html and sitemap.xml.
 """
-import html, json, pathlib, re, datetime
+import html, json, pathlib, re, datetime, hashlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = "https://mohammedkk.github.io"
@@ -36,7 +36,12 @@ SIMS = {
 FB_JS = """<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="/assets/account.js"></script>"""
+<script src="/assets/account.js?v={ACCV}"></script>"""
+
+def ver(path):
+    """Short content hash so browsers fetch a changed file instead of a cached copy."""
+    return hashlib.sha1((ROOT / path).read_bytes()).hexdigest()[:8]
+
 
 esc = lambda s: html.escape(str(s), quote=True)
 bi = lambda a, e: f'<span lang="ar">{esc(a)}</span><span lang="en">{esc(e)}</span>'
@@ -89,7 +94,7 @@ def page(path, title, desc, body, ld, crumbs, extra_head=""):
 <meta name="theme-color" content="#0b4f6c">
 {lds}<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/sub.css">
+<link rel="stylesheet" href="/assets/sub.css?v={ver('assets/sub.css')}">
 {extra_head}{HEAD_JS}
 </head>
 <body>
@@ -101,7 +106,7 @@ def page(path, title, desc, body, ld, crumbs, extra_head=""):
 </main>
 <footer>{bi('بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، قسم الهندسة الكهربائية، جامعة واسط', 'Electrical Engineering Hub · by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit')}</footer>
 {TAIL_JS}
-{FB_JS}
+{FB_JS.replace('{ACCV}', ver('assets/account.js'))}
 </body>
 </html>
 """
