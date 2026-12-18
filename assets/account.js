@@ -172,6 +172,17 @@ function accountPage() {
   $("a-signout").onclick = async () => { await auth.signOut(); location.href = "/"; };
 }
 
+/* ---------- quiz hub: best score per lab ---------- */
+function hubPage() {
+  const tags = [...document.querySelectorAll(".qzb[data-qz]")]; if (!tags.length || !db) return;
+  auth.onAuthStateChanged(async u => {
+    tags.forEach(t => t.hidden = true); if (!u) return;
+    try { const ps = await db.collection("users").doc(u.uid).collection("progress").get();
+      ps.forEach(d => { const q = d.data().quiz, t = document.querySelector(`.qzb[data-qz="${d.id}"]`);
+        if (q && t) { t.innerHTML = bi(`أفضل نتيجة ${q.best}/${q.n}`, `Best ${q.best}/${q.n}`); t.hidden = false; } }); } catch (x) {}
+  });
+}
+
 auth.onAuthStateChanged(drawBar); drawBar(null);
-loginPage(); labPage(); accountPage();
+loginPage(); labPage(); accountPage(); hubPage();
 })();
