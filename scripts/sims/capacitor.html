@@ -1,0 +1,58 @@
+<div class="card" style="margin-top:16px">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px">
+<div><label for="R"><span lang="ar">المقاومة R</span><span lang="en">Resistance R</span></label> <b id="Rv" dir="ltr"></b><input id="R" type="range" min="0" max="60" value="30"></div>
+<div><label for="C"><span lang="ar">السعة C</span><span lang="en">Capacitance C</span></label> <b id="Cv" dir="ltr"></b><input id="C" type="range" min="0" max="72" value="30"></div>
+<div><label for="V"><span lang="ar">جهد المصدر V</span><span lang="en">Supply V</span></label> <b id="Vv" dir="ltr"></b><input id="V" type="range" min="1" max="24" value="10"></div>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0">
+<button class="tbtn" id="mc" type="button"><span lang="ar">شحن</span><span lang="en">Charging</span></button>
+<button class="tbtn ghost" id="md" type="button"><span lang="ar">تفريغ</span><span lang="en">Discharging</span></button>
+<button class="tbtn tpl" id="play" type="button">▶ <span lang="ar">شغّل</span><span lang="en">Run</span></button>
+</div>
+<canvas id="cv" width="900" height="380" style="width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;background:var(--bg)"></canvas>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:14px">
+<div><span lang="ar">الثابت الزمني τ = RC</span><span lang="en">Time constant τ = RC</span><div class="out" id="tau">—</div></div>
+<div><span lang="ar">زمن الشحن الكامل ≈ 5τ</span><span lang="en">Full charge ≈ 5τ</span><div class="out" id="t5">—</div></div>
+<div><span lang="ar">جهد المتسعة الآن</span><span lang="en">Capacitor voltage now</span><div class="out" id="vn">—</div></div>
+</div>
+</div>
+
+<h2><span lang="ar">النسب عند كل ثابت زمني</span><span lang="en">Values at each time constant</span></h2>
+<div style="overflow-x:auto"><table id="tb" style="border-collapse:collapse;width:100%;min-width:420px;text-align:center;direction:ltr"></table></div>
+<p><span lang="ar">عند الشحن: V<sub>C</sub>(t) = V(1 − e<sup>−t/RC</sup>). عند التفريغ: V<sub>C</sub>(t) = V·e<sup>−t/RC</sup>. بعد زمن τ واحد تصل المتسعة إلى 63.2% من جهد المصدر عند الشحن، وتنزل إلى 36.8% عند التفريغ، وبعد 5τ تعتبر مشحونة أو مفرّغة تماماً تقريباً.</span><span lang="en">Charging: V<sub>C</sub>(t) = V(1 − e<sup>−t/RC</sup>). Discharging: V<sub>C</sub>(t) = V·e<sup>−t/RC</sup>. After one τ the capacitor reaches 63.2% of the supply when charging and drops to 36.8% when discharging; after 5τ it is practically full or empty.</span></p>
+
+<script>
+(()=>{
+const E=[1,1.2,1.5,1.8,2.2,2.7,3.3,3.9,4.7,5.6,6.8,8.2];
+const step=(i,base)=>E[i%12]*base*10**Math.floor(i/12);
+const $=id=>document.getElementById(id);
+const fR=v=>v>=1e6?+(v/1e6).toPrecision(3)+' MΩ':v>=1e3?+(v/1e3).toPrecision(3)+' kΩ':+v.toPrecision(3)+' Ω';
+const fC=v=>v>=1e-3?+(v*1e3).toPrecision(3)+' mF':v>=1e-6?+(v*1e6).toPrecision(3)+' µF':+(v*1e9).toPrecision(3)+' nF';
+const fT=v=>v>=1?+v.toPrecision(3)+' s':v>=1e-3?+(v*1e3).toPrecision(3)+' ms':+(v*1e6).toPrecision(3)+' µs';
+let charge=true,frac=1,anim=null;
+function vals(){return{R:step(+$('R').value,100),C:step(+$('C').value,1e-9),V:+$('V').value}}
+function draw(){const{R,C,V}=vals(),tau=R*C;$('Rv').textContent=fR(R);$('Cv').textContent=fC(C);$('Vv').textContent=V+' V';
+ $('tau').textContent=fT(tau);$('t5').textContent=fT(5*tau);
+ const cv=$('cv'),x=cv.getContext('2d'),W=cv.width,H=cv.height,L=60,B=H-46,T=24,Rr=W-20;
+ const cs=getComputedStyle(document.documentElement),ink=cs.getPropertyValue('--ink'),mute=cs.getPropertyValue('--mute'),cu=cs.getPropertyValue('--cu'),ln=cs.getPropertyValue('--line'),pet=cs.getPropertyValue('--pet');
+ x.clearRect(0,0,W,H);x.font='15px "IBM Plex Sans",sans-serif';x.lineWidth=1;
+ for(let k=0;k<=5;k++){const px=L+(Rr-L)*k/5;x.strokeStyle=ln;x.beginPath();x.moveTo(px,T);x.lineTo(px,B);x.stroke();x.fillStyle=mute;x.textAlign='center';x.fillText(k+'τ',px,B+20)}
+ [0,.368,.632,1].forEach(p=>{const py=B-(B-T)*p;x.strokeStyle=ln;x.setLineDash(p%1?[5,5]:[]);x.beginPath();x.moveTo(L,py);x.lineTo(Rr,py);x.stroke();x.setLineDash([]);x.fillStyle=mute;x.textAlign='right';x.fillText((V*p).toFixed(p%1?2:0)+'V',L-6,py+5)});
+ x.fillStyle=mute;x.textAlign='center';x.fillText('t',Rr-6,B+38);
+ const f=t=>charge?1-Math.exp(-t):Math.exp(-t);
+ x.strokeStyle=pet;x.globalAlpha=.25;x.lineWidth=3;x.beginPath();for(let i=0;i<=300;i++){const t=5*i/300;const px=L+(Rr-L)*t/5,py=B-(B-T)*f(t);i?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();x.globalAlpha=1;
+ x.strokeStyle=cu;x.lineWidth=3.5;x.beginPath();const n=Math.max(1,Math.round(300*frac));for(let i=0;i<=n;i++){const t=5*i/300;const px=L+(Rr-L)*t/5,py=B-(B-T)*f(t);i?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();
+ const te=5*n/300,ve=V*f(te);x.fillStyle=cu;x.beginPath();x.arc(L+(Rr-L)*te/5,B-(B-T)*f(te),6,0,7);x.fill();
+ $('vn').textContent=ve.toFixed(2)+' V @ '+fT(te*tau);
+ const pc=[1,2,3,4,5].map(k=>(100*f(k)).toFixed(1));
+ $('tb').innerHTML=`<tr>${['t','1τ','2τ','3τ','4τ','5τ'].map(h=>`<th style="border-bottom:2px solid var(--cu);padding:6px">${h}</th>`).join('')}</tr>
+ <tr><td style="padding:6px;color:var(--mute)">${fT(tau)}×</td>${[1,2,3,4,5].map(k=>`<td style="padding:6px">${fT(k*tau)}</td>`).join('')}</tr>
+ <tr><td style="padding:6px;color:var(--mute)">V<sub>C</sub></td>${pc.map((p,i)=>`<td style="padding:6px;font-weight:700;color:var(--cu)">${p}% · ${(V*p/100).toFixed(2)}V</td>`).join('')}</tr>`}
+const mode=c=>{charge=c;$('mc').className='tbtn'+(c?'':' ghost');$('md').className='tbtn'+(c?' ghost':'');frac=1;draw()};
+$('mc').onclick=()=>mode(true);$('md').onclick=()=>mode(false);
+$('play').onclick=()=>{cancelAnimationFrame(anim);const t0=performance.now();const go=n=>{frac=Math.min(1,(n-t0)/3000);draw();if(frac<1)anim=requestAnimationFrame(go)};anim=requestAnimationFrame(go)};
+['R','C','V'].forEach(i=>$(i).addEventListener('input',()=>{frac=1;draw()}));
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+draw();
+})();
+</script>
