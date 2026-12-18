@@ -84,3 +84,10 @@ textarea{width:100%;font:inherit;font-size:15.5px;color:var(--ink);background:va
 .qz.good{border-color:#2e9e5b}.qz.bad{border-color:#d2452d}
 .qz label.right{background:color-mix(in srgb,#2e9e5b 18%,transparent);font-weight:700}
 .qz .why{margin:8px 0 2px;color:var(--mute);font-size:14.5px;border-top:1px dashed var(--line);padding-top:8px}
+/* teacher dashboard */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--mute);font-size:14px}
+.kpi b{display:block;font-size:30px;color:var(--cu);line-height:1.2}
+.tbl{border-collapse:collapse;width:100%;min-width:560px;font-size:14.5px}
+.tbl th{text-align:start;border-bottom:2px solid var(--cu);padding:8px}
+.tbl td{border-bottom:1px solid var(--line);padding:8px}.tbl a{color:var(--cu);text-decoration:none}

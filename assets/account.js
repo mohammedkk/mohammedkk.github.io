@@ -153,6 +153,7 @@ function accountPage() {
     $("a-ver").innerHTML = canWrite(u) ? `<span class="chip">${bi("البريد مؤكَّد ✓", "Email verified ✓")}</span>`
       : `<span class="chip" style="color:var(--mute);border-color:var(--line)">${bi("البريد غير مؤكَّد", "Email not verified")}</span> <button class="tbtn ghost" type="button" id="a-send">${bi("أرسل رسالة التأكيد", "Send confirmation email")}</button>`;
     const s = $("a-send"); if (s) s.onclick = async () => { try { await u.sendEmailVerification({url: location.href}); s.outerHTML = `<span class="note">${bi("أُرسلت. افتح بريدك.", "Sent. Check your inbox.")}</span>`; } catch (x) { s.insertAdjacentHTML("afterend", errMsg(x)); } };
+    if (isAdmin(u)) $("a-ver").insertAdjacentHTML("beforeend", ` <a class="tbtn tpl" href="/admin.html">📊 ${bi("لوحة الأستاذ", "Teacher dashboard")}</a>`);
     if (!db) return;
     try {
       const [ps, ns] = await Promise.all([db.collection("users").doc(u.uid).collection("progress").get(), db.collection("users").doc(u.uid).collection("notes").get()]);
@@ -183,6 +184,56 @@ function hubPage() {
   });
 }
 
+/* ---------- profile: name and last visit, at most once per browser session ---------- */
+auth.onAuthStateChanged(u => {
+  if (!u || !db) return; let k = "mhk-seen-" + u.uid;
+  try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch (e) {}
+  db.collection("users").doc(u.uid).set({name: nameOf(u).slice(0, 60), email: u.email || "", lastSeen: TS()}).catch(() => {});
+});
+
+/* ---------- owner dashboard ---------- */
+function adminPage() {
+  const r = $("admin-root"); if (!r) return;
+  const LABS = window.LABS || [], L = Object.fromEntries(LABS.map(l => [l.id, l]));
+  const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
+  const fmtD = t => t && t.toDate ? new Intl.DateTimeFormat(ar() ? "ar-IQ" : "en-GB", {dateStyle: "medium", timeStyle: "short"}).format(t.toDate()) : "—";
+  auth.onAuthStateChanged(async u => {
+    $("ad-no").hidden = isAdmin(u); $("ad-yes").hidden = !isAdmin(u);
+    if (!u) { $("ad-no").innerHTML = bi("سجّل دخولك بحساب المُعِدّ.", "Sign in with the owner account.") + ` <a class="tbtn" href="${loginHref()}">${bi("دخول", "Sign in")}</a>`; return; }
+    if (!isAdmin(u)) { $("ad-no").innerHTML = bi("هذه الصفحة لمُعِدّ الموقع فقط.", "This page is for the site owner only."); return; }
+    try {
+      const [us, ps, cs] = await Promise.all([db.collection("users").get(), db.collectionGroup("progress").get(),
+        db.collection("comments").orderBy("created", "desc").limit(40).get()]);
+      const S = {};  // uid -> student
+      us.forEach(d => { S[d.id] = Object.assign({done: 0, quizzes: 0, labs: 0}, d.data()); });
+      const per = {}; // lab -> stats
+      ps.forEach(d => { const uid = d.ref.parent.parent.id, lab = d.id, x = d.data();
+        const st = S[uid] || (S[uid] = {name: "—", email: "", done: 0, quizzes: 0, labs: 0});
+        if (isAdmin({email: st.email})) return;
+        const n = Object.keys(x.done || {}).length, p = per[lab] || (per[lab] = {students: 0, done: 0, qn: 0, qsum: 0});
+        p.students++; p.done += n; st.done += n; st.labs++;
+        if (x.quiz) { p.qn++; p.qsum += x.quiz.best / x.quiz.n; st.quizzes++; } });
+      const students = Object.entries(S).filter(([id, s]) => !isAdmin({email: s.email}));
+      const week = Date.now() - 7 * 864e5;
+      const active = students.filter(([, s]) => s.lastSeen && s.lastSeen.toMillis() > week).length;
+      const tDone = students.reduce((a, [, s]) => a + s.done, 0), tQ = students.reduce((a, [, s]) => a + s.quizzes, 0);
+      $("ad-kpi").innerHTML = [[students.length, "طالب مسجّل", "registered students"], [active, "نشط آخر 7 أيام", "active in the last 7 days"],
+        [tDone, "تجربة أُنجزت", "experiments ticked"], [tQ, "اختبار أُدّي", "quizzes taken"], [cs.size, "تعليق حديث", "recent comments"]]
+        .map(([v, a, e]) => `<div class="kpi"><b>${v}</b>${bi(a, e)}</div>`).join("");
+      $("ad-labs").innerHTML = `<tr><th>${bi("المختبر", "Lab")}</th><th>${bi("طلاب بدأوا", "Students started")}</th><th>${bi("متوسط الإنجاز", "Avg. completion")}</th><th>${bi("أدّوا الاختبار", "Took the quiz")}</th><th>${bi("متوسط أفضل نتيجة", "Avg. best score")}</th></tr>` +
+        LABS.map(l => { const p = per[l.id] || {students: 0, done: 0, qn: 0, qsum: 0};
+          return `<tr><td><a href="/labs/${l.id}.html">${bi(esc(l.ar), esc(l.en))}</a></td><td>${p.students}</td><td>${l.n ? pct(p.done, p.students * l.n) + "%" : "—"}</td><td>${p.qn}</td><td>${p.qn ? Math.round(100 * p.qsum / p.qn) + "%" : "—"}</td></tr>`; }).join("");
+      students.sort((a, b) => (b[1].lastSeen?.toMillis?.() || 0) - (a[1].lastSeen?.toMillis?.() || 0));
+      $("ad-st").innerHTML = `<tr><th>${bi("الطالب", "Student")}</th><th>${bi("البريد", "Email")}</th><th>${bi("آخر دخول", "Last visit")}</th><th>${bi("مختبرات", "Labs")}</th><th>${bi("تجارب", "Experiments")}</th><th>${bi("اختبارات", "Quizzes")}</th></tr>` +
+        (students.map(([, s]) => `<tr><td>${esc(s.name)}</td><td dir="ltr">${esc(s.email)}</td><td>${fmtD(s.lastSeen)}</td><td>${s.labs}</td><td>${s.done}</td><td>${s.quizzes}</td></tr>`).join("") || `<tr><td colspan="6" class="note">${bi("لا يوجد طلاب بعد.", "No students yet.")}</td></tr>`);
+      $("ad-cm").innerHTML = cs.docs.map(d => { const c = d.data(), l = L[c.lab] || {ar: c.lab, en: c.lab};
+        return `<article class="cm"><div class="cmh"><b>${esc(c.name)}</b><a href="/labs/${esc(c.lab)}.html#comments" style="color:var(--cu)">${bi(esc(l.ar), esc(l.en))}</a><time>${fmtD(c.created)}</time>${c.admin ? `<span class="chip" style="font-size:12px">${bi("ردّك", "You")}</span>` : ""}</div><p>${esc(c.text).replace(/\n/g, "<br>")}</p></article>`; }).join("")
+        || `<p class="note">${bi("لا توجد تعليقات بعد.", "No comments yet.")}</p>`;
+      $("ad-upd").textContent = fmtD({toDate: () => new Date()});
+    } catch (x) { $("ad-kpi").innerHTML = errMsg(x); }
+  });
+}
+
 auth.onAuthStateChanged(drawBar); drawBar(null);
-loginPage(); labPage(); accountPage(); hubPage();
+loginPage(); labPage(); accountPage(); hubPage(); adminPage();
 })();

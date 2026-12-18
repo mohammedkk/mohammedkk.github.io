@@ -13,6 +13,19 @@ service cloud.firestore {
         && request.auth.token.email.lower() in ['mhmdhmazahkut@gmail.com', 'mohammad.hamzah@uowasit.edu.iq'];
     }
 
+    // Student profile (name, email, last visit): the student writes it; the site owner can read it.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || admin());
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'email', 'lastSeen'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+    }
+
+    // The site owner's dashboard reads every student's progress and quiz scores (never their notes).
+    match /{path=**}/progress/{lab} {
+      allow read: if admin();
+    }
+
     // Each student's own progress and notes: only that student can read or write them.
     match /users/{uid}/{col}/{lab} {
       allow read, delete: if signedIn() && request.auth.uid == uid;
