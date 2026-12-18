@@ -29,7 +29,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 </head>
 <body>
 <header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
-<div class="acts"><button id="lng" type="button">English</button></div></div></header>
+<div class="acts"><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
 <main>
 <nav class="crumb" aria-label="breadcrumb"><a href="/"><span lang="ar">الرئيسية</span><span lang="en">Home</span></a> › <a href="/#teaching"><span lang="ar">محاكيات</span><span lang="en">Simulators</span></a> › <span lang="ar">محاكي شحن وتفريغ المتسعة</span><span lang="en">Capacitor charging and discharging</span></nav>
 <h1><span lang="ar">محاكي شحن وتفريغ المتسعة</span><span lang="en">Capacitor charging and discharging</span></h1><p class='sub'><span lang="ar">غيّر R وC والجهد وشاهد منحنى الشحن والتفريغ والثابت الزمني τ.</span><span lang="en">Change R, C and the supply and watch the charge and discharge curves and τ.</span></p>
@@ -99,5 +99,9 @@ const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};s
 b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
 const s=document.getElementById('shr');if(s)s.addEventListener('click',async()=>{const u=location.href.split('#')[0];try{if(navigator.share)await navigator.share({title:document.title,url:u});else{await navigator.clipboard.writeText(u);s.querySelector('[lang=ar]').textContent='تم نسخ الرابط ✓';s.querySelector('[lang=en]').textContent='Link copied ✓'}}catch(e){}});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="/assets/account.js"></script>
 </body>
 </html>

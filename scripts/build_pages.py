@@ -33,6 +33,11 @@ SIMS = {
               ["logic", "dig", "fpga"]),
 }
 
+FB_JS = """<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="/assets/account.js"></script>"""
+
 esc = lambda s: html.escape(str(s), quote=True)
 bi = lambda a, e: f'<span lang="ar">{esc(a)}</span><span lang="en">{esc(e)}</span>'
 
@@ -55,7 +60,7 @@ const s=document.getElementById('shr');if(s)s.addEventListener('click',async()=>
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>"""
 
 
-def page(path, title, desc, body, ld, crumbs):
+def page(path, title, desc, body, ld, crumbs, extra_head=""):
     """crumbs: list of (ar, en, url or None)."""
     url = f"{SITE}/{path}"
     trail = " › ".join(f'<a href="{u}">{bi(a, e)}</a>' if u else bi(a, e) for a, e, u in crumbs)
@@ -85,17 +90,18 @@ def page(path, title, desc, body, ld, crumbs):
 {lds}<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/sub.css">
-{HEAD_JS}
+{extra_head}{HEAD_JS}
 </head>
 <body>
 <header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30">{bi('بوابة الهندسة الكهربائية', 'Electrical Engineering Hub')}</a>
-<div class="acts"><button id="lng" type="button">English</button></div></div></header>
+<div class="acts"><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
 <main>
 <nav class="crumb" aria-label="breadcrumb">{trail}</nav>
 {body}
 </main>
 <footer>{bi('بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، قسم الهندسة الكهربائية، جامعة واسط', 'Electrical Engineering Hub · by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit')}</footer>
 {TAIL_JS}
+{FB_JS}
 </body>
 </html>
 """
@@ -129,9 +135,9 @@ def lab_page(t, teach):
     acts += f'<button class="tbtn ghost" id="shr" type="button">{bi("مشاركة الصفحة", "Share this page")}</button>'
     if t["x"]:
         rows = "".join(
-            f'<li><span class="el">{bi(e[0], e[1])}</span><span>{bi(e[2], e[3])}</span><span class="ev">'
+            f'<li data-k="e{i}"><span class="el">{bi(e[0], e[1])}</span><span>{bi(e[2], e[3])}</span><span class="ev">'
             + "".join(f'<a href="{esc(vlink(t, v))}" target="_blank" rel="noopener">▶ {bi("الجزء " + str(v[1]), "Part " + str(v[1])) if v[1] else bi("شاهد", "Watch")}</a>' for v in e[4])
-            + "</span></li>" for e in t["x"])
+            + "</span></li>" for i, e in enumerate(t["x"]))
         exp = f'<h2>{bi("التجارب وفيديوهاتها", "Experiments and videos")}</h2><ol class="ex">{rows}</ol>'
     else:
         exp = f'<h2>{bi("التجارب", "Experiments")}</h2><p class="note">{bi("فيديوهات تجارب هذا المختبر تُضاف قريباً.", "Experiment videos for this lab are coming soon.")}</p>'
@@ -145,13 +151,28 @@ def lab_page(t, teach):
     if same:
         rel = f'<h2>{bi("مختبرات أخرى في " + STAGE[t["s"]][0], "More labs in " + STAGE[t["s"]][1].lower())}</h2><div class="rel">' + "".join(
             f'<a href="/labs/{x["id"]}.html">{bi(x["ar"], x["en"])}</a>' for x in same) + "</div>"
+    nx = len(t["x"])
+    me_top = f"""<section id="me-lab" data-lab="{t['id']}">
+<div id="me-out" class="mebox">{bi('سجّل دخولك لتتابع تقدّمك في التجارب، وتكتب ملاحظاتك الخاصة، وتشارك في التعليقات.', 'Sign in to track your progress, keep private notes and join the comments.')} <a class="tbtn tologin" href="/login.html">{bi('دخول / اشتراك', 'Sign in / Join')}</a></div>
+<div id="me-in" class="mebox" hidden>{f'<div class="pw"><div id="pbar"></div></div><b id="ptxt"></b> <span class="note">{bi("· علّم كل تجربة تنجزها بـ «أنجزت»", "· tick “Done” on each experiment you finish")}</span>' if nx else bi('تابع ملاحظاتك وتعليقاتك في أسفل الصفحة.', 'Your notes and comments are at the bottom of the page.')} <a href="/account.html" style="color:var(--cu)">{bi('صفحتي ←', 'My page →')}</a><p id="pmsg" class="note" style="margin:4px 0 0"></p></div>
+</section>"""
+    me_bottom = f"""<h2 id="mynotes">{bi('ملاحظاتي', 'My notes')} <span class="note" style="font-size:14px;font-weight:400">{bi('(خاصة بك، لا يراها أحد غيرك)', '(private, only you can see them)')}</span></h2>
+<div id="notes-wrap"><textarea id="note" rows="6" maxlength="5000" placeholder="✍️"></textarea><p id="nst" class="note" style="margin:4px 0 0"></p></div>
+<h2 id="comments">{bi('الأسئلة والتعليقات', 'Questions and comments')} (<span id="cmn">0</span>)</h2>
+<div id="cmlist"><p class="note">…</p></div>
+<p id="cmlogin" class="mebox">{bi('لكتابة سؤال أو تعليق ', 'To ask a question or comment, ')}<a class="tologin" href="/login.html" style="color:var(--cu);font-weight:700">{bi('سجّل دخولك', 'sign in')}</a>.</p>
+<p id="cmunv" class="mebox" hidden>{bi('لتتمكن من التعليق أكّد بريدك الإلكتروني أولاً.', 'Confirm your email before commenting.')} <button id="cmverify" class="tbtn ghost" type="button">{bi('أرسل رسالة التأكيد', 'Send confirmation email')}</button></p>
+<form id="cmf" hidden><textarea id="cmt" rows="3" maxlength="2000" required></textarea><button id="cmsend" class="tbtn" type="submit">{bi('نشر التعليق', 'Post comment')}</button></form>
+<p id="cmmsg" class="note"></p>"""
     note = f'<p class="sub">{bi(t["na"], t["ne"])}</p>' if t["na"] else ""
     body = f"""<h1>{bi(t['ar'], t['en'])}</h1>{note}
 <div class="meta">{''.join(f'<span class="chip">{c}</span>' for c in chips)}</div>
 <div class="ab"><div><h3>{bi('نبذة عن المختبر', 'About the lab')}</h3><p>{bi(t['aa'], t['ae'])}</p></div><div><h3>{bi('أهمية المختبر', 'Why it matters')}</h3><p>{bi(t['ia'], t['ie'])}</p></div></div>
 <div class="ta">{acts}</div>
+{me_top}
 {exp}
 {simh}
+{me_bottom}
 {rel}
 <p style="margin-top:30px"><a class="tbtn ghost" href="/#teaching">{bi('← كل المختبرات والملازم', '← All labs and manuals')}</a></p>"""
     title = f"{t['ar']} | {t['en']} – جامعة واسط"
@@ -171,6 +192,44 @@ def sim_page(k):
                 [("الرئيسية", "Home", "/"), ("محاكيات", "Simulators", "/#teaching"), (a, e, None)])
 
 
+def login_page():
+    body = f"""<div id="login-root" class="card" style="max-width:480px;margin:10px auto 0">
+<h1 style="font-size:28px">{bi('تسجيل الدخول', 'Sign in')}</h1>
+<div id="lform">
+<p class="sub">{bi('سجّل حساباً مجانياً بالبريد وكلمة السر، أو ادخل مباشرة بحساب Google. بعد الدخول تستطيع متابعة تقدّمك في التجارب، وكتابة ملاحظاتك، والتعليق.', 'Create a free account with email and password, or continue with Google. Then you can track your progress, keep notes and comment.')}</p>
+<div style="display:flex;gap:8px;margin:14px 0"><button class="tbtn" type="button" id="lt-in">{bi('تسجيل الدخول', 'Sign in')}</button><button class="tbtn ghost" type="button" id="lt-up">{bi('حساب جديد', 'New account')}</button></div>
+<form id="lf" class="lfm" novalidate>
+<div id="lnmw" hidden><label for="lnm">{bi('الاسم الكامل', 'Full name')}</label><input id="lnm" autocomplete="name" maxlength="60"></div>
+<label for="lem">{bi('البريد الإلكتروني', 'Email')}</label><input id="lem" type="email" autocomplete="email" required dir="ltr">
+<label for="lpw">{bi('كلمة السر (6 أحرف على الأقل)', 'Password (at least 6 characters)')}</label><input id="lpw" type="password" autocomplete="current-password" minlength="6" required dir="ltr">
+<button class="tbtn" type="submit" id="lsub" style="width:100%;justify-content:center;margin-top:6px">{bi('دخول', 'Sign in')}</button>
+<button class="lnk" type="button" id="lfg">{bi('نسيت كلمة السر؟', 'Forgot password?')}</button>
+</form>
+<p style="text-align:center;color:var(--mute);margin:10px 0">{bi('أو', 'or')}</p>
+<button class="tbtn ghost" type="button" id="lgg" style="width:100%;justify-content:center"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>{bi('المتابعة بحساب Google', 'Continue with Google')}</button>
+</div>
+<div id="lsigned" hidden><p>{bi('أنت مسجّل الدخول باسم:', 'You are signed in as:')} <b id="lwho" dir="ltr"></b></p><a class="tbtn" href="/account.html">{bi('صفحتي', 'My page')}</a> <button class="tbtn ghost" type="button" id="lout">{bi('تسجيل الخروج', 'Sign out')}</button></div>
+<p id="lmsg" role="status" style="margin:12px 0 0;font-weight:700"></p>
+</div>"""
+    return page("login.html", "تسجيل الدخول | Sign in – بوابة الهندسة الكهربائية", "Sign in to track lab progress, keep notes and comment.", body, None,
+                [("الرئيسية", "Home", "/"), ("تسجيل الدخول", "Sign in", None)], '<meta name="robots" content="noindex">\n')
+
+
+def account_page(teach):
+    labs = [{"id": t["id"], "ar": t["ar"], "en": t["en"], "n": len(t["x"])} for t in teach]
+    body = f"""<div id="acct-root">
+<div id="a-out"><h1>{bi('صفحتي', 'My page')}</h1><p>{bi('سجّل دخولك لترى تقدّمك وملاحظاتك.', 'Sign in to see your progress and notes.')}</p><a class="tbtn" href="/login.html?next=/account.html">{bi('دخول / اشتراك', 'Sign in / Join')}</a></div>
+<div id="a-in" hidden>
+<h1 id="a-name"></h1><p class="sub" id="a-mail" dir="ltr" style="text-align:start"></p><div id="a-ver" style="margin:8px 0 4px"></div>
+<h2>{bi('تقدّمي في المختبرات', 'My lab progress')}</h2><p id="a-sum" style="font-weight:700"></p><div id="a-prog" class="prl"></div>
+<h2>{bi('ملاحظاتي', 'My notes')}</h2><div id="a-notes"></div>
+<p style="margin-top:28px"><button class="tbtn ghost" type="button" id="a-signout">{bi('تسجيل الخروج', 'Sign out')}</button></p>
+</div></div>
+<script>window.LABS={json.dumps(labs, ensure_ascii=False)};</script>"""
+    return page("account.html", "صفحتي | My page – بوابة الهندسة الكهربائية", "Your lab progress and notes.", body, None,
+                [("الرئيسية", "Home", "/"), ("صفحتي", "My page", None)], '<meta name="robots" content="noindex">\n')
+
+
 def main():
     teach = load_teach()
     (ROOT / "labs").mkdir(exist_ok=True)
@@ -179,6 +238,8 @@ def main():
         (ROOT / "labs" / f"{t['id']}.html").write_text(lab_page(t, teach), encoding="utf-8")
     for k in SIMS:
         (ROOT / "sim" / f"{k}.html").write_text(sim_page(k), encoding="utf-8")
+    (ROOT / "login.html").write_text(login_page(), encoding="utf-8")
+    (ROOT / "account.html").write_text(account_page(teach), encoding="utf-8")
     # Course list on the home page points at the lab pages.
     idx = (ROOT / "index.html").read_text(encoding="utf-8")
     items = [{"@type": "ListItem", "position": i + 1, "url": f"{SITE}/labs/{t['id']}.html"} for i, t in enumerate(teach)]
