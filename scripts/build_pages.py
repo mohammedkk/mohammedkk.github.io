@@ -8,7 +8,7 @@ one source of truth. After you edit a lab on the home page, run:
 
 It rewrites labs/, sim/, the Course list in index.html and sitemap.xml.
 """
-import html, json, pathlib, re, datetime, hashlib
+import html, json, pathlib, re, datetime, hashlib, subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = "https://mohammedkk.github.io"
@@ -99,7 +99,7 @@ def page(path, title, desc, body, ld, crumbs, extra_head=""):
 </head>
 <body>
 <header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30">{bi('بوابة الهندسة الكهربائية', 'Electrical Engineering Hub')}</a>
-<div class="acts"><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
+<div class="acts"><a class="srch" href="/search.html" aria-label="Search">🔍</a><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
 <main>
 <nav class="crumb" aria-label="breadcrumb">{trail}</nav>
 {body}
@@ -140,7 +140,7 @@ def lab_page(t, teach):
     acts += f'<button class="tbtn ghost" id="shr" type="button">{bi("مشاركة الصفحة", "Share this page")}</button>'
     if t["x"]:
         rows = "".join(
-            f'<li data-k="e{i}"><span class="el">{bi(e[0], e[1])}</span><span>{bi(e[2], e[3])}</span><span class="ev">'
+            f'<li data-k="e{i}" id="e{i}"><span class="el">{bi(e[0], e[1])}</span><span>{bi(e[2], e[3])}</span><span class="ev">'
             + "".join(f'<a href="{esc(vlink(t, v))}" target="_blank" rel="noopener">▶ {bi("الجزء " + str(v[1]), "Part " + str(v[1])) if v[1] else bi("شاهد", "Watch")}</a>' for v in e[4])
             + "</span></li>" for i, e in enumerate(t["x"]))
         exp = f'<h2>{bi("التجارب وفيديوهاتها", "Experiments and videos")}</h2><ol class="ex">{rows}</ol>'
@@ -197,6 +197,59 @@ def sim_page(k):
                 [("الرئيسية", "Home", "/"), ("محاكيات", "Simulators", "/#teaching"), (a, e, None)])
 
 
+def load_laws():
+    """The laws array is JavaScript, not JSON, so let node read it."""
+    js = "const s=require('fs').readFileSync(process.argv[1],'utf8');const m=s.match(/const laws=(\\[[\\s\\S]*?\\]);/);process.stdout.write(JSON.stringify(eval(m[1])))"
+    return json.loads(subprocess.run(["node", "-e", js, str(ROOT / "index.html")], capture_output=True, text=True, check=True).stdout)
+
+
+def search_index(teach):
+    """One flat list of everything a student might look for: [type, ar, en, extra_ar, extra_en, url]."""
+    out = []
+    for t in teach:
+        out.append(["lab", t["ar"], t["en"], t["aa"], t["ae"], f"/labs/{t['id']}.html"])
+        for i, e in enumerate(t["x"]):
+            out.append(["exp", e[2], e[3], t["ar"] + " · " + e[0], t["en"] + " · " + e[1], f"/labs/{t['id']}.html#e{i}"])
+    for k, v in SIMS.items():
+        out.append(["sim", v[0], v[1], v[2], v[3], f"/sim/{k}.html"])
+    for l in load_laws():
+        out.append(["law", l[1], l[2], l[3] + " — " + l[4], l[3] + " — " + l[5], "/?lq=" + l[2].replace(" ", "+") + "#laws"])
+    return out
+
+
+def search_page():
+    body = f"""<h1>{bi('البحث في البوابة', 'Search the hub')}</h1>
+<p class="sub">{bi('ابحث في المختبرات والتجارب والقوانين والمحاكيات مرة واحدة، بالعربي أو بالإنكليزي.', 'Search labs, experiments, laws and simulators at once, in Arabic or English.')}</p>
+<input id="q" type="search" autofocus autocomplete="off" placeholder="مثال: ثيفنن، XOR، متسعة، Ohm…" aria-label="Search" style="width:100%;font:inherit;font-size:18px;color:var(--ink);background:var(--pet2);border:1.5px solid var(--cu);border-radius:12px;padding:12px 16px;margin:16px 0 8px">
+<div id="qf" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
+<p id="qn" class="note" style="margin:0 0 6px"></p>
+<div id="qr"></div>
+<script>
+(()=>{{
+const T={{lab:['مختبر','Lab','📘'],exp:['تجربة','Experiment','🔬'],law:['قانون','Law','⚡'],sim:['محاكي','Simulator','🧪']}};
+let D=[],f='';const $=i=>document.getElementById(i);
+const norm=s=>String(s).toLowerCase().normalize('NFKD').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[\u0300-\u036f]/g,'').replace(/[^\\p{{L}}\\p{{N}}+.=⊕·]+/gu,' ').trim();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}}[c]));
+const strip=w=>w.length>3&&w.startsWith('ال')?w.slice(2):w;
+function run(){{const raw=$('q').value.trim();const ws=norm(raw).split(' ').filter(Boolean).map(strip);
+ history.replaceState(null,'',raw?'?q='+encodeURIComponent(raw):location.pathname);
+ if(!ws.length){{$('qr').innerHTML='';$('qn').innerHTML='';return}}
+ const res=[];for(const d of D){{if(f&&d[0]!==f)continue;const ti=d._t,all=d._a;if(!ws.every(w=>all.includes(w)))continue;
+  let sc=ws.reduce((a,w)=>a+(ti.includes(w)?3:1)+(ti.startsWith(w)?2:0),0)+({{lab:2,sim:1.5,law:1,exp:0}}[d[0]]);res.push([sc,d])}}
+ res.sort((a,b)=>b[0]-a[0]);
+ $('qn').innerHTML=`<span lang="ar">${{res.length}} نتيجة</span><span lang="en">${{res.length}} results</span>`;
+ $('qr').innerHTML=res.slice(0,60).map(([s,d])=>`<a class="qi" href="${{esc(d[5])}}"><span class="qt">${{T[d[0]][2]}} <span lang="ar">${{T[d[0]][0]}}</span><span lang="en">${{T[d[0]][1]}}</span></span><b><span lang="ar">${{esc(d[1])}}</span><span lang="en">${{esc(d[2])}}</span></b><small><span lang="ar">${{esc(d[3]).slice(0,180)}}</span><span lang="en">${{esc(d[4]).slice(0,180)}}</span></small></a>`).join('')||`<p class="note"><span lang="ar">لا توجد نتائج. جرّب كلمة أقصر أو بالإنكليزية.</span><span lang="en">No results. Try a shorter word or Arabic.</span></p>`}}
+$('qf').innerHTML=[['','الكل','All']].concat(Object.entries(T).map(([k,v])=>[k,v[0],v[1]])).map(([k,a,e])=>`<button type="button" class="tbtn${{k?' ghost':''}}" data-f="${{k}}" style="min-height:34px"><span lang="ar">${{a}}</span><span lang="en">${{e}}</span></button>`).join('');
+$('qf').addEventListener('click',e=>{{const b=e.target.closest('[data-f]');if(!b)return;f=b.dataset.f;$('qf').querySelectorAll('button').forEach(x=>x.className='tbtn'+(x===b?'':' ghost'));run()}});
+$('q').addEventListener('input',run);
+fetch('/assets/search-index.json?v={ver('assets/search-index.json')}').then(r=>r.json()).then(j=>{{D=j.map(d=>Object.assign(d,{{_t:norm(d[1]+' '+d[2]),_a:norm(d.join(' '))}}));
+ const q=new URLSearchParams(location.search).get('q');if(q)$('q').value=q;run()}});
+}})();
+</script>"""
+    return page("search.html", "البحث | Search – بوابة الهندسة الكهربائية", "Search labs, experiments, electrical laws and simulators.", body, None,
+                [("الرئيسية", "Home", "/"), ("البحث", "Search", None)])
+
+
 def login_page():
     body = f"""<div id="login-root" class="card" style="max-width:480px;margin:10px auto 0">
 <h1 style="font-size:28px">{bi('تسجيل الدخول', 'Sign in')}</h1>
@@ -244,6 +297,8 @@ def main():
     for k in SIMS:
         (ROOT / "sim" / f"{k}.html").write_text(sim_page(k), encoding="utf-8")
     (ROOT / "login.html").write_text(login_page(), encoding="utf-8")
+    (ROOT / "assets" / "search-index.json").write_text(json.dumps(search_index(teach), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (ROOT / "search.html").write_text(search_page(), encoding="utf-8")
     (ROOT / "account.html").write_text(account_page(teach), encoding="utf-8")
     # Course list on the home page points at the lab pages.
     idx = (ROOT / "index.html").read_text(encoding="utf-8")
@@ -254,7 +309,7 @@ def main():
                      '<script type="application/ld+json">\n' + json.dumps(ld, ensure_ascii=False) + '\n</script>', idx, count=1, flags=re.S)
     assert n == 1, "Course list block not found in index.html"
     (ROOT / "index.html").write_text(idx, encoding="utf-8")
-    urls = [("", "1.0", "weekly")] + [(f"labs/{t['id']}.html", "0.8", "monthly") for t in teach] + [(f"sim/{k}.html", "0.7", "monthly") for k in SIMS]
+    urls = [("", "1.0", "weekly")] + [(f"labs/{t['id']}.html", "0.8", "monthly") for t in teach] + [(f"sim/{k}.html", "0.7", "monthly") for k in SIMS] + [("search.html", "0.5", "monthly")]
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
         f"  <url><loc>{SITE}/{u}</loc><lastmod>{TODAY}</lastmod><changefreq>{f}</changefreq><priority>{p}</priority></url>\n" for u, p, f in urls) + "</urlset>\n"
     (ROOT / "sitemap.xml").write_text(sm, encoding="utf-8")
