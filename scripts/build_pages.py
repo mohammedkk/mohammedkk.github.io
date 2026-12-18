@@ -75,6 +75,13 @@ esc = lambda s: html.escape(str(s), quote=True)
 bi = lambda a, e: f'<span lang="ar">{esc(a)}</span><span lang="en">{esc(e)}</span>'
 
 
+CURR = json.loads((ROOT / "scripts" / "curriculum.json").read_text(encoding="utf-8"))
+COURSES_OF = {}
+for _y in CURR["years"]:
+    for _s in _y["sems"]:
+        for _c in _s["c"]:
+            for _lab in _c[7]:
+                COURSES_OF.setdefault(_lab, []).append((_c, _y["y"], _s["s"]))
 GOALS = json.loads((ROOT / "scripts" / "course_goals.json").read_text(encoding="utf-8"))
 QUIZ = {k: v for k, v in json.loads((ROOT / "scripts" / "quizzes.json").read_text(encoding="utf-8")).items() if not k.startswith("_")}
 
@@ -225,11 +232,19 @@ def lab_page(t, teach):
         qd = json.dumps(QUIZ[t["id"]], ensure_ascii=False).replace("</", "<\\/")
         quiz = f"""<h2 id="quiz-h">{bi('اختبر نفسك', 'Test yourself')} <span class="note" style="font-size:14px;font-weight:400">{(bi(f'(10 أسئلة عشوائية من {len(QUIZ[t["id"]])} · تُحفظ أفضل نتيجة لك إذا كنت مسجّلاً)', f'(10 random questions of {len(QUIZ[t["id"]])} · your best score is saved when signed in)') if len(QUIZ[t["id"]]) > 15 else bi(f'({len(QUIZ[t["id"]])} أسئلة · تُحفظ أفضل نتيجة لك إذا كنت مسجّلاً)', f'({len(QUIZ[t["id"]])} questions · your best score is saved when signed in)'))}</span></h2>
 <div id="quiz"{' data-pick="10"' if len(QUIZ[t["id"]]) > 15 else ''}></div><p id="qzsave" class="note"></p><script type="application/json" id="quiz-data">{qd}</script>{QUIZ_JS}"""
+    offi = ""
+    if COURSES_OF.get(t["id"]):
+        YR = {1: ("الأولى", "1st"), 2: ("الثانية", "2nd"), 3: ("الثالثة", "3rd"), 4: ("الرابعة", "4th")}
+        rows = "".join(f'<li><a href="/curriculum.html#c-{c[0].replace(" ", "")}" dir="ltr"><b>{esc(c[0])}</b> {esc(c[1])}</a> · {bi(f"المرحلة {YR[y][0]}، الفصل {sm}", f"{YR[y][1]} year, semester {sm}")} · {c[6]} ECTS'
+                       + (f' · {bi(str(len(CURR["labs"][c[0]])) + " تجارب رسمية", str(len(CURR["labs"][c[0]])) + " official experiments")}' if c[0] in CURR["labs"] else "") + "</li>"
+                       for c, y, sm in COURSES_OF[t["id"]])
+        offi = f'<div class="mebox" style="display:block"><b>🎓 {bi("المقرر في منهج القسم 2025–2026", "In the 2025–2026 department curriculum")}</b><ul style="margin:6px 0 0;padding-inline-start:20px">{rows}</ul></div>'
     note = f'<p class="sub">{bi(t["na"], t["ne"])}</p>' if t["na"] else ""
     body = f"""<h1>{bi(t['ar'], t['en'])}</h1>{note}
 <div class="meta">{''.join(f'<span class="chip">{c}</span>' for c in chips)}</div>
 <div class="ab"><div><h3>{bi('نبذة عن المختبر', 'About the lab')}</h3><p>{bi(t['aa'], t['ae'])}</p></div><div><h3>{bi('أهمية المختبر', 'Why it matters')}</h3><p>{bi(t['ia'], t['ie'])}</p></div></div>
 <div class="ta">{acts}</div>
+{offi}
 {me_top}
 {exp}
 {simh}
@@ -274,6 +289,10 @@ def search_index(teach):
         out.append(["sim", v[0], v[1], v[2], v[3], f"/sim/{k}.html"])
     for a in load_articles():
         out.append(["art", a["title"], a.get("title_en", a["title"]), a["summary"] + " " + a["text"][:400], a["summary"], f"/articles/{a['slug']}.html"])
+    for y in CURR["years"]:
+        for sm in y["sems"]:
+            for c in sm["c"]:
+                out.append(["crs", c[2], c[1], f"{c[0]} · {c[6]} ECTS", f"{c[0]} · {c[6]} ECTS", f"/curriculum.html#c-{c[0].replace(' ', '')}"])
     out.append(["sim", "مكتبة الملفات والجداول", "Files and reference tables", "جداول الكابلات والقواطع والترميز اللوني وAWG وقالب تقرير المختبر", "Cable and breaker tables, colour code, AWG, lab report template", "/library.html"])
     out.append(["sim", "اختبر نفسك", "Test yourself", "اختبارات قصيرة لكل المختبرات", "Self-test quizzes for every lab", "/quiz.html"])
     for l in load_laws():
@@ -290,7 +309,7 @@ def search_page():
 <div id="qr"></div>
 <script>
 (()=>{{
-const T={{lab:['مختبر','Lab','📘'],exp:['تجربة','Experiment','🔬'],law:['قانون','Law','⚡'],sim:['محاكي','Simulator','🧪'],art:['مقال','Article','📰']}};
+const T={{lab:['مختبر','Lab','📘'],exp:['تجربة','Experiment','🔬'],law:['قانون','Law','⚡'],sim:['محاكي','Simulator','🧪'],art:['مقال','Article','📰'],crs:['مقرر','Course','🎓']}};
 let D=[],f='';const $=i=>document.getElementById(i);
 const norm=s=>String(s).toLowerCase().normalize('NFKD').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[\u0300-\u036f]/g,'').replace(/[^\\p{{L}}\\p{{N}}+.=⊕·]+/gu,' ').trim();
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}}[c]));
@@ -299,7 +318,7 @@ function run(){{const raw=$('q').value.trim();const ws=norm(raw).split(' ').filt
  history.replaceState(null,'',raw?'?q='+encodeURIComponent(raw):location.pathname);
  if(!ws.length){{$('qr').innerHTML='';$('qn').innerHTML='';return}}
  const res=[];for(const d of D){{if(f&&d[0]!==f)continue;const ti=d._t,all=d._a;if(!ws.every(w=>all.includes(w)))continue;
-  let sc=ws.reduce((a,w)=>a+(ti.includes(w)?3:1)+(ti.startsWith(w)?2:0),0)+({{lab:2,sim:1.5,law:1,art:1,exp:0}}[d[0]]);res.push([sc,d])}}
+  let sc=ws.reduce((a,w)=>a+(ti.includes(w)?3:1)+(ti.startsWith(w)?2:0),0)+({{lab:2,sim:1.5,law:1,art:1,crs:1,exp:0}}[d[0]]);res.push([sc,d])}}
  res.sort((a,b)=>b[0]-a[0]);
  $('qn').innerHTML=`<span lang="ar">${{res.length}} نتيجة</span><span lang="en">${{res.length}} results</span>`;
  $('qr').innerHTML=res.slice(0,60).map(([s,d])=>`<a class="qi" href="${{esc(d[5])}}"><span class="qt">${{T[d[0]][2]}} <span lang="ar">${{T[d[0]][0]}}</span><span lang="en">${{T[d[0]][1]}}</span></span><b><span lang="ar">${{esc(d[1])}}</span><span lang="en">${{esc(d[2])}}</span></b><small><span lang="ar">${{esc(d[3]).slice(0,180)}}</span><span lang="en">${{esc(d[4]).slice(0,180)}}</span></small></a>`).join('')||`<p class="note"><span lang="ar">لا توجد نتائج. جرّب كلمة أقصر أو بالإنكليزية.</span><span lang="en">No results. Try a shorter word or Arabic.</span></p>`}}
@@ -519,9 +538,41 @@ def library_page(teach):
         [("الرئيسية", "Home", "/"), ("المكتبة", "Library", None)]), encoding="utf-8")
 
 
+def curriculum_page(teach):
+    T = {t["id"]: t for t in teach}
+    YR = {1: ("المرحلة الأولى", "First year"), 2: ("المرحلة الثانية", "Second year"), 3: ("المرحلة الثالثة", "Third year"), 4: ("المرحلة الرابعة", "Fourth year")}
+    body = f"""<h1>{bi('منهج قسم الهندسة الكهربائية 2025–2026', 'Electrical Engineering curriculum 2025–2026')}</h1>
+<p class="sub">{bi('مقررات بكالوريوس الهندسة الكهربائية في جامعة واسط حسب السنة والفصل، برموزها الرسمية وساعاتها الأسبوعية (نظري، مناقشة، مختبر) ووحداتها. المقررات التي لها مختبر في البوابة مرتبطة بصفحتها.', 'B.Sc. Electrical Engineering courses at the University of Wasit by year and semester, with official codes, weekly hours (theory, tutorial, lab) and credits. Courses with a lab on this hub link to it.')}</p>
+<div class="ta">""" + "".join(f'<a class="tbtn ghost" style="min-height:34px" href="#y{y["y"]}">{bi(*YR[y["y"]])}</a>' for y in CURR["years"]) + f"""<a class="tbtn ghost" style="min-height:34px" href="#labs">{bi('تجارب المختبرات الرسمية', 'Official lab experiments')}</a><button class="tbtn" type="button" onclick="print()">🖨️ {bi('اطبع', 'Print')}</button></div>"""
+    for y in CURR["years"]:
+        body += f'<h2 id="y{y["y"]}">{bi(*YR[y["y"]])}</h2>'
+        for sm in y["sems"]:
+            tot = [sum(c[i] for c in sm["c"]) for i in (3, 4, 5, 6)]
+            rows = "".join(
+                f'<tr id="c-{c[0].replace(" ", "")}"><td dir="ltr" style="white-space:nowrap">{esc(c[0])}</td><td><span lang="ar">{esc(c[2])}</span><span lang="en">{esc(c[1])}</span><br><small class="note" dir="ltr">{esc(c[1])}</small></td><td>{c[3]}</td><td>{c[4]}</td><td>{c[5]}</td><td><b>{c[6]}</b></td><td>'
+                + " ".join(f'<a class="chip" style="text-decoration:none" href="/labs/{l}.html">{bi("📘 " + T[l]["ar"].split(" –")[0][:24], "📘 Lab")}</a>' for l in c[7] if l in T) + "</td></tr>"
+                for c in sm["c"])
+            body += f"""<h3 style="margin:16px 0 8px">{bi(f"الفصل {sm['s']}", f"Semester {sm['s']}")}</h3><div style="overflow-x:auto"><table class="tbl">
+<tr><th>{bi('الرمز', 'Code')}</th><th>{bi('المقرر', 'Course')}</th><th>{bi('نظري', 'Theo.')}</th><th>{bi('مناقشة', 'Tut.')}</th><th>{bi('مختبر', 'Lab')}</th><th>ECTS</th><th>{bi('في البوابة', 'On the hub')}</th></tr>{rows}
+<tr style="font-weight:700"><td></td><td>{bi('المجموع', 'Total')}</td><td>{tot[0]}</td><td>{tot[1]}</td><td>{tot[2]}</td><td>{tot[3]}</td><td></td></tr></table></div>"""
+        if y["y"] == 4:
+            body += f'<p class="mebox">{bi("التدريب الصيفي: شهر واحد إلزامي في شركة خاصة أو دائرة حكومية، تشرف عليه لجنة التدريب الصيفي في القسم، وهو من متطلبات التخرج.", "Summer training: one compulsory month in a private company or government body, supervised by the department’s summer training committee; required for graduation.")}</p>'
+    names = {c[0]: (c[1], c[2]) for y in CURR["years"] for sm in y["sems"] for c in sm["c"]}
+    body += f'<h2 id="labs">{bi("تجارب المختبرات في المنهج الرسمي", "Lab experiments in the official curriculum")}</h2><div class="sims">'
+    for code, exps in CURR["labs"].items():
+        body += f'<div class="card"><b dir="ltr">{esc(code)}</b> · {bi(esc(names[code][1]), esc(names[code][0]))}<ol dir="ltr" style="text-align:start;margin:8px 0 0;padding-inline-start:22px;font-size:14.5px">' + "".join(f"<li>{esc(e)}</li>" for e in exps) + "</ol></div>"
+    body += f'</div><p class="note" style="margin-top:20px">{bi("المصدر: ", "Source: ")}{esc(CURR["source"])}</p>'
+    ld = {"@context": "https://schema.org", "@type": "EducationalOccupationalProgram", "name": "B.Sc. Electrical Engineering", "alternateName": "بكالوريوس الهندسة الكهربائية",
+          "provider": {"@type": "CollegeOrUniversity", "name": "University of Wasit"}, "educationalCredentialAwarded": "B.Sc. Electrical Engineering",
+          "numberOfCredits": 195, "url": f"{SITE}/curriculum.html", "timeToComplete": "P4Y"}
+    (ROOT / "curriculum.html").write_text(page("curriculum.html", "منهج قسم الهندسة الكهربائية 2025–2026 | Electrical Engineering curriculum – جامعة واسط",
+        "Electrical Engineering B.Sc. curriculum 2025–2026 at the University of Wasit: courses by year and semester, codes, hours, ECTS and official lab experiments.", body, ld,
+        [("الرئيسية", "Home", "/"), ("منهج القسم", "Curriculum", None)]), encoding="utf-8")
+
+
 def write_sw(teach):
     arts = load_articles()
-    pages = ["/", "/course/guide.html", "/articles/", "/library.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
+    pages = ["/", "/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
     assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js",
               f"/assets/search-index.json?v={ver('assets/search-index.json')}", "/manifest.webmanifest",
               "/icons/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/icons/qr-android.svg", "/icons/qr-ios.svg", FONT_CSS] + FB_SDK
@@ -584,13 +635,14 @@ def main():
                      '<script type="application/ld+json">\n' + json.dumps(ld, ensure_ascii=False) + '\n</script>', idx, count=1, flags=re.S)
     assert n == 1, "Course list block not found in index.html"
     (ROOT / "index.html").write_text(idx, encoding="utf-8")
-    urls = [("", "1.0", "weekly")] + [(f"labs/{t['id']}.html", "0.8", "monthly") for t in teach] + [(f"sim/{k}.html", "0.7", "monthly") for k in SIMS] + [("course/guide.html", "0.8", "monthly"), ("articles/", "0.8", "weekly"), ("library.html", "0.7", "monthly")] + [(f"articles/{a['slug']}.html", "0.7", "monthly") for a in load_articles()] + [("search.html", "0.5", "monthly"), ("quiz.html", "0.7", "monthly"), ("app.html", "0.6", "monthly")]
+    urls = [("", "1.0", "weekly")] + [(f"labs/{t['id']}.html", "0.8", "monthly") for t in teach] + [(f"sim/{k}.html", "0.7", "monthly") for k in SIMS] + [("course/guide.html", "0.8", "monthly"), ("articles/", "0.8", "weekly"), ("library.html", "0.7", "monthly"), ("curriculum.html", "0.8", "yearly")] + [(f"articles/{a['slug']}.html", "0.7", "monthly") for a in load_articles()] + [("search.html", "0.5", "monthly"), ("quiz.html", "0.7", "monthly"), ("app.html", "0.6", "monthly")]
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
         f"  <url><loc>{SITE}/{u}</loc><lastmod>{TODAY}</lastmod><changefreq>{f}</changefreq><priority>{p}</priority></url>\n" for u, p, f in urls) + "</urlset>\n"
     (ROOT / "sitemap.xml").write_text(sm, encoding="utf-8")
     build_guide()
     arts = article_pages(teach)
     library_page(teach)
+    curriculum_page(teach)
     n_off = write_sw(teach)
     print(f"offline: {n_off} files")
     print(f"{len(teach)} lab pages, {len(SIMS)} simulators, {len(urls)} sitemap URLs")
