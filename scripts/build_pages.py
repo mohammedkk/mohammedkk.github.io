@@ -47,6 +47,10 @@ SIMS = {
              "املأ الخريطة بالآحاد وخلايا لا يهم، واحصل على أبسط صيغة مع تلوين المجموعات.",
              "Fill the map with 1s and don't-cares and get the simplest expression with coloured groups.",
              ["logic", "dig"]),
+    "laws": ("حاسبات قوانين الكهرباء", "Electrical law calculators",
+             "حاسبة تفاعلية لكل قانون من القوانين السبعة والعشرين: أوم وكيرشوف وثيفنن وفاراداي ولنز وفليمنج والمحوّل والرنين وغيرها.",
+             "An interactive calculator for each of the 27 laws: Ohm, Kirchhoff, Thévenin, Faraday, Lenz, Fleming, transformers, resonance and more.",
+             ["fund", "elec2", "mach2", "mach3", "phys"]),
 }
 
 FB_JS = """<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -226,7 +230,10 @@ def lab_page(t, teach):
 
 def sim_page(k):
     a, e, ba, be, labs = SIMS[k]
-    body = f"<h1>{bi(a, e)}</h1><p class='sub'>{bi(ba, be)}</p>\n" + (ROOT / "scripts" / "sims" / f"{k}.html").read_text(encoding="utf-8")
+    frag = (ROOT / "scripts" / "sims" / f"{k}.html").read_text(encoding="utf-8")
+    if "/*LAWS*/" in frag:
+        frag = frag.replace("/*LAWS*/[]", json.dumps(load_laws(), ensure_ascii=False).replace("</", "<\\/"))
+    body = f"<h1>{bi(a, e)}</h1><p class='sub'>{bi(ba, be)}</p>\n" + frag
     ld = {"@context": "https://schema.org", "@type": "WebApplication", "name": e, "alternateName": a,
           "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "isAccessibleForFree": True,
           "url": f"{SITE}/sim/{k}.html", "author": {"@type": "Person", "name": "Mohammed Hamzah Khudhur"},
