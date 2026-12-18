@@ -55,6 +55,10 @@ SIMS = {
                  "مقطع الكابل والقاطع وهبوط الجهد، وقائمة الأحمال وأمبيرات المولدة الأهلية، وتصحيح معامل القدرة، والمحوّل وتيار القصر، ومنظومة البطاريات والطاقة الشمسية.",
                  "Cable size, breaker and voltage drop; load list and generator size; power factor correction; transformer and short circuit; battery and solar systems.",
                  ["mach3"]),
+    "units": ("محوّل الوحدات الهندسية", "Engineering unit converter",
+              "البادئات، والقدرة وطن التبريد وBTU والحصان، والطاقة والوحدة (kWh)، وAh وmAh، وAWG وmm²، والديسيبل، والتردد والسرعة التزامنية، والحرارة، والضغط، والمغناطيسية، والطول والمساحة والدونم، والبيانات، وkVA إلى أمبير.",
+              "Prefixes; power (tons, BTU, hp); energy and kWh; Ah and mAh; AWG and mm²; decibels; frequency and synchronous speed; temperature; pressure; magnetism; length, area and dunam; data; kVA to amps.",
+              ["fund", "comp"]),
 }
 
 FB_JS = """<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
