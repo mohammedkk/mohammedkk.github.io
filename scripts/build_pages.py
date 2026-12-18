@@ -334,6 +334,23 @@ def account_page(teach):
                 [("الرئيسية", "Home", "/"), ("صفحتي", "My page", None)], '<meta name="robots" content="noindex">\n')
 
 
+def admin_page(teach):
+    labs = [{"id": t["id"], "ar": t["ar"], "en": t["en"], "n": len(t["x"])} for t in teach]
+    body = f"""<div id="admin-root">
+<h1>{bi('لوحة الأستاذ', 'Teacher dashboard')}</h1>
+<p id="ad-no" class="mebox">…</p>
+<div id="ad-yes" hidden>
+<p class="note">{bi('آخر تحديث:', 'Updated:')} <span id="ad-upd"></span> · {bi('ملاحظات الطلاب الخاصة لا تظهر هنا.', 'Students\' private notes are never shown here.')}</p>
+<div id="ad-kpi" class="kpis"></div>
+<h2>{bi('المختبرات', 'Labs')}</h2><div style="overflow-x:auto"><table id="ad-labs" class="tbl"></table></div>
+<h2>{bi('الطلاب', 'Students')}</h2><div style="overflow-x:auto"><table id="ad-st" class="tbl"></table></div>
+<h2>{bi('آخر التعليقات', 'Latest comments')}</h2><div id="ad-cm"></div>
+</div></div>
+<script>window.LABS={json.dumps(labs, ensure_ascii=False)};</script>"""
+    return page("admin.html", "لوحة الأستاذ | Teacher dashboard", "Teacher dashboard.", body, None,
+                [("الرئيسية", "Home", "/"), ("لوحة الأستاذ", "Teacher dashboard", None)], '<meta name="robots" content="noindex">\n')
+
+
 def main():
     teach = load_teach()
     (ROOT / "labs").mkdir(exist_ok=True)
@@ -346,6 +363,7 @@ def main():
     (ROOT / "assets" / "search-index.json").write_text(json.dumps(search_index(teach), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (ROOT / "search.html").write_text(search_page(), encoding="utf-8")
     (ROOT / "quiz.html").write_text(quiz_hub(teach), encoding="utf-8")
+    (ROOT / "admin.html").write_text(admin_page(teach), encoding="utf-8")
     (ROOT / "account.html").write_text(account_page(teach), encoding="utf-8")
     # Course list on the home page points at the lab pages.
     idx = (ROOT / "index.html").read_text(encoding="utf-8")
