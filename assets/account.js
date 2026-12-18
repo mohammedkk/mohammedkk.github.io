@@ -16,6 +16,7 @@ if (!window.firebase) return;
 try { firebase.app(); } catch (e) { firebase.initializeApp(CFG); }
 const auth = firebase.auth(); auth.useDeviceLanguage();
 const db = firebase.firestore ? firebase.firestore() : null;
+if (db) db.enablePersistence({synchronizeTabs: true}).catch(() => {});  // keep ticks and notes on the device; sync when online
 const TS = () => firebase.firestore.FieldValue.serverTimestamp();
 
 const ERR = {
