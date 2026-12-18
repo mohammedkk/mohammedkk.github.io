@@ -15,7 +15,7 @@ SITE = "https://mohammedkk.github.io"
 TODAY = datetime.date.today().isoformat()
 STAGE = {1: ("المرحلة الأولى", "First stage"), 2: ("المرحلة الثانية", "Second stage"),
          3: ("المرحلة الثالثة", "Third stage"), 4: ("المرحلة الرابعة", "Fourth stage"),
-         5: ("مختبرات أخرى", "Other labs")}
+         5: ("مختبرات أخرى", "Other labs"), 6: ("الدورات", "Courses")}
 
 # Simulators: id -> (ar title, en title, ar blurb, en blurb, labs that link to it)
 SIMS = {
@@ -71,6 +71,7 @@ esc = lambda s: html.escape(str(s), quote=True)
 bi = lambda a, e: f'<span lang="ar">{esc(a)}</span><span lang="en">{esc(e)}</span>'
 
 
+GOALS = json.loads((ROOT / "scripts" / "course_goals.json").read_text(encoding="utf-8"))
 QUIZ = {k: v for k, v in json.loads((ROOT / "scripts" / "quizzes.json").read_text(encoding="utf-8")).items() if not k.startswith("_")}
 
 QUIZ_JS = """<script>(()=>{const box=document.getElementById('quiz');if(!box)return;let Q=JSON.parse(document.getElementById('quiz-data').textContent);const ALL=Q,pick=+box.dataset.pick||0;
@@ -180,12 +181,15 @@ def lab_page(t, teach):
             else f'<span class="tbtn off">📄 {bi("الملزمة: تُضاف قريباً", "Manual: coming soon")}</span>')
     if t["pl"]:
         acts += f'<a class="tbtn tpl" href="https://www.youtube.com/playlist?list={esc(t["pl"])}" target="_blank" rel="noopener">▶ {bi("قائمة التشغيل كاملة", "Full playlist")}</a>'
+    if t["id"] == "wiring":
+        acts += f'<a class="tbtn" href="/course/guide.html">🧪 {bi("الدليل التفاعلي للتوصيل", "Interactive wiring guide")}</a>'
     acts += f'<button class="tbtn ghost" id="shr" type="button">{bi("مشاركة الصفحة", "Share this page")}</button>'
     if t["x"]:
         rows = "".join(
-            f'<li data-k="e{i}" id="e{i}"><span class="el">{bi(e[0], e[1])}</span><span>{bi(e[2], e[3])}</span><span class="ev">'
+            f'<li data-k="e{i}" id="e{i}"><span class="el">{bi(e[0], e[1])}{("<br><small>" + bi(e[6], e[7]) + "</small>") if len(e) > 7 else ""}</span><span>{bi(e[2], e[3])}</span><span class="ev">'
             + "".join(f'<a href="{esc(vlink(t, v))}" target="_blank" rel="noopener">▶ {bi("الجزء " + str(v[1]), "Part " + str(v[1])) if v[1] else bi("شاهد", "Watch")}</a>' for v in e[4])
-            + "</span></li>" for i, e in enumerate(t["x"]))
+            + (f'<a href="{esc(e[5])}">🧪 {bi("تفاعلي", "Interactive")}</a>' if len(e) > 5 and e[5] else "")
+            + "</span>" + (f'<small class="eg">{esc(GOALS[str(i + 1)]["goal"])}</small>' if t["id"] == "wiring" and GOALS.get(str(i + 1), {}).get("goal") else "") + "</li>" for i, e in enumerate(t["x"]))
         exp = f'<h2>{bi("التجارب وفيديوهاتها", "Experiments and videos")}</h2><ol class="ex">{rows}</ol>'
     else:
         exp = f'<h2>{bi("التجارب", "Experiments")}</h2><p class="note">{bi("فيديوهات تجارب هذا المختبر تُضاف قريباً.", "Experiment videos for this lab are coming soon.")}</p>'
@@ -215,8 +219,8 @@ def lab_page(t, teach):
     quiz = ""
     if t["id"] in QUIZ:
         qd = json.dumps(QUIZ[t["id"]], ensure_ascii=False).replace("</", "<\\/")
-        quiz = f"""<h2 id="quiz-h">{bi('اختبر نفسك', 'Test yourself')} <span class="note" style="font-size:14px;font-weight:400">{bi(f'({len(QUIZ[t["id"]])} أسئلة · تُحفظ أفضل نتيجة لك إذا كنت مسجّلاً)', f'({len(QUIZ[t["id"]])} questions · your best score is saved when signed in)')}</span></h2>
-<div id="quiz"></div><p id="qzsave" class="note"></p><script type="application/json" id="quiz-data">{qd}</script>{QUIZ_JS}"""
+        quiz = f"""<h2 id="quiz-h">{bi('اختبر نفسك', 'Test yourself')} <span class="note" style="font-size:14px;font-weight:400">{(bi(f'(10 أسئلة عشوائية من {len(QUIZ[t["id"]])} · تُحفظ أفضل نتيجة لك إذا كنت مسجّلاً)', f'(10 random questions of {len(QUIZ[t["id"]])} · your best score is saved when signed in)') if len(QUIZ[t["id"]]) > 15 else bi(f'({len(QUIZ[t["id"]])} أسئلة · تُحفظ أفضل نتيجة لك إذا كنت مسجّلاً)', f'({len(QUIZ[t["id"]])} questions · your best score is saved when signed in)'))}</span></h2>
+<div id="quiz"{' data-pick="10"' if len(QUIZ[t["id"]]) > 15 else ''}></div><p id="qzsave" class="note"></p><script type="application/json" id="quiz-data">{qd}</script>{QUIZ_JS}"""
     note = f'<p class="sub">{bi(t["na"], t["ne"])}</p>' if t["na"] else ""
     body = f"""<h1>{bi(t['ar'], t['en'])}</h1>{note}
 <div class="meta">{''.join(f'<span class="chip">{c}</span>' for c in chips)}</div>
@@ -419,8 +423,26 @@ def app_page():
                 [("الرئيسية", "Home", "/"), ("التطبيق", "The app", None)])
 
 
+def build_guide():
+    g = (ROOT / "scripts" / "course" / "guide.src.html").read_text(encoding="utf-8")
+    head = ('<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0b4f6c">'
+            '<link rel="canonical" href="https://mohammedkk.github.io/course/guide.html">'
+            '<meta name="description" content="دليل تفاعلي من 50 تجربة للتمديدات الكهربائية المنزلية: رسم توصيل لكل تجربة سلكاً بعد سلك، مع خطوات التنفيذ والقطع في السوق.">'
+            '<script async src="https://www.googletagmanager.com/gtag/js?id=G-SZJRTMWGZW"></script>'
+            "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-SZJRTMWGZW');</script>")
+    bar = ('<div style="background:#0b4f6c;color:#fff;padding:10px max(4vw,16px);display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;font:600 15px/1.4 \'IBM Plex Sans Arabic\',Tahoma,sans-serif">'
+           '<a href="/" style="color:#fff;text-decoration:none;display:flex;gap:8px;align-items:center"><img src="/icons/icon-192.png" alt="" width="26" height="26" style="border-radius:6px">بوابة الهندسة الكهربائية</a>'
+           '<span style="display:flex;gap:8px;flex-wrap:wrap"><a href="/labs/wiring.html" style="color:#fff;border:1.5px solid #ffffff88;border-radius:18px;padding:4px 12px;text-decoration:none">📘 صفحة الدورة: تقدّمك واختبارها</a>'
+           '<a href="/app.html" style="color:#fff;border:1.5px solid #ffffff88;border-radius:18px;padding:4px 12px;text-decoration:none">📲 التطبيق</a></span></div>')
+    g = g.replace("</head>", head + "\n</head>", 1)
+    g = re.sub(r"<body>", "<body>\n" + bar.replace("\\", "\\\\"), g, count=1)
+    g = g.replace("</body>", '<script src="/assets/app.js"></script>\n</body>', 1)
+    (ROOT / "course").mkdir(exist_ok=True)
+    (ROOT / "course" / "guide.html").write_text(g, encoding="utf-8")
+
+
 def write_sw(teach):
-    pages = ["/", "/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
+    pages = ["/", "/course/guide.html", "/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
     assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js",
               f"/assets/search-index.json?v={ver('assets/search-index.json')}", "/manifest.webmanifest",
               "/icons/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/icons/qr-android.svg", "/icons/qr-ios.svg", FONT_CSS] + FB_SDK
@@ -483,10 +505,11 @@ def main():
                      '<script type="application/ld+json">\n' + json.dumps(ld, ensure_ascii=False) + '\n</script>', idx, count=1, flags=re.S)
     assert n == 1, "Course list block not found in index.html"
     (ROOT / "index.html").write_text(idx, encoding="utf-8")
-    urls = [("", "1.0", "weekly")] + [(f"labs/{t['id']}.html", "0.8", "monthly") for t in teach] + [(f"sim/{k}.html", "0.7", "monthly") for k in SIMS] + [("search.html", "0.5", "monthly"), ("quiz.html", "0.7", "monthly"), ("app.html", "0.6", "monthly")]
+    urls = [("", "1.0", "weekly")] + [(f"labs/{t['id']}.html", "0.8", "monthly") for t in teach] + [(f"sim/{k}.html", "0.7", "monthly") for k in SIMS] + [("course/guide.html", "0.8", "monthly")] + [("search.html", "0.5", "monthly"), ("quiz.html", "0.7", "monthly"), ("app.html", "0.6", "monthly")]
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
         f"  <url><loc>{SITE}/{u}</loc><lastmod>{TODAY}</lastmod><changefreq>{f}</changefreq><priority>{p}</priority></url>\n" for u, p, f in urls) + "</urlset>\n"
     (ROOT / "sitemap.xml").write_text(sm, encoding="utf-8")
+    build_guide()
     n_off = write_sw(teach)
     print(f"offline: {n_off} files")
     print(f"{len(teach)} lab pages, {len(SIMS)} simulators, {len(urls)} sitemap URLs")

@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دليل التوصيل العملي</title>
+<meta name="claude:search" content="دليل تفاعلي من 50 تجربة للتمديدات الكهربائية المنزلية، فيه رسم توصيل عملي لكل تجربة يظهر سلكاً بعد سلك مع خطوات التنفيذ، ورسوم للقطع كما تُباع مع الشركات المصنعة وسلاسل منتجاتها. يضغط المتعلم على المفاتيح والقواطع في الرسم ليرى المصباح يضيء ومسار التيار في الأسلاك. يشبه لوحة تدريب كهربائي من الخشب عليها مفاتيح ومآخذ وقواطع بألوان الأسلاك القياسية.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, workshop-practical, calm and exact
+   IDEA the plywood training board in an electrician's lab, with devices screwed on and IEC-coloured wires
+   PICTURE the live wiring diagram of the chosen experiment, drawn wire by wire, switches clickable
+   COLOUR white page, birch board, copper accent; brown, blue and green-yellow wires carry meaning
+   TYPE IBM Plex Sans Arabic throughout, weights do the contrast
+   LAYOUT title and legend on top; board beside its steps on laptop, stacked on phone; details below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111214);--ink:light-dark(#17191d,#ecebe7);--muted:light-dark(#5d6168,#a3a6ab);--line:light-dark(#e3ded5,#2c2e33);--panel:light-dark(#f7f4ee,#1a1b1e);--board:light-dark(#ecdfc6,#2a251d);--dot:light-dark(#d6c6a6,#3a3328);--dev:light-dark(#fbfaf7,#e4e1da);--devs:light-dark(#9d9a92,#77746d);--acc:light-dark(#b4561a,#e38a4c);--wL:light-dark(#7d4219,#b5703d);--wN:light-dark(#1f5fc4,#5b95f0);--wE:light-dark(#21913b,#3cb65a);--wS:light-dark(#c98a4f,#d99d66);--wT1:light-dark(#1d1d1f,#d5d5d5);--wT2:light-dark(#8a9099,#8c939c);--warn:light-dark(#c3281e,#ff6b5e);--wP:light-dark(#d0342c,#ff6b5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.1;margin:0;font-weight:700;text-wrap:balance}
+.sub{margin:8px 0 0;color:var(--muted);max-width:60ch}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.legend i{display:inline-block;width:26px;height:6px;border-radius:3px}
+.legend .pe{background:repeating-linear-gradient(90deg,var(--wE) 0 7px,#f2c230 7px 12px)}
+</style>
+<header class="band" style="padding-bottom:8px">
+ <div class="wrap top">
+  <div>
+   <h1>دليل التوصيل العملي</h1>
+   <p class="sub">رسم توصيل لكل تجربة يُبنى سلكاً بعد سلك. أكمل الخطوات ثم اضغط على المفاتيح والقواطع داخل الرسم لترى مسار التيار.</p>
+  </div>
+  <div class="legend" aria-label="ألوان الأسلاك">
+   <span><i style="background:var(--wL)"></i>طور L</span>
+   <span><i style="background:var(--wN)"></i>محايد N</span>
+   <span><i class="pe"></i>أرضي PE</span>
+   <span><i style="background:var(--wS)"></i>مرتجع (طور مقطوع)</span>
+   <span><i style="background:var(--wP)"></i>موجب تيار مستمر +</span>
+   <span><i style="background:var(--wT1)"></i><i style="background:var(--wT2);margin-inline-start:-4px"></i>أسلاك ربط المفاتيح</span>
+  </div>
+ </div>
+</header>
+
+<style>
+.picker{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
+.picker button{flex:none;scroll-snap-align:start;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer;text-align:start;line-height:1.3}
+.picker button b{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.picker button[aria-current=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.picker button[aria-current=true] b{color:#fff}
+.work{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr);gap:20px;margin-top:14px;align-items:start}
+@media(max-width:900px){.work{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--board);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.stage .scroll{overflow-x:auto}
+.stage svg{display:block;width:100%;min-width:640px;height:auto;direction:ltr}
+.cap{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--panel);border-top:1px solid var(--line);font-size:15px}
+.status{font-weight:600}
+.status.ok{color:var(--wE)}.status.bad{color:var(--warn)}
+.xbtn{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:1px solid var(--devs);background:var(--bg);border-radius:8px;padding:8px 14px;min-height:44px;cursor:pointer}
+.btn:hover{border-color:var(--acc)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:focus-visible,.picker button:focus-visible,.steps button:focus-visible,.q button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.side h2{margin:0;font-size:22px;line-height:1.25}
+.meta{color:var(--muted);font-size:14px;margin:4px 0 12px}
+.nav{display:flex;gap:8px;margin-bottom:12px}
+.nav .btn{flex:1}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:s}
+.steps button{width:100%;text-align:start;display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;border:1px solid transparent;background:none;border-radius:10px;padding:10px;cursor:pointer;font-size:15px;line-height:1.55}
+.steps button span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--line);font-weight:700;font-size:14px}
+.steps button.cur{background:var(--bg);border-color:var(--acc)}
+.steps button.cur span{background:var(--acc);color:#fff}
+.steps button.later{color:var(--muted)}
+.steps button.donee span{background:var(--wE);color:#fff}
+@keyframes flow{to{stroke-dashoffset:-28}}
+.fl{animation:flow .7s linear infinite}
+</style>
+<main class="band" style="padding-top:8px">
+ <div class="wrap">
+  <div class="picker" id="picker" role="tablist" aria-label="التجارب الجاهزة"></div>
+  <div class="work">
+   <figure class="stage" style="margin:0">
+    <div class="scroll" dir="ltr"><svg id="svg" role="img" aria-label="رسم التوصيل"></svg></div>
+    <figcaption class="cap"><span class="status" id="status"></span><span class="xbtn" id="xbtn"></span></figcaption>
+   </figure>
+   <aside class="side">
+    <h2 id="ttl"></h2>
+    <p class="meta" id="meta"></p>
+    <div class="nav">
+     <button class="btn" id="prev">السابق</button>
+     <button class="btn pri" id="next">التالي</button>
+     <button class="btn" id="all">الكل</button>
+    </div>
+    <ol class="steps" id="steps"></ol>
+   </aside>
+  </div>
+ </div>
+</main>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--bg)}
+.card h3{margin:0 0 8px;font-size:18px}
+.card ul{margin:0;padding-inline-start:20px}
+.card li{margin-block:4px}
+.card.warn{border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}
+.card.warn h3{color:var(--warn)}
+.calc{font-variant-numeric:tabular-nums;background:var(--panel);border-radius:8px;padding:8px 12px;margin-top:10px;direction:ltr;text-align:left;font-size:15px}
+.q{display:grid;gap:8px;margin-top:8px}
+.q button{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:10px 12px;min-height:44px;text-align:start;cursor:pointer}
+.q button.right{border-color:var(--wE);background:color-mix(in srgb,var(--wE) 14%,var(--bg))}
+.q button.wrong{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,var(--bg))}
+.fb{margin:8px 0 0;font-size:15px}
+</style>
+<section class="band" style="padding-top:0">
+ <div class="wrap cards" id="cards"></div>
+</section>
+
+<style>
+.parts{background:var(--bg)}
+.parts h2{margin:0 0 6px;font-size:26px}
+.plist{display:grid;gap:18px;margin-top:16px}
+.part{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--panel)}
+@media(max-width:720px){.part{grid-template-columns:minmax(0,1fr)}}
+.pic{background:#f1ede4;border-radius:10px;padding:8px;align-self:start}
+.pic svg{display:block;width:100%;height:auto;direction:ltr}
+.pic .pt{font:500 11px "IBM Plex Sans Arabic",sans-serif;fill:#555;text-anchor:middle}
+.pic .pn{font:700 11px "IBM Plex Sans Arabic",sans-serif;fill:#fff;text-anchor:middle}
+.ptx h3{margin:0 0 6px;font-size:19px}
+.ptx ul{margin:0 0 12px;padding-inline-start:20px}
+.ptx li{margin-block:4px}
+.mk{width:100%;border-collapse:collapse;font-size:14px}
+.mk th{text-align:start;color:var(--muted);font-weight:500;border-bottom:1px solid var(--line);padding:6px 8px}
+.mk td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
+.mk a{color:var(--acc);font-weight:600}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+@media(max-width:600px){.mk.stack thead{display:none}.mk.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.mk.stack td{border:0;padding:2px 0}}
+</style>
+<section class="band parts" id="partsSec" style="padding-top:0">
+ <div class="wrap">
+  <h2>العناصر في السوق</h2>
+  <p class="sub">القطع المستعملة في هذه التجربة: شكلها، وكيف تقرأ المكتوب عليها، والشركات المصنعة وسلاسل منتجاتها. اسم الشركة يفتح صفحة منتجاتها الرسمية وفيها الصور الحقيقية.</p>
+  <div class="plist" id="parts"></div>
+  <p class="note">الرسوم توضيحية لقطع عامة بلا علامة تجارية. أسماء السلاسل من مواقع الشركات وكتالوجاتها، كانون الأول 2026، والتوفر يختلف من سوق لآخر. اشترِ القواطع من الوكيل المعتمد، فالقاطع المقلد يشبه الأصلي ولا يُضمن فصله عند تيار العطل.</p>
+ </div>
+</section>
+<style>
+.units{background:var(--panel);border-top:1px solid var(--line)}
+.units h2{margin:0 0 6px;font-size:26px}
+.ugrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px 28px;margin-top:16px}
+.ugrid h3{font-size:16px;margin:0 0 6px;color:var(--acc)}
+.ugrid ol{margin:0;padding:0;list-style:none}
+.ugrid li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:6px;padding:5px 0;border-bottom:1px solid var(--line);font-size:15px;align-items:baseline}
+.ugrid li b{color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
+.ugrid a{color:var(--ink);font-weight:600}
+.ugrid em{font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap}
+.ugrid em.r{color:var(--wE);font-weight:600}
+</style>
+<section class="band units">
+ <div class="wrap">
+  <h2>خطة الكورس: 50 تجربة</h2>
+  <p class="sub">كل التجارب تفاعلية. اضغط عنوان أي تجربة لفتحها في الأعلى.</p>
+  <div class="ugrid" id="units"></div>
+ </div>
+</section>
+
+<script>
+{
+const UNITS=[
+['السلامة والقياس',['السلامة وفحص انعدام الجهد قبل اللمس','الملتيميتر: الجهد والتيار والمقاومة والاستمرارية','قياس تيار الأحمال بالكلّامب ميتر','العُدد اليدوية وتجهيز أطراف الأسلاك']],
+['الأسلاك والتمديدات',['أنواع الكابلات ومقاطعها وألوانها القياسية','طرق ربط الأسلاك والوصلات','تمديد الأنابيب وسحب الأسلاك','تركيب علب التوزيع وتنظيم الوصلات']],
+['دوائر الإنارة',['مصباح بمفتاح أحادي','مصباحان بمفتاح مزدوج','مصباح من مكانين (مفتاح درج)','مصباح من ثلاثة أماكن (مفتاح وسطي)','إنارة خارجية بمتحسس حركة وخلية ضوئية','إنارة LED مع درايفر ودايمر','الإنارة الشريطية المخفية 12/24 فولت']],
+['المآخذ والأحمال الخاصة',['مأخذ 13 أو 16 أمبير مع التأريض','دائرة مآخذ نصف قطرية لغرفة كاملة','نقطة المكيف (السبلت) بدائرة مستقلة','سخان الماء بمفتاح ثنائي القطب','مضخة الماء مع عوامة الخزان']],
+['الحماية',['القاطع MCB ومنحنيات B وC','قاطع التسرب RCCB واختبار 30 mA','قاطع RCBO لدائرة الحمام','محاكاة الحمل الزائد والقصر','واقي الارتفاع المفاجئ في الجهد SPD','مرحّل حماية الجهد']],
+['لوحة التوزيع',['مكونات لوحة التوزيع المنزلية','تجميع لوحة أحادية الطور','لوحة ثلاثية الطور وموازنة الأطوار','ترقيم الدوائر وجدول اللوحة','قراءة العداد الرقمي وحساب الاستهلاك']],
+['التأريض والفحوص',['قطب التأريض وحفرة الفحص','قياس مقاومة الأرضي','الربط متساوي الجهد','قياس مقاومة العزل بالميغر']],
+['التصميم والحساب',['توزيع النقاط على المخطط المعماري','حساب الإنارة بطريقة اللومن وDIALux','حساب أحمال بيت وجدول الأحمال','مقطع الكابل وهبوط الجهد عملياً','المخطط التنفيذي على AutoCAD']],
+['التغذية الاحتياطية',['المولدة الأهلية بمفتاح تحويل يدوي','مفتاح التحويل التلقائي ATS','إنارة الطوارئ من UPS أو انفرتر','منظومة شمسية صغيرة','حساب الألواح والبطاريات']],
+['الأنظمة الحديثة والاستلام',['جرس الباب والإنتركم','التحكم بالمرحّل والمؤقت','مفتاح ذكي WiFi بلوحة ESP32','كشف الأعطال الشائعة وإصلاحها','الفحص والاستلام النهائي']]];
+
+const G=`<defs><linearGradient id="pw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e4e1da"/></linearGradient><linearGradient id="pg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f3ef"/><stop offset="1" stop-color="#cfcbc2"/></linearGradient><linearGradient id="br" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d27a"/><stop offset="1" stop-color="#9c7422"/></linearGradient><linearGradient id="cu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6b37a"/><stop offset="1" stop-color="#b0612a"/></linearGradient></defs>`;
+const scr=(x,y,t)=>`<circle cx="${x}" cy="${y}" r="7" fill="url(#br)" stroke="#6d531c"/><path d="M${x-4} ${y}h8" stroke="#5a4416" stroke-width="1.6"/>${t?`<text x="${x}" y="${y+20}" class="pt">${t}</text>`:''}`;
+const num=(x,y,n)=>`<circle cx="${x}" cy="${y}" r="9" fill="#b4561a"/><text x="${x}" y="${y+4}" class="pn">${n}</text>`;
+const plate=(x,y)=>`<rect x="${x+3}" y="${y+5}" width="120" height="120" rx="12" fill="#00000022"/><rect x="${x}" y="${y}" width="120" height="120" rx="12" fill="url(#pw)" stroke="#bdb8ad"/>`;
+const COMP={
+sw:{n:'المفتاح الجداري',d:`${plate(14,22)}<rect x="44" y="44" width="60" height="76" rx="6" fill="url(#pg2)" stroke="#bdb8ad"/><rect x="48" y="48" width="52" height="34" rx="4" fill="#fff" opacity=".7"/><circle cx="74" cy="62" r="2.5" fill="#999"/><text x="74" y="160" class="pt">الواجهة</text><rect x="160" y="34" width="86" height="96" rx="8" fill="#5c5f66"/><rect x="166" y="40" width="74" height="84" rx="6" fill="#6d7078"/>${scr(185,62,'COM')}${scr(222,62,'L1')}${scr(203,100,'L2')}<text x="203" y="160" class="pt">الخلف: الأطراف</text>${num(240,30,1)}${num(128,40,2)}`,
+ m:['1: أسماء الأطراف مطبوعة خلف المفتاح. الأحادي فيه L وL1، ومفتاح الدرج فيه COM وL1 وL2، والوسطي فيه أربعة أطراف.','2: التصنيف على ظهر الآلية، مثل «10AX 250V~». الحرف X يعني أن المفتاح يتحمل الأحمال الحثية كمصابيح LED والمراوح.','المقاس الشائع 86×86 mm ويُركَّب على علبة جدارية قياسية.'],
+ k:[['Schneider Electric','Unica · AvatarOn · Vivace · Lisse','سلاسل مفاتيح ومآخذ في موقع الشركة للخليج','https://www.se.com/ae/en/product-subcategory/5620-light-switches-and-sockets'],['MK Electric (Honeywell)','Logic Plus · MK Essentials','مفاتيح ومآخذ بيضاء بالمعيار البريطاني','https://buildings.honeywell.com/ae/en/brands/our-brands/mk-electric/products/logic-plus'],['ABB','Inora','مفاتيح إضاءة ومفاتيح DP بإضاءة ومآخذ 13 A','https://new.abb.com/low-voltage/products/wiringaccessories/switch-ranges/inora'],['Panasonic (Viko)','Karre · Linnera · Thea Modular','مفاتيح أحادية ومزدوجة ووسطية ومآخذ شوكو','https://ecm.mea.panasonic.com/product-category/wiring-devices/american-standard/thea'],['Legrand','Arteor · Mosaic','سلاسل مفاتيح ومآخذ وأتمتة منزلية','']]},
+sock:{n:'المأخذ 13 A (البريطاني)',d:`${plate(14,22)}<rect x="70" y="44" width="10" height="26" rx="1.5" fill="#2c2c2c"/><rect x="40" y="86" width="26" height="10" rx="1.5" fill="#2c2c2c"/><rect x="84" y="86" width="26" height="10" rx="1.5" fill="#2c2c2c"/><text x="75" y="125" class="pt" style="font-size:10px">13A</text><text x="74" y="160" class="pt">الواجهة</text><rect x="160" y="34" width="86" height="96" rx="8" fill="#5c5f66"/><rect x="166" y="40" width="74" height="84" rx="6" fill="#6d7078"/>${scr(185,104,'N')}${scr(222,104,'L')}${scr(203,58,'E')}<text x="203" y="160" class="pt">الخلف: الأطراف</text>${num(240,30,1)}${num(128,40,2)}`,
+ m:['1: الأطراف L وN وE (أو ⏚) محفورة بجانب كل برغي. افحص المكتوب ولا تعتمد على مكان الطرف.','2: «13A 250V~» والمواصفة BS 1363 على المأخذ البريطاني. المأخذ الشوكو يحمل «16A 250V~».','المأخذ ذو المفتاح ثنائي القطب (DP) يفصل الطور والمحايد معاً.'],
+ k:[['MK Electric (Honeywell)','Logic Plus 13A switched socket','مأخذ بمفتاح ثنائي القطب وأطراف تقبل حتى 3×2.5 mm²','https://buildings.honeywell.com/ae/en/brands/our-brands/mk-electric/products/logic-plus'],['Schneider Electric','Vivace · Unica · AvatarOn','مآخذ 13 A بمفتاح وبدون مفتاح','https://www.se.com/ae/en/product-subcategory/5620-light-switches-and-sockets'],['ABB','Inora','مأخذ 13 A بمفتاح، ومآخذ بمنافذ USB','https://new.abb.com/low-voltage/products/wiringaccessories/switch-ranges/inora'],['Panasonic (Viko)','Karre','مآخذ شوكو بأرضي، مع غطاء حماية أو بدونه','https://ecm.mea.panasonic.com/product-category/wiring-devices/american-standard/thea']]},
+mcb:{n:'القاطع المصغر MCB',d:`<rect x="96" y="12" width="74" height="150" rx="6" fill="#00000022" transform="translate(3 4)"/><rect x="96" y="12" width="74" height="150" rx="6" fill="url(#pg2)" stroke="#a9a49a"/><rect x="106" y="18" width="54" height="22" rx="3" fill="#3a3a3a"/>${scr(133,29)}<rect x="106" y="134" width="54" height="22" rx="3" fill="#3a3a3a"/>${scr(133,145)}<rect x="122" y="54" width="22" height="34" rx="4" fill="#2b2b2b"/><rect x="125" y="56" width="16" height="12" rx="2" fill="#d9241b"/><text x="133" y="104" class="pt" style="font-size:16px;font-weight:700;fill:#222">C16</text><rect x="114" y="110" width="38" height="14" fill="none" stroke="#333"/><text x="133" y="121" class="pt" style="fill:#222">6000</text><text x="133" y="131" class="pt" style="font-size:8px;fill:#444">230/400V~</text>${num(186,100,1)}${num(186,117,2)}${num(186,62,3)}${num(80,29,4)}<path d="M177 100h-20M177 117h-24M177 62h-33M89 29h17" stroke="#b4561a" stroke-width="1.2"/>`,
+ m:['1: «C16»: الحرف منحنى الفصل (B للإنارة والمآخذ، C للمكيفات والمحركات)، والرقم تيار القاطع بالأمبير.','2: «6000» داخل مستطيل: سعة القطع 6000 A حسب IEC 60898-1. للبيوت يكفي 6 kA غالباً، وقرب المحولات تُختار 10 kA.','3: مؤشر الحالة: الأحمر يعني أن التلامس مغلق، والأخضر يعني أنه مفتوح.','4: الطرف العلوي للتغذية والسفلي للحمل في أغلب الأنواع.'],
+ k:[['Schneider Electric','Acti9 iC60 · Easy9 · Resi9','iC60 حتى 63 A للمشاريع، وEasy9 وResi9 للسكن','https://www.se.com/sa/en/work/products/master-ranges/9-series'],['ABB','S200 (System pro M compact)','بأطراف مزدوجة تقبل القضيب المشطي والسلك معاً','https://www.abb.com/global/en/areas/electrification/low-voltage/din-rail-devices/miniature-circuit-breakers/s200'],['Legrand','DX³ · DNX³','DX³ بسعة 10 kA، وDNX³ بعرض أصغر','https://www.legrand.co.uk/en/catalog/protection'],['Siemens','5SL','للتطبيقات السكنية والتجارية حتى 63 A','https://support.industry.siemens.com/cs/attachments/109482304/MiniatureCircuitBreakers_primer_EN_201601250852395217.pdf'],['CHINT','NXB-63 · NXB-63H','خيار اقتصادي منتشر، تحقق من الوكيل','https://www.chintglobal.com/sg/en/products/low-voltage/iec/final-power-distribution/nxb-63.html']]},
+rccb:{n:'قاطع التسرب RCCB وRCBO',d:`<rect x="70" y="12" width="120" height="150" rx="6" fill="#00000022" transform="translate(3 4)"/><rect x="70" y="12" width="120" height="150" rx="6" fill="url(#pg2)" stroke="#a9a49a"/><rect x="80" y="18" width="100" height="22" rx="3" fill="#3a3a3a"/>${scr(104,29)}${scr(156,29)}<rect x="80" y="134" width="100" height="22" rx="3" fill="#3a3a3a"/>${scr(104,145)}${scr(156,145)}<text x="104" y="52" class="pt" style="fill:#222;font-weight:700">N</text><rect x="100" y="56" width="26" height="36" rx="4" fill="#2b2b2b"/><circle cx="158" cy="70" r="10" fill="#f2d24b" stroke="#8a7410"/><text x="158" y="74" class="pt" style="fill:#222;font-weight:700">T</text><text x="130" y="108" class="pt" style="font-size:13px;font-weight:700;fill:#222">40A</text><text x="130" y="122" class="pt" style="fill:#222">IΔn 0.03A</text><rect x="150" y="96" width="24" height="16" fill="none" stroke="#333"/><path d="M153 104q3-6 6 0t6 0" stroke="#222" fill="none"/><path d="M153 108h12" stroke="#222"/>${num(206,104,1)}${num(206,70,2)}${num(54,29,3)}<path d="M197 104h-23M197 70h-29M63 29h29" stroke="#b4561a" stroke-width="1.2"/>`,
+ m:['1: «IΔn 0.03A» هي الحساسية (30 mA لحماية الأشخاص، و100 أو 300 mA للحماية من الحريق). بجانبها رمز النوع: AC أو A. النوع A مناسب للغسالات والمكيفات الإنفرتر.','2: زر الاختبار T: اضغطه دورياً، وإذا لم يفصل القاطع فاستبدله.','3: الطرف N مكتوب عليه صراحة، ولا يُبدَّل مع طرف الطور.','RCBO يجمع RCCB وMCB في قطعة واحدة لكل دائرة، ويُكتب عليه المنحنى والتيار والحساسية معاً.'],
+ k:[['Schneider Electric','RCCB: Acti9 iID · Easy9 · RCBO: Acti9 iDPN Vigi · Easy9 RCBO','iID حتى 100 A','https://www.se.com/sa/en/work/products/master-ranges/9-series'],['ABB','RCCB: F200 · RCBO: DS201','من عائلة System pro M compact','https://new.abb.com/low-voltage/products/system-pro-m/residual-current-devices/rcbo/ds201'],['Legrand','DX³-ID','بأنواع AC وA','https://www.legrand.co.uk/en/catalog/protection'],['Siemens','RCCB: 5SV · RCBO: 5SU1 · 5SV1','الطرف N متوفر على اليمين أو اليسار؛ 5SV1 بعرض وحدة واحدة','https://www.siemens.com/en-gb/products/sentron/residual-current-protective-devices'],['CHINT','RCCB: NXL-63 · NL1 · RCBO: NXBLE-63','NXL-63 من النوع AC','https://www.chintglobal.com/sa/en/products/low-voltage/iec/final-power-distribution/nxl-63.html']]},
+dp:{n:'مفتاح ثنائي القطب 20 A للسخان',d:`${plate(70,22)}<rect x="96" y="44" width="68" height="60" rx="6" fill="url(#pg2)" stroke="#bdb8ad"/><text x="130" y="80" class="pt" style="font-size:14px;font-weight:700;fill:#333">I</text><circle cx="130" cy="122" r="6" fill="#ff3b2f"/><circle cx="130" cy="122" r="10" fill="#ff3b2f33"/><text x="130" y="136" class="pt" style="fill:#666">20A DP</text>${num(206,122,1)}${num(206,74,2)}<path d="M197 122h-57M197 74h-33" stroke="#b4561a" stroke-width="1.2"/>`,
+ m:['1: مصباح بيان أحمر يضيء عندما يكون الحمل موصولاً.','2: عبارة «DP» أو «2-pole» مع التيار (20 A أو 45 A). خلفه أربعة أطراف: Supply L وN، وLoad L وN.','لا يكفي مفتاح الإنارة العادي (10 A) لتشغيل السخان.'],
+ k:[['MK Electric (Honeywell)','Logic Plus high current switches','مفاتيح تيار عالٍ ضمن السلسلة','https://buildings.honeywell.com/ae/en/brands/our-brands/mk-electric/products/logic-plus'],['Schneider Electric','Vivace 2-pole switch with neon','نسخة 45 A بمصباح بيان','https://www.se.com/ae/en/product-subcategory/5620-light-switches-and-sockets'],['ABB','Inora DP switch with illumination','مفتاح ثنائي القطب بإضاءة','https://new.abb.com/low-voltage/products/wiringaccessories/switch-ranges/inora']]},
+cable:{n:'أسلاك التمديد',d:`<ellipse cx="70" cy="90" rx="52" ry="62" fill="none" stroke="#7d4219" stroke-width="10"/><ellipse cx="70" cy="90" rx="40" ry="50" fill="none" stroke="#8f4d1f" stroke-width="10"/><ellipse cx="70" cy="90" rx="28" ry="38" fill="none" stroke="#7d4219" stroke-width="10"/><rect x="120" y="78" width="110" height="16" rx="8" fill="#1f5fc4"/><rect x="226" y="82" width="26" height="8" rx="4" fill="url(#cu)"/><text x="174" y="89" class="pt" style="font-size:8px;fill:#fff">H07V-U 2.5mm² 450/750V</text><rect x="120" y="112" width="110" height="16" rx="8" fill="#23913b"/><path d="M128 112v16M146 112v16M164 112v16M182 112v16M200 112v16M218 112v16" stroke="#f2c230" stroke-width="7"/>${num(180,60,1)}${num(244,60,2)}<path d="M180 69v10M244 69v13" stroke="#b4561a" stroke-width="1.2"/>`,
+ m:['1: المطبوع على العزل: نوع السلك (H07V-U صلب، H07V-R مجدول، H07V-K مرن)، والمقطع بالـ mm²، وجهد العزل 450/750 V.','2: النحاس: قارن قطر الموصل مع المقطع المكتوب. الأسلاك المغشوشة يكون نحاسها أرفع من المكتوب.','الألوان: بني للطور، أزرق للمحايد، أخضر/أصفر للأرضي فقط.'],
+ k:[['Riyadh Cables','H07V-K (flexible) 450/750 V','أسلاك نحاس معزولة بـ PVC بكل الألوان القياسية',''],['Saudi Cable','Building wires 450/750 V','أسلاك مفردة بموصل صلب أو مجدول','https://www.saudicable.com/?p=10895'],['RR Kabel','H07V-R','موصل مجدول من 1.5 حتى 630 mm²','https://www.rrkabel.com/products/pvc-insulated-building-wire-h07v-r-6491x/'],['Prysmian','H07V-R','حسب BS 6004 وBS EN 50363','']]},
+lamp:{n:'المصباح ووحدة الإنارة',d:`<path d="M60 30a34 34 0 0 1 34 34c0 16-10 24-14 34h-40c-4-10-14-18-14-34a34 34 0 0 1 34-34z" fill="#fbfaf7" stroke="#bdb8ad"/><rect x="42" y="98" width="36" height="10" fill="#cfcbc2"/><path d="M44 110h32M44 116h32M44 122h32" stroke="#a8a294" stroke-width="5"/><path d="M50 128h20l-6 10h-8z" fill="#555"/><text x="60" y="160" class="pt">مصباح E27</text><rect x="120" y="70" width="128" height="26" rx="13" fill="#fbfaf7" stroke="#bdb8ad"/><rect x="126" y="74" width="116" height="10" rx="5" fill="#fff6cf"/><rect x="146" y="96" width="76" height="10" rx="3" fill="#cfcbc2"/><text x="184" y="125" class="pt">وحدة Batten</text>${num(112,46,1)}<path d="M103 50l-12 6" stroke="#b4561a" stroke-width="1.2"/>`,
+ m:['1: على علبة المصباح: القدرة بالواط، والإضاءة باللومن، ولون الضوء بالكلفن (3000 K دافئ، 6500 K بارد)، ونوع القاعدة مثل E27.','في الحساب استعمل اللومن وليس الواط.','وحدة الإنارة المعدنية تحتاج سلك أرضي إلى طرفها.'],
+ k:[['Philips (Signify)','CoreLine Batten · Ledinaire Batten','وحدات إنارة خطية بديلة للفلورسنت','https://www.signify.com/en-za/prof/indoor-luminaires/battens/philips-coreline-batten/LP_CF_BN120C_EU/family'],['LEDVANCE','LED battens · T8 LED tubes','وحدات وأنابيب LED',''],['Panasonic','E27 / GU10 LED lamps','مصابيح منزلية','']]},
+db:{n:'صندوق لوحة التوزيع',d:`<rect x="40" y="14" width="180" height="148" rx="8" fill="#00000022" transform="translate(3 4)"/><rect x="40" y="14" width="180" height="148" rx="8" fill="url(#pw)" stroke="#a9a49a"/><rect x="52" y="40" width="156" height="6" fill="#9a958b"/>${[0,1,2,3,4,5,6].map(i=>`<rect x="${58+i*21}" y="30" width="18" height="44" rx="2" fill="url(#pg2)" stroke="#a9a49a"/><rect x="${63+i*21}" y="44" width="8" height="12" rx="1" fill="#2b2b2b"/>`).join('')}<rect x="60" y="100" width="64" height="10" rx="2" fill="#1f5fc4"/><rect x="136" y="100" width="64" height="10" rx="2" fill="#23913b"/>${[0,1,2,3,4].map(i=>scr(68+i*13,105).replace('r="7"','r="4"')).join('')}${[0,1,2,3,4].map(i=>scr(144+i*13,105).replace('r="7"','r="4"')).join('')}<text x="92" y="128" class="pt" style="fill:#333">N</text><text x="168" y="128" class="pt" style="fill:#333">PE</text>${num(232,42,1)}${num(232,105,2)}<path d="M223 42h-15M223 105h-23" stroke="#b4561a" stroke-width="1.2"/>`,
+ m:['1: سكة DIN بعرض 35 mm، ويُكتب على الصندوق عدد الوحدات (Ways أو Modules). اختر صندوقاً يترك 20% فراغاً.','2: قضيب المحايد (أزرق) وقضيب الأرضي (أخضر) منفصلان، وعدد ثقوبهما يكفي كل الدوائر.','درجة الحماية IP مكتوبة على الصندوق: IP40 للداخل، وIP65 للأماكن المكشوفة.'],
+ k:[['Schneider Electric','Resi9 · Resi9 CX','صناديق ولوحات سكنية','https://www.se.com/sa/en/work/products/master-ranges/9-series'],['Legrand','Ekinoxe · XL³','Ekinoxe لوحات سكنية، وXL³ لوحات أكبر','https://www.legrand.co.uk/en/catalog/protection']]},
+spd:{n:'واقي الارتفاع المفاجئ SPD',d:`<rect x="86" y="12" width="88" height="150" rx="6" fill="url(#pg2)" stroke="#a9a49a"/><rect x="96" y="18" width="68" height="22" rx="3" fill="#3a3a3a"/>${scr(130,29)}<rect x="96" y="134" width="68" height="22" rx="3" fill="#3a3a3a"/>${scr(130,145)}<rect x="110" y="56" width="40" height="18" rx="3" fill="#2fb14a"/><text x="130" y="96" class="pt" style="font-size:13px;font-weight:700;fill:#222">Type 2</text><text x="130" y="112" class="pt" style="fill:#222">Uc 275V</text>${num(194,65,1)}${num(194,104,2)}<path d="M185 65h-35M185 104h-21" stroke="#b4561a" stroke-width="1.2"/>`,
+ m:['1: نافذة الحالة: الأخضر سليم، والأحمر يعني أن الخرطوشة استُهلكت وتحتاج تبديلاً.','2: «Type 2» للوحات البيوت. Uc هو أعلى جهد تشغيل مستمر، وتُكتب بجانبه قيمة تيار التفريغ بالـ kA.','يُوصل بين الطور والأرضي والمحايد والأرضي بأسلاك قصيرة قدر الإمكان.'],
+ k:[['Schneider Electric','Acti9 iPRD · Easy9 SPD','Type 2 وType 3','https://www.se.com/sa/en/work/products/master-ranges/9-series'],['Legrand','DX³ surge protective devices','ضمن كتالوج DX³','https://www.legrand.co.uk/en/catalog/protection']]},
+tst:{n:'أجهزة الفحص',d:`<rect x="30" y="20" width="120" height="140" rx="12" fill="#e8c23a" stroke="#8a7410"/><rect x="44" y="34" width="92" height="40" rx="4" fill="#24452b"/><text x="90" y="60" class="pt" style="font-size:15px;fill:#d6f5d6">3.42 Ω</text><circle cx="90" cy="112" r="24" fill="#333"/><path d="M90 112l14-14" stroke="#eee" stroke-width="3"/><path d="M150 60c30 0 40 20 70 20M150 90c30 0 40 10 70 10M150 120c30 0 40 0 70 0" stroke-width="3" fill="none" stroke="#c3281e"/><path d="M150 90c30 0 40 10 70 10" stroke="#e2c200" stroke-width="3" fill="none"/><path d="M150 120c30 0 40 0 70 0" stroke="#23913b" stroke-width="3" fill="none"/>${num(28,54,1)}`,
+ m:['1: جهاز فحص الأرضي له ثلاثة أسلاك (E وP وC): واحد على قطب التأريض، واثنان على وتدين مغروسين بعيداً عنه بمسافات ثابتة.','جهاز الميغر يفحص العزل بجهد 500 V للتمديدات المنزلية، والقراءة المقبولة عادة أكبر من 1 MΩ.','فاحص المآخذ يكشف عكس الطور والمحايد وغياب الأرضي بضوء.'],
+ k:[['Kyoritsu','KEW 4105A · KEW 6022/6023','4105A لفحص الأرضي بثلاثة أقطاب، و6022/6023 للعزل والأرضي معاً',''],['Fluke','Earth ground testers · Insulation testers','أجهزة فحص الأرضي والعزل','']]}
+};
+const PARTS={9:['sw','lamp','mcb','cable'],10:['sw','lamp','mcb','cable'],11:['sw','lamp','mcb','cable'],12:['sw','lamp','mcb','cable'],16:['sock','mcb','cable','tst'],19:['dp','mcb','cable'],22:['rccb','tst'],28:['db','mcb','rccb','spd','cable']};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const partsHTML=n=>(PARTS[n]||[]).map(k=>{const c=COMP[k];return `<article class="part"><div class="pic"><svg viewBox="0 0 260 170" role="img" aria-label="رسم ${esc(c.n)}">${G}${c.d}</svg></div><div class="ptx"><h3>${esc(c.n)}</h3><ul>${c.m.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><table class="mk stack"><thead><tr><th>الشركة</th><th>السلسلة والمنتج</th><th>ملاحظة</th></tr></thead><tbody>${c.k.map(([a,b,cc,u])=>`<tr><td>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(a)}</a>`:esc(a)}</td><td dir="ltr" style="text-align:right">${esc(b)}</td><td>${esc(cc)}</td></tr>`).join('')}</tbody></table></div></article>`}).join('');
+
+const W=(c,s,p,f,o)=>Object.assign({c,s,p,f},o||{});
+const rails=(x,s)=>[W('L',s||1,[[50,40],[x,40]],v=>v.any),W('N',s||1,[[112,62],[x,62]],v=>v.any),W('E',s||1,[[112,84],[x,84]])];
+const tog=(st,a)=>{st[a]=st[a]?0:1};
+
+const EXP={
+9:{u:'دوائر الإنارة',mcb:'B10',cable:'1.5 mm²',h:330,
+ d:[{t:'sw1',id:'s',x:200,y:200,lb:'مفتاح أحادي'},{t:'lamp',id:'l',x:480,y:170,lb:'مصباح سقفي'}],
+ w:[...rails(600),W('L',2,[[220,40],'s.L'],v=>v.lit,{tap:1}),W('S',3,['s.L1',[250,140],[498,140],'l.L'],v=>v.lit),W('N',4,[[520,62],'l.N'],v=>v.lit,{tap:1}),W('E',5,[[542,84],'l.E'],null,{tap:1})],
+ st:{s:0},calc:(s,d)=>({lit:d&&!!s.s,any:d&&!!s.s}),
+ msg:v=>v.lit?'المصباح يعمل: التيار يمر من الطور عبر المفتاح إلى المصباح ويرجع من المحايد.':'اضغط على المفتاح في الرسم لتشغيل المصباح.',
+ steps:['مدّ أسلاك التغذية الثلاثة من اللوحة: الطور (بني) من القاطع B10، والمحايد (أزرق) من قضيب N، والأرضي (أخضر/أصفر) من قضيب PE. المقطع 1.5 mm².','أوصل الطور البني إلى طرف L في المفتاح. المفتاح يقطع الطور دائماً، ولا يُوصل إليه المحايد أبداً.','أوصل سلك المرتجع من طرف L1 في المفتاح إلى طرف L في قاعدة المصباح. هذا السلك لا يحمل جهداً إلا عندما يكون المفتاح مشغلاً، لذلك يُعلَّم بشريط بني إذا كان لونه مختلفاً.','أوصل المحايد الأزرق مباشرة إلى طرف N في المصباح، من دون أن يمر بالمفتاح.','أوصل الأرضي إلى طرف PE في المصباح، فهو يحمي جسمه المعدني. ثم شغّل القاطع واضغط على المفتاح في الرسم.'],
+ goal:'توصيل مصباح سقفي بمفتاح أحادي، بحيث يقطع المفتاح الطور فتبقى قاعدة المصباح بلا جهد عندما يكون مطفأً.',
+ mat:['قاطع MCB نوع B بتيار 10 A','مفتاح أحادي 10 A','مصباح مع قاعدة سقفية فيها أطراف L وN وPE','أسلاك 1.5 mm²: بني وأزرق وأخضر/أصفر','فاحص جهد، ومفكات معزولة لـ 1000 فولت'],
+ safe:['افصل القاطع، وعلّق عليه بطاقة «لا تشغّل».','افحص الفاحص على مصدر حي، ثم تأكد من انعدام الجهد في الدائرة، ثم افحص الفاحص مرة ثانية.','لا تترك نحاساً مكشوفاً خارج طرف التوصيل، واشدد البراغي جيداً.'],
+ err:['توصيل المحايد إلى المفتاح: المصباح ينطفئ لكن قاعدته تبقى مكهربة، وهذا خطر على من يغيّر المصباح.','نسيان الأرضي في المصابيح ذات الجسم المعدني.','الخلط بين سلك الطور وسلك المرتجع داخل علبة التوصيل لأنهما من اللون نفسه.'],
+ q:['لماذا يُوصل الطور إلى المفتاح وليس المحايد؟',['لتقليل استهلاك الكهرباء','حتى تبقى قاعدة المصباح بلا جهد عندما يكون مطفأً','لأن المحايد لا يمر فيه تيار','لا فرق بين الطريقتين'],1,'عندما يقطع المفتاح الطور ينقطع الجهد عن المصباح كله. أما إذا قطع المحايد فتبقى القاعدة متصلة بالطور حتى والمصباح مطفأ.']},
+
+10:{u:'دوائر الإنارة',mcb:'B10',cable:'1.5 mm²',h:330,
+ d:[{t:'sw2g',id:'s',x:180,y:210,lb:'مفتاح مزدوج'},{t:'lamp',id:'l1',x:420,y:180,k:'lit1',lb:'مصباح 1'},{t:'lamp',id:'l2',x:580,y:180,k:'lit2',lb:'مصباح 2'}],
+ w:[...rails(680),W('L',2,[[200,40],'s.L'],v=>v.any,{tap:1}),W('S',3,['s.A',[240,118],[598,118],'l2.L'],v=>v.lit2),W('S',3,['s.B',[275,140],[438,140],'l1.L'],v=>v.lit1),W('N',4,[[460,62],'l1.N'],v=>v.lit1,{tap:1}),W('N',4,[[620,62],'l2.N'],v=>v.lit2,{tap:1}),W('E',5,[[482,84],'l1.E'],null,{tap:1}),W('E',5,[[642,84],'l2.E'],null,{tap:1})],
+ st:{a:0,b:0},calc:(s,d)=>({lit2:d&&!!s.a,lit1:d&&!!s.b,any:d&&!!(s.a||s.b)}),
+ msg:v=>(v.lit1||v.lit2)?'كل وحدة من المفتاح تتحكم بمصباحها وحدها، والطور يأتيهما من طرف L المشترك.':'اضغط الوحدة A أو B في المفتاح.',
+ steps:['مدّ أسلاك التغذية الثلاثة من القاطع B10 وقضيبي N وPE.','أوصل الطور إلى طرف L المشترك في المفتاح. إذا كان مفتاحك بلا طرف مشترك، فضع جسراً بنياً قصيراً (لوب) من L الوحدة الأولى إلى L الوحدة الثانية.','أوصل مرتجعين: من L1 الوحدة A إلى المصباح 2، ومن L1 الوحدة B إلى المصباح 1. علّم كل مرتجع برقم دائرته قبل سحبه في الأنبوب.','أوصل المحايد الأزرق إلى طرف N في كل مصباح.','أوصل الأرضي إلى كل مصباح، ثم جرّب الوحدتين.'],
+ goal:'التحكم بمصباحين من مكان واحد بمفتاح مزدوج، مع تغذية الوحدتين من طور واحد.',
+ mat:['قاطع B10','مفتاح مزدوج (Two-gang)','مصباحان مع قاعدتيهما','أسلاك 1.5 mm²، وشريط ترقيم للأسلاك'],
+ safe:['افصل القاطع وتحقق من انعدام الجهد قبل فتح علبة المفتاح.','اجعل الجسر بالمقطع نفسه (1.5 mm²) على الأقل، ولا تستعمل بقايا أسلاك أرفع.'],
+ err:['تبديل المرتجعين، فتشغّل الوحدة A المصباح الخطأ. الترقيم يمنع هذا الخطأ.','نسيان الجسر في المفاتيح التي ليس فيها طرف L مشترك، فتعمل وحدة واحدة فقط.','ربط المحايدين بالمفتاح بدلاً من الطور.'],
+ q:['ما وظيفة الجسر (اللوب) بين طرفي L في المفتاح المزدوج؟',['يقطع المحايد عن المصباحين','يغذي الوحدتين من طور واحد','يربط الأرضي بالمفتاح','يقلل هبوط الجهد'],1,'الطور يدخل إلى وحدة واحدة، والجسر ينقله إلى الوحدة الثانية حتى تعمل كل وحدة مستقلة عن الأخرى.']},
+
+11:{u:'دوائر الإنارة',mcb:'B10',cable:'1.5 mm²',h:400,
+ d:[{t:'sw2',id:'a',x:170,y:210,lb:'مفتاح A',lp:'l'},{t:'sw2',id:'b',x:420,y:210,lb:'مفتاح B',lp:'l'},{t:'lamp',id:'l',x:600,y:170,lb:'مصباح الدرج'}],
+ w:[...rails(700),W('L',2,[[215,40],'a.C'],v=>v.lit,{tap:1}),W('T1',3,['a.L1',[190,370],[440,370],'b.L1'],v=>v.lit&&v.a===0),W('T2',3,['a.L2',[240,350],[490,350],'b.L2'],v=>v.lit&&v.a===1),W('S',4,['b.C',[465,140],[618,140],'l.L'],v=>v.lit),W('N',5,[[640,62],'l.N'],v=>v.lit,{tap:1}),W('E',5,[[662,84],'l.E'],null,{tap:1})],
+ st:{a:0,b:1},calc:(s,d)=>({lit:d&&s.a===s.b,any:d&&s.a===s.b}),
+ msg:v=>v.lit?'المفتاحان على سلك الربط نفسه، فالدائرة مغلقة. غيّر أي مفتاح ليُطفأ المصباح.':'المفتاحان على سلكي ربط مختلفين، فالدائرة مفتوحة. غيّر أي مفتاح ليضيء المصباح.',
+ steps:['مدّ أسلاك التغذية الثلاثة من القاطع B10 وقضيبي N وPE.','أوصل الطور إلى الطرف المشترك COM في المفتاح A أسفل الدرج.','مدّ سلكي الربط (Strappers) بين المفتاحين: L1 إلى L1 بالسلك الأسود، وL2 إلى L2 بالسلك الرمادي. يمر السلكان معاً في أنبوب واحد بين المفتاحين.','أوصل المرتجع من COM في المفتاح B أعلى الدرج إلى طرف L في المصباح.','أوصل المحايد والأرضي إلى المصباح، ثم جرّب: المصباح يضيء عندما يكون المفتاحان على سلك الربط نفسه.'],
+ goal:'التحكم بمصباح واحد من مكانين، مثل أسفل الدرج وأعلاه، باستعمال مفتاحي Two-way.',
+ mat:['قاطع B10','مفتاحان Two-way فيهما أطراف COM وL1 وL2','مصباح','أسلاك 1.5 mm²: بني وأزرق وأخضر/أصفر، مع أسود ورمادي لسلكي الربط'],
+ safe:['حدّد طرف COM بالفاحص أو من الرسم خلف المفتاح، فلونه ومكانه يختلفان بين الشركات.','افصل القاطع قبل تبديل أي سلك.'],
+ err:['توصيل الطور إلى L1 أو L2 بدلاً من COM، فيعمل المصباح من مفتاح واحد فقط أو يتصرف بشكل غير منطقي.','تبديل سلكي الربط عند أحد المفتاحين لا يمنع الدائرة من العمل، لكنه يعكس اتجاه التشغيل.','نسيان المحايد في علبة المصباح.'],
+ q:['المصباح مطفأ، والمفتاح A على L1، والمفتاح B على L2. ماذا يحدث إذا حوّلت B إلى L1؟',['يبقى مطفأً','يضيء','يفصل القاطع','يضيء بنصف الإضاءة'],1,'عندما يصبح المفتاحان على سلك الربط نفسه (L1) يكتمل المسار من COM في A إلى COM في B، فيضيء المصباح.']},
+
+12:{u:'دوائر الإنارة',mcb:'B10',cable:'1.5 mm²',h:400,
+ d:[{t:'sw2',id:'a',x:100,y:210,lb:'مفتاح A',lp:'l'},{t:'swi',id:'i',x:300,y:210,lb:'وسطي',lp:'l'},{t:'sw2',id:'b',x:480,y:210,lb:'مفتاح B',lp:'l'},{t:'lamp',id:'l',x:640,y:170,lb:'مصباح الممر'}],
+ w:[...rails(740),W('L',2,[[145,40],'a.C'],v=>v.lit,{tap:1}),W('T1',3,['a.L1',[120,370],[315,370],'i.a1'],v=>v.lit&&v.a===0),W('T2',3,['a.L2',[170,350],[338,350],'i.a2'],v=>v.lit&&v.a===1),W('T1',4,['i.b1',[362,370],[500,370],'b.L1'],v=>v.lit&&v.b===0),W('T2',4,['i.b2',[385,350],[550,350],'b.L2'],v=>v.lit&&v.b===1),W('S',5,['b.C',[525,140],[658,140],'l.L'],v=>v.lit),W('N',6,[[680,62],'l.N'],v=>v.lit,{tap:1}),W('E',6,[[702,84],'l.E'],null,{tap:1})],
+ st:{a:0,i:0,b:1},calc:(s,d)=>{const t=s.i?1-s.a:s.a;return{lit:d&&t===s.b,any:d&&t===s.b}},
+ msg:v=>v.lit?'المسار مكتمل عبر المفتاح الوسطي. أي مفتاح من الثلاثة يطفئ المصباح.':'المسار مفتوح. أي مفتاح من الثلاثة يشغّل المصباح.',
+ steps:['مدّ أسلاك التغذية الثلاثة من القاطع B10 وقضيبي N وPE.','أوصل الطور إلى COM في المفتاح A.','أوصل سلكي الربط من المفتاح A إلى المفتاح الوسطي: L1 إلى A1 بالأسود، وL2 إلى A2 بالرمادي.','أوصل سلكي الربط من المفتاح الوسطي إلى المفتاح B: B1 إلى L1، وB2 إلى L2. الوسطي يمرر السلكين مستقيمين أو يعكسهما.','أوصل المرتجع من COM في المفتاح B إلى طرف L في المصباح.','أوصل المحايد والأرضي إلى المصباح، ثم جرّب المفاتيح الثلاثة.'],
+ goal:'التحكم بمصباح من ثلاثة أماكن في ممر طويل: مفتاحا Two-way في الطرفين ومفتاح وسطي (Intermediate) بينهما.',
+ mat:['قاطع B10','مفتاحان Two-way','مفتاح وسطي واحد بأربعة أطراف','مصباح','أسلاك 1.5 mm² وأسلاك ربط بلونين'],
+ safe:['المفتاح الوسطي لا يُوصل إليه طور ولا محايد مباشرة؛ يمر فيه سلكا الربط فقط.','افصل القاطع قبل العمل.'],
+ err:['توصيل سلكي الطرف الأول في الوسطي بطرفيه المتقابلين (A1 مع B1) بدلاً من جهة واحدة (A1 وA2).','استعمال مفتاح Two-way في الوسط بدلاً من مفتاح وسطي.','لكل مكان إضافي يلزم مفتاح وسطي إضافي، لا مفتاح Two-way.'],
+ q:['كم مفتاحاً وسطياً تحتاج لتشغيل مصباح من أربعة أماكن؟',['1','2','3','4'],1,'الطرفان يأخذان مفتاحي Two-way، وكل مكان بينهما يأخذ مفتاحاً وسطياً: 4 − 2 = 2.']},
+
+16:{u:'المآخذ والأحمال الخاصة',mcb:'B16',cable:'2.5 mm²',h:390,
+ d:[{t:'sock',id:'p1',x:260,y:200,lb:'مأخذ 1',lp:'r'},{t:'sock',id:'p2',x:480,y:200,lb:'مأخذ 2',lp:'r'}],
+ w:[...rails(620),W('L',2,[[282,40],'p1.L'],v=>v.p1,{tap:1}),W('N',2,[[306,62],'p1.N'],v=>v.p1,{tap:1}),W('E',2,[[330,84],'p1.E'],null,{tap:1}),W('L',3,[[502,40],'p2.L'],v=>v.p2,{tap:1}),W('N',3,[[526,62],'p2.N'],v=>v.p2,{tap:1}),W('E',3,[[550,84],'p2.E'],null,{tap:1})],
+ st:{p1:0,p2:0},calc:(s,d)=>({p1:d&&!!s.p1,p2:d&&!!s.p2,any:d&&!!(s.p1||s.p2)}),
+ msg:v=>v.any?'الجهاز يأخذ تياره من الطور ويرجعه عبر المحايد. الأرضي لا يحمل تياراً إلا عند حدوث عطل.':'اضغط على أي مأخذ لتوصيل جهاز به.',
+ steps:['مدّ كابل الدائرة 2.5 mm² من القاطع B16، بطور ومحايد وأرضي.','أوصل المأخذ الأول: البني إلى L، والأزرق إلى N، والأخضر/الأصفر إلى PE. أدخل سلكي الدخول والخروج معاً في كل طرف.','أكمل الكابل إلى المأخذ الثاني بالترتيب نفسه. هذه دائرة نصف قطرية (Radial) تنتهي عند آخر مأخذ.','افحص بفاحص المآخذ: القطبية صحيحة، والأرضي موصول. ثم وصّل جهازاً في الرسم.'],
+ goal:'توصيل مأخذين على دائرة مآخذ نصف قطرية، مع تأريض صحيح وفحص القطبية.',
+ mat:['قاطع B16','مأخذان 13 A (بريطاني) أو 16 A (شوكو) مع علبتيهما','أسلاك 2.5 mm²','فاحص مآخذ'],
+ safe:['لا تحمّل دائرة المآخذ العامة أجهزة كبيرة مثل المكيف أو السخان؛ لكلٍّ منها دائرة خاصة.','اجعل دائرة المآخذ خلف قاطع تسرب 30 mA.'],
+ err:['عكس الطور والمحايد في المأخذ: الجهاز يعمل، لكن مفتاحه يقطع المحايد ويبقى داخله مكهرباً.','ترك الأرضي غير موصول لأن «الجهاز يعمل بدونه».','وصلة مرتخية في طرف المأخذ تسخن مع الحمل وتحرق العلبة.'],
+ q:['ما مقطع السلك المعتاد لدائرة مآخذ عامة على قاطع 16 A؟',['1 mm²','1.5 mm²','2.5 mm²','6 mm²'],2,'سلك 2.5 mm² يتحمل قرابة 24 A في التمديد داخل الأنابيب، وهذا يكفي لقاطع 16 A مع هامش للحرارة. احسب معاملات التصحيح في الأجواء الحارة جداً.']},
+
+19:{u:'المآخذ والأحمال الخاصة',mcb:'B16',cable:'2.5 mm²',h:350,
+ d:[{t:'dp',id:'dp',x:200,y:190,lb:'مفتاح ثنائي القطب'},{t:'heater',id:'h',x:440,y:190,lb:'سخان ماء'}],
+ w:[...rails(640),W('L',2,[[220,40],'dp.Li'],v=>v.lit,{tap:1}),W('N',2,[[250,62],'dp.Ni'],v=>v.lit,{tap:1}),W('L',3,['dp.Lo','h.L'],v=>v.lit),W('N',3,['dp.No','h.N'],v=>v.lit),W('E',4,[[550,84],'h.E'],null,{tap:1})],
+ st:{dp:0},calc:(s,d)=>({lit:d&&!!s.dp,any:d&&!!s.dp}),
+ msg:v=>v.lit?'السخان يعمل ويسحب نحو 8.7 A. المفتاح ثنائي القطب يفصل الطور والمحايد معاً.':'اضغط على المفتاح ثنائي القطب لتشغيل السخان.',
+ steps:['مدّ دائرة مستقلة للسخان من القاطع B16، بأسلاك 2.5 mm².','أوصل الطور والمحايد إلى طرفي الدخول في المفتاح ثنائي القطب (L وN)، واتبع العلامات المطبوعة عليه.','أوصل طرفي الخروج إلى أطراف السخان: L إلى L وN إلى N.','أوصل الأرضي مباشرة إلى طرف PE في جسم السخان. الأرضي لا يمر عبر المفتاح.'],
+ goal:'تغذية سخان ماء كهربائي 2 kW بدائرة خاصة، مع مفتاح ثنائي القطب يفصل الطور والمحايد معاً.',
+ mat:['قاطع B16 على دائرة خاصة','مفتاح ثنائي القطب 20 A مع مصباح بيان','أسلاك 2.5 mm²','سخان 2 kW'],
+ safe:['ركّب المفتاح خارج الحمام أو بعيداً عن رذاذ الماء.','املأ خزان السخان بالماء قبل أول تشغيل، فتشغيله فارغاً يحرق العنصر.'],
+ err:['استعمال مفتاح أحادي يقطع الطور فقط.','مرور الأرضي عبر المفتاح أو تركه.','تغذية السخان من دائرة المآخذ العامة.'],
+ q:['لماذا يُستعمل مفتاح ثنائي القطب للسخان؟',['لأنه أرخص','لأنه يفصل الطور والمحايد معاً، فلا يبقى جهد على السخان','لأنه يزيد قدرة السخان','لأنه يغني عن القاطع'],1,'الفصل المزدوج يضمن انقطاع الجهد عن السخان حتى لو كان الطور والمحايد معكوسين في مكان ما من التمديد.']},
+
+22:{u:'الحماية',h:360,
+ d:[{t:'rccb',id:'r',x:240,y:150,lb:'RCCB 30 mA',lp:'r'},{t:'lamp',id:'l',x:540,y:170,lb:'الحمل'}],
+ w:[W('L',1,[[50,40],[290,40],'r.L'],v=>v.lit),W('N',1,[[112,62],[260,62],'r.N'],v=>v.lit),W('L',2,['r.Lo',[290,275],[470,275],[470,130],[558,130],'l.L'],v=>v.lit),W('N',2,['r.No',[260,295],[640,295],[640,150],[580,150],'l.N'],v=>v.lit),W('E',3,[[112,84],[602,84],'l.E'])],
+ st:{r:1,fault:0},calc:(s,d)=>({lit:d&&!!s.r&&!s.fault,any:0}),
+ act:(s,a)=>{if(a==='test')s.r=0;else if(a==='fault'){s.fault=1;s.r=0}else if(a==='clear')s.fault=0;else if(a==='r'){if(s.r)s.r=0;else if(!s.fault)s.r=1;else s.msg='لن يبقى القاطع مغلقاً ما دام العطل موجوداً. أزِل العطل أولاً.'}},
+ btn:[['fault','سبّب تسرّباً إلى جسم الجهاز'],['clear','أزِل العطل']],
+ msg:v=>v.fault&&!v.r?'فصل القاطع خلال أقل من 300 ms لأن جزءاً من التيار رجع عبر الأرضي بدل المحايد.':(!v.r?'القاطع مفصول. ارفع ذراعه في الرسم لإعادة التشغيل.':'التيار الداخل في الطور يساوي الراجع في المحايد. اضغط زر T للاختبار.'),
+ steps:['أوصل الطور والمحايد القادمين من القاطع الرئيسي إلى أعلى القاطع RCCB، والتزم بعلامتي N وL المطبوعتين عليه.','أوصل خرج القاطع من الأسفل إلى الحمل. كل محايد بعد RCCB يجب أن يبقى خلفه، ولا يُخلط بمحايد دائرة أخرى.','أوصل الأرضي إلى جسم الحمل مباشرة. الأرضي لا يمر داخل RCCB. ثم اختبر: اضغط T، ثم سبّب تسرباً.'],
+ goal:'تركيب قاطع تسرب RCCB 30 mA، واختبار فصله بزر الاختبار وبمحاكاة تسرب تيار إلى الأرضي.',
+ mat:['قاطع RCCB ثنائي القطب 40 A بحساسية 30 mA (يفضّل النوع A)','حمل للاختبار','جهاز فحص RCD لقياس زمن الفصل'],
+ safe:['RCCB لا يحمي من الحمل الزائد، فيبقى قبله أو بعده قاطع MCB.','اضغط زر T مرة كل ثلاثة أشهر تقريباً للتأكد من سلامة آلية الفصل.'],
+ err:['تبديل أطراف N وL في القاطع.','ربط محايد دائرة محمية بقضيب محايد غير محمي، فيفصل القاطع دون سبب ظاهر.','تمرير الأرضي داخل القاطع.'],
+ q:['ماذا يقيس قاطع التسرب RCCB؟',['الجهد بين الطور والأرضي','الفرق بين تيار الطور الداخل وتيار المحايد الراجع','مقاومة الأرضي','القدرة المستهلكة'],1,'في الحالة السليمة يتساوى التياران. إذا تسرب جزء من التيار إلى الأرض وزاد الفرق على 30 mA، يفصل القاطع.']},
+
+28:{u:'لوحة التوزيع',h:575,
+ d:[{t:'meter',id:'mt',x:175,y:20,lb:'العداد',lp:'r'},{t:'iso',id:'m',x:175,y:120,lb:'القاطع الرئيسي 40 A',lp:'r'},{t:'rccb',id:'r',x:175,y:250,lb:'RCCB 40 A · 30 mA',lp:'r'},{t:'mcb',id:'k1',x:320,y:395,r:'B10',lb:'إنارة'},{t:'mcb',id:'k2',x:410,y:395,r:'B16',lb:'مآخذ'},{t:'mcb',id:'k3',x:500,y:395,r:'B16',lb:'سخان'},{t:'mcb',id:'k4',x:590,y:395,r:'C16',lb:'مكيف'}],
+ w:[W('N',1,[[195,0],'mt.Ni'],v=>v.on),W('L',1,[[225,0],'mt.Li'],v=>v.on),W('N',1,['mt.N','m.N'],v=>v.on),W('L',1,['mt.L','m.L'],v=>v.on),W('N',2,['m.No','r.N'],v=>v.on),W('L',2,['m.Lo','r.L'],v=>v.on),
+  W('L',3,['r.Lo',[225,375],[630,375]],v=>v.on),W('L',3,[[340,375],'k1.i'],v=>v.on&&v.k1,{tap:1}),W('L',3,[[430,375],'k2.i'],v=>v.on&&v.k2,{tap:1}),W('L',3,[[520,375],'k3.i'],v=>v.on&&v.k3,{tap:1}),W('L',3,[[610,375],'k4.i'],v=>v.on&&v.k4,{tap:1}),
+  W('L',3,['k1.o',[340,505]],v=>v.on&&v.k1),W('L',3,['k2.o',[430,505]],v=>v.on&&v.k2),W('L',3,['k3.o',[520,505]],v=>v.on&&v.k3),W('L',3,['k4.o',[610,505]],v=>v.on&&v.k4),
+  W('N',4,['r.No',[195,410],[150,410]],v=>v.on),W('N',4,[[40,410],[150,410]],v=>v.on,{bar:1}),W('N',4,[[55,410],[55,440]]),W('N',4,[[80,410],[80,440]]),
+  W('E',5,[[40,495],[150,495]],null,{bar:1}),W('E',5,[[130,495],[130,535]]),W('E',5,[[55,495],[55,525]]),W('E',5,[[80,495],[80,525]])],
+ st:{m:1,r:1,k1:1,k2:1,k3:0,k4:1},calc:(s,d)=>({on:d&&!!s.m&&!!s.r}),
+ act:(s,a)=>{if(a==='test')s.r=0;else tog(s,a)},
+ msg:v=>!v.done?'أكمل خطوات التجميع ليعمل الرسم.':(!v.m?'القاطع الرئيسي مفصول: اللوحة كلها بلا جهد بعده.':(!v.r?'قاطع التسرب مفصول: كل الدوائر خلفه بلا جهد.':'اللوحة تعمل. افصل أي قاطع فرعي ليتوقف مسار دائرته وحدها.')),
+ steps:['أوصل خرج العداد إلى القاطع الرئيسي ثنائي القطب: N إلى N وL إلى L. هذا القاطع يفصل البيت كله.','أوصل خرج القاطع الرئيسي إلى دخل قاطع التسرب RCCB بسلكين قصيرين من المقطع نفسه.','ركّب القضيب المشطي للطور من خرج RCCB إلى أعلى القواطع الفرعية، ثم أوصل كل دائرة من أسفل قاطعها، ورقّم كل خرج باسم دائرته.','أوصل خرج المحايد من RCCB إلى قضيب المحايد، ثم أوصل محايد كل دائرة إلى القضيب بالترتيب نفسه لقواطعها.','ركّب قضيب الأرضي، وأوصله إلى قطب التأريض بسلك 16 mm²، ثم أوصل أرضي كل دائرة إليه. شغّل: الرئيسي أولاً، ثم RCCB، ثم القواطع الفرعية.'],
+ goal:'تجميع لوحة توزيع منزلية أحادية الطور بالترتيب الصحيح: عداد، قاطع رئيسي، قاطع تسرب، قواطع فرعية، وقضيبان للمحايد والأرضي.',
+ mat:['صندوق لوحة مع سكة DIN','قاطع رئيسي ثنائي القطب 40 A','RCCB 40 A بحساسية 30 mA','قواطع: B10 وB16 وB16 وC16','قضيب مشطي للطور، وقضيبا محايد وأرضي','سلك 16 mm² للأرضي الرئيسي'],
+ safe:['لا تعمل على الأطراف قبل العداد؛ هي من مسؤولية دائرة التوزيع.','اترك أماكن فارغة في اللوحة (نحو 20%) لدوائر تُضاف لاحقاً.','أضف واقي SPD بعد القاطع الرئيسي في المناطق كثيرة تذبذب الجهد.'],
+ err:['تحميل كل الدوائر على قاطع فرعي واحد.','محايد دائرة موصول بقضيب محايد آخر غير الذي خلف RCCB.','عدم ترقيم الدوائر، فيضيع وقت الفني عند كل عطل.'],
+ q:['ما الترتيب الآمن لتشغيل اللوحة بعد التجميع؟',['القواطع الفرعية ثم الرئيسي','الرئيسي ثم RCCB ثم الفرعية','RCCB ثم الفرعية ثم الرئيسي','لا يهم الترتيب'],1,'تشغيل الرئيسي ثم RCCB والدوائر كلها مطفأة يكشف أي عطل في اللوحة نفسها قبل تحميلها، ثم تُشغَّل الدوائر واحدة واحدة.']}
+};
+const LOADS={p1:2000,p2:1200,p3:1000};
+Object.assign(EXP,{
+13:{u:'دوائر الإنارة',mcb:'B10',cable:'1.5 mm²',h:330,
+ d:[{t:'box',id:'pir',x:220,y:200,w:120,h:80,title:'متحسس PIR',sub:v=>!v.night?'نهار: لا يعمل':(v.move?'حركة: يشغّل':'ليل: ينتظر'),T:[['L',20,0,'L'],['N',55,0,'N'],['Lo',100,0,"L'"]],on:v=>v.lit,lb:'متحسس حركة بخلية ضوئية'},{t:'lamp',id:'l',x:500,y:170,lb:'إنارة خارجية'}],
+ w:[...rails(620),W('L',2,[[240,40],'pir.L'],v=>v.lit,{tap:1}),W('N',2,[[275,62],'pir.N'],v=>v.lit,{tap:1}),W('S',3,['pir.Lo',[320,140],[518,140],'l.L'],v=>v.lit),W('N',4,[[540,62],'l.N'],v=>v.lit,{tap:1}),W('E',4,[[562,84],'l.E'],null,{tap:1})],
+ st:{night:0,move:0},calc:(s,d)=>({lit:d&&!!s.night&&!!s.move,any:d&&!!s.night&&!!s.move}),
+ btn:[['night','بدّل ليل / نهار'],['move','حركة أمام المتحسس']],
+ msg:v=>v.lit?'الظلام موجود والحركة مكتشفة، فيشغّل المتحسس الإنارة لمدة مضبوطة بمؤشر TIME.':(!v.night?'الخلية الضوئية تمنع التشغيل في النهار، حتى مع وجود حركة.':'ليل بلا حركة: المتحسس ينتظر.'),
+ steps:['مدّ أسلاك التغذية من القاطع B10 بمقطع 1.5 mm².','أوصل الطور إلى L والمحايد إلى N في المتحسس. المتحسس يحتاج المحايد لتغذية دارته الإلكترونية، بخلاف المفتاح العادي.',"أوصل خرج المتحسس L' إلى طرف L في وحدة الإنارة.",'أوصل المحايد والأرضي إلى وحدة الإنارة. اضبط مؤشر LUX على مستوى الظلام، ومؤشر TIME على مدة التشغيل، ثم جرّب الزرّين.'],
+ goal:'تشغيل إنارة خارجية تلقائياً عند الحركة في الليل فقط، بمتحسس PIR فيه خلية ضوئية.',
+ mat:['متحسس حركة PIR خارجي بدرجة حماية IP44 على الأقل','وحدة إنارة LED خارجية','قاطع B10 وأسلاك 1.5 mm²'],
+ safe:['اقرأ أقصى قدرة يتحملها المتحسس، وقدرة مصابيح LED عليه تكون أقل من قدرة المصابيح العادية.','ركّب المتحسس على ارتفاع 2 إلى 2.5 m تقريباً، بعيداً عن مصادر الحرارة.'],
+ err:['عدم توصيل المحايد إلى المتحسس، فلا يعمل أبداً.','توجيه المتحسس نحو الوحدة الخارجية للمكيف أو فتحة هواء حار، فيشغّل الإنارة دون سبب.','تحميله أكثر من قدرته المكتوبة.'],
+ q:['لماذا يحتاج متحسس الحركة إلى محايد بينما المفتاح العادي لا يحتاجه؟',['لأنه يقطع المحايد','لأن دارته الإلكترونية تحتاج تغذية دائمة','لتقليل التيار','لأنه يعمل بالتيار المستمر فقط'],1,'المتحسس جهاز إلكتروني يعمل باستمرار ليراقب الحركة، فيحتاج الطور والمحايد معاً، ثم يخرج الطور المقطوع إلى المصباح.']},
+
+14:{u:'دوائر الإنارة',mcb:'B10',cable:'1.5 mm²',h:330,
+ d:[{t:'box',id:'dim',x:190,y:200,w:90,h:90,title:'دايمر',sub:v=>v.lv+'%',T:[['L',22,0,'L'],['L1',68,0,'L1']],ck:'dim',on:v=>v.lit,lb:'خافت إضاءة'},{t:'box',id:'drv',x:370,y:190,w:120,h:80,title:'درايفر',sub:'AC → DC',T:[['L',22,0,'L'],['N',55,0,'N'],['P',120,30,'+'],['M',120,55,'−']],lb:'درايفر قابل للتعتيم'},{t:'box',id:'pan',x:590,y:190,w:150,h:70,title:'لوح LED',glow:v=>v.lit?v.lv/100:0,T:[['P',0,30,'+'],['M',0,55,'−']],lb:'لوح LED 18 W'}],
+ w:[...rails(560),W('L',2,[[212,40],'dim.L'],v=>v.lit,{tap:1}),W('S',3,['dim.L1',[258,140],[392,140],'drv.L'],v=>v.lit),W('N',3,[[425,62],'drv.N'],v=>v.lit,{tap:1}),W('P',4,['drv.P','pan.P'],v=>v.lit),W('T1',4,['drv.M','pan.M'],v=>v.lit)],
+ st:{lv:60},calc:(s,d)=>({lit:d&&s.lv>0,any:d&&s.lv>0}),
+ act:(s,a)=>{const L=[0,25,60,100];s.lv=L[(L.indexOf(s.lv)+1)%L.length]},
+ msg:v=>v.lit?`الإضاءة ${v.lv}%. اضغط الدايمر لتغيير المستوى.`:'الدايمر على الصفر. اضغطه لرفع الإضاءة.',
+ steps:['مدّ أسلاك التغذية من القاطع B10.','أوصل الطور إلى طرف L في الدايمر. الدايمر يركّب مكان المفتاح ويقطع الطور مثله.','أوصل خرج الدايمر L1 إلى طرف L في الدرايفر، والمحايد إلى طرف N فيه.','أوصل خرج الدرايفر إلى اللوح: الأحمر إلى + والأسود إلى −. عكس القطبية لا يُتلف أغلب الألواح لكنه يمنع الإضاءة.'],
+ goal:'تعتيم لوح LED بدايمر، وفهم دور الدرايفر الذي يحول 230 V المتناوب إلى تيار مستمر مناسب للـ LED.',
+ mat:['دايمر مناسب للـ LED (يُفضّل نوع Trailing edge)','درايفر مكتوب عليه Dimmable ومتوافق مع نوع الدايمر','لوح LED بقدرة 18 W','قاطع B10 وأسلاك 1.5 mm²'],
+ safe:['افصل القاطع قبل فتح علبة الدرايفر.','لا تتجاوز أقصى قدرة LED مكتوبة على الدايمر.'],
+ err:['استعمال درايفر غير قابل للتعتيم مع دايمر، فيومض الضوء أو يصدر الدرايفر طنيناً.','تركيب دايمر قديم مخصص للمصابيح المتوهجة.','عكس سلكي + و− في خرج الدرايفر.'],
+ q:['ما الشرط الأساسي لتعمل دائرة تعتيم LED بلا وميض؟',['سلك أكبر مقطعاً','درايفر قابل للتعتيم ومتوافق مع نوع الدايمر','قاطع من نوع C','تأريض الدايمر'],1,'الدايمر يقطع جزءاً من موجة الجهد، والدرايفر يجب أن يفهم هذا القطع ويحوله إلى تيار أقل للـ LED. الدرايفر غير المتوافق يسبب الوميض.']},
+
+15:{u:'دوائر الإنارة',mcb:'B10',cable:'1.5 mm²',h:330,
+ d:[{t:'sw1',id:'s',x:170,y:200,lb:'مفتاح'},{t:'box',id:'psu',x:330,y:190,w:130,h:90,title:'مزود 12V',sub:'100 W',T:[['L',20,0,'L'],['N',50,0,'N'],['E',80,0,'PE'],['P',130,30,'V+'],['M',130,60,'V−']],lb:'مزود طاقة'},{t:'box',id:'st',x:530,y:200,w:220,h:40,title:'شريط LED 5 m',glow:v=>v.lit?1:0,T:[['P',0,12,'+'],['M',0,32,'−']],lb:'14.4 W/m'}],
+ w:[...rails(480),W('L',2,[[190,40],'s.L'],v=>v.lit,{tap:1}),W('S',2,['s.L1',[220,140],[350,140],'psu.L'],v=>v.lit),W('N',3,[[380,62],'psu.N'],v=>v.lit,{tap:1}),W('E',3,[[410,84],'psu.E'],null,{tap:1}),W('P',4,['psu.P',[495,220],[495,212],'st.P'],v=>v.lit),W('T1',4,['psu.M',[510,250],[510,232],'st.M'],v=>v.lit)],
+ st:{s:0},calc:(s,d)=>({lit:d&&!!s.s,any:d&&!!s.s}),
+ msg:v=>v.lit?'الشريط يعمل ويسحب 6 A من المزود على جهد 12 V.':'اضغط المفتاح لتشغيل الشريط.',
+ ctext:'P = 5 m × 14.4 W/m = 72 W  →  PSU ≥ 72 × 1.2 ≈ 86 W → 100 W ;  I = 72 / 12 = 6 A',
+ steps:['مدّ أسلاك التغذية من القاطع B10.','ضع المفتاح على الطور قبل المزود، وأوصل مرتجعه إلى طرف L في المزود. التحكم يكون في جهة 230 V.','أوصل المحايد والأرضي إلى المزود. جسمه المعدني يحتاج الأرضي.','أوصل خرج المزود إلى الشريط: V+ إلى + بالأحمر، وV− إلى − بالأسود. الشريط الأطول من 5 m يُغذّى من طرفيه.'],
+ goal:'تغذية شريط LED مخفي بجهد 12 V، مع حساب قدرة المزود المناسبة.',
+ mat:['شريط LED بطول 5 m وقدرة 14.4 W/m','مزود طاقة 12 V بقدرة 100 W','مفتاح أحادي، وقاطع B10، وأسلاك 1.5 mm²','سلك ثنائي للتيار المستمر من المزود إلى الشريط'],
+ safe:['ضع المزود في مكان فيه تهوية، وليس داخل الجبس بلا منفذ صيانة.','لا تصل شريطين بطول 5 m على التوالي من طرف واحد.'],
+ err:['مزود بقدرة مساوية للشريط تماماً بلا هامش، فيسخن ويتلف مبكراً.','وضع المفتاح على جهة 12 V بتيار عالٍ بدلاً من جهة 230 V.','تغذية شريط طويل من طرف واحد، فتضعف الإضاءة في نهايته.'],
+ q:['شريط بطول 5 m وقدرة 14.4 W/m: ما أنسب مزود؟',['50 W','72 W','100 W','300 W'],2,'القدرة 72 W، ومع هامش 20% تصبح نحو 86 W، فأقرب مزود قياسي أكبر منها هو 100 W.']},
+
+17:{u:'المآخذ والأحمال الخاصة',mcb:'B16',cable:'2.5 mm²',h:390,
+ d:[{t:'sock',id:'p1',x:200,y:200,lb:'مأخذ 1',lp:'r',app:'كتلي 2000 W'},{t:'sock',id:'p2',x:380,y:200,lb:'مأخذ 2',lp:'r',app:'مكواة 1200 W'},{t:'sock',id:'p3',x:560,y:200,lb:'مأخذ 3',lp:'r',app:'مدفأة 1000 W'}],
+ w:[...rails(700),...['p1','p2','p3'].flatMap((p,i)=>{const x=222+180*i;return[W('L',i+2,[[x,40],p+'.L'],v=>v[p],{tap:1}),W('N',i+2,[[x+24,62],p+'.N'],v=>v[p],{tap:1}),W('E',i+2,[[x+48,84],p+'.E'],null,{tap:1})]})],
+ st:{p1:0,p2:0,p3:0,trip:0},
+ calc:(s,d)=>{const P=['p1','p2','p3'].reduce((a,k)=>a+(s[k]?LOADS[k]:0),0),ok=d&&!s.trip;return{I:P/230,trip:s.trip,_p1:s.p1,_p2:s.p2,_p3:s.p3,p1:ok&&!!s.p1,p2:ok&&!!s.p2,p3:ok&&!!s.p3,any:ok&&P>0}},
+ act:(s,a)=>{const I=()=>['p1','p2','p3'].reduce((t,k)=>t+(s[k]?LOADS[k]:0),0)/230;if(a==='reset'){if(I()>16)s.msg=`التيار سيكون ${I().toFixed(1)} A، أكبر من 16 A. افصل جهازاً أولاً.`;else s.trip=0}else{tog(s,a);if(!s.trip&&I()>16){s.trip=1;s.msg=`مجموع التيار ${I().toFixed(1)} A أكبر من 16 A، ففصل القاطع بعد أن سخن جزؤه الحراري.`}}},
+ btn:[['reset','أعد تشغيل القاطع']],
+ msg:v=>v.trip?'القاطع مفصول. افصل جهازاً ثم أعد التشغيل.':`مجموع التيار ${v.I.toFixed(1)} A من أصل 16 A. اضغط المآخذ لتوصيل الأجهزة.`,
+ steps:['مدّ كابل الدائرة 2.5 mm² من القاطع B16.','أوصل المأخذ الأول: L وN وPE.','أكمل إلى المأخذ الثاني، وأدخل سلك الدخول وسلك الخروج في الطرف نفسه.','أنهِ الدائرة عند المأخذ الثالث. ثم وصّل الأجهزة الثلاثة وراقب مجموع التيار.'],
+ goal:'تنفيذ دائرة مآخذ لغرفة كاملة، وفهم أن القاطع يحمي مجموع الأحمال على الدائرة وليس كل مأخذ وحده.',
+ mat:['ثلاثة مآخذ 13 A أو 16 A','قاطع B16','أسلاك 2.5 mm²'],
+ ctext:'I = P / 230 :  2000 + 1200 + 1000 = 4200 W  →  18.3 A > 16 A',
+ safe:['لا تضع أكثر من سلكين في طرف المأخذ إلا إذا كان الطرف مصمماً لذلك.','الأجهزة الحرارية الكبيرة تأخذ دائرة خاصة.'],
+ err:['الظن أن كل مأخذ له 16 A مستقلة.','ربط دائرتين مختلفتين في مأخذ واحد.','تشغيل المدفأة والكتلي على دائرة واحدة في الشتاء، فيفصل القاطع باستمرار.'],
+ q:['كتلي 2000 W ومكواة 1200 W ومدفأة 1000 W على دائرة واحدة بقاطع B16. ماذا يحدث عند تشغيلها معاً؟',['تعمل بلا مشكلة','يفصل القاطع لأن التيار نحو 18.3 A','يفصل قاطع التسرب','ينخفض الجهد فقط'],1,'4200 / 230 ≈ 18.3 A، وهذا أكبر من 16 A، فيسخن الجزء الحراري في القاطع ويفصل بعد مدة.']},
+
+18:{u:'المآخذ والأحمال الخاصة',mcb:'C16',cable:'2.5 mm²',h:340,
+ d:[{t:'box',id:'iso',x:220,y:200,w:90,h:90,title:'عازل',sub:v=>v.iso?'ON':'OFF',T:[['L',20,0,'L'],['N',55,0,'N'],['Lo',90,35,'L'],['No',90,60,'N']],ck:'iso',on:v=>v.lit,lb:'مفتاح عازل ثنائي القطب'},{t:'box',id:'ac',x:440,y:190,w:220,h:90,title:'الوحدة الداخلية',sub:v=>v.lit?'يعمل · نحو 8.7 A':'متوقف',T:[['L',0,45,'L'],['N',0,70,'N'],['E',190,0,'PE']],on:v=>v.lit,lb:'سبلت 1.5 طن'}],
+ w:[...rails(680),W('L',2,[[240,40],'iso.L'],v=>v.lit,{tap:1}),W('N',2,[[275,62],'iso.N'],v=>v.lit,{tap:1}),W('L',3,['iso.Lo','ac.L'],v=>v.lit),W('N',3,['iso.No','ac.N'],v=>v.lit),W('E',4,[[630,84],'ac.E'],null,{tap:1})],
+ st:{iso:0},calc:(s,d)=>({lit:d&&!!s.iso,any:d&&!!s.iso}),
+ msg:v=>v.lit?'المكيف يعمل. عند الصيانة يفصل العازل الطور والمحايد معاً بجانب الوحدة.':'اضغط العازل لتشغيل المكيف.',
+ ctext:'P ≈ 1.8 kW ;  I = 1800 / (230 × 0.9) ≈ 8.7 A  →  C16 + 2.5 mm²',
+ steps:['مدّ دائرة مستقلة للمكيف من القاطع C16 بأسلاك 2.5 mm². المنحنى C يتحمل تيار بدء الضاغط.','أوصل الطور والمحايد إلى دخل المفتاح العازل ثنائي القطب قرب الوحدة الداخلية.','أوصل خرج العازل إلى أطراف الوحدة الداخلية حسب المخطط الملصق عليها من الشركة.','أوصل الأرضي إلى طرف PE في الوحدة. كابل الوصل بين الوحدتين الداخلية والخارجية يُمدّ حسب تعليمات الشركة.'],
+ goal:'تغذية مكيف سبلت بدائرة خاصة، مع مفتاح عازل يسمح بفصله أمانياً عند الصيانة.',
+ mat:['قاطع C16','مفتاح عازل ثنائي القطب 20 A','أسلاك 2.5 mm²','مكيف سبلت 1.5 طن'],
+ safe:['افصل العازل والقاطع قبل فتح غطاء أطراف الوحدة.','المكيفات الأكبر (2.5 طن فأكثر) تحتاج قاطعاً ومقطعاً أكبر حسب بيانات الشركة.'],
+ err:['تغذية المكيف من دائرة المآخذ العامة.','قاطع منحنى B يفصل عند بدء تشغيل الضاغط.','نسيان الأرضي لجسم الوحدة الخارجية.'],
+ q:['لماذا يُختار للمكيف قاطع منحنى C؟',['لأنه أرخص','لأنه يتحمل تيار بدء الضاغط العالي دون فصل','لأنه يحمي من التسرب','لأنه يقلل الاستهلاك'],1,'تيار بدء الضاغط يصل لعدة أضعاف تيار التشغيل لجزء من الثانية، والمنحنى C لا يفصل مغناطيسياً قبل 5 أضعاف تيار القاطع.']},
+
+20:{u:'المآخذ والأحمال الخاصة',mcb:'C10',cable:'2.5 mm²',h:330,
+ d:[{t:'box',id:'f',x:200,y:200,w:100,h:80,title:'عوامة',sub:v=>v.full?'الخزان ممتلئ':'الخزان فارغ',T:[['L',25,0,'L'],['Lo',75,0,"L'"]],ck:'full',on:v=>v.lit,lb:'عوامة الخزان العلوي'},{t:'box',id:'p',x:420,y:190,w:150,h:90,title:'ماطور الماء',sub:v=>v.lit?'يعمل':'متوقف',T:[['L',20,0,'L'],['N',50,0,'N'],['E',120,0,'PE']],on:v=>v.lit,lb:'مضخة 0.75 kW'}],
+ w:[...rails(640),W('L',2,[[225,40],'f.L'],v=>v.lit,{tap:1}),W('S',3,['f.Lo',[275,140],[440,140],'p.L'],v=>v.lit),W('N',4,[[470,62],'p.N'],v=>v.lit,{tap:1}),W('E',4,[[540,84],'p.E'],null,{tap:1})],
+ st:{full:0},calc:(s,d)=>({lit:d&&!s.full,any:d&&!s.full}),
+ msg:v=>v.lit?'الخزان فارغ فأغلقت العوامة الدائرة وبدأ الماطور يملأ. اضغط العوامة لتملأ الخزان.':'الخزان ممتلئ ففتحت العوامة الدائرة وتوقف الماطور.',
+ ctext:'I = 750 / (230 × 0.8) ≈ 4.1 A  →  C10 ;  2.5 mm² لطول الخط إلى السطح',
+ steps:['مدّ دائرة الماطور من القاطع C10. المقطع 2.5 mm² يقلل هبوط الجهد في الخط الطويل إلى السطح.','أوصل الطور إلى طرف L في العوامة. العوامة تعمل كمفتاح يغلق عندما ينخفض الماء.',"أوصل خرج العوامة L' إلى طرف L في الماطور.",'أوصل المحايد والأرضي إلى الماطور مباشرة. اضغط العوامة لترى التشغيل والإيقاف.'],
+ goal:'تشغيل مضخة الماء وإيقافها تلقائياً حسب مستوى الماء في الخزان العلوي بعوامة كهربائية.',
+ mat:['عوامة كهربائية للخزان العلوي','مضخة 0.75 kW (1 حصان تقريباً)','قاطع C10 وأسلاك 2.5 mm²'],
+ safe:['المضخة قرب الماء: اجعل دائرتها خلف قاطع تسرب 30 mA.','أضف حماية من التشغيل الجاف (عوامة في الخزان السفلي أو مفتاح ضغط) حتى لا يحترق الماطور.'],
+ err:['توصيل العوامة على المحايد بدل الطور.','قلب وضع العوامة، فتعمل المضخة والخزان ممتلئ.','ترك جسم المضخة بلا أرضي وهو قرب الماء.'],
+ q:['في وضع ملء الخزان العلوي، متى تُغلق العوامة الدائرة؟',['عندما يمتلئ الخزان','عندما ينخفض مستوى الماء','عند انقطاع الكهرباء','دائماً'],1,'العوامة تغلق الدائرة عند انخفاض الماء لتشغيل المضخة، وتفتحها عند الامتلاء لإيقافها.']},
+
+21:{u:'الحماية',h:345,d:[],w:[],
+ st:{m:7},calc:(s,d)=>({m:s.m}),
+ act:(s,a)=>{s.m=+a.slice(1)},
+ btn:[['m2','تيار 2 × In'],['m4','تيار 4 × In'],['m7','تيار 7 × In'],['m12','تيار 12 × In']],
+ msg:v=>{const r=(lo,hi)=>v.m>=hi?'يفصل فوراً':(v.m>=lo?'قد يفصل فوراً':'لا يفصل فوراً');return `عند ${v.m} × In:  B ${r(3,5)} · C ${r(5,10)} · D ${r(10,20)}.`},
+ extra:v=>{const X=m=>100+(m-1)/19*620;let s=`<text class="lab" x="400" y="40" text-anchor="middle">مدى الفصل المغناطيسي الفوري حسب IEC 60898-1</text>`;
+  [['B',3,5,110],['C',5,10,175],['D',10,20,240]].forEach(([c,lo,hi,y])=>{s+=`<text class="lab" x="70" y="${y+5}" text-anchor="middle" style="direction:ltr;font-size:16px">${c}</text><rect x="${X(1)}" y="${y-16}" width="${X(lo)-X(1)}" height="32" rx="4" fill="var(--wE)" fill-opacity=".2"/><rect x="${X(lo)}" y="${y-16}" width="${X(hi)-X(lo)}" height="32" fill="#f2c230" fill-opacity=".6"/><rect x="${X(hi)}" y="${y-16}" width="${Math.max(0,X(20)-X(hi))}" height="32" rx="4" fill="var(--warn)" fill-opacity=".35"/><text class="tl" x="${(X(lo)+X(hi))/2}" y="${y+4}" text-anchor="middle" style="fill:#3a2500;font-weight:700">${lo}–${hi}</text>`});
+  [1,3,5,10,15,20].forEach(t=>{s+=`<line x1="${X(t)}" x2="${X(t)}" y1="270" y2="278" stroke="var(--devs)"/><text class="tl" x="${X(t)}" y="292" text-anchor="middle">${t}×</text>`});
+  s+=`<line x1="${X(1)}" x2="${X(20)}" y1="270" y2="270" stroke="var(--devs)"/><line x1="${X(v.m)}" x2="${X(v.m)}" y1="78" y2="270" stroke="var(--acc)" stroke-width="3" stroke-dasharray="6 5"/><text class="lab" x="${X(v.m)}" y="70" text-anchor="middle" style="direction:ltr">${v.m} × In</text>`;
+  s+=`<rect x="140" y="310" width="16" height="12" fill="var(--wE)" fill-opacity=".3"/><text class="tl" x="162" y="320">لا فصل فوري (الحراري فقط بعد مدة)</text><rect x="380" y="310" width="16" height="12" fill="#f2c230" fill-opacity=".7"/><text class="tl" x="402" y="320">قد يفصل فوراً</text><rect x="530" y="310" width="16" height="12" fill="var(--warn)" fill-opacity=".45"/><text class="tl" x="552" y="320">يفصل فوراً</text>`;return s},
+ steps:['اقرأ المكتوب على القاطع: الحرف منحنى الفصل والرقم تيار القاطع In، مثل C16.','الجزء المغناطيسي يفصل فوراً عند التيارات العالية: المنحنى B بين 3 و5 أضعاف In، وC بين 5 و10، وD بين 10 و20.','اختر تيار البدء من الأزرار، وقارن سلوك المنحنيات الثلاثة. المحرك الذي يبدأ بسبعة أضعاف تياره يفصل القاطع B في كل تشغيل.'],
+ goal:'فهم الفرق بين منحنيات الفصل B وC وD، واختيار المنحنى المناسب لنوع الحمل.',
+ mat:['قاطعان B16 وC16 للمقارنة','مخطط منحنيات الفصل من كتالوج الشركة'],
+ safe:['المنحنى لا يغير التيار المسموح للكابل؛ اختيار In يبقى حسب مقطع السلك.'],
+ err:['تركيب قاطع D في البيوت، فلا يفصل فوراً عند القصر في الخطوط الطويلة.','تكبير تيار القاطع بدلاً من تغيير المنحنى عندما يفصل عند بدء المحرك.'],
+ q:['محرك تيار بدئه 7 أضعاف تيار القاطع. أي منحنى تختار؟',['B','C','D دائماً','لا يهم'],1,'عند 7 × In يفصل المنحنى B فوراً، أما C فلا يفصل مؤكداً قبل 10 × In، فهو المناسب للمحركات والمكيفات المنزلية.']},
+
+23:{u:'الحماية',h:340,src:'من القاطع الرئيسي',leak:[560,300],
+ d:[{t:'rccb',id:'r',x:240,y:150,lb:'RCBO B16 · 30 mA',lp:'r'},{t:'heater',id:'h',x:480,y:180,lb:'سخان الحمام'}],
+ w:[W('L',1,[[50,40],[290,40],'r.L'],v=>v.lit),W('N',1,[[112,62],[260,62],'r.N'],v=>v.lit),W('L',2,['r.Lo',[290,280],[420,280],[420,220],'h.L'],v=>v.lit),W('N',2,['r.No',[260,300],[440,300],[440,245],'h.N'],v=>v.lit),W('E',3,[[112,84],[590,84],'h.E'])],
+ st:{r:1,fault:0},calc:(s,d)=>({lit:d&&!!s.r&&!s.fault}),
+ act:(s,a)=>{if(a==='test')s.r=0;else if(a==='fault'){s.fault=1;s.r=0}else if(a==='over'){s.r=0;s.msg='فصل الجزء الحراري في RCBO بسبب الحمل الزائد. هذه حماية لا يقدمها RCCB وحده.'}else if(a==='clear')s.fault=0;else if(a==='r'){if(s.r)s.r=0;else if(!s.fault)s.r=1;else s.msg='لن يبقى القاطع مغلقاً ما دام التسرب موجوداً.'}},
+ btn:[['fault','تسرّب في السخان'],['over','حمل زائد'],['clear','أزِل العطل']],
+ msg:v=>v.fault&&!v.r?'فصل RCBO لأن تيار تسرب رجع عبر الأرضي.':(!v.r?'RCBO مفصول. ارفع ذراعه لإعادة التشغيل.':'السخان يعمل، ودائرته محمية من الحمل الزائد والقصر والتسرب بقطعة واحدة.'),
+ steps:['أوصل الطور والمحايد إلى أعلى RCBO، مع الالتزام بعلامة N.','أوصل الخرج إلى السخان: L إلى L وN إلى N. محايد هذه الدائرة لا يُربط بأي محايد آخر.','أوصل الأرضي مباشرة إلى جسم السخان. ثم اختبر: زر T، والتسرب، والحمل الزائد.'],
+ goal:'حماية دائرة الحمام بقاطع RCBO يجمع حماية القاطع المصغر وقاطع التسرب في قطعة واحدة.',
+ mat:['RCBO منحنى B بتيار 16 A وحساسية 30 mA','سخان ماء','أسلاك 2.5 mm²'],
+ safe:['كل دوائر الحمام تمر عبر حماية تسرب 30 mA.','لا تضع مآخذ أو مفاتيح داخل المنطقة القريبة من حوض الاستحمام.'],
+ err:['استعمال RCCB وحده بلا قاطع للحمل الزائد.','ربط محايد السخان بقضيب المحايد العام بدل طرف RCBO، فلا يعمل الكشف.','تمرير الأرضي داخل RCBO.'],
+ q:['ما الفرق الأساسي بين RCBO وRCCB؟',['RCBO يحمي أيضاً من الحمل الزائد والقصر','RCCB أكثر حساسية','RCBO لا يحتاج أرضياً','لا فرق'],0,'RCCB يكشف التسرب فقط، أما RCBO ففيه جزء حراري ومغناطيسي مثل MCB إضافة إلى كاشف التسرب.']},
+
+24:{u:'الحماية',h:330,src:'من اللوحة',
+ d:[{t:'mcb',id:'k',x:220,y:110,r:'B16',lb:''},{t:'box',id:'ld',x:420,y:200,w:170,h:90,title:'الحمل',sub:v=>v.mode==='short'?'قصر!':`${v.I} A`,T:[['L',0,40,'L'],['N',0,65,'N']],on:v=>v.lit}],
+ w:[W('L',1,[[50,40],[240,40],'k.i'],v=>v.lit),W('L',2,['k.o',[240,240],'ld.L'],v=>v.lit),W('N',2,[[112,62],[380,62],[380,265],'ld.N'],v=>v.lit)],
+ st:{k:1,mode:'n',I:10},calc:(s,d)=>({lit:d&&!!s.k&&s.mode!=='short',mode:s.mode,I:s.I}),
+ act:(s,a)=>{if(a==='n'){s.mode='n';s.I=10}else if(a==='over'){s.mode='over';s.I=24;if(s.k){s.msg='التيار 24 A، أي 1.5 ضعف تيار القاطع. الجزء الحراري يسخن... انتظر.';setTimeout(()=>{if(cur===24&&st.mode==='over'&&st.k){st.k=0;note='فصل الجزء الحراري بعد تأخير: الحمل الزائد يُفصل ببطء، والزمن يقصر كلما زاد التيار.';draw()}},2500)}}else if(a==='short'){s.mode='short';s.I=0;if(s.k){s.k=0;s.msg='فصل الجزء المغناطيسي فوراً، في أقل من 0.1 ثانية، لأن تيار القصر يصل لمئات الأمبيرات.'}}else if(a==='k'){if(!s.k&&s.mode==='short')s.msg='أزِل القصر أولاً، ثم أعد تشغيل القاطع.';else tog(s,'k')}},
+ btn:[['n','حمل عادي 10 A'],['over','حمل زائد 24 A'],['short','قصر']],
+ extra:v=>v.mode==='short'?`<path d="M404 236l-10 8l12 6l-10 9" stroke="var(--warn)" stroke-width="3" fill="none"/><text class="lab" x="400" y="320" text-anchor="middle" style="fill:var(--warn)">تلامس الطور والمحايد</text>`:'',
+ msg:v=>!v.k?'القاطع مفصول. اضغطه في الرسم لإعادة التشغيل.':(v.mode==='over'?'حمل زائد: القاطع لم يفصل بعد.':'حمل عادي: 10 A أقل من 16 A فلا يفصل القاطع.'),
+ steps:['أوصل الطور من اللوحة إلى أعلى القاطع B16.','أوصل خرج القاطع إلى الحمل، وأرجع المحايد من الحمل إلى اللوحة.','جرّب الحالات الثلاث: حمل عادي، ثم حمل زائد وراقب التأخير، ثم قصر وراقب الفصل الفوري. أعد تشغيل القاطع بالضغط عليه.'],
+ goal:'التفريق بين الفصل الحراري البطيء للحمل الزائد والفصل المغناطيسي الفوري للقصر داخل القاطع المصغر.',
+ mat:['قاطع B16','لوحة تدريب فيها حمل متغير','جهاز كلّامب ميتر لقياس التيار'],
+ safe:['محاكاة القصر تُنفذ فقط على لوحة تدريب مصممة لذلك وتحت إشراف المشرف.','لا تُعد تشغيل القاطع مراراً على قصر لم يُكتشف سببه.'],
+ err:['استبدال القاطع بآخر أكبر كلما فصل، بدل البحث عن سبب الحمل الزائد.','الخلط بين الحمل الزائد والقصر عند تشخيص العطل.'],
+ q:['أي جزء في القاطع المصغر يفصل عند القصر؟',['الجزء الحراري','الجزء المغناطيسي','الأرضي','لا يفصل'],1,'تيار القصر الكبير يولّد مجالاً مغناطيسياً قوياً في ملف القاطع يسحب آلية الفصل فوراً، أما الجزء الحراري فيحتاج وقتاً ليسخن.']},
+
+25:{u:'الحماية',mcb:'40A',cable:'6 mm² للواقي',h:340,
+ d:[{t:'box',id:'spd',x:360,y:170,w:100,h:110,title:'SPD',sub:v=>!v.spd?'مفصول':(v.ok?'سليم':'مستهلك'),T:[['L',25,0,'L'],['N',75,0,'N'],['PE',50,110,'PE']],ck:'spd',on:v=>v.surge,lb:'Type 2',lp:'r'},{t:'lamp',id:'l',x:560,y:170,lb:'أجهزة البيت'}],
+ w:[...rails(640),W('L',2,[[385,40],'spd.L'],null,{tap:1}),W('N',2,[[435,62],'spd.N'],null,{tap:1}),W('E',3,[[330,84],[330,320],[410,320],'spd.PE'],v=>v.surge,{tap:1}),W('L',4,[[578,40],'l.L'],v=>v.lit,{tap:1}),W('N',4,[[600,62],'l.N'],v=>v.lit,{tap:1}),W('E',4,[[622,84],'l.E'],null,{tap:1})],
+ st:{spd:1,ok:1,broken:0,surge:0},calc:(s,d)=>({lit:d&&!s.broken,any:d&&!s.broken,surge:s.surge,spd:s.spd,ok:s.ok}),
+ act:(s,a)=>{if(a==='surge'){if(s.spd&&s.ok){s.surge=1;s.msg='حوّل الواقي الارتفاع المفاجئ إلى الأرضي، والأجهزة سليمة.';setTimeout(()=>{if(cur===25){st.surge=0;draw()}},1800)}else{s.broken=1;s.msg='لا يوجد واقٍ سليم، فوصل الارتفاع إلى الأجهزة وأتلفها.'}}else if(a==='wear')s.ok=0;else if(a==='reset'){s.broken=0;s.ok=1}else tog(s,a)},
+ btn:[['surge','ارتفاع مفاجئ في الجهد'],['wear','خرطوشة مستهلكة'],['reset','بدّل الخرطوشة وأصلح الأجهزة']],
+ extra:v=>v.surge?`<path d="M290 22l-8 12l10 2l-8 14" stroke="var(--warn)" stroke-width="3" fill="none"/>`:'',
+ msg:v=>v.broken?'الأجهزة تالفة. بدّل الخرطوشة وأصلح الأجهزة ثم جرّب مرة أخرى.':(!v.spd?'الواقي مفصول: الأجهزة بلا حماية من الارتفاع المفاجئ.':(!v.ok?'نافذة الواقي حمراء: الخرطوشة استُهلكت ولم تعد تحمي.':'الواقي سليم. اضغط «ارتفاع مفاجئ» لترى عمله.')),
+ steps:['ابدأ من خرج القاطع الرئيسي في اللوحة.','أوصل الطور والمحايد إلى أعلى الواقي بأسلاك قصيرة ومستقيمة قدر الإمكان.','أوصل طرف PE في الواقي إلى قضيب الأرضي بسلك 6 mm² على الأقل. جودة التأريض تحدد عمل الواقي.','الأجهزة تتغذى من اللوحة كالمعتاد. جرّب الارتفاع المفاجئ مع واقٍ سليم ثم مع خرطوشة مستهلكة.'],
+ goal:'تركيب واقي الارتفاع المفاجئ Type 2 في لوحة البيت وفهم كيف يحول الطاقة الزائدة إلى الأرضي.',
+ mat:['واقي SPD من النوع Type 2 بجهد Uc 275 V','قاطع أو فيوز حماية للواقي حسب تعليمات الشركة','سلك 6 mm² أخضر/أصفر'],
+ safe:['الواقي بلا تأريض جيد لا يحمي شيئاً.','افحص نافذة الحالة دورياً، خاصة بعد العواصف.'],
+ err:['أسلاك طويلة وملتفة إلى الواقي، فيقل أثره.','ترك خرطوشة حمراء مستهلكة بلا تبديل.','تركيب الواقي في لوحة بلا قطب تأريض.'],
+ q:['إلى أين يحوّل الواقي SPD الطاقة الزائدة؟',['إلى المحايد فقط','إلى الأرضي','إلى القاطع الرئيسي','يخزنها'],1,'عند ارتفاع الجهد تنخفض مقاومة عنصر الواقي فجأة، فيمر التيار الزائد إلى الأرضي ويبقى الجهد على الأجهزة محدوداً.']},
+
+26:{u:'الحماية',mcb:'B16',cable:'2.5 mm²',h:340,
+ d:[{t:'box',id:'vp',x:220,y:190,w:120,h:90,title:'حماية الجهد',sub:v=>v.V+' V',T:[['L',25,0,'L'],['N',75,0,'N'],['Lo',120,40,'L'],['No',120,65,'N']],on:v=>v.lit,lb:'المدى 180–250 V'},{t:'box',id:'fr',x:470,y:190,w:150,h:90,title:'ثلاجة',sub:v=>v.lit?'تعمل':(v.wait?'انتظار':'مفصولة'),T:[['L',0,40,'L'],['N',0,65,'N'],['E',120,0,'PE']],on:v=>v.lit,lb:'حمل محمي'}],
+ w:[...rails(640),W('L',2,[[245,40],'vp.L'],v=>v.lit,{tap:1}),W('N',2,[[295,62],'vp.N'],v=>v.lit,{tap:1}),W('L',3,['vp.Lo','fr.L'],v=>v.lit),W('N',3,['vp.No','fr.N'],v=>v.lit),W('E',4,[[590,84],'fr.E'],null,{tap:1})],
+ st:{V:220,wait:0},calc:(s,d)=>{const ok=s.V>=180&&s.V<=250;return{V:s.V,wait:s.wait,ok,lit:d&&ok&&!s.wait,any:d&&ok&&!s.wait}},
+ act:(s,a)=>{const was=s.V>=180&&s.V<=250;s.V=+a.slice(1);const ok=s.V>=180&&s.V<=250;if(ok&&!was){s.wait=1;setTimeout(()=>{if(cur===26){st.wait=0;draw()}},3000)}if(!ok)s.wait=0},
+ btn:[['v170','جهد منخفض 170 V'],['v220','جهد طبيعي 220 V'],['v260','جهد مرتفع 260 V']],
+ msg:v=>!v.ok?`الجهد ${v.V} V خارج المدى، ففصل المرحّل الثلاجة.`:(v.wait?'عاد الجهد طبيعياً. المرحّل ينتظر قبل إعادة التوصيل لحماية الضاغط.':'الجهد ضمن المدى والثلاجة تعمل.'),
+ steps:['مدّ التغذية من القاطع B16.','أوصل الطور والمحايد إلى دخل مرحّل حماية الجهد.','أوصل خرج المرحّل إلى الحمل المحمي.','أوصل الأرضي إلى جسم الحمل. اضبط حدود الجهد وزمن التأخير على المرحّل، ثم جرّب الأزرار.'],
+ goal:'حماية الأجهزة الحساسة من انخفاض الجهد وارتفاعه، وهو شائع مع تذبذب الشبكة وتحويل المولدات.',
+ mat:['مرحّل حماية جهد على سكة DIN أو بقابس','قاطع B16 وأسلاك 2.5 mm²'],
+ safe:['تيار المرحّل المكتوب عليه يجب أن يكون أكبر من تيار الحمل، أو يُستعمل مع كونتاكتور للأحمال الكبيرة.','زمن إعادة التوصيل الحقيقي يُضبط عادة بعشرات الثواني أو دقائق للثلاجات والمكيفات. في الرسم اختُصر إلى 3 ثوانٍ.'],
+ err:['ضبط زمن إعادة توصيل قصير جداً، فيبدأ الضاغط والضغط داخله ما زال عالياً.','تحميل المرحّل بأكثر من تياره المكتوب.'],
+ q:['لماذا ينتظر المرحّل قبل إعادة التوصيل بعد عودة الجهد؟',['لتوفير الكهرباء','ليحمي الضاغط من البدء والضغط فيه ما زال عالياً','لأن القاطع يحتاج وقتاً','لا يوجد سبب'],1,'الضاغط الذي يُعاد تشغيله فوراً بعد انقطاع قصير يبدأ ضد ضغط عالٍ فيسحب تياراً كبيراً وقد يتلف، والتأخير يسمح للضغط بالتعادل.']}
+});
+Object.assign(EXP[22],{leak:[600,236],src:'من القاطع الرئيسي'});
+Object.assign(PARTS,{13:['lamp','mcb','cable'],14:['lamp','mcb','cable'],15:['sw','mcb','cable'],17:['sock','mcb','cable','tst'],18:['dp','mcb','cable'],20:['mcb','cable'],21:['mcb'],23:['rccb','mcb'],24:['mcb','tst'],25:['spd','db'],26:['mcb','db']});
+
+const PDESC={meter:'العداد: يقيس الطاقة بالكيلوواط ساعة، ويتبع دائرة التوزيع. لا يعمل الفني على الأطراف قبله.',main:'القاطع الرئيسي ثنائي القطب: يفصل الطور والمحايد للبيت كله، ويحدد أقصى تيار للبيت.',rccb:'قاطع التسرب: يحمي الأشخاص من الصدمة بفصل الدائرة عند تسرب 30 mA إلى الأرضي.',spd:'واقي الارتفاع المفاجئ: يحول ارتفاعات الجهد العابرة إلى الأرضي ويحمي الأجهزة.',mcbs:'القواطع الفرعية: قاطع لكل دائرة، يحمي كابلها من الحمل الزائد والقصر.',nbar:'قضيب المحايد: تتجمع عليه محايدات الدوائر بالترتيب نفسه لقواطعها.',ebar:'قضيب الأرضي: تتجمع عليه أسلاك الأرضي، ويُوصل إلى قطب التأريض.'};
+const CIRC=[['مكيف صالة',2400,'ac'],['مكيف استقبال',2400,'ac'],['مكيف نوم 1',1800,'ac'],['مكيف نوم 2',1800,'ac'],['مكيف نوم 3',1800,'ac'],['فرن',2100,'ht'],['سخان 1',1000,'ht'],['سخان 2',1000,'ht'],['غسالة',1000,'ot'],['مآخذ صالة',800,'ot'],['مآخذ مطبخ',800,'ot'],['مآخذ نوم',960,'ot'],['إنارة أرضي',300,'lt'],['إنارة أول',270,'lt'],['إنارة خارجية',150,'lt'],['ماطور',750,'ot'],['مآخذ حمامات',320,'ot']];
+const PH={bad:[[0,1,2,3,4],[5,6,7,8],[9,10,11,12,13,14,15,16]],good:[[0,2,5,12],[1,3,8,6,13],[4,7,11,9,10,15,14,16]]};
+const ROOMS=[['r1','صالة'],['r2','مطبخ'],['r3','نوم 1'],['r4','نوم 2'],['r5','حمام'],['r6','خارجي']];
+const RMAP={k1:'r3',k2:'r1',k3:'r5',k4:'r2',k5:'r6',k6:'r4'};
+const MONTH={summer:[['مكيفان 1.5 طن',1080],['ثلاجة',54],['إنارة',54],['غسالة',24],['ماطور',23],['أجهزة أخرى',60]],winter:[['سخانا ماء',360],['مدفأة 2 kW',300],['ثلاجة',54],['إنارة',63],['غسالة',24],['ماطور',23],['أجهزة أخرى',60]]};
+const SOLAR={s:[3,1.5,0.8,'إنارة ومراوح وتلفاز'],m:[6,3,1.5,'مع ثلاجة'],l:[14,5,2.5,'مع مكيف 1 طن نهاراً']};
+const FAULT={N:['230','230','0','230'],S:['230','230','0','0'],L:['0','0','0','0'],B:['230','230','230','230']};
+const FNAME={N:'المحايد مقطوع عند المصباح',S:'سلك المرتجع مقطوع',L:'لا تغذية: القاطع مفصول أو الطور مقطوع',B:'المصباح نفسه تالف'};
+const FPOS={N:[520,120],S:[400,140],L:[220,110],B:[520,242]};
+const MEAS={m1:'L–PE عند طرف L في المفتاح',m2:'L1–PE عند خرج المفتاح وهو مشغّل',m3:'L–N في قاعدة المصباح',m4:'L–PE في قاعدة المصباح'};
+const TESTS=[['فحص بصري قبل التشغيل','لا نحاس مكشوف، الأغطية مركبة، الدوائر مرقمة'],['استمرارية موصل الأرضي','0.4 Ω'],['مقاومة العزل بجهد 500 V DC','أكبر من 200 MΩ، والمقبول 1 MΩ فأكثر'],['القطبية','المفاتيح والقواطع على الطور في كل الدوائر'],['مقاومة قطب التأريض','8 Ω'],['زمن فصل RCD عند 30 mA','24 ms، والمسموح 300 ms كحد أقصى'],['فحص التشغيل','كل المفاتيح والمآخذ والأحمال تعمل']];
+const twoSrc=(ttl,ck)=>[{t:'box',id:'co',x:230,y:170,w:200,h:100,title:ttl,sub:v=>['وضع 0: مفصول','وضع I: الوطنية','وضع II: المولدة'][v.pos],T:[['N1',30,0,'N'],['L1',60,0,'L'],['L2',140,0,'L'],['N2',170,0,'N'],['Lo',80,100,'L'],['No',120,100,'N']],ck,on:v=>v.lit,lb:''},{t:'box',id:'gen',x:560,y:20,w:140,h:70,title:'المولدة',sub:v=>v.gen?'تعمل':'متوقفة',T:[['L',40,70,'L'],['N',90,70,'N']],on:v=>v.gen},{t:'box',id:'h',x:250,y:320,w:160,h:60,title:'البيت',sub:v=>v.lit?(v.pos===1?'من الوطنية':'من المولدة'):'بلا كهرباء',T:[['L',60,0,'L'],['N',100,0,'N']],glow:v=>v.lit?.5:0}];
+const twoW=[W('L',1,[[50,40],[290,40],'co.L1'],v=>v.lit&&v.pos===1),W('N',1,[[50,62],[260,62],'co.N1'],v=>v.lit&&v.pos===1),W('L',2,['gen.L',[600,120],[370,120],'co.L2'],v=>v.lit&&v.pos===2),W('N',2,['gen.N',[650,135],[400,135],'co.N2'],v=>v.lit&&v.pos===2),W('L',3,['co.Lo','h.L'],v=>v.lit),W('N',3,['co.No','h.N'],v=>v.lit)];
+const twoCalc=(s,d)=>({pos:s.pos,gen:s.gen,grid:s.grid,lit:d&&((s.pos===1&&!!s.grid)||(s.pos===2&&!!s.gen))});
+const atsGo=()=>{st.pos=0;draw();setTimeout(()=>{if(cur!==42)return;st.pos=st.grid?1:(st.gen?2:0);draw()},1500)};
+Object.assign(EXP,{
+27:{u:'لوحة التوزيع',h:480,w:[],
+ d:[['meter',160,20,110,60,'العداد'],['main',160,110,110,90,'الرئيسي'],['rccb',160,230,110,100,'RCCB'],['spd',310,230,100,100,'SPD'],['mcbs',310,370,330,80,'القواطع الفرعية'],['nbar',20,370,120,34,'قضيب N'],['ebar',20,430,120,34,'قضيب PE']].map(([id,x,y,w,h,title])=>({t:'box',id,x,y,w,h,title,ck:id,on:v=>v.sel===id})),
+ st:{sel:'main'},calc:s=>({sel:s.sel}),act:(s,a)=>{s.sel=a},
+ msg:v=>PDESC[v.sel],
+ steps:['اضغط على كل قطعة في الرسم لتعرف وظيفتها.','الترتيب من الأعلى: العداد، ثم القاطع الرئيسي، ثم قاطع التسرب، ثم القواطع الفرعية.','قضيبا المحايد والأرضي منفصلان دائماً داخل لوحة البيت.'],
+ goal:'التعرف على مكونات لوحة التوزيع المنزلية ووظيفة كل منها قبل تجميعها في التجربة 28.',
+ mat:['لوحة توزيع مفتوحة للعرض','عينات من كل قطعة'],
+ safe:['لا تفتح لوحة موصولة بالشبكة إلا بعد فصل القاطع الرئيسي والتحقق من انعدام الجهد.'],
+ err:['الخلط بين قضيب المحايد وقضيب الأرضي.','الظن أن القاطع الرئيسي يحمي من الصدمة؛ الذي يحمي منها هو قاطع التسرب.'],
+ q:['أي قطعة في اللوحة تحمي الإنسان من الصدمة الكهربائية؟',['القاطع الرئيسي','القاطع الفرعي','قاطع التسرب RCCB','العداد'],2,'القاطع المصغر يحمي الكابل من الحمل الزائد والقصر، أما قاطع التسرب فيفصل عند مرور 30 mA عبر جسم الإنسان إلى الأرض.']},
+
+29:{u:'لوحة التوزيع',h:330,w:[],d:[],
+ st:{mode:'bad'},calc:s=>{const P=PH[s.mode].map(g=>g.reduce((a,i)=>a+CIRC[i][1],0)),I=P.map(p=>p/230),[a,b,c]=I,avg=(a+b+c)/3;return{mode:s.mode,P,I,In:Math.sqrt(a*a+b*b+c*c-a*b-b*c-c*a),imb:(Math.max(...I)-avg)/avg*100}},
+ act:(s,a)=>{s.mode=a},btn:[['bad','توزيع عشوائي'],['good','توزيع متوازن']],
+ extra:v=>{const X0=150,S=540/10200,col={ac:'var(--acc)',ht:'var(--warn)',ot:'var(--wT2)',lt:'#f2c230'};let s='';['L1','L2','L3'].forEach((p,k)=>{const y=40+k*80;let x=X0;s+=`<text class="lab" x="70" y="${y+26}" text-anchor="middle" style="direction:ltr">${p}</text>`;PH[v.mode][k].forEach(i=>{const w=CIRC[i][1]*S;s+=`<rect x="${x}" y="${y}" width="${w}" height="40" fill="${col[CIRC[i][2]]}" fill-opacity=".75" stroke="var(--board)" stroke-width="2"><title>${CIRC[i][0]} ${CIRC[i][1]} W</title></rect>`;x+=w});s+=`<text class="tl" x="${x+8}" y="${y+25}" style="font-weight:700;fill:var(--ink)">${v.I[k].toFixed(1)} A</text>`});
+  s+=`<text class="lab" x="400" y="290" text-anchor="middle">عدم التوازن ${v.imb.toFixed(0)}% · تيار المحايد التقريبي ${v.In.toFixed(1)} A</text>`;[['ac','مكيفات'],['ht','فرن وسخانات'],['ot','مآخذ وأحمال أخرى'],['lt','إنارة']].forEach(([k,t],i)=>{s+=`<rect x="${150+i*140}" y="306" width="14" height="12" fill="${col[k]}"/><text class="tl" x="${170+i*140}" y="316">${t}</text>`});return s},
+ msg:v=>v.mode==='bad'?'كل المكيفات على الطور L1: تياره كبير، والمحايد يحمل الفرق. وقد يفصل القاطع الرئيسي على طور واحد والطوران الآخران خفيفان.':'التوزيع متوازن: الفرق بين الأطوار صغير وتيار المحايد قليل.',
+ ctext:'I_N ≈ √(I1² + I2² + I3² − I1·I2 − I2·I3 − I3·I1)',
+ steps:['اجمع حمل كل دائرة بعد معامل الطلب، وهي الأرقام في الرسم بالواط.','وزّع الأحمال الكبيرة أولاً (المكيفات) طوراً بعد طور، ثم أكمل بالأحمال الصغيرة.','احسب تيار كل طور وقارنها: الهدف أن يكون الفرق قليلاً. اضغط الزرين للمقارنة.'],
+ goal:'توزيع دوائر بيت على ثلاثة أطوار بحيث تتقارب تياراتها ويقل تيار المحايد.',
+ mat:['جدول أحمال البيت','لوحة ثلاثية الطور فيها قضيب مشطي ثلاثي'],
+ safe:['في اللوحة الثلاثية يوجد 400 V بين أي طورين. لا تضع دائرتين من طورين مختلفين في علبة مفاتيح واحدة.'],
+ err:['وضع كل المكيفات على طور واحد.','الاعتماد على عدد القواطع في كل طور بدل مجموع أحمالها.'],
+ q:['لماذا يقل تيار المحايد عند موازنة الأطوار؟',['لأن القاطع أكبر','لأن تيارات الأطوار الثلاثة تلغي بعضها في المحايد عندما تتساوى','لأن الجهد يرتفع','لا يتغير'],1,'تيارات الأطوار الثلاثة بينها إزاحة 120°، فإذا تساوت يكون مجموعها في المحايد قريباً من الصفر.']},
+
+30:{u:'لوحة التوزيع',h:400,w:[],
+ d:[...ROOMS.map(([id,t],i)=>({t:'box',id,x:90+i*105,y:40,w:98,h:120,title:t,glow:v=>v[Object.keys(RMAP).find(k=>RMAP[k]===id)]?.55:0})),...Object.keys(RMAP).map((k,i)=>({t:'mcb',id:k,x:120+i*105,y:230,r:k==='k5'?'B10':'B16',lb:v=>v.lbl?ROOMS.find(r=>r[0]===RMAP[k])[1]:'دائرة ؟'}))],
+ st:{k1:1,k2:1,k3:1,k4:1,k5:1,k6:1,lbl:0},calc:s=>({lbl:s.lbl}),
+ act:(s,a)=>{tog(s,a)},btn:[['lbl','اعرض الترقيم']],
+ msg:v=>v.lbl?'مع الترقيم يعرف الفني أي قاطع يفصل كل غرفة دون تجربة.':'اللوحة بلا ترقيم: افصل القواطع واحداً واحداً لتعرف أي قاطع يغذي المطبخ.',
+ steps:['شغّل كل القواطع، ثم افصلها واحداً واحداً، وسجّل الغرفة التي تنطفئ مع كل قاطع.','اكتب اسم الدائرة تحت كل قاطع بملصق ثابت.','أعدّ جدولاً داخل باب اللوحة: رقم القاطع، تياره، الغرفة، مقطع السلك.'],
+ goal:'ترقيم دوائر اللوحة وإعداد جدول يربط كل قاطع بالغرفة والحمل الذي يغذيه.',
+ mat:['ملصقات أو طابعة ملصقات','قلم ثابت وجدول ورقي داخل باب اللوحة'],
+ safe:['قبل العمل على أي دائرة، تحقق بالفاحص من انعدام الجهد ولا تعتمد على الملصق وحده.'],
+ err:['ملصقات بخط اليد تُمسح مع الزمن.','عدم تحديث الجدول بعد إضافة دائرة جديدة.'],
+ q:['ما أول خطوة لترقيم لوحة قديمة بلا ملصقات؟',['تبديل كل القواطع','فصل القواطع واحداً واحداً وتسجيل ما ينطفئ','قياس مقاومة الأرضي','لا يمكن ترقيمها'],1,'الفصل المتتابع يكشف الغرفة والأحمال التابعة لكل قاطع.']},
+
+31:{u:'لوحة التوزيع',h:330,w:[],d:[],
+ st:{m:'summer'},calc:s=>{const it=MONTH[s.m],tot=it.reduce((a,x)=>a+x[1],0);return{m:s.m,it,tot,r0:24310,r1:24310+tot}},
+ act:(s,a)=>{s.m=a},btn:[['summer','شهر صيفي'],['winter','شهر شتوي']],
+ extra:v=>{let s=`<rect x="40" y="30" width="230" height="130" rx="10" fill="var(--dev)" stroke="var(--devs)"/><rect x="58" y="48" width="194" height="40" rx="4" fill="#24452b"/><text x="155" y="76" text-anchor="middle" style="font:700 22px monospace;fill:#d6f5d6">${v.r1}</text><text class="tl" x="155" y="108" text-anchor="middle">القراءة الحالية kWh</text><text class="tl" x="155" y="130" text-anchor="middle">السابقة: ${v.r0}</text><text class="lab" x="155" y="152" text-anchor="middle" style="direction:ltr">${v.r1} − ${v.r0} = ${v.tot} kWh</text>`;const mx=1080;v.it.forEach(([n,k],i)=>{const y=34+i*38;s+=`<text class="tl" x="420" y="${y+16}" text-anchor="end" style="fill:var(--ink)">${n}</text><rect x="430" y="${y+2}" width="${Math.max(3,k/mx*300)}" height="20" rx="3" fill="var(--acc)" fill-opacity=".7"/><text class="tl" x="${436+k/mx*300}" y="${y+16}">${k}</text>`});s+=`<text class="tl" x="400" y="318" text-anchor="middle" style="direction:rtl">قيم مثال لبيت متوسط. kWh = kW × ساعات التشغيل × الأيام</text>`;return s},
+ msg:v=>`الاستهلاك الشهري ${v.tot} kWh. اضربه في سعر الوحدة حسب تعرفة وزارة الكهرباء لتقدير الفاتورة.`,
+ ctext:'مكيفان: 2 × 1.8 kW × 10 h × 30 يوم = 1080 kWh',
+ steps:['سجّل قراءة العداد في بداية الشهر ونهايته؛ الفرق هو الاستهلاك بالـ kWh.','قدّر استهلاك كل جهاز: القدرة بالكيلوواط × ساعات التشغيل اليومية × عدد الأيام.','قارن المجموع بقراءة العداد لتعرف أكبر الأحمال وأين يمكن التوفير.'],
+ goal:'قراءة العداد الرقمي وحساب الاستهلاك الشهري، وتوزيعه على أجهزة البيت.',
+ mat:['عداد رقمي','آلة حاسبة أو جدول Excel'],
+ safe:['اقرأ العداد من شاشته دون فتح غطائه.'],
+ err:['الخلط بين kW (القدرة) وkWh (الطاقة).','نسيان أن الثلاجة والمكيف لا يعملان بقدرتهما الكاملة طوال الوقت.'],
+ q:['سخان 2 kW يعمل 3 ساعات يومياً لمدة 30 يوماً. كم يستهلك؟',['60 kWh','180 kWh','90 kWh','6 kWh'],1,'2 × 3 × 30 = 180 kWh.']},
+
+41:{u:'التغذية الاحتياطية',h:420,src:'من الوطنية',d:twoSrc('مفتاح تحويل I-0-II','co'),w:twoW,
+ st:{grid:1,gen:0,pos:1},calc:twoCalc,
+ act:(s,a)=>{if(a==='co')s.pos=(s.pos+1)%3;else tog(s,a)},
+ btn:[['grid','الوطنية: قطع / عودة'],['gen','المولدة: تشغيل / إيقاف']],
+ msg:v=>v.lit?(v.pos===1?'البيت على الوطنية. المولدة معزولة تماماً.':'البيت على المولدة. الوطنية معزولة تماماً.'):(v.pos===0?'المفتاح في الوضع 0: البيت مفصول عن المصدرين.':'المصدر المختار غير متوفر. اضغط المفتاح لتغيير الوضع.'),
+ steps:['أوصل طور الوطنية ومحايدها إلى طرفي المصدر I في مفتاح التحويل.','أوصل طور خط المولدة ومحايده إلى طرفي المصدر II.','أوصل خرج المفتاح إلى القاطع الرئيسي للبيت. المفتاح يبدّل الطور والمحايد معاً، ويمر بالوضع 0 بين المصدرين.'],
+ goal:'ربط اشتراك المولدة الأهلية بالبيت بمفتاح تحويل يدوي يمنع اتصال الوطنية والمولدة في الوقت نفسه.',
+ mat:['مفتاح تحويل يدوي بأوضاع I-0-II، ثنائي القطب للتغذية الأحادية','أسلاك بمقطع يناسب تيار الاشتراك والقاطع الرئيسي'],
+ safe:['لا تربط المصدرين بمفتاحين منفصلين؛ قد يُغلقان معاً فيرجع جهد المولدة إلى الشبكة ويعرّض عمالها للخطر.','بدّل المحايد مع الطور، ولا تجمع محايد الوطنية ومحايد المولدة.'],
+ err:['التحويل بمفتاح أحادي يبدّل الطور فقط.','تحميل البيت أكثر من أمبيرات الاشتراك، فيفصل قاطع المولدة.'],
+ q:['لماذا يوجد وضع 0 في مفتاح التحويل؟',['للزينة','ليضمن انفصال المصدر الأول قبل وصل الثاني','لتوفير الكهرباء','لتشغيل المولدة'],1,'المرور بالوضع 0 يمنع وصل الوطنية والمولدة معاً ولو للحظة.']},
+
+42:{u:'التغذية الاحتياطية',h:420,src:'من الوطنية',d:twoSrc('ATS',''),w:twoW,
+ st:{grid:1,gen:1,pos:1},calc:twoCalc,
+ act:(s,a)=>{tog(s,a);setTimeout(atsGo,0)},
+ btn:[['grid','الوطنية: قطع / عودة'],['gen','المولدة: تعمل / متوقفة']],
+ msg:v=>v.pos===0?'ATS يفصل ثم ينتظر قبل وصل المصدر الآخر.':(v.lit?(v.pos===1?'الوطنية متوفرة ولها الأولوية.':'الوطنية مقطوعة، فحوّل ATS البيت إلى المولدة تلقائياً.'):'لا يوجد مصدر متوفر.'),
+ steps:['أوصل الوطنية إلى مدخل المصدر الأول في ATS، والمولدة إلى المدخل الثاني.','أوصل خرج ATS إلى القاطع الرئيسي للبيت.','اضبط الأولوية للوطنية وزمن التأخير، ثم اقطع الوطنية وأعدها لترى التحويل التلقائي.'],
+ goal:'التحويل التلقائي بين الوطنية والمولدة دون تدخل، مع أولوية للوطنية وتأخير يحمي الأجهزة.',
+ mat:['مفتاح تحويل تلقائي ATS بقفل ميكانيكي بين الوضعين','أسلاك مناسبة'],
+ safe:['اختر ATS فيه قفل ميكانيكي، فلا يمكن أن يغلق المصدران معاً.','تيار ATS أكبر من القاطع الرئيسي للبيت.'],
+ err:['زمن تحويل صفر، فتتأذى أجهزة المحركات عند التبديل السريع.','ATS بلا فصل للمحايد في نظام يحتاجه.'],
+ q:['عادت الوطنية والبيت على المولدة. ماذا يفعل ATS؟',['يبقى على المولدة','ينتظر قليلاً ثم يعود إلى الوطنية','يصل المصدرين معاً','يفصل كل شيء'],1,'الوطنية لها الأولوية، وATS ينتظر حتى يتأكد من استقرارها ثم ينقل الحمل إليها.']},
+
+43:{u:'التغذية الاحتياطية',mcb:'B16',cable:'2.5 mm²',h:350,
+ d:[{t:'box',id:'inv',x:240,y:180,w:140,h:100,title:'UPS / انفرتر',sub:v=>v.grid?'شحن البطارية':'يعمل من البطارية',T:[['L',30,0,'L'],['N',70,0,'N'],['Lo',140,30,'L'],['No',140,75,'N']],on:v=>v.d&&!v.grid},{t:'lamp',id:'l1',x:500,y:120,k:'lit1',lb:'إنارة الطوارئ'},{t:'lamp',id:'l2',x:650,y:120,k:'lit2',lb:'أحمال عادية'}],
+ w:[...rails(720),W('L',2,[[270,40],'inv.L'],v=>v.grid,{tap:1}),W('N',2,[[310,62],'inv.N'],v=>v.grid,{tap:1}),W('L',3,['inv.Lo',[470,210],[470,100],[518,100],'l1.L'],v=>v.lit1),W('N',3,['inv.No',[590,255],[590,108],[540,108],'l1.N'],v=>v.lit1),W('E',3,[[562,84],'l1.E'],null,{tap:1}),W('L',4,[[668,40],'l2.L'],v=>v.lit2,{tap:1}),W('N',4,[[690,62],'l2.N'],v=>v.lit2,{tap:1}),W('E',4,[[712,84],'l2.E'],null,{tap:1})],
+ st:{grid:1},calc:(s,d)=>({d,grid:s.grid,any:d&&!!s.grid,lit1:d,lit2:d&&!!s.grid}),
+ btn:[['grid','الوطنية: قطع / عودة']],
+ msg:v=>v.grid?'الوطنية متوفرة: كل الأحمال تعمل، والانفرتر يشحن البطارية.':'انقطعت الوطنية: إنارة الطوارئ مستمرة من البطارية، والأحمال العادية متوقفة.',
+ steps:['مدّ التغذية من القاطع B16 إلى دخل الانفرتر.','افصل الأحمال الضرورية (إنارة، راوتر، مروحة) في دائرة مستقلة.','أوصل خرج الانفرتر إلى دائرة الأحمال الضرورية فقط.','الأحمال العادية تبقى على اللوحة مباشرة. اقطع الوطنية لترى الفرق.'],
+ goal:'تغذية الأحمال الضرورية من UPS أو انفرتر ببطارية عند انقطاع الوطنية.',
+ mat:['انفرتر أو UPS بقدرة تناسب الأحمال الضرورية','بطارية مناسبة لجهد الانفرتر','دائرة مستقلة للأحمال الضرورية'],
+ safe:['لا تربط خرج الانفرتر بالشبكة أو بخرج المولدة.','ضع البطارية في مكان فيه تهوية، واحمِ أسلاكها بفيوز قريب منها.'],
+ err:['تحميل الانفرتر بالمكيف والسخان فينفد بسرعة أو يفصل.','خلط محايد خرج الانفرتر بمحايد اللوحة العام.'],
+ q:['لماذا تُفصل الأحمال الضرورية في دائرة مستقلة؟',['لتقليل الأسلاك','لأن الانفرتر والبطارية لا يتحملان أحمال البيت كلها','لأن القاطع أصغر','لا يلزم'],1,'سعة البطارية وقدرة الانفرتر محدودتان، فتُخصص للأحمال المهمة فقط لتدوم مدة أطول.']},
+
+44:{u:'التغذية الاحتياطية',h:470,
+ d:[{t:'box',id:'pv',x:40,y:30,w:180,h:70,title:'الألواح الشمسية',sub:v=>v.sun?'نهار':'ليل',T:[['P',180,25,'+'],['M',180,50,'−']],glow:v=>v.sun?.5:0},{t:'box',id:'cc',x:300,y:30,w:130,h:90,title:'منظم الشحن',sub:'MPPT',T:[['P',0,25,'PV+'],['M',0,50,'PV−'],['BP',40,90,'B+'],['BM',90,90,'B−']]},{t:'box',id:'bat',x:300,y:220,w:130,h:70,title:'البطارية',sub:'12/24/48 V',T:[['P',40,0,'+'],['M',90,0,'−'],['RP',130,25,'+'],['RM',130,50,'−']]},{t:'box',id:'inv',x:520,y:200,w:140,h:90,title:'انفرتر',sub:'DC → 230 V',T:[['P',0,45,'+'],['M',0,70,'−'],['Lo',50,90,'L'],['No',72,90,'N']],on:v=>v.lit},{t:'lamp',id:'l',x:552,y:340,lb:'الحمل'}],
+ w:[W('P',1,['cc.BP','bat.P'],v=>v.sun),W('T1',1,['cc.BM','bat.M'],v=>v.sun),W('P',2,['pv.P','cc.P'],v=>v.sun),W('T1',2,['pv.M','cc.M'],v=>v.sun),W('P',3,['bat.RP','inv.P'],v=>v.lit),W('T1',3,['bat.RM','inv.M'],v=>v.lit),W('L',4,['inv.Lo','l.L'],v=>v.lit),W('N',4,['inv.No','l.N'],v=>v.lit)],
+ st:{sun:1,load:1},calc:(s,d)=>({sun:d&&!!s.sun,lit:d&&!!s.load}),
+ btn:[['sun','نهار / ليل'],['load','الحمل: تشغيل / إطفاء']],
+ msg:v=>v.sun?'النهار: الألواح تشحن البطارية عبر المنظم، والانفرتر يغذي الحمل.':'الليل: الألواح لا تنتج، والحمل يعمل من البطارية.',
+ steps:['أوصل البطارية إلى منظم الشحن أولاً، فأغلب المنظمات تتعرف على جهد البطارية عند التوصيل.','أوصل الألواح إلى مدخل PV في المنظم عبر قاطع DC، والتزم بالقطبية.','أوصل البطارية إلى الانفرتر عبر فيوز أو قاطع DC قريب من البطارية.','أوصل خرج الانفرتر إلى دائرة الأحمال.'],
+ goal:'تركيب منظومة شمسية صغيرة منفصلة عن الشبكة، وفهم ترتيب التوصيل الآمن.',
+ mat:['ألواح شمسية','منظم شحن MPPT','بطارية','انفرتر','قواطع وفيوزات DC وأسلاك شمسية'],
+ safe:['الألواح تنتج جهداً في الضوء دائماً؛ غطّها أو افصل قاطعها قبل العمل.','قاطع التيار المستمر يختلف عن قاطع المتناوب، فاستعمل قواطع مكتوب عليها DC.'],
+ err:['توصيل الألواح بالمنظم قبل البطارية.','عكس قطبية البطارية.','أسلاك DC رفيعة بين البطارية والانفرتر، فتسخن لأن التيار فيها كبير.'],
+ q:['بماذا تبدأ عند تركيب منظم الشحن؟',['الألواح','البطارية','الانفرتر','الحمل'],1,'يتعرف المنظم على جهد المنظومة من البطارية، وتوصيل الألواح أولاً قد يتلفه.']},
+
+45:{u:'التغذية الاحتياطية',h:330,w:[],d:[],
+ st:{p:'m'},calc:s=>{const [E,En,pk,t]=SOLAR[s.p],kwp=E/(5.5*0.8);return{p:s.p,E,En,t,kwp,n:Math.ceil(kwp*1000/550),bat:En/(0.9*0.95),inv:[1,3,5].find(x=>x>=pk*1.25)||5}},
+ act:(s,a)=>{s.p=a},btn:[['s','بيت صغير'],['m','متوسط'],['l','مع مكيف']],
+ extra:v=>{let s=`<text class="lab" x="400" y="36" text-anchor="middle">${v.t}: ${v.E} kWh يومياً، منها ${v.En} kWh ليلاً</text>`;
+  s+=`<text class="lab" x="150" y="80" text-anchor="middle">الألواح</text>`;for(let i=0;i<v.n;i++){const c=i%4,r=Math.floor(i/4);s+=`<rect x="${70+c*42}" y="${95+r*58}" width="36" height="52" rx="2" fill="#1c3a6b" stroke="#8fa9d6"/>`}s+=`<text class="lab" x="150" y="300" text-anchor="middle" style="direction:ltr">${v.kwp.toFixed(1)} kWp · ${v.n} × 550 W</text>`;
+  s+=`<text class="lab" x="400" y="80" text-anchor="middle">البطارية</text><rect x="345" y="100" width="110" height="170" rx="8" fill="none" stroke="var(--devs)" stroke-width="3"/><rect x="380" y="90" width="40" height="10" fill="var(--devs)"/><rect x="351" y="${106+158*(1-Math.min(1,v.bat/12))}" width="98" height="${158*Math.min(1,v.bat/12)}" fill="var(--wE)" fill-opacity=".7"/><text class="lab" x="400" y="300" text-anchor="middle" style="direction:ltr">${v.bat.toFixed(1)} kWh</text>`;
+  s+=`<text class="lab" x="650" y="80" text-anchor="middle">الانفرتر</text><rect x="590" y="110" width="120" height="150" rx="10" fill="var(--dev)" stroke="var(--devs)"/><text x="650" y="195" text-anchor="middle" style="font:700 30px sans-serif;fill:#333">${v.inv} kW</text><text class="tl" x="650" y="300" text-anchor="middle">أعلى حمل × 1.25</text>`;return s},
+ msg:v=>`الألواح ${v.kwp.toFixed(1)} kWp، والبطارية ${v.bat.toFixed(1)} kWh صالحة للاستعمال، والانفرتر ${v.inv} kW.`,
+ ctext:'kWp = E ÷ (PSH × 0.8) ، PSH ≈ 5.5 h ;  Battery = E_night ÷ (0.9 × 0.95)',
+ steps:['اجمع الطاقة اليومية للأحمال بالـ kWh، وحدد الجزء المستهلك ليلاً.','قدرة الألواح = الطاقة اليومية ÷ (ساعات الذروة الشمسية × 0.8). القيمة 5.5 ساعة تقريبية لوسط العراق.','سعة البطارية = طاقة الليل ÷ (عمق التفريغ × الكفاءة)، والانفرتر أكبر من أعلى حمل متزامن بنحو 25%.'],
+ goal:'حساب حجم الألواح والبطارية والانفرتر لبيت حسب استهلاكه.',
+ mat:['جدول أحمال البيت وساعات تشغيلها','بيانات ساعات الذروة الشمسية لمنطقتك'],
+ safe:['الحساب تقديري. راجع بيانات الشركة المصنعة لكل قطعة قبل الشراء.'],
+ err:['حساب الألواح من قدرة الأحمال بالواط بدل الطاقة اليومية بالـ kWh.','نسيان عمق التفريغ، فتُستنزف البطارية وتقصر حياتها.'],
+ q:['بيت يستهلك 6 kWh يومياً وساعات الذروة 5.5. كم kWp تقريباً للألواح بمعامل 0.8؟',['1.1','1.4','3','6'],1,'6 ÷ (5.5 × 0.8) ≈ 1.36 kWp.']},
+
+46:{u:'الأنظمة الحديثة والاستلام',mcb:'B6',cable:'1.5 mm²',h:330,
+ d:[{t:'box',id:'tr',x:220,y:170,w:120,h:80,title:'محوّل جرس',sub:'AC 230V → 12V',T:[['L',30,0,'L'],['N',70,0,'N'],['a',120,25,'12V'],['b',120,55,'12V']]},{t:'box',id:'pb',x:420,y:170,w:80,h:50,title:'زر',T:[['A',0,25,''],['B',80,25,'']],ck:'pb',on:v=>v.ring},{t:'box',id:'ch',x:580,y:165,w:120,h:60,title:'الجرس',sub:v=>v.ring?'دينغ دونغ':'',T:[['A',0,30,''],['B',60,60,'']],glow:v=>v.ring?.7:0}],
+ w:[...rails(400),W('L',2,[[250,40],'tr.L'],null,{tap:1}),W('N',2,[[290,62],'tr.N'],null,{tap:1}),W('T1',3,['tr.a','pb.A'],v=>v.ring),W('T1',3,['pb.B','ch.A'],v=>v.ring),W('T2',4,['ch.B',[640,265],[360,265],[360,225],'tr.b'],v=>v.ring)],
+ st:{ring:0},calc:s=>({ring:s.ring,any:1}),
+ act:(s,a)=>{s.ring=1;setTimeout(()=>{if(cur===46){st.ring=0;draw()}},1200)},
+ msg:v=>v.ring?'الزر أغلق دائرة 12 V فرنّ الجرس.':'اضغط الزر في الرسم.',
+ steps:['غذِّ محوّل الجرس من القاطع B6 بالطور والمحايد. المحوّل يركب في اللوحة أو في علبة قريبة.','أوصل أحد طرفي 12 V إلى الزر، ومن الزر إلى الجرس.','أرجع الطرف الثاني من الجرس إلى المحوّل. كل أسلاك الزر بجهد 12 V فقط.','الإنتركم يتصل بالطريقة نفسها: وحدة خارجية ووحدة داخلية ومزود طاقة، حسب مخطط الشركة.'],
+ goal:'تركيب جرس باب بجهد منخفض آمن عند الزر الخارجي.',
+ mat:['محوّل جرس 230/12 V','زر ضاغط خارجي مقاوم للماء','جرس 12 V','سلك جرس ثنائي'],
+ safe:['لا تمدّ 230 V إلى زر الباب الخارجي.','أسلاك الجهد المنخفض في أنابيب منفصلة عن أسلاك 230 V.'],
+ err:['استعمال جرس 230 V مع زر خارجي معرض للمطر.','وضع سلك الجرس مع أسلاك القوى في الأنبوب نفسه.'],
+ q:['لماذا يُستعمل محوّل 12 V للجرس؟',['لتوفير الكهرباء فقط','حتى يكون الزر الخارجي آمناً بجهد منخفض','لأن الجرس لا يعمل على 230 V أبداً','لزيادة الصوت'],1,'الزر خارج البيت ويلمسه الناس ويتعرض للمطر، فيُجعل جهده منخفضاً وآمناً.']},
+
+47:{u:'الأنظمة الحديثة والاستلام',mcb:'B10',cable:'1.5 mm²',h:330,
+ d:[{t:'box',id:'pb',x:180,y:200,w:70,h:70,title:'زر',T:[['L',20,0,'L'],['o',50,0,'']],ck:'pb',on:v=>v.on},{t:'box',id:'tm',x:330,y:180,w:130,h:90,title:'مؤقت درج',sub:v=>v.on?'يعدّ...':'جاهز',T:[['S',20,0,'S'],['L',60,0,'L'],['N',100,0,'N'],['Lo',130,45,"L'"]],on:v=>v.on},{t:'lamp',id:'l',x:560,y:170,lb:'إنارة الدرج'}],
+ w:[...rails(640),W('L',2,[[200,40],'pb.L'],v=>v.lit,{tap:1}),W('S',2,['pb.o',[230,140],[350,140],'tm.S'],v=>v.lit),W('L',3,[[390,40],'tm.L'],v=>v.lit,{tap:1}),W('N',3,[[430,62],'tm.N'],v=>v.lit,{tap:1}),W('S',4,['tm.Lo',[520,225],[520,140],[578,140],'l.L'],v=>v.lit),W('N',5,[[600,62],'l.N'],v=>v.lit,{tap:1}),W('E',5,[[622,84],'l.E'],null,{tap:1})],
+ st:{on:0},calc:(s,d)=>({on:s.on,lit:d&&!!s.on,any:d&&!!s.on}),
+ act:(s,a)=>{s.on=1;clearTimeout(window.__tm);window.__tm=setTimeout(()=>{if(cur===47){st.on=0;draw()}},4000)},
+ msg:v=>v.lit?'المؤقت شغّل الإنارة، وسيطفئها تلقائياً بعد المدة المضبوطة (4 ثوانٍ في الرسم).':'اضغط الزر في الرسم.',
+ steps:['مدّ التغذية من القاطع B10.','أوصل الطور إلى الأزرار، وأوصل خرجها إلى طرف التشغيل S في المؤقت. يمكن وصل عدة أزرار على التوازي.','غذِّ المؤقت نفسه بالطور والمحايد.',"أوصل خرج المؤقت L' إلى المصابيح.",'أكمل المحايد والأرضي إلى المصابيح، واضبط مدة التشغيل على المؤقت.'],
+ goal:'تشغيل إنارة الدرج بأزرار ضاغطة ومؤقت يطفئها تلقائياً بعد مدة.',
+ mat:['مؤقت درج على سكة DIN','أزرار ضاغطة (ليست مفاتيح)','قاطع B10 وأسلاك 1.5 mm²'],
+ safe:['تيار المصابيح يجب ألا يتجاوز تيار تماس المؤقت.'],
+ err:['تركيب مفتاح عادي بدل الزر الضاغط، فيبقى المؤقت مشغلاً.','نسيان تغذية المؤقت بالمحايد.'],
+ q:['كيف توصل أزرار الدرج في الطوابق المختلفة بالمؤقت؟',['على التوالي','على التوازي','كل زر بمؤقت','لا يمكن'],1,'أي زر مضغوط يكفي لتشغيل المؤقت، فتُوصل الأزرار على التوازي.']},
+
+48:{u:'الأنظمة الحديثة والاستلام',mcb:'B10',cable:'1.5 mm²',h:330,
+ d:[{t:'box',id:'sm',x:210,y:190,w:150,h:90,title:'مفتاح ذكي ESP32',sub:v=>(v.wifi?'WiFi متصل':'WiFi مقطوع')+' · '+(v.r?'ON':'OFF'),T:[['L',25,0,'L'],['N',70,0,'N'],['Lo',125,0,"L'"]],ck:'r',on:v=>v.lit,lb:'اضغط للتشغيل اليدوي'},{t:'lamp',id:'l',x:500,y:170,lb:'مصباح'}],
+ w:[...rails(620),W('L',2,[[235,40],'sm.L'],v=>v.lit,{tap:1}),W('N',2,[[280,62],'sm.N'],v=>v.lit,{tap:1}),W('S',3,['sm.Lo',[335,140],[518,140],'l.L'],v=>v.lit),W('N',4,[[540,62],'l.N'],v=>v.lit,{tap:1}),W('E',4,[[562,84],'l.E'],null,{tap:1})],
+ st:{r:0,wifi:1},calc:(s,d)=>({r:s.r,wifi:s.wifi,lit:d&&!!s.r,any:d&&!!s.r}),
+ act:(s,a)=>{if(a==='app'){if(s.wifi)s.r=s.r?0:1;else s.msg='الشبكة مقطوعة: التطبيق لا يصل إلى المفتاح، لكن الزر اليدوي يعمل.'}else tog(s,a)},
+ btn:[['app','تشغيل من الهاتف'],['wifi','قطع / وصل WiFi']],
+ msg:v=>v.lit?'المرحّل داخل المفتاح الذكي أغلق الطور إلى المصباح.':'استعمل زر الهاتف أو اضغط المفتاح الذكي.',
+ steps:['مدّ التغذية من القاطع B10.','أوصل الطور والمحايد إلى المفتاح الذكي. المحايد يغذي لوحة ESP32 ومزود 5 V داخله.',"أوصل خرج المرحّل L' إلى المصباح.",'أكمل المحايد والأرضي إلى المصباح، ثم اربط المفتاح بالتطبيق وجرّب مع الشبكة وبدونها.'],
+ goal:'التحكم بالإنارة من الهاتف بمفتاح ذكي، مع بقاء التشغيل اليدوي عند انقطاع الشبكة.',
+ mat:['مفتاح ذكي WiFi جاهز ومعتمد، أو نموذج تدريب ESP32 مع مرحّل داخل علبة معزولة','مصباح، وقاطع B10'],
+ safe:['في التركيب الحقيقي استعمل مفتاحاً ذكياً جاهزاً معتمداً. لوحات ESP32 المفتوحة مع مرحّلات 230 V للتدريب فقط ودائماً داخل علبة مغلقة.','افصل الجهد قبل برمجة اللوحة بالـ USB إذا كانت متصلة بدائرة 230 V.'],
+ err:['مفتاح ذكي بلا محايد في علبة لا يصلها محايد.','الاعتماد على التطبيق فقط دون زر يدوي.'],
+ q:['انقطع الإنترنت في البيت. ماذا يجب أن يبقى ممكناً في المفتاح الذكي الجيد؟',['لا شيء','التشغيل اليدوي من الزر','التشغيل من الهاتف خارج البيت','تغيير البرنامج'],1,'التصميم الجيد يُبقي الزر المحلي يعمل حتى بلا شبكة.']},
+
+49:{u:'الأنظمة الحديثة والاستلام',mcb:'B10',cable:'1.5 mm²',h:330,
+ d:[{t:'sw1',id:'s',x:200,y:200,lb:'مفتاح أحادي'},{t:'lamp',id:'l',x:480,y:170,lb:'المصباح لا يضيء'}],
+ w:EXP[9].w,
+ st:{s:1,f:'N',ans:''},calc:s=>({f:s.f,ans:s.ans,lit:false,any:false}),
+ act:(s,a)=>{if(a==='new'){const k=['N','S','L','B'];s.f=k[Math.floor(Math.random()*4)];s.ans='';s.msg='عطل جديد. ابدأ القياس.'}else if(a in MEAS){s.msg=`${MEAS[a]}: ${FAULT[s.f][+a[1]-1]} V`}else if(a[0]==='a'){s.ans=a.slice(1);s.msg=(s.ans===s.f?'تشخيص صحيح: ':'ليس هذا. العطل: ')+FNAME[s.f]}else tog(s,a)},
+ btn:[['m1','قِس 1'],['m2','قِس 2'],['m3','قِس 3'],['m4','قِس 4'],['aN','المحايد مقطوع'],['aS','المرتجع مقطوع'],['aL','لا تغذية'],['aB','المصباح تالف'],['new','عطل جديد']],
+ extra:v=>v.ans?`<path d="M${FPOS[v.f][0]-9} ${FPOS[v.f][1]-9}l18 18M${FPOS[v.f][0]+9} ${FPOS[v.f][1]-9}l-18 18" stroke="var(--warn)" stroke-width="4"/>`:'',
+ msg:()=>'المفتاح مشغّل والمصباح لا يضيء. استعمل أزرار القياس ثم اختر التشخيص.',
+ steps:['قِس 1: بين L وPE عند طرف L في المفتاح. وجود 230 V يعني أن التغذية واصلة.','قِس 2: بين L1 وPE عند خرج المفتاح وهو مشغّل.','قِس 3: بين L وN في قاعدة المصباح.','قِس 4: بين L وPE في قاعدة المصباح. قارن القياسين 3 و4 لتعرف هل المشكلة في الطور أم في المحايد.'],
+ goal:'كشف عطل في دائرة إنارة بالقياس المنظم بدل التخمين.',
+ mat:['ملتيميتر أو فاحص جهد بقطبين','مفكات معزولة'],
+ safe:['القياس على دائرة حية يحتاج جهاز CAT III على الأقل وأطراف قياس معزولة، وتحت إشراف.','بعد معرفة العطل افصل القاطع قبل الإصلاح.'],
+ err:['استعمال مفك الفحص (المفك الضوئي) وحده للحكم على المحايد.','تبديل المصباح قبل القياس.'],
+ q:['القياس بين L وN في القاعدة 0 V، وبين L وPE 230 V. أين العطل؟',['الطور','المحايد','المصباح','القاطع'],1,'الطور واصل لأن L–PE يعطي 230 V، وغياب الجهد بين L وN يعني أن المحايد مقطوع.']},
+
+50:{u:'الأنظمة الحديثة والاستلام',h:360,w:[],d:[],
+ st:{n:0},calc:s=>({n:s.n}),
+ act:(s,a)=>{if(a==='next'){if(s.n<TESTS.length){s.n++;s.msg=`${TESTS[s.n-1][0]}: ${TESTS[s.n-1][1]}`}}else s.n=0},
+ btn:[['next','نفّذ الفحص التالي'],['reset','ابدأ من جديد']],
+ extra:v=>{let s='';TESTS.forEach(([t,r],i)=>{const y=30+i*44,dn=i<v.n,cur=i===v.n;s+=`<rect x="60" y="${y}" width="680" height="36" rx="8" fill="${cur?'var(--dev)':'none'}" stroke="${cur?'var(--acc)':'var(--line)'}"/><circle cx="710" cy="${y+18}" r="11" fill="${dn?'var(--wE)':'none'}" stroke="${dn?'var(--wE)':'var(--devs)'}"/>${dn?`<path d="M704 ${y+18}l4 4l8-9" stroke="#fff" stroke-width="2.5" fill="none"/>`:''}<text class="lab" x="690" y="${y+23}" text-anchor="start">${i+1}. ${t}</text>${dn?`<text class="tl" x="80" y="${y+23}" style="direction:rtl" text-anchor="end">${r}</text>`:''}${i===2?`<line x1="60" x2="740" y1="${y+41}" y2="${y+41}" stroke="var(--warn)" stroke-dasharray="5 5"/>`:''}`});s+=`<text class="tl" x="400" y="350" text-anchor="middle" style="direction:rtl">الخط الأحمر: الفحوص فوقه تُنفذ والدائرة مفصولة، وما تحته بعد التشغيل. القيم أمثلة.</text>`;return s},
+ msg:v=>v.n>=TESTS.length?'اكتملت الفحوص. سجّل القيم في نموذج الاستلام ووقّعه.':`الفحص التالي: ${TESTS[v.n][0]}`,
+ steps:['الفحوص والدائرة مفصولة أولاً: الفحص البصري، واستمرارية الأرضي، ومقاومة العزل.','بعد التشغيل: القطبية، ومقاومة الأرضي، وزمن فصل قاطع التسرب.','أخيراً فحص التشغيل لكل مفتاح ومأخذ وحمل، وتسجيل كل القيم في نموذج الاستلام.'],
+ goal:'استلام التمديدات قبل تسليم البيت بفحوص مرتبة ونتائج مسجلة.',
+ mat:['جهاز فحص متعدد أو أجهزة: ميغر، فاحص أرضي، فاحص RCD، ملتيميتر','نموذج استلام'],
+ safe:['افصل الأجهزة الإلكترونية والمصابيح الذكية قبل فحص العزل بجهد 500 V.','لا تُشغّل اللوحة قبل نجاح فحوص الاستمرارية والعزل.'],
+ err:['تشغيل البيت قبل فحص العزل.','قياس العزل والأجهزة الإلكترونية موصولة فتتلف.','عدم تسجيل القيم.'],
+ q:['ما أقل قيمة مقبولة عادة لمقاومة العزل في دوائر 230 V عند الفحص بجهد 500 V؟',['1 kΩ','0.1 MΩ','1 MΩ','100 MΩ'],2,'القيمة الدنيا الشائعة في IEC 60364-6 هي 1 MΩ، والقراءات الجيدة في التمديد الجديد أعلى من ذلك بكثير.']}
+});
+Object.assign(PARTS,{27:['db','mcb','rccb','spd'],29:['db','mcb'],30:['mcb','db'],41:['dp','cable'],42:['cable'],43:['lamp','cable'],44:['cable'],46:['cable'],47:['lamp','mcb'],48:['sw','lamp'],49:['tst','sw','lamp'],50:['tst','rccb']});
+
+const RT='style="direction:rtl"';
+const T1S=[['افصل','القاطع'],['اقفله وعلّق','بطاقة تحذير'],['اختبر الفاحص','على مصدر حي'],['افحص انعدام','الجهد'],['اختبر الفاحص','مرة ثانية']];
+const MREAD={S:{V:'230 V',R:'خطأ!',C:'خطأ!'},R:{V:'0.00 V',R:'220 Ω',C:'لا صفير'},W:{V:'0.00 V',R:'0.2 Ω',C:'صفير'}};
+const TGN={S:'المأخذ',R:'مقاومة 220 Ω',W:'سلك مفصول'};
+const L3={h:['سخان 2 kW',2000,1],ac:['مكيف 1.8 kW',1800,.9],led:['إنارة LED 20 W',20,.9]};
+const WCOL={L:['بني','الطور L، وهو L1 في التغذية الثلاثية'],N:['أزرق','المحايد N'],E:['أخضر/أصفر','الأرضي PE فقط، ولا يُستعمل لغيره أبداً'],T1:['أسود','الطور L2 في التغذية الثلاثية، أو سلك ربط مفاتيح الدرج'],T2:['رمادي','الطور L3 في التغذية الثلاثية، أو سلك ربط مفاتيح الدرج']};
+const JOIN={twist:['لف وشريط لاصق',0,'يرتخي مع الحرارة ويسخن. لا يُقبل في التمديد.'],wago:['وصلات ضغط بذراع',1,'سريعة وآمنة. اتبع طول التعرية المرسوم على الوصلة وتيارها المسموح.'],crimp:['كبس بأنبوب نحاسي',1,'وصلة دائمة قوية بالكبّاسة المناسبة للمقطع، ثم عزل بأنبوب حراري.'],block:['ترمينال بلوك',1,'مقبول داخل علبة. اشدد البراغي جيداً وراجعها بعد التشغيل.']};
+const JBD={L:'مجموعة الطور: الطور القادم من اللوحة والطور الذاهب إلى المفتاح.',N:'مجموعة المحايد: المحايد من اللوحة والمحايد إلى المصباح. لا يمر بالمفتاح.',E:'مجموعة الأرضي: الأرضي من اللوحة إلى جسم المصباح.',S:'مجموعة المرتجع: السلك الراجع من المفتاح والسلك الذاهب إلى المصباح. علّمه بشريط بني.'};
+const RROD={wet:[15,8.5],dry:[60,34]};
+const R33={30:6.1,50:7.6,62:8.0,75:8.4,90:11.5};
+const MEGG={good:['> 200 MΩ',1],damp:['0.6 MΩ',0],dmg:['0.02 MΩ',0]};
+const PLAN={lt:['إنارة السقف','في منتصف الغرفة تقريباً، ويُحسب عدد الوحدات بطريقة اللومن.'],sw:['المفتاح','داخل الغرفة بجانب الباب من جهة فتح المقبض، على ارتفاع شائع 1.2 م تقريباً.'],sk:['مآخذ السرير','على جانبي السرير، على ارتفاع شائع 0.3 إلى 0.4 م.'],ac:['نقطة المكيف','على الجدار الخارجي قريباً من مكان الوحدة الداخلية، على ارتفاع شائع 2 إلى 2.2 م، بدائرة مستقلة.'],tv:['مأخذ التلفاز','مقابل السرير مع منفذ بيانات، على ارتفاع يناسب مكان الشاشة.']};
+const ROOM37={bed:['غرفة نوم 4 × 4 m',4,4,150],liv:['صالة 6 × 5 m',6,5,200],kit:['مطبخ 4 × 3 m',4,3,300]};
+const LCAT={big:[['إنارة',720,1],['مآخذ',7200,.4],['مكيفات',10200,1],['سخانات',4000,.5],['فرن',3000,.7],['غسالة',2000,.5],['ماطور',750,1]],small:[['إنارة',400,1],['مآخذ',4000,.4],['مكيفات',5400,1],['سخان',2000,.5],['غسالة',2000,.5],['ماطور',750,1]]};
+Object.assign(EXP,{
+1:{u:'السلامة والقياس',h:230,w:[],d:[],
+ st:{n:0},calc:s=>({n:s.n}),
+ act:(s,a)=>{if(a==='reset'){s.n=0;return}const i=+a[1];if(i===s.n){s.n++;s.msg=s.n===5?'الدائرة معزولة ومؤكد خلوها من الجهد. يمكنك العمل الآن.':'صحيح. ما الخطوة التالية؟'}else s.msg='الترتيب غير صحيح. كل خطوة تعتمد على التي قبلها.'},
+ btn:[['b3','افحص انعدام الجهد'],['b0','افصل القاطع'],['b4','اختبر الفاحص مرة ثانية'],['b2','اختبر الفاحص على مصدر حي'],['b1','اقفل وعلّق بطاقة'],['reset','من البداية']],
+ extra:v=>T1S.map((l,i)=>{const x=620-i*145,dn=i<v.n;return `<rect x="${x}" y="40" width="130" height="140" rx="12" fill="${dn?'var(--wE)':'var(--dev)'}" fill-opacity="${dn?.25:1}" stroke="${i===v.n?'var(--acc)':'var(--devs)'}" stroke-width="${i===v.n?2.5:1.2}"/><circle cx="${x+65}" cy="74" r="16" fill="${dn?'var(--wE)':'var(--devs)'}"/><text x="${x+65}" y="80" text-anchor="middle" style="font:700 15px sans-serif;fill:#fff">${i+1}</text><text class="lab" x="${x+65}" y="125" text-anchor="middle">${l[0]}</text><text class="lab" x="${x+65}" y="146" text-anchor="middle">${l[1]}</text>`}).join(''),
+ msg:v=>v.n>=5?'اكتملت خطوات العزل الآمن.':'اضغط الخطوات بالترتيب الصحيح.',
+ steps:['افصل القاطع الذي يغذي الدائرة، وتأكد من أنه القاطع الصحيح.','اقفل القاطع بقفل خاص وعلّق بطاقة تحذير باسمك، حتى لا يشغّله أحد.','اختبر الفاحص على مصدر تعرف أنه حي، ثم افحص الدائرة، ثم اختبره مرة ثانية للتأكد من أنه لم يتعطل أثناء الفحص.'],
+ goal:'تطبيق خطوات العزل الآمن قبل لمس أي دائرة.',mat:['فاحص جهد بقطبين','قفل قاطع وبطاقة تحذير'],
+ safe:['المفك الضوئي وحده لا يكفي لإثبات انعدام الجهد.'],err:['الفحص دون اختبار الفاحص قبله وبعده.','فصل قاطع خاطئ بسبب ترقيم غير صحيح.'],
+ q:['لماذا يُختبر الفاحص على مصدر حي بعد فحص الدائرة أيضاً؟',['لتوفير البطارية','للتأكد من أنه لم يتعطل أثناء الفحص','لأن القانون يطلب ذلك فقط','لا داعي لذلك'],1,'إذا تعطل الفاحص أثناء الفحص فسيقرأ صفراً على دائرة حية، والاختبار الثاني يكشف ذلك.']},
+
+2:{u:'السلامة والقياس',h:330,w:[],d:[],
+ st:{m:'V',t:'S'},calc:s=>({m:s.m,t:s.t,r:MREAD[s.t][s.m]}),
+ act:(s,a)=>{if(a[0]==='m')s.m=a[1];else s.t=a[1]},
+ btn:[['mV','وضع الجهد V~'],['mR','وضع المقاومة Ω'],['mC','وضع الاستمرارية'],['tS','على المأخذ'],['tR','على مقاومة'],['tW','على سلك مفصول']],
+ extra:v=>{const ang={V:-45,R:0,C:45}[v.m],bad=v.r==='خطأ!';return `<rect x="280" y="20" width="200" height="290" rx="22" fill="#e8c23a" stroke="#8a7410"/><rect x="305" y="45" width="150" height="60" rx="6" fill="${bad?'#5a1f1a':'#24452b'}"/><text x="380" y="86" text-anchor="middle" style="font:700 26px monospace;fill:${bad?'#ffb3ad':'#d6f5d6'}">${v.r}</text><circle cx="380" cy="190" r="52" fill="#333"/><line x1="380" y1="190" x2="${380+44*Math.sin(ang*Math.PI/180)}" y2="${190-44*Math.cos(ang*Math.PI/180)}" stroke="#fff" stroke-width="6" stroke-linecap="round"/><text x="335" y="128" style="font:700 14px sans-serif;fill:#222">V~</text><text x="373" y="126" style="font:700 14px sans-serif;fill:#222">Ω</text><text x="410" y="128" style="font:700 14px sans-serif;fill:#222">•)))</text><circle cx="345" cy="280" r="9" fill="#222"/><circle cx="415" cy="280" r="9" fill="#c3281e"/><path d="M345 280C300 300 560 300 600 210" stroke="#222" stroke-width="3" fill="none"/><path d="M415 280C460 300 600 290 640 210" stroke="#c3281e" stroke-width="3" fill="none"/><rect x="570" y="150" width="110" height="60" rx="8" fill="var(--dev)" stroke="var(--devs)"/><text class="lab" x="625" y="186" text-anchor="middle">${TGN[v.t]}</text>`},
+ msg:v=>v.r==='خطأ!'?'لا تقِس على دائرة حية والجهاز على المقاومة أو الاستمرارية؛ قد يتلف الجهاز أو مصهره.':`القراءة: ${v.r}`,
+ steps:['للجهد: الطرف الأسود في COM والأحمر في V، والوضع V~ للتيار المتناوب.','للمقاومة والاستمرارية: افصل الدائرة تماماً أولاً.','لقياس التيار بالملتيميتر يجب فتح الدائرة ووضع الجهاز على التوالي، لذلك الكلّامب ميتر أسهل وأأمن (التجربة 3).'],
+ goal:'استعمال الملتيميتر لقياس الجهد والمقاومة والاستمرارية بالوضع الصحيح.',mat:['ملتيميتر رقمي من فئة CAT III على الأقل','أطراف قياس سليمة'],
+ safe:['افحص أطراف القياس من الشقوق قبل كل استعمال.'],err:['قياس الجهد والطرف الأحمر في فتحة الأمبير.','قياس المقاومة على دائرة موصولة.'],
+ q:['تريد فحص سلك مقطوع داخل الجدار. ما الوضع المناسب؟',['الجهد V~','الاستمرارية بعد فصل الدائرة','الأمبير','لا يمكن'],1,'الاستمرارية تصفّر عندما يكون السلك متصلاً، ويجب فصل الدائرة قبل القياس.']},
+
+3:{u:'السلامة والقياس',h:320,w:[],d:[],
+ st:{ld:'h',one:1},calc:s=>{const [n,P,pf]=L3[s.ld];return{n,one:s.one,I:s.one?P/(230*pf):0}},
+ act:(s,a)=>{if(a in L3)s.ld=a;else s.one=a==='one'?1:0},
+ btn:[['h','سخان'],['ac','مكيف'],['led','إنارة LED'],['one','حول سلك واحد'],['both','حول الكابل كاملاً']],
+ extra:v=>`<path d="M40 150H760" stroke="var(--wL)" stroke-width="7"/><path d="M40 ${v.one?220:168}H760" stroke="var(--wN)" stroke-width="7"/><text class="lab" x="60" y="140" text-anchor="end">${v.n}</text><circle cx="400" cy="${v.one?150:159}" r="${v.one?34:44}" fill="none" stroke="#c3281e" stroke-width="12"/><rect x="370" y="${v.one?185:205}" width="60" height="100" rx="10" fill="#c3281e"/><rect x="378" y="${v.one?195:215}" width="44" height="26" rx="3" fill="#24452b"/><text x="400" y="${v.one?213:233}" text-anchor="middle" style="font:700 13px monospace;fill:#d6f5d6">${v.I.toFixed(v.I<1?2:1)} A</text>`,
+ msg:v=>v.one?`التيار في الطور ${v.I.toFixed(v.I<1?2:1)} A.`:'الكابل كاملاً داخل الفك: تيار الطور وتيار المحايد متعاكسان فيلغي أحدهما الآخر، والقراءة صفر.',
+ ctext:'I = P ÷ (230 × PF) :  1800 ÷ (230 × 0.9) ≈ 8.7 A',
+ steps:['اختر وضع A~ في الكلّامب ميتر.','ضع الفك حول سلك واحد فقط: الطور أو المحايد.','قارن القراءة بالحساب من قدرة الجهاز.'],
+ goal:'قياس تيار الأحمال المنزلية دون فصل الدائرة، والتحقق منه بالحساب.',mat:['كلّامب ميتر AC','أحمال مختلفة'],
+ safe:['لا تُدخل الفك بين أسلاك مكشوفة.'],err:['وضع الكابل كاملاً داخل الفك فتكون القراءة صفراً.'],
+ q:['لماذا تكون القراءة صفراً عند وضع الكابل كاملاً داخل الفك؟',['الجهاز معطل','تيار الطور والمحايد متساويان ومتعاكسان','لا يوجد حمل','الفك صغير'],1,'المجالان المغناطيسيان للطور والمحايد يلغي أحدهما الآخر، وهذا مبدأ عمل قاطع التسرب أيضاً.']},
+
+4:{u:'السلامة والقياس',h:280,w:[],d:[],
+ st:{k:'ok'},calc:s=>({k:s.k}),act:(s,a)=>{s.k=a},
+ btn:[['short','تعرية قصيرة'],['ok','تعرية صحيحة'],['long','تعرية طويلة'],['fer','مجدول مع طرف كبس']],
+ extra:v=>{const cu={short:10,ok:50,long:95,fer:50}[v.k],good=v.k==='ok'||v.k==='fer';return `<rect x="420" y="80" width="160" height="110" rx="8" fill="var(--dev)" stroke="var(--devs)"/><rect x="440" y="110" width="70" height="50" rx="4" fill="#cfcbc2" stroke="#888"/><circle cx="475" cy="100" r="12" fill="url(#gl)"/><circle cx="475" cy="96" r="9" fill="#c9a24a" stroke="#6d531c"/><rect x="120" y="126" width="${440-cu-120+(v.k==='long'?40:0)}" height="18" rx="9" fill="var(--wL)"/>${v.k==='fer'?`<rect x="${440-cu+(v.k==='long'?40:0)}" y="124" width="${cu+20}" height="22" rx="3" fill="#bfc6cf" stroke="#7b838d"/>`:`<rect x="${440-cu+(v.k==='long'?40:0)}" y="129" width="${cu+20}" height="12" fill="#d9864a"/>`}<text x="620" y="150" style="font:700 46px sans-serif;fill:${good?'var(--wE)':'var(--warn)'}">${good?'✓':'✗'}</text>`},
+ msg:v=>({short:'التعرية قصيرة: العزل تحت البرغي، فالتلامس ضعيف ويسخن.',ok:'التعرية صحيحة: النحاس كله داخل الطرف، ولا نحاس مكشوف خارجه.',long:'التعرية طويلة: نحاس مكشوف خارج الطرف، خطر لمس وقصر.',fer:'السلك المجدول يُكبس عليه طرف (فيرول) حتى لا تتفرق شعيراته تحت البرغي.'})[v.k],
+ steps:['اختر المعرّية المناسبة للمقطع حتى لا تجرح النحاس.','عرِّ بالطول المرسوم على القطعة أو المكتوب في تعليماتها.','للأسلاك المجدولة استعمل طرف كبس بالمقاس الصحيح.'],
+ goal:'تجهيز طرف سلك صحيح يتحمل التيار دون سخونة.',mat:['معرّية أسلاك','كبّاسة أطراف','أطراف فيرول'],
+ safe:['المفكات والعدد معزولة لـ 1000 V.'],err:['جرح النحاس بالسكين فيضعف مقطعه.','ترك شعيرات خارج الطرف.'],
+ q:['لماذا يُكبس طرف فيرول على السلك المجدول؟',['للزينة','حتى لا تتفرق الشعيرات تحت البرغي','لتغيير لونه','لتقليل طوله'],1,'الشعيرات المتفرقة تقلل التلامس وقد تلمس طرفاً مجاوراً.']},
+
+5:{u:'الأسلاك والتمديدات',h:330,w:[],d:[],
+ st:{c:'L'},calc:s=>({c:s.c}),act:(s,a)=>{s.c=a},
+ btn:Object.keys(WCOL).map(k=>[k,WCOL[k][0]]),
+ extra:v=>{let s='';Object.keys(WCOL).forEach((k,i)=>{const y=40+i*44,sel=k===v.c;s+=`<rect x="40" y="${y}" width="300" height="${sel?22:16}" rx="9" fill="var(${COL[k]})" stroke="${sel?'var(--acc)':'none'}" stroke-width="3"/>${k==='E'?`<path d="M50 ${y+8}h280" stroke="#f2c230" stroke-width="${sel?10:7}" stroke-dasharray="14 14"/>`:''}<rect x="340" y="${y+3}" width="20" height="${sel?16:10}" fill="#d9864a"/>`});
+  s+=`<text class="lab" x="760" y="40" text-anchor="start">المقطع وسعة التيار التقريبية</text>`;[['1.5 mm²','17.5 A','إنارة'],['2.5 mm²','24 A','مآخذ ومكيفات حتى 16 A'],['4 mm²','32 A','فرن، مكيف كبير'],['6 mm²','41 A','أحمال كبيرة'],['10 mm²','57 A','تغذية اللوحة']].forEach(([a,b,c],i)=>{const y=74+i*40;s+=`<text class="tl" x="470" y="${y}" style="font-weight:700;fill:var(--ink)">${a}</text><text class="tl" x="560" y="${y}" style="fill:var(--ink)">${b}</text><text class="tl" x="760" y="${y}" text-anchor="start" ${RT}>${c}</text>`});s+=`<text class="tl" x="760" y="300" text-anchor="start" ${RT}>IEC 60364-5-52، طريقة B1، موصلان محملان، 30°C. في الحرارة العالية تُطبق معاملات تصحيح.</text>`;return s},
+ msg:v=>`${WCOL[v.c][0]}: ${WCOL[v.c][1]}.`,
+ steps:['اضغط كل لون لتعرف وظيفته حسب IEC 60445.','اقرأ المقطع المطبوع على العزل واختره حسب تيار الدائرة.','في الحرارة العالية أو عند تجميع عدة دوائر في أنبوب واحد تقل سعة التيار، فتُطبق معاملات التصحيح.'],
+ goal:'تمييز ألوان الأسلاك القياسية واختيار المقطع المناسب لكل دائرة.',mat:['عينات أسلاك بكل الألوان والمقاطع','جدول IEC 60364-5-52'],
+ safe:['الأخضر/الأصفر للأرضي فقط في كل الأحوال.'],err:['استعمال الأزرق طوراً.','اختيار المقطع دون النظر إلى حرارة المكان.'],
+ q:['ما لون سلك الأرضي حسب IEC 60445؟',['أسود','أزرق','أخضر/أصفر','بني'],2,'الأخضر/الأصفر مخصص للأرضي، ولا يُستعمل لأي وظيفة أخرى.']},
+
+6:{u:'الأسلاك والتمديدات',h:260,w:[],d:[],
+ st:{j:'wago'},calc:s=>({j:s.j}),act:(s,a)=>{s.j=a},
+ btn:Object.keys(JOIN).map(k=>[k,JOIN[k][0]]),
+ extra:v=>{const ok=JOIN[v.j][1];let pic='';if(v.j==='twist')pic=`<path d="M120 130H330" stroke="var(--wL)" stroke-width="14"/><path d="M470 130H680" stroke="var(--wL)" stroke-width="14"/><path d="M330 130c20-20 30 20 50 0s30 20 50 0s30 20 40 0" stroke="#d9864a" stroke-width="7" fill="none"/><rect x="340" y="112" width="120" height="36" rx="6" fill="#222" fill-opacity=".75"/>`;else if(v.j==='wago')pic=`<path d="M120 130H340" stroke="var(--wL)" stroke-width="14"/><path d="M460 130H680" stroke="var(--wL)" stroke-width="14"/><rect x="330" y="95" width="140" height="70" rx="8" fill="#e9e5dc" stroke="#888"/><rect x="345" y="70" width="40" height="30" rx="4" fill="#f28c1b"/><rect x="415" y="70" width="40" height="30" rx="4" fill="#f28c1b"/>`;else if(v.j==='crimp')pic=`<path d="M120 130H350" stroke="var(--wL)" stroke-width="14"/><path d="M450 130H680" stroke="var(--wL)" stroke-width="14"/><rect x="340" y="114" width="120" height="32" rx="4" fill="#bfc6cf" stroke="#7b838d"/><path d="M370 114v32M430 114v32" stroke="#7b838d" stroke-width="3"/>`;else pic=`<path d="M120 130H330" stroke="var(--wL)" stroke-width="14"/><path d="M470 130H680" stroke="var(--wL)" stroke-width="14"/><rect x="320" y="100" width="160" height="60" rx="6" fill="#e9e5dc" stroke="#888"/><circle cx="360" cy="130" r="10" fill="#c9a24a"/><circle cx="440" cy="130" r="10" fill="#c9a24a"/>`;return pic+`<text x="400" y="230" text-anchor="middle" style="font:700 40px sans-serif;fill:${ok?'var(--wE)':'var(--warn)'}">${ok?'✓':'✗'}</text>`},
+ msg:v=>`${JOIN[v.j][0]}: ${JOIN[v.j][2]}`,
+ steps:['اختر طريقة الربط حسب المكان: علبة توزيع، أو داخل جهاز.','الوصلة تكون داخل علبة يمكن الوصول إليها، ولا تُدفن في الجدار.','افحص الوصلة بالشد الخفيف بعد إغلاقها.'],
+ goal:'ربط الأسلاك بوصلات آمنة لا ترتخي ولا تسخن.',mat:['وصلات ضغط بذراع','أنابيب كبس نحاسية وكبّاسة','ترمينال بلوك'],
+ safe:['تيار الوصلة المكتوب عليها أكبر من تيار الدائرة.'],err:['اللف بالشريط اللاصق.','دفن الوصلة داخل الجدار دون علبة.'],
+ q:['أين يجب أن تكون وصلات الأسلاك؟',['داخل الجدار مباشرة','داخل علبة توزيع يمكن فتحها','داخل الأنبوب','أي مكان'],1,'الوصلة نقطة ضعف تحتاج فحصاً وصيانة، فتوضع في علبة يمكن الوصول إليها.']},
+
+7:{u:'الأسلاك والتمديدات',h:330,w:[],d:[],
+ st:{d:20,n:8},calc:s=>{const id=s.d===20?16.9:21.4,f=s.n*Math.PI*1.8*1.8/(Math.PI*(id/2)**2)*100;return{d:s.d,n:s.n,id,f}},
+ act:(s,a)=>{if(a[0]==='d')s.d=+a.slice(1);else s.n=+a.slice(1)},
+ btn:[['d20','أنبوب 20 mm'],['d25','أنبوب 25 mm'],['n4','4 أسلاك'],['n8','8 أسلاك'],['n12','12 سلكاً']],
+ extra:v=>{const k=7.5,R=v.id/2*k,cx=250,cy=165,r=1.8*k;let s=`<circle cx="${cx}" cy="${cy}" r="${R+8}" fill="#d8d3c8" stroke="#999"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="var(--board)" stroke="#999"/>`;const pts=[];for(let j=-6;j<=6;j++)for(let i=-6;i<=6;i++){const x=cx+(i+(j%2?0.5:0))*2*r*1.02,y=cy+j*2*r*0.9;if(Math.hypot(x-cx,y-cy)<=R-r)pts.push([x,y])}pts.sort((a,b)=>Math.hypot(a[0]-cx,a[1]-cy)-Math.hypot(b[0]-cx,b[1]-cy));const cols=['--wL','--wN','--wE'];pts.slice(0,v.n).forEach(([x,y],i)=>{s+=`<circle cx="${x}" cy="${y}" r="${r}" fill="var(${cols[i%3]})" stroke="#222" stroke-width=".8"/>`});const ok=v.f<=40&&pts.length>=v.n;s+=`<text x="560" y="150" text-anchor="middle" style="font:700 44px sans-serif;fill:${ok?'var(--wE)':'var(--warn)'}">${v.f.toFixed(0)}%</text><text class="lab" x="560" y="190" text-anchor="middle">نسبة الامتلاء · الحد الشائع 40%</text><text class="tl" x="560" y="215" text-anchor="middle" style="direction:ltr">ID ≈ ${v.id} mm · 2.5 mm² wire Ø ≈ 3.6 mm</text>`;return s},
+ msg:v=>v.f<=40?'الامتلاء ضمن الحد، وسحب الأسلاك سهل ولا يجرح العزل.':'الأنبوب ممتلئ أكثر من الحد: السحب صعب، والعزل قد يُجرح، والحرارة ترتفع. استعمل أنبوباً أكبر أو أنبوبين.',
+ ctext:'Fill = n × π(d/2)² ÷ π(ID/2)²',
+ steps:['احسب عدد الأسلاك التي ستمر في الأنبوب.','اختر قطر الأنبوب بحيث لا يتجاوز الامتلاء نحو 40%.','لا تزد الانحناءات بين علبتي سحب عن حد الشركة (غالباً ما لا يزيد عن انحناءتين أو ثلاث)، واستعمل سلك السحب.'],
+ goal:'اختيار قطر الأنبوب المناسب لعدد الأسلاك، وسحبها دون إتلاف العزل.',mat:['أنابيب 20 و25 mm','سلك سحب (نابض)','علب سحب'],
+ safe:['لا تسحب الأسلاك بقوة على زاوية حادة.'],err:['حشر أسلاك كثيرة في أنبوب 20 mm.','انحناءات كثيرة بلا علبة سحب.'],
+ q:['أنبوب 20 mm وفيه 12 سلكاً 2.5 mm². ما المشكلة؟',['لا مشكلة','الامتلاء أكثر من 50%، والسحب والحرارة مشكلة','الأسلاك رفيعة','الأنبوب كبير'],1,'12 سلكاً تملأ نحو 54% من مقطعه الداخلي، أي فوق الحد الشائع 40%.']},
+
+8:{u:'الأسلاك والتمديدات',h:330,w:[],d:[],
+ st:{sel:'L'},calc:s=>({sel:s.sel}),act:(s,a)=>{s.sel=a},
+ btn:[['L','الطور'],['N','المحايد'],['E','الأرضي'],['S','المرتجع']],
+ extra:v=>{const B={L:[260,'--wL'],N:[350,'--wN'],E:[440,'--wE'],S:[530,'--wS']};const P=(d,c)=>`<path d="${d}" stroke="var(${c})" stroke-width="5" fill="none" stroke-linejoin="round"/>`;let s=`<rect x="200" y="60" width="400" height="200" rx="12" fill="var(--dev)" fill-opacity=".5" stroke="var(--devs)" stroke-dasharray="8 6"/>`;s+=P('M60 100H260V150','--wL')+P('M60 115H350V150','--wN')+P('M60 130H440V150','--wE')+P('M260 172V300','--wL')+P('M530 172V230H300V300','--wS')+P('M545 165H740','--wS')+P('M350 172V200H740','--wN')+P('M440 172V185H740','--wE');Object.entries(B).forEach(([k,[x,c]])=>{s+=`<g class="ck" data-act="${k}"><rect x="${x-26}" y="148" width="52" height="26" rx="5" fill="#f2f0ea" stroke="${v.sel===k?'var(--acc)':'#888'}" stroke-width="${v.sel===k?3:1.2}"/><rect x="${x-20}" y="140" width="12" height="10" rx="2" fill="#f28c1b"/><rect x="${x+8}" y="140" width="12" height="10" rx="2" fill="#f28c1b"/></g>`});s+=`<text class="lab" x="55" y="90" text-anchor="end">من اللوحة</text><text class="lab" x="280" y="322">إلى المفتاح</text><text class="lab" x="795" y="150" text-anchor="start">إلى المصباح</text>`;return s},
+ msg:v=>JBD[v.sel],
+ steps:['أدخل الكابلات الثلاثة إلى العلبة: من اللوحة، وإلى المفتاح، وإلى المصباح، واترك طولاً كافياً.','اجمع كل وظيفة في وصلة واحدة: الطور، المحايد، الأرضي، المرتجع.','رتّب الوصلات داخل العلبة وأغلقها بغطائها. اضغط الوصلات في الرسم لترى ما في كل واحدة.'],
+ goal:'تنظيم وصلات دائرة إنارة داخل علبة توزيع بحيث يسهل فهمها وصيانتها.',mat:['علبة توزيع بغطاء','وصلات ضغط','شريط بني لتعليم المرتجع'],
+ safe:['كل علبة تبقى قابلة للفتح، ولا تُغطى بالجبس أو اللياسة.'],err:['ترك سلك المرتجع بلا علامة.','وضع وصلات أكثر مما تتسع له العلبة.'],
+ q:['أي مجموعة في العلبة لا يجب أن يمر سلكها بالمفتاح؟',['الطور','المحايد','المرتجع','لا شيء'],1,'المحايد يذهب مباشرة إلى المصباح، والمفتاح يقطع الطور فقط.']},
+
+32:{u:'التأريض والفحوص',h:330,w:[],d:[],
+ st:{soil:'wet',n:1},calc:s=>({soil:s.soil,n:s.n,R:RROD[s.soil][s.n-1]}),act:(s,a)=>{if(a[0]==='n')s.n=+a[1];else s.soil=a},
+ btn:[['wet','تربة رطبة'],['dry','تربة جافة'],['n1','قطب واحد'],['n2','قطبان']],
+ extra:v=>{let s=`<rect x="0" y="80" width="800" height="250" fill="${v.soil==='wet'?'#6b4a2b':'#b58d5c'}" fill-opacity=".45"/><path d="M0 80H800" stroke="#5a3d22" stroke-width="3"/><rect x="40" y="10" width="90" height="70" rx="6" fill="var(--dev)" stroke="var(--devs)"/><text class="lab" x="85" y="50" text-anchor="middle">اللوحة</text>`;const rods=v.n===2?[260,460]:[260];rods.forEach(x=>{s+=`<rect x="${x-30}" y="66" width="60" height="30" fill="none" stroke="#555" stroke-width="2"/><path d="M${x} 72V280" stroke="#b0612a" stroke-width="8"/><path d="M${x-4} 280l4 14l4-14z" fill="#b0612a"/>`});s+=`<path d="M130 60H${rods[rods.length-1]}V74" stroke="var(--wE)" stroke-width="5" fill="none"/>`;if(v.n===2)s+=`<text class="tl" x="360" y="300" text-anchor="middle" ${RT}>المسافة ≥ طول القطب</text>`;s+=`<text class="tl" x="${rods[0]-12}" y="190" text-anchor="end" style="direction:ltr">2.4 m</text><text x="650" y="160" text-anchor="middle" style="font:700 40px sans-serif;fill:var(--ink)">${v.R} Ω</text><text class="lab" x="650" y="195" text-anchor="middle">مقاومة التأريض (مثال)</text>`;return s},
+ msg:v=>`القيمة ${v.R} Ω في هذا المثال. الرطوبة وزيادة الأقطاب تخفض المقاومة.`,
+ steps:['اختر مكان القطب بعيداً عن الأساسات، وفي تربة رطبة قدر الإمكان.','اطرق القطب (نحاس على فولاذ، طول 2.4 m تقريباً) حتى يبقى رأسه داخل حفرة الفحص.','أوصل القطب إلى قضيب الأرضي في اللوحة بسلك 16 mm²، ثم قِس المقاومة (التجربة 33). أضف قطباً ثانياً إذا كانت عالية.'],
+ goal:'تنفيذ قطب تأريض للبيت وفهم العوامل التي تخفض مقاومته.',mat:['قطب تأريض 2.4 m','مشبك القطب','حفرة فحص بغطاء','سلك 16 mm² أخضر/أصفر'],
+ safe:['لا تطرق القطب قرب أنابيب الماء أو الغاز أو الكابلات المدفونة.'],err:['قطبان متقاربان جداً فلا تقل المقاومة كثيراً.','دفن مشبك القطب فلا يمكن فحصه.'],
+ q:['لماذا تُبعد الأقطاب الإضافية عن الأول بمسافة لا تقل عن طوله؟',['للمظهر','حتى لا تتداخل مناطق تأثيرها في التربة فتقل المقاومة فعلاً','لتوفير السلك','لا يهم'],1,'القطبان المتقاربان يتقاسمان التربة نفسها، فلا يتحقق الانخفاض المطلوب.']},
+
+33:{u:'التأريض والفحوص',h:330,w:[],d:[],
+ st:{p:62},calc:s=>({p:s.p,R:R33[s.p]}),act:(s,a)=>{s.p=+a.slice(1)},
+ btn:[['p30','الوتد P عند 30%'],['p50','عند 50%'],['p62','عند 62%'],['p75','عند 75%'],['p90','عند 90%']],
+ extra:v=>{const X=p=>100+p*6;let s=`<path d="M0 120H800" stroke="#5a3d22" stroke-width="3"/><rect x="0" y="120" width="800" height="210" fill="#6b4a2b" fill-opacity=".25"/>`;[['E',0,'#23913b'],['P',v.p,'#e2c200'],['C',100,'#c3281e']].forEach(([n,p,c])=>{s+=`<path d="M${X(p)} 100V${n==='E'?190:150}" stroke="${c}" stroke-width="6"/><text class="tl" x="${X(p)}" y="92" text-anchor="middle" style="font-weight:700;fill:var(--ink)">${n}</text>`});s+=`<rect x="340" y="14" width="120" height="50" rx="8" fill="#e8c23a"/><rect x="352" y="22" width="96" height="32" rx="4" fill="#24452b"/><text x="400" y="45" text-anchor="middle" style="font:700 18px monospace;fill:#d6f5d6">${v.R} Ω</text>`;const pts=Object.entries(R33).map(([p,r])=>[X(+p),310-r*8]);s+=`<polyline points="${[[X(0),310],...pts].map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2.5"/><circle cx="${X(v.p)}" cy="${310-v.R*8}" r="7" fill="var(--acc)"/><text class="tl" x="${X(62)}" y="325" text-anchor="middle">62%</text><text class="tl" x="${X(100)}" y="325" text-anchor="middle" style="direction:ltr">20 m</text>`;return s},
+ msg:v=>v.p===62?'عند 62% من المسافة تقع القراءة على المنطقة المستوية، وهي المقاومة الحقيقية للقطب.':'القراءة هنا متأثرة بقربها من أحد القطبين. انقل P إلى 62%.',
+ steps:['افصل موصل التأريض عن القطب أثناء القياس إذا طلب الجهاز ذلك.','اطرق الوتد C على بعد نحو 20 m من القطب، والوتد P على خط واحد بينهما.','أوصل E بالقطب وP وC بالوتدين، وحرّك P لترى منطقة القراءة المستوية حول 62%.'],
+ goal:'قياس مقاومة قطب التأريض بطريقة الأقطاب الثلاثة وفهم قاعدة 62%.',mat:['جهاز فحص أرضي بثلاثة أقطاب مع أوتاده وأسلاكه'],
+ safe:['لا تلمس الأوتاد أثناء الفحص.'],err:['وضع الأوتاد قريبة من القطب فتخرج القراءة خاطئة.'],
+ q:['أين يوضع الوتد P لقياس دقيق؟',['ملاصقاً للقطب','عند نحو 62% من المسافة إلى C','عند C','في أي مكان'],1,'عند 62% تكون القراءة في المنطقة المستوية بعيداً عن تأثير القطبين.']},
+
+34:{u:'التأريض والفحوص',h:330,w:[],d:[],
+ st:{bond:1,fault:0},calc:s=>({bond:s.bond,fault:s.fault}),act:(s,a)=>tog(s,a),
+ btn:[['bond','الربط متساوي الجهد: موجود / غير موجود'],['fault','عطل في جسم السخان']],
+ extra:v=>{const dU=v.fault?(v.bond?'≈ 0 V':'فرق جهد خطر'):'0 V';let s=`<rect x="40" y="40" width="110" height="60" rx="6" fill="var(--dev)" stroke="var(--devs)"/><text class="lab" x="95" y="76" text-anchor="middle">MET</text><path d="M330 20V320" stroke="#8a8f96" stroke-width="16"/><text class="lab" x="345" y="40" text-anchor="end">أنبوب ماء معدني</text><rect x="520" y="90" width="150" height="110" rx="40" fill="var(--dev)" stroke="${v.fault?'var(--warn)':'var(--devs)'}" stroke-width="${v.fault?3:1.5}"/><text class="lab" x="595" y="150" text-anchor="middle">سخان</text><path d="M150 70H560V90" stroke="var(--wE)" stroke-width="5" fill="none"/>`;if(v.bond)s+=`<path d="M150 85H322" stroke="var(--wE)" stroke-width="5"/><text class="tl" x="236" y="105" text-anchor="middle" ${RT}>موصل ربط</text>`;s+=`<path d="M338 250H520" stroke="var(--ink)" stroke-dasharray="4 5"/><text x="430" y="240" text-anchor="middle" style="font:700 18px sans-serif;fill:${v.fault&&!v.bond?'var(--warn)':'var(--wE)'};direction:rtl">${dU}</text><text class="tl" x="430" y="275" text-anchor="middle" ${RT}>بين الأنبوب وجسم السخان</text>`;return s},
+ msg:v=>!v.fault?'لا عطل. اضغط «عطل في جسم السخان» للمقارنة.':(v.bond?'مع الربط متساوي الجهد يبقى الأنبوب وجسم السخان على جهد واحد تقريباً حتى يفصل قاطع التسرب.':'بلا ربط قد يظهر فرق جهد بين الأنبوب وجسم السخان، ومن يلمسهما معاً يتعرض للصدمة.'),
+ steps:['حدد الأجزاء المعدنية الداخلة إلى البيت: أنابيب الماء والغاز المعدنية، والهيكل المعدني.','أوصل كلاً منها بموصل ربط إلى طرف التأريض الرئيسي MET قرب نقطة دخولها.','اختبر استمرارية كل موصل ربط بالأوم ميتر.'],
+ goal:'ربط الأجزاء المعدنية بطرف التأريض الرئيسي حتى لا يظهر بينها فرق جهد خطر عند العطل.',mat:['مشابك ربط للأنابيب','سلك أخضر/أصفر 10 mm² تقريباً للربط الرئيسي حسب المواصفة المعتمدة'],
+ safe:['ضع المشبك على أنبوب معدني نظيف ومع بطاقة «لا تفصل».'],err:['ربط الأنابيب البلاستيكية (لا حاجة لها).','مشبك على طلاء فلا تلامس.'],
+ q:['ما هدف الربط متساوي الجهد؟',['تقليل الفاتورة','منع فرق جهد خطر بين الأجزاء المعدنية عند العطل','زيادة التيار','تشغيل القاطع'],1,'عندما تكون كل الأجزاء المعدنية على جهد واحد لا يمر تيار عبر من يلمس جزأين منها معاً.']},
+
+35:{u:'التأريض والفحوص',h:320,w:[],d:[],
+ st:{c:'good'},calc:s=>({c:s.c,r:MEGG[s.c][0],ok:MEGG[s.c][1]}),act:(s,a)=>{s.c=a},
+ btn:[['good','كابل سليم'],['damp','رطوبة في علبة'],['dmg','عزل مجروح بمسمار']],
+ extra:v=>`<rect x="80" y="40" width="220" height="250" rx="18" fill="#e8c23a" stroke="#8a7410"/><rect x="105" y="65" width="170" height="64" rx="6" fill="#24452b"/><text x="190" y="105" text-anchor="middle" style="font:700 22px monospace;fill:#d6f5d6">${v.r}</text><text x="190" y="160" text-anchor="middle" style="font:700 16px sans-serif;fill:#222">500 V DC</text><circle cx="190" cy="220" r="34" fill="#333"/><path d="M300 200C400 200 420 150 520 150" stroke="#c3281e" stroke-width="3" fill="none"/><path d="M300 240C400 240 420 190 520 190" stroke="#222" stroke-width="3" fill="none"/><path d="M520 150H760" stroke="var(--wL)" stroke-width="9"/><path d="M520 190H760" stroke="var(--wN)" stroke-width="9"/>${v.c==='dmg'?`<path d="M640 120V200" stroke="#666" stroke-width="6"/><path d="M630 120h20" stroke="#666" stroke-width="6"/>`:''}${v.c==='damp'?`<circle cx="650" cy="172" r="26" fill="#4fa3e8" fill-opacity=".4"/>`:''}<text x="640" y="260" text-anchor="middle" style="font:700 34px sans-serif;fill:${v.ok?'var(--wE)':'var(--warn)'}">${v.ok?'✓':'✗'}</text>`,
+ msg:v=>v.ok?'المقاومة أعلى بكثير من الحد الأدنى 1 MΩ: العزل سليم.':'المقاومة أقل من 1 MΩ: يوجد ضعف في العزل، فابحث عنه بتقسيم الدائرة.',
+ steps:['افصل الدائرة وأزل المصابيح والأجهزة الإلكترونية، فجهد الفحص يتلفها.','قِس بين L وN، ثم بين L وPE، ثم بين N وPE، بجهد 500 V DC.','قارن بالحد الأدنى 1 MΩ. القراءة المنخفضة تعني رطوبة أو جرحاً في العزل.'],
+ goal:'كشف ضعف العزل في التمديدات قبل التشغيل أو عند البحث عن عطل.',mat:['جهاز فحص عزل (ميغر)'],
+ safe:['جهد الفحص يبقى مشحوناً في الكابل لحظات بعد الفحص؛ دع الجهاز يفرغه.'],err:['الفحص والأجهزة موصولة.','الفحص بجهد 1000 V على تمديد 230 V بلا حاجة.'],
+ q:['قراءة العزل 0.6 MΩ في دائرة 230 V. ما الحكم؟',['ممتازة','مرفوضة لأنها أقل من 1 MΩ','لا تهم','تعني قصراً تاماً'],1,'الحد الأدنى الشائع 1 MΩ، والقراءة 0.6 تشير إلى رطوبة أو ضرر يجب إصلاحه.']},
+
+36:{u:'التصميم والحساب',h:340,w:[],d:[],
+ st:{sel:'sw'},calc:s=>({sel:s.sel}),act:(s,a)=>{s.sel=a},
+ extra:v=>{const g=(k,body)=>`<g class="ck" data-act="${k}" opacity="${v.sel===k?1:.8}">${body}${v.sel===k?'':''}</g>`,hl=k=>v.sel===k?'var(--acc)':'var(--ink)';let s=`<rect x="200" y="30" width="400" height="280" fill="var(--dev)" stroke="var(--ink)" stroke-width="6"/><path d="M200 230V290" stroke="var(--dev)" stroke-width="8"/><path d="M200 230A60 60 0 0 1 260 290" stroke="var(--devs)" fill="none"/><path d="M350 30H450" stroke="#7fb3e0" stroke-width="8"/><rect x="380" y="150" width="140" height="150" rx="6" fill="none" stroke="var(--devs)" stroke-dasharray="6 4"/><text class="tl" x="450" y="230" text-anchor="middle" ${RT}>سرير</text>`;
+  s+=g('lt',`<circle cx="400" cy="120" r="16" fill="none" stroke="${hl('lt')}" stroke-width="3"/><path d="M389 109l22 22M411 109l-22 22" stroke="${hl('lt')}" stroke-width="3"/>`);
+  s+=g('sw',`<circle cx="230" cy="215" r="7" fill="${hl('sw')}"/><path d="M230 215l14-14" stroke="${hl('sw')}" stroke-width="3"/>`);
+  s+=g('sk',`<path d="M360 290a12 12 0 0 1 24 0M536 290a12 12 0 0 1 24 0" fill="none" stroke="${hl('sk')}" stroke-width="3"/><path d="M372 278v-10M548 278v-10" stroke="${hl('sk')}" stroke-width="3"/>`);
+  s+=g('ac',`<rect x="450" y="42" width="80" height="22" rx="4" fill="none" stroke="${hl('ac')}" stroke-width="3"/><text class="tl" x="490" y="58" text-anchor="middle" style="font-weight:700">AC</text>`);
+  s+=g('tv',`<path d="M214 120a12 12 0 0 1 0 24" fill="none" stroke="${hl('tv')}" stroke-width="3"/><text class="tl" x="236" y="136">TV</text>`);
+  return s},
+ btn:Object.keys(PLAN).map(k=>[k,PLAN[k][0]]),
+ msg:v=>`${PLAN[v.sel][0]}: ${PLAN[v.sel][1]}`,
+ steps:['ابدأ من الأبواب والنوافذ وأماكن الأثاث، لأنها تحدد مكان المفاتيح والمآخذ.','ضع المفتاح بجانب الباب، والمآخذ حيث تستعمل الأجهزة فعلاً.','حدد الأحمال الخاصة (المكيف) بنقاط ودوائر مستقلة. اضغط الرموز لترى القاعدة.'],
+ goal:'توزيع النقاط الكهربائية لغرفة على المخطط المعماري حسب الاستعمال الفعلي.',mat:['المخطط المعماري بمقياس رسم','قائمة الأثاث'],
+ safe:['الارتفاعات هنا شائعة في التنفيذ، وقد تختلف حسب المواصفة المعتمدة في المشروع.'],err:['وضع المفتاح خلف الباب عند فتحه.','نسيان مآخذ جانبي السرير.'],
+ q:['أين يوضع مفتاح إنارة الغرفة عادة؟',['خلف الباب','بجانب الباب من جهة المقبض','في منتصف الجدار','قرب السرير فقط'],1,'يدخل الشخص فيجد المفتاح عند يده من جهة فتح الباب.']},
+
+37:{u:'التصميم والحساب',h:340,w:[],d:[],
+ st:{r:'bed'},calc:s=>{const [n,L,Wd,E]=ROOM37[s.r],A=L*Wd,N=Math.ceil(E*A/(1600*.6*.8)),c=Math.ceil(Math.sqrt(N*L/Wd)),r=Math.ceil(N/c);return{n,L,Wd,E,A,N,c,r}},
+ act:(s,a)=>{s.r=a},btn:[['bed','غرفة نوم'],['liv','صالة'],['kit','مطبخ']],
+ extra:v=>{const k=45,x0=400-v.L*k/2,y0=40;let s=`<rect x="${x0}" y="${y0}" width="${v.L*k}" height="${v.Wd*k}" fill="var(--dev)" stroke="var(--ink)" stroke-width="3"/>`;for(let i=0;i<v.c;i++)for(let j=0;j<v.r;j++){const x=x0+(i+.5)*v.L*k/v.c,y=y0+(j+.5)*v.Wd*k/v.r;s+=`<rect x="${x-14}" y="${y-14}" width="28" height="28" rx="3" fill="#ffd84d" stroke="#c99a12"/>`}s+=`<text class="lab" x="400" y="${y0+v.Wd*k+26}" text-anchor="middle" style="direction:ltr">N = ${v.E} × ${v.A} ÷ (1600 × 0.6 × 0.8) = ${(v.E*v.A/768).toFixed(1)} → ${v.N}</text>`;return s},
+ msg:v=>`${v.n}، ${v.E} lux: نحتاج ${v.N} وحدات، ورُتبت ${v.c} × ${v.r}${v.c*v.r>v.N?' لتوزيع منتظم':''}.`,
+ ctext:'N = E × A ÷ (Φ × UF × MF) ;  Φ = 1600 lm , UF = 0.6 , MF = 0.8',
+ steps:['حدد شدة الإضاءة المطلوبة للغرفة بالـ lux: نحو 150 للنوم، و200 للصالة، و300 لسطح عمل المطبخ.','احسب المساحة، واقرأ تدفق الوحدة بالـ lumen من بياناتها.','عدد الوحدات = E × A ÷ (Φ × UF × MF)، ثم رتبها بشبكة منتظمة. تحقق بـ DIALux.'],
+ goal:'حساب عدد وحدات الإنارة لغرفة بطريقة اللومن.',mat:['بيانات وحدة الإنارة (lm)','برنامج DIALux evo للتحقق'],
+ safe:['معامل الاستعمال UF يعتمد على أبعاد الغرفة وألوانها؛ 0.6 هنا قيمة تقريبية.'],err:['الحساب بالواط بدل اللومن.','نسيان معامل الصيانة.'],
+ q:['غرفة 16 m² تحتاج 150 lux، ووحدة 1600 lm، وUF × MF = 0.48. كم وحدة؟',['2','3','4','6'],2,'150 × 16 ÷ 768 ≈ 3.1، فنقرّب للأعلى إلى 4 وحدات.']},
+
+38:{u:'التصميم والحساب',h:340,w:[],d:[],
+ st:{h:'big'},calc:s=>{const c=LCAT[s.h],inst=c.reduce((a,x)=>a+x[1],0),dem=c.reduce((a,x)=>a+x[1]*x[2],0);return{h:s.h,c,inst,dem,I1:dem/(230*.9),I3:dem/(Math.sqrt(3)*400*.9)}},
+ act:(s,a)=>{s.h=a},btn:[['big','بيت 200 m²'],['small','بيت 120 m²']],
+ extra:v=>{let s='';v.c.forEach(([n,P,f],i)=>{const y=30+i*36,w=P/10200*420;s+=`<text class="tl" x="200" y="${y+16}" text-anchor="start" style="fill:var(--ink);direction:rtl">${n}</text><rect x="210" y="${y}" width="${w}" height="24" fill="var(--devs)" fill-opacity=".35"/><rect x="210" y="${y}" width="${w*f}" height="24" fill="var(--acc)" fill-opacity=".8"/><text class="tl" x="${216+w}" y="${y+16}" style="direction:ltr">${P} W × ${f}</text>`});s+=`<text class="lab" x="400" y="${50+v.c.length*36}" text-anchor="middle" style="direction:ltr">${v.inst} W → ${Math.round(v.dem)} W</text>`;return s},
+ msg:v=>`الحمل المطلوب ${Math.round(v.dem)} W. على طور واحد ${v.I1.toFixed(0)} A، وعلى ثلاثة أطوار ${v.I3.toFixed(0)} A لكل طور. ${v.I1>63?'الأنسب تغذية ثلاثية الطور.':'يمكن طور واحد إذا سمحت دائرة التوزيع بالتيار المطلوب.'}`,
+ ctext:'I1 = P ÷ (230 × 0.9) ;  I3 = P ÷ (√3 × 400 × 0.9)',
+ steps:['اجمع القدرة المركبة لكل فئة أحمال.','اضرب كل فئة بمعامل الطلب (الجزء الأغمق في الرسم). القيم هنا استرشادية.','احسب التيار على طور واحد وعلى ثلاثة أطوار، وقرر نوع التغذية.'],
+ goal:'حساب الحمل المطلوب لبيت وتحديد نوع التغذية والقاطع الرئيسي.',mat:['جدول الأحمال','آلة حاسبة أو Excel'],
+ safe:['معاملات الطلب تختلف بين المواصفات وطبيعة الاستعمال؛ المكيفات في صيف العراق تُحسب بمعامل 1.'],err:['جمع القدرة المركبة كلها دون معامل طلب.','نسيان التوسع المستقبلي.'],
+ q:['لماذا يُضرب حمل المآخذ بمعامل طلب أقل من 1؟',['لأنها لا تعمل كلها بقدرتها الكاملة في الوقت نفسه','لأنها صغيرة','لتقليل الأسلاك','خطأ شائع'],0,'المآخذ كثيرة لكن الأجهزة الموصولة بها لا تعمل كلها معاً بأقصى قدرة.']},
+
+39:{u:'التصميم والحساب',h:300,w:[],d:[],
+ st:{L:25,S:2.5},calc:s=>{const dU=2*s.L*16*0.0225/s.S;return{L:s.L,S:s.S,dU,pc:dU/230*100}},
+ act:(s,a)=>{if(a[0]==='L')s.L=+a.slice(1);else s.S=+a.slice(1)},
+ btn:[['L10','طول 10 m'],['L25','طول 25 m'],['L50','طول 50 m'],['S1.5','مقطع 1.5 mm²'],['S2.5','مقطع 2.5 mm²'],['S4','مقطع 4 mm²'],['S6','مقطع 6 mm²']],
+ extra:v=>{const X=p=>100+p/8*600;let s=`<rect x="${X(0)}" y="110" width="600" height="40" rx="6" fill="var(--wE)" fill-opacity=".2"/><rect x="${X(3)}" y="110" width="${X(5)-X(3)}" height="40" fill="#f2c230" fill-opacity=".5"/><rect x="${X(5)}" y="110" width="${X(8)-X(5)}" height="40" rx="6" fill="var(--warn)" fill-opacity=".35"/>`;[0,3,5,8].forEach(p=>{s+=`<text class="tl" x="${X(p)}" y="170" text-anchor="middle">${p}%</text>`});const p=Math.min(8,v.pc);s+=`<path d="M${X(p)} 96V164" stroke="var(--acc)" stroke-width="4"/><text x="400" y="60" text-anchor="middle" style="font:700 30px sans-serif;fill:var(--ink);direction:ltr">ΔU = ${v.dU.toFixed(1)} V = ${v.pc.toFixed(1)}%</text><text class="tl" x="${X(1.5)}" y="200" text-anchor="middle" ${RT}>مقبول للكل</text><text class="tl" x="${X(4)}" y="200" text-anchor="middle" ${RT}>مقبول لغير الإنارة</text><text class="tl" x="${X(6.5)}" y="200" text-anchor="middle" ${RT}>مرفوض</text><text class="tl" x="400" y="250" text-anchor="middle" style="direction:ltr">I = 16 A · L = ${v.L} m · S = ${v.S} mm²</text>`;return s},
+ msg:v=>v.pc<=3?'الهبوط ضمن 3%: مقبول للإنارة وغيرها.':(v.pc<=5?'الهبوط بين 3 و5%: مقبول للمآخذ والأحمال، وليس للإنارة.':'الهبوط أكثر من 5%: كبّر المقطع.'),
+ ctext:'ΔU = 2 × L × I × ρ ÷ S ،  ρ ≈ 0.0225 Ω·mm²/m',
+ steps:['احسب تيار الدائرة وطول الكابل من اللوحة إلى أبعد نقطة.','احسب الهبوط: 2 × الطول × التيار × 0.0225 ÷ المقطع.','قارن بالحدود الموصى بها في IEC 60364-5-52: 3% للإنارة و5% لغيرها، وكبّر المقطع إذا لزم. في المختبر قِس الجهد في أول الخط وآخره وقارن.'],
+ goal:'اختيار مقطع الكابل الذي يبقي هبوط الجهد ضمن الحدود.',mat:['ملتيميتر','كابل بطول معروف','حمل ثابت'],
+ safe:['قياس الجهد تحت الحمل يتم على لوحة تدريب وتحت إشراف.'],err:['اختيار المقطع من سعة التيار فقط في الخطوط الطويلة.','نسيان ضرب الطول في 2 (ذهاب وعودة).'],
+ q:['لماذا يُضرب الطول في 2 في معادلة الهبوط أحادي الطور؟',['خطأ شائع','لأن التيار يذهب في الطور ويعود في المحايد','لأن الجهد 2 × 115','للأمان'],1,'المسار الكامل للتيار هو سلكا الذهاب والعودة.']},
+
+40:{u:'التصميم والحساب',h:330,w:[],d:[],
+ st:{lt:1,pw:1,ac:1,tx:1},calc:s=>({...s}),act:(s,a)=>tog(s,a),
+ btn:[['lt','طبقة E-LIGHT'],['pw','طبقة E-POWER'],['ac','طبقة E-AC'],['tx','طبقة E-TEXT']],
+ extra:v=>{let s=`<rect x="120" y="30" width="560" height="270" fill="var(--dev)" stroke="var(--ink)" stroke-width="5"/><path d="M400 30V300" stroke="var(--ink)" stroke-width="5"/><path d="M400 240V290" stroke="var(--dev)" stroke-width="7"/>`;const lx=(x,y)=>`<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="#c99a12" stroke-width="2.5"/><path d="M${x-9} ${y-9}l18 18M${x+9} ${y-9}l-18 18" stroke="#c99a12" stroke-width="2.5"/>`;if(v.lt)s+=lx(260,165)+lx(540,120)+lx(540,210)+`<path d="M160 270Q200 210 260 178M430 270Q480 200 540 223M540 133V197" stroke="#c99a12" stroke-dasharray="6 4" fill="none"/><circle cx="160" cy="270" r="6" fill="#c99a12"/><circle cx="430" cy="270" r="6" fill="#c99a12"/>`;if(v.pw)[[130,120],[390,190],[640,280],[670,150]].forEach(([x,y])=>{s+=`<rect x="${x-8}" y="${y-8}" width="16" height="16" fill="none" stroke="var(--wN)" stroke-width="2.5"/><path d="M${x-8} ${y}h16" stroke="var(--wN)" stroke-width="2"/>`});if(v.ac)s+=`<rect x="200" y="40" width="90" height="20" fill="none" stroke="var(--acc)" stroke-width="3"/><rect x="560" y="40" width="90" height="20" fill="none" stroke="var(--acc)" stroke-width="3"/>`;if(v.tx)s+=`<text class="tl" x="275" y="150" style="direction:ltr;font-weight:700;fill:#8a6d00">C1</text><text class="tl" x="555" y="105" style="direction:ltr;font-weight:700;fill:#8a6d00">C2</text><text class="tl" x="300" y="55" style="direction:ltr;font-weight:700;fill:var(--acc)">C5</text><text class="tl" x="655" y="55" style="direction:ltr;font-weight:700;fill:var(--acc)">C6</text><text class="tl" x="140" y="110" style="direction:ltr;font-weight:700;fill:var(--wN)">C3</text><text class="tl" x="660" y="140" style="direction:ltr;font-weight:700;fill:var(--wN)">C4</text>`;return s},
+ msg:v=>'الطبقات الظاهرة: '+[['lt','الإنارة'],['pw','المآخذ'],['ac','المكيفات'],['tx','أرقام الدوائر']].filter(([k])=>v[k]).map(x=>x[1]).join('، ')+'.',
+ steps:['استورد المخطط المعماري كمرجع (XREF) ولا ترسم فوقه مباشرة.','أنشئ طبقة لكل نظام: E-LIGHT للإنارة، E-POWER للمآخذ، E-AC للمكيفات، E-TEXT لأرقام الدوائر.','ارسم الرموز القياسية (IEC 60617)، وارسم مسار كل دائرة، واكتب رقمها المطابق لجدول اللوحة. أظهر وأخفِ الطبقات لترى الفائدة.'],
+ goal:'إخراج مخطط تنفيذي واضح على AutoCAD بطبقات منفصلة يطابق جدول الأحمال.',mat:['AutoCAD','مكتبة رموز كهربائية','جدول الأحمال'],
+ safe:['المخطط التنفيذي يذكر مقطع كل دائرة وقاطعها، فالفني يعتمد عليه في الموقع.'],err:['رسم كل شيء في طبقة واحدة.','أرقام دوائر لا تطابق جدول اللوحة.'],
+ q:['لماذا تُفصل الأنظمة في طبقات مختلفة؟',['لتصغير الملف','لإظهار وإخفاء كل نظام وطباعته منفصلاً بسهولة','لأن AutoCAD يطلب ذلك','لا فائدة'],1,'الطبقات تسمح بطباعة مخطط الإنارة وحده أو المآخذ وحدها، وتعديل نظام دون التأثير في غيره.']}
+});
+Object.assign(PARTS,{1:['tst','mcb'],2:['tst'],3:['tst'],4:['cable'],5:['cable'],7:['cable'],8:['cable','sw'],32:['cable','tst'],33:['tst'],34:['cable'],35:['tst','cable'],36:['sw','sock','lamp'],37:['lamp'],38:['mcb','db'],39:['cable'],40:[]});
+
+const READY=Object.keys(EXP).map(Number);
+
+let T={},TM=[];
+const tp=(id,n,x,y,lab,ly)=>{T[id+'.'+n]=[x,y];TM.push(`<circle class="tm" cx="${x}" cy="${y}" r="4.2"/>`+(lab?`<text class="tl" x="${x}" y="${ly}" text-anchor="middle">${lab}</text>`:''))};
+const lab=(d,w,h)=>{const p=d.lp||'b';const x=p==='l'?d.x-10:p==='r'?d.x+w+10:d.x+w/2,y=p==='b'?d.y+h+18:d.y+h/2+5,a=p==='l'?'start':p==='r'?'end':'middle';return `<text class="lab" x="${x}" y="${y}" text-anchor="${a}">${d.lb}</text>`};
+const lever=(x,y,up)=>`<rect class="lev" x="${x}" y="${up?y:y+16}" width="14" height="18" rx="3"/><text class="tl" x="${x+7}" y="${y+48}" text-anchor="middle">${up?'ON':'OFF'}</text>`;
+
+const DEV={
+lamp(d,v){const {x,y}=d,on=v[d.k||'lit'];tp(d.id,'L',x+18,y,'L',y+17);tp(d.id,'N',x+40,y,'N',y+17);tp(d.id,'E',x+62,y,'PE',y+17);
+ return `${on?`<circle cx="${x+40}" cy="${y+70}" r="46" fill="url(#gl)"/>`:''}<rect class="dev" x="${x}" y="${y}" width="80" height="22" rx="6"/><path class="cord" d="M${x+35} ${y+22}V${y+40}M${x+45} ${y+22}V${y+40}"/><rect class="capx" x="${x+29}" y="${y+38}" width="22" height="12" rx="2"/><circle class="bulb${on?' on':''}" cx="${x+40}" cy="${y+72}" r="22"/><path class="fil" d="M${x+30} ${y+72}q5 -10 10 0t10 0"/>${lab(d,80,96)}`},
+sw1(d,v){const {x,y}=d,on=v[d.id];tp(d.id,'L',x+20,y,'L',y+17);tp(d.id,'L1',x+50,y,'L1',y+17);
+ return `<g class="ck" data-act="${d.id}" tabindex="0" role="button" aria-label="${d.lb}"><rect class="dev" x="${x}" y="${y}" width="70" height="92" rx="10"/><path class="in" d="M${x+20} ${y+24}V${y+52}M${x+50} ${y+24}V${y+38}"/><circle class="pv" cx="${x+20}" cy="${y+54}" r="3.5"/><circle class="pv" cx="${x+50}" cy="${y+40}" r="3"/><path class="blade" d="M${x+20} ${y+54}L${on?x+48:x+44} ${on?y+42:y+76}"/><text class="tl st" x="${x+35}" y="${y+88}" text-anchor="middle">${on?'تشغيل':'إطفاء'}</text></g>${lab(d,70,92)}`},
+sw2g(d,v){const {x,y}=d;tp(d.id,'L',x+20,y,'L',y+17);tp(d.id,'A',x+60,y,'L1',y+17);tp(d.id,'B',x+95,y,'L1',y+17);
+ const rk=(k,rx,t)=>`<g class="ck" data-act="${k}" tabindex="0" role="button" aria-label="الوحدة ${t}"><rect class="rock${v[k]?' on':''}" x="${rx}" y="${y+28}" width="30" height="50" rx="5"/><text class="tl" x="${rx+15}" y="${y+58}" text-anchor="middle" style="font-weight:700">${t}</text></g>`;
+ return `<rect class="dev" x="${x}" y="${y}" width="120" height="92" rx="10"/><text class="tl" x="${x+20}" y="${y+40}" text-anchor="middle">مشترك</text>${rk('a',x+45,'A')}${rk('b',x+80,'B')}${lab(d,120,92)}`},
+sw2(d,v){const {x,y}=d,s=v[d.id];tp(d.id,'C',x+45,y,'COM',y+17);tp(d.id,'L1',x+20,y+100,'L1',y+92);tp(d.id,'L2',x+70,y+100,'L2',y+92);
+ return `<g class="ck" data-act="${d.id}" tabindex="0" role="button" aria-label="${d.lb}"><rect class="dev" x="${x}" y="${y}" width="90" height="100" rx="10"/><path class="in" d="M${x+45} ${y+24}V${y+40}M${x+20} ${y+66}V${y+80}M${x+70} ${y+66}V${y+80}"/><circle class="pv" cx="${x+45}" cy="${y+42}" r="3.5"/><circle class="pv" cx="${x+20}" cy="${y+64}" r="3"/><circle class="pv" cx="${x+70}" cy="${y+64}" r="3"/><path class="blade" d="M${x+45} ${y+42}L${s?x+68:x+22} ${y+62}"/></g>${lab(d,90,100)}`},
+swi(d,v){const {x,y}=d,s=v[d.id];[['a1',15,'A1'],['a2',38,'A2'],['b1',62,'B1'],['b2',85,'B2']].forEach(([n,o,t])=>tp(d.id,n,x+o,y+100,t,y+92));
+ const c=(p,q,h)=>`M${x+p} ${y+78}C${x+p} ${y+h} ${x+q} ${y+h} ${x+q} ${y+78}`;
+ return `<g class="ck" data-act="${d.id}" tabindex="0" role="button" aria-label="${d.lb}"><rect class="dev" x="${x}" y="${y}" width="100" height="100" rx="10"/><path class="blade" fill="none" d="${s?c(15,85,22)+c(38,62,58):c(15,62,30)+c(38,85,48)}"/><text class="tl st" x="${x+50}" y="${y+18}" text-anchor="middle">${s?'متقاطع':'مستقيم'}</text></g>${lab(d,100,100)}`},
+sock(d,v){const {x,y}=d,on=v[d.id],pl=v['_'+d.id]??v[d.id];tp(d.id,'L',x+22,y,'L',y+17);tp(d.id,'N',x+46,y,'N',y+17);tp(d.id,'E',x+70,y,'PE',y+17);
+ return `<g class="ck" data-act="${d.id}" tabindex="0" role="button" aria-label="${d.lb}"><rect class="dev" x="${x}" y="${y}" width="92" height="92" rx="10"/><rect class="slot" x="${x+43}" y="${y+34}" width="6" height="16" rx="1"/><rect class="slot" x="${x+22}" y="${y+60}" width="16" height="6" rx="1"/><rect class="slot" x="${x+54}" y="${y+60}" width="16" height="6" rx="1"/>${pl?`<path class="cord" d="M${x+46} ${y+92}V${y+122}"/><rect class="app${on?' on':''}" x="${x+2}" y="${y+122}" width="88" height="36" rx="8"/><text class="tl" x="${x+46}" y="${y+145}" text-anchor="middle" style="fill:#3a2500;direction:rtl">${d.app||'جهاز يعمل'}</text>`:`<text class="tl" x="${x+46}" y="${y+112}" text-anchor="middle">اضغط للتوصيل</text>`}</g>${lab(d,92,92)}`},
+dp(d,v){const {x,y}=d,on=v[d.id];tp(d.id,'Li',x+20,y,'L',y+17);tp(d.id,'Ni',x+50,y,'N',y+17);T[d.id+'.Lo']=[x+90,y+40];T[d.id+'.No']=[x+90,y+65];TM.push(`<circle class="tm" cx="${x+90}" cy="${y+40}" r="4.2"/><circle class="tm" cx="${x+90}" cy="${y+65}" r="4.2"/><text class="tl" x="${x+80}" y="${y+44}" text-anchor="end">L</text><text class="tl" x="${x+80}" y="${y+69}" text-anchor="end">N</text>`);
+ return `<g class="ck" data-act="${d.id}" tabindex="0" role="button" aria-label="${d.lb}"><rect class="dev" x="${x}" y="${y}" width="90" height="100" rx="10"/><rect class="rock${on?' on':''}" x="${x+14}" y="${y+28}" width="44" height="40" rx="6"/><text class="tl" x="${x+36}" y="${y+53}" text-anchor="middle" style="font-weight:700">${on?'I':'O'}</text><circle cx="${x+36}" cy="${y+84}" r="6" class="neon${on?' on':''}"/></g>${lab(d,90,100)}`},
+heater(d,v){const {x,y}=d,on=v.lit;T[d.id+'.L']=[x,y+40];T[d.id+'.N']=[x,y+65];TM.push(`<circle class="tm" cx="${x}" cy="${y+40}" r="4.2"/><circle class="tm" cx="${x}" cy="${y+65}" r="4.2"/><text class="tl" x="${x+12}" y="${y+44}">L</text><text class="tl" x="${x+12}" y="${y+69}">N</text>`);tp(d.id,'E',x+110,y,'PE',y+17);
+ return `<rect class="dev" x="${x}" y="${y}" width="150" height="100" rx="44"/><path class="el${on?' on':''}" d="M${x+38} ${y+58}l7 -12l7 24l7 -24l7 24l7 -24l7 24l7 -24l7 24l7 -24l7 12"/><text class="tl" x="${x+80}" y="${y+90}" text-anchor="middle">2 kW · 230 V</text>${lab(d,150,100)}`},
+rccb(d,v,iso){const {x,y}=d,h=iso?90:100,on=v[d.id];tp(d.id,'N',x+20,y,'N',y+17);tp(d.id,'L',x+50,y,'L',y+17);tp(d.id,'No',x+20,y+h,'N',y+h-8);tp(d.id,'Lo',x+50,y+h,'L',y+h-8);
+ return `<rect class="dev" x="${x}" y="${y}" width="70" height="${h}" rx="6"/><g class="ck" data-act="${d.id}" tabindex="0" role="button" aria-label="ذراع ${d.lb}"><rect x="${x+20}" y="${y+22}" width="30" height="40" fill="transparent"/>${lever(x+28,y+24,on)}</g>${iso?'':`<g class="ck" data-act="test" tabindex="0" role="button" aria-label="زر الاختبار"><circle class="tbtn" cx="${x+56}" cy="${y+44}" r="8"/><text class="tl" x="${x+56}" y="${y+48}" text-anchor="middle" style="font-weight:700">T</text></g>`}${lab(d,70,h)}`},
+iso(d,v){return DEV.rccb(d,v,1)},
+box(d,v){const {x,y,w,h}=d,on=d.on&&d.on(v),gl=d.glow?d.glow(v):0;
+ (d.T||[]).forEach(([n,dx,dy,l])=>{const X=x+dx,Y=y+dy;T[d.id+'.'+n]=[X,Y];let lx=X,ly=Y,a='middle';if(dy===0)ly=Y+17;else if(dy===h)ly=Y-8;else if(dx===0){lx=X+10;ly=Y+4;a='start'}else{lx=X-10;ly=Y+4;a='end'}TM.push(`<circle class="tm" cx="${X}" cy="${Y}" r="4.2"/><text class="tl" x="${lx}" y="${ly}" text-anchor="${a}">${l}</text>`)});
+ const sub=typeof d.sub==='function'?d.sub(v):(d.sub||''),cy=y+h/2;
+ const body=`<rect class="dev" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>${on?`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="var(--acc)" fill-opacity=".16"/>`:''}${gl?`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#ffd84d" fill-opacity="${(.2+.8*gl).toFixed(2)}"/>`:''}<text class="lab" x="${x+w/2}" y="${sub?cy:cy+5}" text-anchor="middle" style="fill:#2a2a2a">${d.title}</text>${sub?`<text class="tl" x="${x+w/2}" y="${cy+18}" text-anchor="middle" style="fill:#555;direction:rtl">${sub}</text>`:''}`;
+ return (d.ck?`<g class="ck" data-act="${d.ck}" tabindex="0" role="button" aria-label="${d.title}">${body}</g>`:body)+(d.lb?lab(d,w,h):'')},
+
+meter(d){const {x,y}=d;tp(d.id,'Ni',x+20,y,'',0);tp(d.id,'Li',x+50,y,'',0);tp(d.id,'N',x+20,y+60,'N',y+52);tp(d.id,'L',x+50,y+60,'L',y+52);
+ return `<rect class="dev" x="${x}" y="${y}" width="70" height="60" rx="6"/><rect class="lcd" x="${x+10}" y="${y+10}" width="50" height="20" rx="2"/><text class="tl" x="${x+35}" y="${y+25}" text-anchor="middle" style="fill:#d6f5d6">kWh</text>${lab(d,70,60)}<text class="tl" x="${x-10}" y="${y-6}" text-anchor="end">من الشبكة</text>`},
+mcb(d,v){const {x,y}=d,on=v[d.id];tp(d.id,'i',x+20,y,'',0);tp(d.id,'o',x+20,y+80,'',0);
+ return `<g class="ck" data-act="${d.id}" tabindex="0" role="button" aria-label="قاطع ${d.lb}"><rect class="dev" x="${x}" y="${y}" width="40" height="80" rx="5"/>${lever(x+13,y+10,on)}<text class="tl" x="${x+20}" y="${y+72}" text-anchor="middle" style="font-weight:700">${d.r}</text></g><text class="lab" x="${x+20}" y="${y+130}" text-anchor="middle">${typeof d.lb==='function'?d.lb(v):d.lb}</text>`}
+};
+
+const COL={P:'--wP',L:'--wL',N:'--wN',E:'--wE',S:'--wS',T1:'--wT1',T2:'--wT2'};
+const pt=p=>typeof p==='string'?T[p]:p;
+const dbBox=r=>`<rect class="box" x="8" y="12" width="108" height="96" rx="8"/><rect class="dev" x="20" y="20" width="30" height="54" rx="4"/><text class="tl" x="35" y="66" text-anchor="middle" style="font-weight:700">${r}</text><rect x="60" y="58" width="54" height="8" rx="2" fill="var(--wN)"/><rect x="60" y="80" width="54" height="8" rx="2" fill="var(--wE)"/><text class="tl" x="86" y="54" text-anchor="middle">N</text><text class="tl" x="86" y="102" text-anchor="middle">PE</text><text class="lab" x="62" y="128" text-anchor="middle">اللوحة</text>`;
+
+const $=id=>document.getElementById(id);
+let cur=9,step=0,st={},note='';
+const maxStep=e=>e.w.length?Math.max(...e.w.map(w=>w.s)):e.steps.length;
+
+function draw(){
+ const e=EXP[cur],mx=maxStep(e),done=step>=mx;
+ const v=Object.assign({},st,{done},e.calc(st,done));
+ T={};TM=[];
+ const devs=e.d.map(d=>DEV[d.t](d,v)).join('');
+ const wires=e.w.map(w=>{
+  const p=w.p.map(pt);if(p.some(q=>!q))return '';
+  const d='M'+p.map(q=>q.join(' ')).join('L');
+  const cls=w.s>step?'off':(w.s===step&&!done?'now':'');
+  const col=`var(${COL[w.c]})`,sw=w.bar?9:4.5;
+  const fl=done&&w.f&&w.f(v);
+  return `<g class="w ${cls}">${cls==='now'?`<path d="${d}" class="halo"/>`:''}<path d="${d}" stroke="${col}" stroke-width="${sw}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${w.c==='E'?`<path d="${d}" stroke="#f2c230" stroke-width="${sw-1.5}" stroke-dasharray="6 9" fill="none"/>`:''}${fl?`<path d="${d}" class="fl"/>`:''}${w.tap?`<circle cx="${p[0][0]}" cy="${p[0][1]}" r="5" fill="${col}"/>`:''}</g>`}).join('');
+ const lk=e.leak,leak=lk&&st.fault?`<path d="M${lk[0]} ${lk[1]}l10 10l-12 8l12 8l-10 10" stroke="var(--warn)" stroke-width="3" fill="none"/><text class="lab" x="${lk[0]+20}" y="${lk[1]+26}" text-anchor="end" style="fill:var(--warn)">تسرّب إلى الأرضي</text>`:'';
+ const src=e.src?`<text class="tl" x="50" y="28">${e.src}</text>`:'';const xt=e.extra&&done?e.extra(v):'';
+ const ex=cur===28?`<text class="tl" x="40" y="398">قضيب المحايد</text><text class="tl" x="40" y="458">إلى محايدات الدوائر</text><text class="tl" x="40" y="485">قضيب الأرضي</text><text class="tl" x="40" y="542">إلى أرضي الدوائر</text><path d="M118 535h24M122 541h16M126 547h8" stroke="var(--wE)" stroke-width="2.5"/><text class="tl" x="130" y="565" text-anchor="middle">قطب التأريض</text>`:'';
+ const H=e.h;
+ $('svg').setAttribute('viewBox',`0 0 800 ${H}`);
+ $('svg').innerHTML=`<defs><pattern id="pg" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="var(--dot)"/></pattern><radialGradient id="gl"><stop offset="0" stop-color="#ffd84d" stop-opacity=".8"/><stop offset="1" stop-color="#ffd84d" stop-opacity="0"/></radialGradient></defs><rect width="800" height="${H}" fill="url(#pg)"/>${e.mcb?dbBox(e.mcb):''}${devs}${wires}${TM.join('')}${leak}${ex}${src}${xt}`;
+ const s=$('status');
+ s.textContent=note||(done?e.msg(v):`الخطوة ${step} من ${mx}. أكمل التوصيل ليعمل الرسم.`);
+ s.className='status'+(e.leak&&st.fault?' bad':(note?'':(done?' ok':'')));note='';
+ [...$('steps').querySelectorAll('button')].forEach((b,i)=>{const n=i+1;b.className=n===step&&!done?'cur':(n<=step?'donee':'later');b.setAttribute('aria-current',n===step)});
+ $('prev').disabled=step<=0;$('next').textContent=done?'من البداية':'التالي';
+}
+
+function open(n,keep){
+ if(!EXP[n])n=9;cur=n;const e=EXP[n];st=JSON.parse(JSON.stringify(e.st));step=maxStep(e);
+ const flat=UNITS.flatMap(u=>u[1]);
+ $('ttl').textContent=`التجربة ${n}: ${flat[n-1]}`;
+ $('meta').textContent=[e.u,e.mcb?`القاطع ${e.mcb}`:'',e.cable?`السلك ${e.cable}`:''].filter(Boolean).join(' · ');
+ $('steps').innerHTML=e.steps.map((t,i)=>`<li><button data-s="${i+1}"><span>${i+1}</span><div>${t}</div></button></li>`).join('');
+ $('xbtn').innerHTML=(e.btn||[]).map(([a,t])=>`<button class="btn" data-act="${a}">${t}</button>`).join('');
+ $('cards').innerHTML=`<div class="card"><h3>الهدف</h3><p style="margin:0">${e.goal}</p></div><div class="card"><h3>الأدوات والمواد</h3><ul>${e.mat.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="card warn"><h3>قبل أن تبدأ</h3><ul>${e.safe.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="card"><h3>أخطاء شائعة</h3><ul>${e.err.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="card"><h3>سؤال تحقق</h3><p style="margin:0">${e.q[0]}</p><div class="q" id="q">${e.q[1].map((o,i)=>`<button data-i="${i}">${o}</button>`).join('')}</div><p class="fb" id="fb"></p></div>`;
+ $('parts').innerHTML=partsHTML(n);$('partsSec').hidden=!(PARTS[n]||[]).length;
+ if(e.ctext){const c=document.createElement('div');c.className='calc';c.textContent=e.ctext;$('cards').firstElementChild.appendChild(c)}
+ [...$('picker').children].forEach(b=>b.setAttribute('aria-current',+b.dataset.n===n));
+ if(!keep&&location.hash!=='#e'+n)history.replaceState(null,'','#e'+n);
+ draw();
+}
+EXP[19].ctext='I = P / V = 2000 / 230 ≈ 8.7 A  →  B16 + 2.5 mm²';
+
+const flat=UNITS.flatMap(u=>u[1]);
+$('picker').innerHTML=READY.map(n=>`<button role="tab" data-n="${n}"><b>تجربة ${n}</b>${flat[n-1]}</button>`).join('');
+let k=0;$('units').innerHTML=UNITS.map(([u,list],ui)=>`<div><h3>الوحدة ${ui+1}: ${u}</h3><ol>${list.map(t=>{k++;const r=EXP[k];return `<li><b>${k}</b>${r?`<a href="#e${k}">${t}</a>`:`<span>${t}</span>`}<em class="${r?'r':''}">${r?'تفاعلية':'قيد الإعداد'}</em></li>`}).join('')}</ol></div>`).join('');
+
+$('picker').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)open(+b.dataset.n)});
+$('steps').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b){step=+b.dataset.s;draw()}});
+$('prev').onclick=()=>{step=Math.max(0,step-1);draw()};
+$('next').onclick=()=>{const mx=maxStep(EXP[cur]);step=step>=mx?0:step+1;draw()};
+$('all').onclick=()=>{step=maxStep(EXP[cur]);draw()};
+const act=a=>{const e=EXP[cur];if(step<maxStep(e)){note='أكمل خطوات التوصيل أولاً، ثم جرّب.';draw();return}delete st.msg;(e.act||tog)(st,a);if(st.msg){note=st.msg;delete st.msg}draw()};
+$('svg').addEventListener('click',ev=>{const g=ev.target.closest('[data-act]');if(g)act(g.dataset.act)});
+$('svg').addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){const g=ev.target.closest('[data-act]');if(g){ev.preventDefault();act(g.dataset.act)}}});
+$('xbtn').addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(b)act(b.dataset.act)});
+$('cards').addEventListener('click',ev=>{const b=ev.target.closest('#q button');if(!b)return;const e=EXP[cur],i=+b.dataset.i,ok=i===e.q[2];[...$('q').children].forEach((x,j)=>x.className=j===e.q[2]?'right':(j===i?'wrong':''));$('fb').textContent=(ok?'إجابة صحيحة. ':'ليست هذه. ')+e.q[3]});
+const fromHash=()=>{const n=+(location.hash.match(/^#e(\d+)$/)||[])[1];open(READY.includes(n)?n:9,1)};
+addEventListener('hashchange',fromHash);fromHash();
+}
+</script>
+<style>
+#svg .tm{fill:#c9a24a;stroke:#6d531c;stroke-width:1.2}
+#svg .tl{font:500 11px "IBM Plex Sans Arabic",sans-serif;fill:var(--muted)}
+#svg .lab{font:600 13px "IBM Plex Sans Arabic",sans-serif;fill:var(--ink);direction:rtl}
+#svg .dev{fill:var(--dev);stroke:var(--devs);stroke-width:1.5}
+#svg .box{fill:color-mix(in srgb,var(--dev) 60%,var(--board));stroke:var(--devs);stroke-width:1.5}
+#svg .in{stroke:#3b3b3b;stroke-width:2}
+#svg .pv{fill:#3b3b3b}
+#svg .blade{stroke:var(--acc);stroke-width:3.5;stroke-linecap:round}
+#svg .st{font-weight:700;fill:#3b3b3b}
+#svg .cord{stroke:#555;stroke-width:2;fill:none}
+#svg .capx{fill:#bfbab0}
+#svg .bulb{fill:#efece4;stroke:#9a958b;stroke-width:1.5}
+#svg .bulb.on{fill:#ffd84d;stroke:#c99a12}
+#svg .fil{stroke:#8a6d2b;stroke-width:1.5;fill:none}
+#svg .slot{fill:#3b3b3b}
+#svg .app{fill:#e9e5dc;stroke:#9a958b}
+#svg .app.on{fill:#ffd84d;stroke:#c99a12}
+#svg .rock{fill:#e6e2d8;stroke:#9a958b;stroke-width:1.2}
+#svg .rock.on{fill:color-mix(in srgb,var(--acc) 35%,#fff);stroke:var(--acc)}
+#svg .neon{fill:#d9cfcf}
+#svg .neon.on{fill:#ff3b2f}
+#svg .el{stroke:#8b8b8b;stroke-width:3;fill:none;stroke-linejoin:round}
+#svg .el.on{stroke:#ff5a1f}
+#svg .lev{fill:#2f2f2f}
+#svg .tbtn{fill:#f2d24b;stroke:#8a7410}
+#svg .lcd{fill:#24452b}
+#svg .ck{cursor:pointer}
+#svg .ck:hover .dev,#svg .ck:hover .rock{stroke:var(--acc);stroke-width:2.5}
+#svg .ck:focus{outline:none}
+#svg .ck:focus-visible .dev,#svg .ck:focus-visible .rock{stroke:var(--acc);stroke-width:3}
+#svg .w.off{opacity:.07}
+#svg .w.now .halo{stroke:var(--acc);stroke-opacity:.35;stroke-width:14;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#svg .fl{stroke:#fff6cf;stroke-width:2.4;fill:none;stroke-dasharray:4 10;stroke-linecap:round}
+</style>
+</body>
+</html>
