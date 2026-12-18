@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محاكي البوابات المنطقية وجداول الحقيقة | Logic gates and truth tables</title>
+<meta name="description" content="شغّل المداخل وشاهد الخرج وجدول الحقيقة لكل بوابة. Toggle the inputs and see the output and the truth table of each gate.">
+<link rel="canonical" href="https://mohammedkk.github.io/sim/gates.html">
+<meta property="og:title" content="محاكي البوابات المنطقية وجداول الحقيقة | Logic gates and truth tables">
+<meta property="og:description" content="شغّل المداخل وشاهد الخرج وجدول الحقيقة لكل بوابة. Toggle the inputs and see the output and the truth table of each gate.">
+<meta property="og:url" content="https://mohammedkk.github.io/sim/gates.html">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mohammedkk.github.io/og-image.png">
+<meta property="og:locale" content="ar_IQ">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b4f6c">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Logic gates and truth tables", "alternateName": "محاكي البوابات المنطقية وجداول الحقيقة", "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "url": "https://mohammedkk.github.io/sim/gates.html", "author": {"@type": "Person", "name": "Mohammed Hamzah Khudhur"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://mohammedkk.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Simulators", "item": "https://mohammedkk.github.io/#teaching"}, {"@type": "ListItem", "position": 3, "name": "Logic gates and truth tables"}]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/sub.css">
+<script>(()=>{const r=document.documentElement;let l='ar',m='auto';try{l=localStorage.getItem('mhk-lang')||'ar';m=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
+r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
+const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
+r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</script>
+</head>
+<body>
+<header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
+<div class="acts"><button id="lng" type="button">English</button></div></div></header>
+<main>
+<nav class="crumb" aria-label="breadcrumb"><a href="/"><span lang="ar">الرئيسية</span><span lang="en">Home</span></a> › <a href="/#teaching"><span lang="ar">محاكيات</span><span lang="en">Simulators</span></a> › <span lang="ar">محاكي البوابات المنطقية وجداول الحقيقة</span><span lang="en">Logic gates and truth tables</span></nav>
+<h1><span lang="ar">محاكي البوابات المنطقية وجداول الحقيقة</span><span lang="en">Logic gates and truth tables</span></h1><p class='sub'><span lang="ar">شغّل المداخل وشاهد الخرج وجدول الحقيقة لكل بوابة.</span><span lang="en">Toggle the inputs and see the output and the truth table of each gate.</span></p>
+<div class="card" style="margin-top:16px">
+<div id="gb" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" id="nb"></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;align-items:center;margin-top:16px">
+<div>
+<svg id="sym" viewBox="0 0 320 170" style="width:100%;max-width:420px;display:block;direction:ltr" role="img" aria-label="gate"></svg>
+<p class="note" style="margin:4px 0 0"><span lang="ar">اضغط على المداخل A وB وC لتغيير قيمتها.</span><span lang="en">Tap inputs A, B and C to change them.</span></p>
+</div>
+<div>
+<p style="margin:0"><span lang="ar">التعبير البولياني</span><span lang="en">Boolean expression</span></p>
+<div class="out" id="ex">—</div>
+<p style="margin:12px 0 0"><span lang="ar">الخرج الآن</span><span lang="en">Output now</span></p>
+<div class="out" id="yv">—</div>
+<p class="note" id="ic" style="margin:10px 0 0"></p>
+</div>
+</div>
+</div>
+<h2><span lang="ar">جدول الحقيقة</span><span lang="en">Truth table</span></h2>
+<div style="overflow-x:auto"><table id="tt" style="border-collapse:collapse;min-width:260px;text-align:center;direction:ltr;font-size:17px"></table></div>
+<p id="desc"></p>
+<script>
+(()=>{
+const G={
+ AND:{f:a=>a.every(Boolean),ex:'Y = A·B',ic:'7408',ar:'الخرج 1 فقط إذا كانت كل المداخل 1.',en:'Output is 1 only when every input is 1.'},
+ OR:{f:a=>a.some(Boolean),ex:'Y = A + B',ic:'7432',ar:'الخرج 1 إذا كان أي مدخل 1.',en:'Output is 1 when any input is 1.'},
+ NOT:{f:a=>!a[0],ex:'Y = A̅',ic:'7404',ar:'الخرج عكس المدخل دائماً.',en:'The output is always the inverse of the input.',one:1},
+ NAND:{f:a=>!a.every(Boolean),ex:'Y = (A·B)̅',ic:'7400',ar:'عكس AND: الخرج 0 فقط إذا كانت كل المداخل 1. بوابة عامة يمكن بناء أي بوابة منها.',en:'Inverse of AND: output is 0 only when every input is 1. A universal gate.'},
+ NOR:{f:a=>!a.some(Boolean),ex:'Y = (A + B)̅',ic:'7402',ar:'عكس OR: الخرج 1 فقط إذا كانت كل المداخل 0. بوابة عامة أيضاً.',en:'Inverse of OR: output is 1 only when every input is 0. Also universal.'},
+ XOR:{f:a=>a.filter(Boolean).length%2===1,ex:'Y = A ⊕ B',ic:'7486',ar:'الخرج 1 إذا كان عدد المداخل التي قيمتها 1 فردياً.',en:'Output is 1 when an odd number of inputs are 1.'},
+ XNOR:{f:a=>a.filter(Boolean).length%2===0,ex:'Y = (A ⊕ B)̅',ic:'74266',ar:'عكس XOR: الخرج 1 إذا كان عدد المداخل التي قيمتها 1 زوجياً (كاشف تساوٍ).',en:'Inverse of XOR: output is 1 when an even number of inputs are 1 (an equality detector).'}};
+let g='AND',n=2,inp=[0,0,0];
+const $=id=>document.getElementById(id);
+const L=()=>document.documentElement.dataset.lang;
+function btns(){$('gb').innerHTML=Object.keys(G).map(k=>`<button type="button" class="tbtn${k===g?'':' ghost'}" data-g="${k}" style="direction:ltr">${k}</button>`).join('');
+ $('nb').innerHTML=G[g].one?'':[2,3].map(k=>`<button type="button" class="tbtn tpl" data-n="${k}" style="${k===n?'':'opacity:.55'}"><span lang="ar">${k} مداخل</span><span lang="en">${k} inputs</span></button>`).join('')}
+function shape(){const s=getComputedStyle(document.documentElement),ink=s.getPropertyValue('--ink');let p='';
+ const inv=['NAND','NOR','XNOR','NOT'].includes(g),b=g.replace(/^N(?=AND|OR)/,'').replace('XNOR','XOR');
+ if(g==='NOT')p=`<path d="M110 45 L110 125 L190 85 Z"/>`;
+ else if(b==='AND')p=`<path d="M100 40 H150 A45 45 0 0 1 150 130 H100 Z"/>`;
+ else p=`${b==='XOR'?'<path d="M88 40 Q112 85 88 130" fill="none"/>':''}<path d="M100 40 Q160 40 195 85 Q160 130 100 130 Q124 85 100 40 Z"/>`;
+ if(inv)p+=`<circle cx="${g==='NOT'?198:(b==='AND'?203:203)}" cy="85" r="8"/>`;
+ return p}
+function draw(){const k=G[g].one?1:n,a=inp.slice(0,k),y=G[g].f(a)?1:0;
+ const ys=k===1?[85]:k===2?[62,108]:[52,85,118];const cu='var(--cu)',off='var(--mute)';
+ let w=ys.map((yy,i)=>`<line x1="40" y1="${yy}" x2="${g==='NOT'?110:(g.includes('X')?95:108)}" y2="${yy}" stroke="${a[i]?cu:off}" stroke-width="4"/>
+ <g data-i="${i}" style="cursor:pointer"><circle cx="24" cy="${yy}" r="16" fill="${a[i]?cu:'transparent'}" stroke="${a[i]?cu:off}" stroke-width="2.5"/>
+ <text x="24" y="${yy+5}" text-anchor="middle" font-size="15" font-weight="700" fill="${a[i]?'#fff':'currentColor'}">${a[i]}</text>
+ <text x="${24}" y="${yy-20}" text-anchor="middle" font-size="13" fill="currentColor">${'ABC'[i]}</text></g>`).join('');
+ $('sym').innerHTML=`<g fill="none" stroke="currentColor" stroke-width="3.5" style="color:var(--ink)">${shape()}</g>${w}
+ <line x1="${['NAND','NOR','XNOR','NOT'].includes(g)?211:195}" y1="85" x2="270" y2="85" stroke="${y?cu:off}" stroke-width="4"/>
+ <circle cx="290" cy="85" r="17" fill="${y?cu:'transparent'}" stroke="${y?cu:off}" stroke-width="2.5" style="${y?'filter:drop-shadow(0 0 8px var(--cu))':''}"/>
+ <text x="290" y="90" text-anchor="middle" font-size="15" font-weight="700" fill="${y?'#fff':'currentColor'}">${y}</text><text x="290" y="58" text-anchor="middle" font-size="13" fill="currentColor">Y</text>`;
+ $('sym').style.color='var(--ink)';
+ $('sym').querySelectorAll('[data-i]').forEach(e=>e.addEventListener('click',()=>{inp[+e.dataset.i]^=1;draw()}));
+ let ex=G[g].ex;if(k===3)ex=ex.replace('A·B','A·B·C').replace('A + B','A + B + C').replace('A ⊕ B','A ⊕ B ⊕ C');
+ $('ex').textContent=ex;$('yv').textContent='Y = '+y;
+ $('ic').innerHTML=`<span lang="ar">الشريحة الشائعة في المختبر: </span><span lang="en">Common lab chip: </span><b dir="ltr">${G[g].ic}</b>`;
+ $('desc').innerHTML=`<span lang="ar">${G[g].ar}</span><span lang="en">${G[g].en}</span>`;
+ const rows=[];for(let r=0;r<2**k;r++){const v=[...Array(k)].map((_,i)=>(r>>(k-1-i))&1),o=G[g].f(v)?1:0,cur=v.every((b,i)=>b===a[i]);
+ rows.push(`<tr style="${cur?'background:color-mix(in srgb,var(--cu) 18%,transparent);font-weight:700':''}">${v.map(b=>`<td style="padding:6px 16px;border-bottom:1px solid var(--line)">${b}</td>`).join('')}<td style="padding:6px 16px;border-bottom:1px solid var(--line);color:var(--cu);font-weight:700">${o}</td></tr>`)}
+ $('tt').innerHTML=`<tr>${'ABC'.slice(0,k).split('').map(c=>`<th style="padding:6px 16px;border-bottom:2px solid var(--cu)">${c}</th>`).join('')}<th style="padding:6px 16px;border-bottom:2px solid var(--cu)">Y</th></tr>`+rows.join('')}
+$('gb').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;g=b.dataset.g;btns();draw()});
+$('nb').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;n=+b.dataset.n;btns();draw()});
+btns();draw();
+})();
+</script>
+
+</main>
+<footer><span lang="ar">بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، قسم الهندسة الكهربائية، جامعة واسط</span><span lang="en">Electrical Engineering Hub · by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit</span></footer>
+<script>(()=>{const r=document.documentElement,b=document.getElementById('lng');
+const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
+b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
+const s=document.getElementById('shr');if(s)s.addEventListener('click',async()=>{const u=location.href.split('#')[0];try{if(navigator.share)await navigator.share({title:document.title,url:u});else{await navigator.clipboard.writeText(u);s.querySelector('[lang=ar]').textContent='تم نسخ الرابط ✓';s.querySelector('[lang=en]').textContent='Link copied ✓'}}catch(e){}});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>
+</body>
+</html>
