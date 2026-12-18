@@ -97,3 +97,8 @@ textarea{width:100%;font:inherit;font-size:15.5px;color:var(--ink);background:va
 
 .ex .eg{grid-column:1/-1;color:var(--mute);font-size:13.5px;margin-top:-2px}
 .ex .el small{font-weight:400;color:var(--cu)}
+
+/* articles */
+.art{font-size:17px;line-height:1.9;max-width:72ch}.art h2{font-size:20px}.art table{border-collapse:collapse;margin:10px 0}.art td,.art th{border:1px solid var(--line);padding:6px 12px}
+.art a{color:var(--cu);font-weight:700}.art li{margin:4px 0}
+@media print{.tbtn,.ta{display:none!important}.tbl{min-width:0!important}}

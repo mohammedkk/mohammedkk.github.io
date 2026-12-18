@@ -22,7 +22,7 @@
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-SZJRTMWGZW');</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/sub.css?v=d78283af">
+<link rel="stylesheet" href="/assets/sub.css?v=0052e045">
 <script>(()=>{const r=document.documentElement;let l='ar',m='auto';try{l=localStorage.getItem('mhk-lang')||'ar';m=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
 r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
 const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
@@ -41,7 +41,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div id="qr"></div>
 <script>
 (()=>{
-const T={lab:['مختبر','Lab','📘'],exp:['تجربة','Experiment','🔬'],law:['قانون','Law','⚡'],sim:['محاكي','Simulator','🧪']};
+const T={lab:['مختبر','Lab','📘'],exp:['تجربة','Experiment','🔬'],law:['قانون','Law','⚡'],sim:['محاكي','Simulator','🧪'],art:['مقال','Article','📰']};
 let D=[],f='';const $=i=>document.getElementById(i);
 const norm=s=>String(s).toLowerCase().normalize('NFKD').replace(/[ً-ٰٟـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[̀-ͯ]/g,'').replace(/[^\p{L}\p{N}+.=⊕·]+/gu,' ').trim();
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -50,14 +50,14 @@ function run(){const raw=$('q').value.trim();const ws=norm(raw).split(' ').filte
  history.replaceState(null,'',raw?'?q='+encodeURIComponent(raw):location.pathname);
  if(!ws.length){$('qr').innerHTML='';$('qn').innerHTML='';return}
  const res=[];for(const d of D){if(f&&d[0]!==f)continue;const ti=d._t,all=d._a;if(!ws.every(w=>all.includes(w)))continue;
-  let sc=ws.reduce((a,w)=>a+(ti.includes(w)?3:1)+(ti.startsWith(w)?2:0),0)+({lab:2,sim:1.5,law:1,exp:0}[d[0]]);res.push([sc,d])}
+  let sc=ws.reduce((a,w)=>a+(ti.includes(w)?3:1)+(ti.startsWith(w)?2:0),0)+({lab:2,sim:1.5,law:1,art:1,exp:0}[d[0]]);res.push([sc,d])}
  res.sort((a,b)=>b[0]-a[0]);
  $('qn').innerHTML=`<span lang="ar">${res.length} نتيجة</span><span lang="en">${res.length} results</span>`;
  $('qr').innerHTML=res.slice(0,60).map(([s,d])=>`<a class="qi" href="${esc(d[5])}"><span class="qt">${T[d[0]][2]} <span lang="ar">${T[d[0]][0]}</span><span lang="en">${T[d[0]][1]}</span></span><b><span lang="ar">${esc(d[1])}</span><span lang="en">${esc(d[2])}</span></b><small><span lang="ar">${esc(d[3]).slice(0,180)}</span><span lang="en">${esc(d[4]).slice(0,180)}</span></small></a>`).join('')||`<p class="note"><span lang="ar">لا توجد نتائج. جرّب كلمة أقصر أو بالإنكليزية.</span><span lang="en">No results. Try a shorter word or Arabic.</span></p>`}
 $('qf').innerHTML=[['','الكل','All']].concat(Object.entries(T).map(([k,v])=>[k,v[0],v[1]])).map(([k,a,e])=>`<button type="button" class="tbtn${k?' ghost':''}" data-f="${k}" style="min-height:34px"><span lang="ar">${a}</span><span lang="en">${e}</span></button>`).join('');
 $('qf').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;f=b.dataset.f;$('qf').querySelectorAll('button').forEach(x=>x.className='tbtn'+(x===b?'':' ghost'));run()});
 $('q').addEventListener('input',run);
-fetch('/assets/search-index.json?v=21ad1383').then(r=>r.json()).then(j=>{D=j.map(d=>Object.assign(d,{_t:norm(d[1]+' '+d[2]),_a:norm(d.join(' '))}));
+fetch('/assets/search-index.json?v=6724e28f').then(r=>r.json()).then(j=>{D=j.map(d=>Object.assign(d,{_t:norm(d[1]+' '+d[2]),_a:norm(d.join(' '))}));
  const q=new URLSearchParams(location.search).get('q');if(q)$('q').value=q;run()});
 })();
 </script>
