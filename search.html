@@ -22,7 +22,7 @@
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-SZJRTMWGZW');</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/sub.css?v=b6c649c4">
+<link rel="stylesheet" href="/assets/sub.css?v=d78283af">
 <script>(()=>{const r=document.documentElement;let l='ar',m='auto';try{l=localStorage.getItem('mhk-lang')||'ar';m=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
 r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
 const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
@@ -57,7 +57,7 @@ function run(){const raw=$('q').value.trim();const ws=norm(raw).split(' ').filte
 $('qf').innerHTML=[['','الكل','All']].concat(Object.entries(T).map(([k,v])=>[k,v[0],v[1]])).map(([k,a,e])=>`<button type="button" class="tbtn${k?' ghost':''}" data-f="${k}" style="min-height:34px"><span lang="ar">${a}</span><span lang="en">${e}</span></button>`).join('');
 $('qf').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;f=b.dataset.f;$('qf').querySelectorAll('button').forEach(x=>x.className='tbtn'+(x===b?'':' ghost'));run()});
 $('q').addEventListener('input',run);
-fetch('/assets/search-index.json?v=ab05a947').then(r=>r.json()).then(j=>{D=j.map(d=>Object.assign(d,{_t:norm(d[1]+' '+d[2]),_a:norm(d.join(' '))}));
+fetch('/assets/search-index.json?v=b8c79521').then(r=>r.json()).then(j=>{D=j.map(d=>Object.assign(d,{_t:norm(d[1]+' '+d[2]),_a:norm(d.join(' '))}));
  const q=new URLSearchParams(location.search).get('q');if(q)$('q').value=q;run()});
 })();
 </script>

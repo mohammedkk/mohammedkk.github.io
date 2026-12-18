@@ -94,3 +94,6 @@ textarea{width:100%;font:inherit;font-size:15.5px;color:var(--ink);background:va
 /* app QR */
 .qrc{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.qrc>div:last-child{flex:1 1 260px}
 .qrs{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}.qrs figure{margin:0;text-align:center}.qrs img{width:170px;height:170px;border-radius:12px;background:#fff;padding:6px;display:block}.qrs figcaption{font-weight:700;margin-top:6px}.qrs figcaption a{text-decoration:none}
+
+.ex .eg{grid-column:1/-1;color:var(--mute);font-size:13.5px;margin-top:-2px}
+.ex .el small{font-weight:400;color:var(--cu)}
