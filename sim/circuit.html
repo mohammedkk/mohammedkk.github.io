@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محاكي دوائر التوالي والتوازي | Series and parallel circuits</title>
+<meta name="description" content="اكتب قيم المقاومات والجهد وشاهد التيار والجهد والقدرة في كل مقاومة، مع التحقق من قانوني كيرشوف. Enter the resistors and supply and see the current, voltage and power in each one, with a Kirchhoff check.">
+<link rel="canonical" href="https://mohammedkk.github.io/sim/circuit.html">
+<meta property="og:title" content="محاكي دوائر التوالي والتوازي | Series and parallel circuits">
+<meta property="og:description" content="اكتب قيم المقاومات والجهد وشاهد التيار والجهد والقدرة في كل مقاومة، مع التحقق من قانوني كيرشوف. Enter the resistors and supply and see the current, voltage and power in each one, with a Kirchhoff check.">
+<meta property="og:url" content="https://mohammedkk.github.io/sim/circuit.html">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mohammedkk.github.io/og-image.png">
+<meta property="og:locale" content="ar_IQ">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b4f6c">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Series and parallel circuits", "alternateName": "محاكي دوائر التوالي والتوازي", "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "url": "https://mohammedkk.github.io/sim/circuit.html", "author": {"@type": "Person", "name": "Mohammed Hamzah Khudhur"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://mohammedkk.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Simulators", "item": "https://mohammedkk.github.io/#teaching"}, {"@type": "ListItem", "position": 3, "name": "Series and parallel circuits"}]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/sub.css?v=549f15a8">
+<script>(()=>{const r=document.documentElement;let l='ar',m='auto';try{l=localStorage.getItem('mhk-lang')||'ar';m=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
+r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
+const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
+r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</script>
+</head>
+<body>
+<header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
+<div class="acts"><a class="srch" href="/quiz.html" aria-label="Test yourself" title="اختبر نفسك">📝</a><a class="srch" href="/search.html" aria-label="Search">🔍</a><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
+<main>
+<nav class="crumb" aria-label="breadcrumb"><a href="/"><span lang="ar">الرئيسية</span><span lang="en">Home</span></a> › <a href="/#teaching"><span lang="ar">محاكيات</span><span lang="en">Simulators</span></a> › <span lang="ar">محاكي دوائر التوالي والتوازي</span><span lang="en">Series and parallel circuits</span></nav>
+<h1><span lang="ar">محاكي دوائر التوالي والتوازي</span><span lang="en">Series and parallel circuits</span></h1><p class='sub'><span lang="ar">اكتب قيم المقاومات والجهد وشاهد التيار والجهد والقدرة في كل مقاومة، مع التحقق من قانوني كيرشوف.</span><span lang="en">Enter the resistors and supply and see the current, voltage and power in each one, with a Kirchhoff check.</span></p>
+<div class="card" style="margin-top:16px">
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+<button class="tbtn" id="ms" type="button"><span lang="ar">توالي</span><span lang="en">Series</span></button>
+<button class="tbtn ghost" id="mp" type="button"><span lang="ar">توازي</span><span lang="en">Parallel</span></button>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px">
+<div><label for="V"><span lang="ar">جهد المصدر (V)</span><span lang="en">Supply (V)</span></label><input id="V" type="number" min="0" step="0.5" value="12" style="width:100%"></div>
+<div><label for="R1">R1 (Ω)</label><input id="R1" type="number" min="0" value="100" style="width:100%"></div>
+<div><label for="R2">R2 (Ω)</label><input id="R2" type="number" min="0" value="220" style="width:100%"></div>
+<div><label for="R3">R3 (Ω)</label><input id="R3" type="number" min="0" value="470" style="width:100%"></div>
+<div><label for="R4"><span lang="ar">R4 (Ω، اتركه فارغاً)</span><span lang="en">R4 (Ω, optional)</span></label><input id="R4" type="number" min="0" value="" style="width:100%"></div>
+</div>
+<svg id="dg" viewBox="0 0 520 200" style="width:100%;max-width:620px;display:block;margin:16px auto 0;direction:ltr" role="img" aria-label="circuit"></svg>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:10px">
+<div><span lang="ar">المقاومة المكافئة</span><span lang="en">Equivalent resistance</span><div class="out" id="req">—</div></div>
+<div><span lang="ar">التيار الكلي</span><span lang="en">Total current</span><div class="out" id="it">—</div></div>
+<div><span lang="ar">القدرة الكلية</span><span lang="en">Total power</span><div class="out" id="pt">—</div></div>
+</div>
+</div>
+<h2><span lang="ar">قيم كل مقاومة</span><span lang="en">Each resistor</span></h2>
+<div style="overflow-x:auto"><table id="tb" class="tbl" style="direction:ltr;text-align:center"></table></div>
+<p id="chk" class="note"></p>
+<p><span lang="ar">في التوالي يمر التيار نفسه في كل المقاومات ويتوزع الجهد عليها (R<sub>eq</sub> = R1 + R2 + …). في التوازي يكون الجهد نفسه على كل مقاومة ويتوزع التيار (1/R<sub>eq</sub> = 1/R1 + 1/R2 + …). جرّب أن تجعل إحدى المقاومات صغيرة جداً في التوازي ولاحظ كيف تسحب أغلب التيار.</span><span lang="en">In series the same current flows through every resistor and the voltage divides (R<sub>eq</sub> = R1 + R2 + …). In parallel every resistor sees the same voltage and the current divides (1/R<sub>eq</sub> = 1/R1 + 1/R2 + …). Make one parallel resistor very small and watch it take most of the current.</span></p>
+<script>
+(()=>{
+const $=i=>document.getElementById(i);let par=false;
+const fR=v=>!isFinite(v)?'∞':v>=1e6?+(v/1e6).toPrecision(4)+' MΩ':v>=1e3?+(v/1e3).toPrecision(4)+' kΩ':+v.toPrecision(4)+' Ω';
+const fI=v=>Math.abs(v)>=1?+v.toPrecision(4)+' A':Math.abs(v)>=1e-3?+(v*1e3).toPrecision(4)+' mA':+(v*1e6).toPrecision(4)+' µA';
+const fP=v=>Math.abs(v)>=1?+v.toPrecision(4)+' W':+(v*1e3).toPrecision(4)+' mW';
+const fV=v=>+v.toPrecision(4)+' V';
+function run(){const V=+$('V').value||0;const R=['R1','R2','R3','R4'].map(k=>$(k).value===''?null:+$(k).value).filter(r=>r!==null&&r>0);
+ if(!R.length){$('req').textContent='—';return}
+ const Req=par?1/R.reduce((a,r)=>a+1/r,0):R.reduce((a,r)=>a+r,0),I=V/Req;
+ $('req').textContent=fR(Req);$('it').textContent=fI(I);$('pt').textContent=fP(V*I);
+ const rows=R.map((r,i)=>{const v=par?V:I*r,ii=par?V/r:I;return[i+1,r,v,ii,v*ii]});
+ $('tb').innerHTML=`<tr><th></th><th>R</th><th>V</th><th>I</th><th>P</th></tr>`+rows.map(x=>`<tr><td><b>R${x[0]}</b></td><td>${fR(x[1])}</td><td>${fV(x[2])}</td><td>${fI(x[3])}</td><td>${fP(x[4])}</td></tr>`).join('');
+ const sv=rows.reduce((a,x)=>a+x[2],0),si=rows.reduce((a,x)=>a+x[3],0);
+ $('chk').innerHTML=par?`<span lang="ar">قانون كيرشوف للتيار: مجموع تيارات الفروع = ${fI(si)} = التيار الكلي ✓</span><span lang="en">KCL: branch currents add up to ${fI(si)} = total current ✓</span>`
+  :`<span lang="ar">قانون كيرشوف للجهد: مجموع الجهود = ${fV(sv)} = جهد المصدر ✓</span><span lang="en">KVL: voltage drops add up to ${fV(sv)} = supply ✓</span>`;
+ draw(R,rows)}
+function draw(R,rows){const n=R.length;let s='<g fill="none" stroke="currentColor" stroke-width="2.5">';
+ const res=(x,y,vert)=>vert?`<path d="M${x} ${y-30} v8 l8 4 -16 6 16 6 -16 6 16 6 -8 4 v8"/>`:`<path d="M${x-30} ${y} h8 l4 -8 6 16 6 -16 6 16 6 -16 4 8 h8"/>`;
+ s+=`<line x1="40" y1="70" x2="40" y2="130"/><line x1="28" y1="90" x2="52" y2="90"/><line x1="34" y1="110" x2="46" y2="110"/>`;
+ if(!par){const xs=R.map((_,i)=>120+i*(320/Math.max(1,n-1||1))*(n>1?1:0)+(n===1?160:0));
+  s+=`<line x1="40" y1="70" x2="40" y2="30"/><line x1="40" y1="170" x2="40" y2="130"/><line x1="40" y1="170" x2="480" y2="170"/><line x1="480" y1="170" x2="480" y2="30"/>`;
+  let px=40;xs.forEach(x=>{s+=`<line x1="${px}" y1="30" x2="${x-30}" y2="30"/>`+res(x,30,false);px=x+30});s+=`<line x1="${px}" y1="30" x2="480" y2="30"/>`;
+  s+='</g>'+xs.map((x,i)=>`<text x="${x}" y="58" text-anchor="middle" font-size="13" fill="currentColor">R${i+1}</text><text x="${x}" y="74" text-anchor="middle" font-size="12" fill="var(--cu)">${fV(rows[i][2])}</text>`).join('');}
+ else{const xs=R.map((_,i)=>150+i*90);
+  s+=`<line x1="40" y1="70" x2="40" y2="30"/><line x1="40" y1="170" x2="40" y2="130"/><line x1="40" y1="30" x2="${xs[n-1]}" y2="30"/><line x1="40" y1="170" x2="${xs[n-1]}" y2="170"/>`;
+  xs.forEach(x=>{s+=`<line x1="${x}" y1="30" x2="${x}" y2="70"/>`+res(x,100,true)+`<line x1="${x}" y1="130" x2="${x}" y2="170"/>`});
+  s+='</g>'+xs.map((x,i)=>`<text x="${x+16}" y="96" font-size="13" fill="currentColor">R${i+1}</text><text x="${x+16}" y="112" font-size="12" fill="var(--cu)">${fI(rows[i][3])}</text>`).join('');}
+ s+=`<text x="10" y="104" font-size="13" fill="currentColor">${+(+$('V').value||0)}V</text>`;$('dg').innerHTML=s;$('dg').style.color='var(--ink)'}
+const mode=p=>{par=p;$('ms').className='tbtn'+(p?' ghost':'');$('mp').className='tbtn'+(p?'':' ghost');run()};
+$('ms').onclick=()=>mode(false);$('mp').onclick=()=>mode(true);
+['V','R1','R2','R3','R4'].forEach(k=>$(k).addEventListener('input',run));run();
+})();
+</script>
+
+</main>
+<footer><span lang="ar">بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، قسم الهندسة الكهربائية، جامعة واسط</span><span lang="en">Electrical Engineering Hub · by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit</span></footer>
+<script>(()=>{const r=document.documentElement,b=document.getElementById('lng');
+const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
+b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
+const s=document.getElementById('shr');if(s)s.addEventListener('click',async()=>{const u=location.href.split('#')[0];try{if(navigator.share)await navigator.share({title:document.title,url:u});else{await navigator.clipboard.writeText(u);s.querySelector('[lang=ar]').textContent='تم نسخ الرابط ✓';s.querySelector('[lang=en]').textContent='Link copied ✓'}}catch(e){}});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="/assets/account.js?v=cddc9042"></script>
+</body>
+</html>
