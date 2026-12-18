@@ -92,4 +92,5 @@ textarea{width:100%;font:inherit;font-size:15.5px;color:var(--ink);background:va
 .tbl th{text-align:start;border-bottom:2px solid var(--cu);padding:8px}
 .tbl td{border-bottom:1px solid var(--line);padding:8px}.tbl a{color:var(--cu);text-decoration:none}
 /* app QR */
-.qrc{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.qrc img{width:200px;height:200px;border-radius:12px;background:#fff;padding:6px;flex:none}.qrc>div{flex:1 1 260px}
+.qrc{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.qrc>div:last-child{flex:1 1 260px}
+.qrs{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}.qrs figure{margin:0;text-align:center}.qrs img{width:170px;height:170px;border-radius:12px;background:#fff;padding:6px;display:block}.qrs figcaption{font-weight:700;margin-top:6px}.qrs figcaption a{text-decoration:none}

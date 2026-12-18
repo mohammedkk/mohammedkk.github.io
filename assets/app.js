@@ -32,7 +32,11 @@ document.addEventListener("click", async e => {
 async function appPage() {
   const root = document.getElementById("app-root"); if (!root) return;
   const st = document.getElementById("inst-state");
-  if (isStandalone()) st.innerHTML = bi("✓ أنت تستخدم التطبيق المثبَّت الآن.", "✓ You are using the installed app.");
+  const want = new URLSearchParams(location.search).get("p");
+  if (!isStandalone() && want === "ios" && !isIOS) st.innerHTML = bi("هذا رمز أجهزة آبل. افتح الرابط في Safari على iPhone أو iPad.", "This is the Apple code. Open the link in Safari on an iPhone or iPad.");
+  if (!isStandalone() && want === "android" && isIOS) st.innerHTML = bi("هذا رمز أجهزة أندرويد. على iPhone اتبع الخطوات أدناه.", "This is the Android code. On iPhone, follow the steps below.");
+  if (want === "ios" || isIOS) document.getElementById("ios-steps").hidden = false;
+  if (st.innerHTML) {} else if (isStandalone()) st.innerHTML = bi("✓ أنت تستخدم التطبيق المثبَّت الآن.", "✓ You are using the installed app.");
   else if (isIOS) { document.getElementById("ios-steps").hidden = false; st.innerHTML = bi("على iPhone وiPad يُثبَّت التطبيق من زر المشاركة في Safari، كما في الخطوات أدناه.", "On iPhone and iPad, install from Safari's Share button as shown below."); }
   else st.innerHTML = bi("اضغط زر «ثبّت التطبيق». إذا لم يظهر، افتح قائمة المتصفح ⋮ واختر «تثبيت التطبيق» أو «الإضافة إلى الشاشة الرئيسية».", "Press “Install the app”. If it does not appear, open the browser menu ⋮ and choose “Install app” or “Add to Home screen”.");
   const list = await fetch("/assets/offline-list.json", {cache: "no-store"}).then(r => r.json()).catch(() => null);
