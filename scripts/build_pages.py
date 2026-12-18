@@ -128,7 +128,9 @@ def page(path, title, desc, body, ld, crumbs, extra_head=""):
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0b4f6c">
-{lds}<link rel="preconnect" href="https://fonts.googleapis.com">
+{lds}<script async src="https://www.googletagmanager.com/gtag/js?id=G-SZJRTMWGZW"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}gtag('js',new Date());gtag('config','G-SZJRTMWGZW');</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/sub.css?v={ver('assets/sub.css')}">
 {extra_head}{HEAD_JS}
