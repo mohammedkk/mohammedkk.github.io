@@ -91,3 +91,5 @@ textarea{width:100%;font:inherit;font-size:15.5px;color:var(--ink);background:va
 .tbl{border-collapse:collapse;width:100%;min-width:560px;font-size:14.5px}
 .tbl th{text-align:start;border-bottom:2px solid var(--cu);padding:8px}
 .tbl td{border-bottom:1px solid var(--line);padding:8px}.tbl a{color:var(--cu);text-decoration:none}
+/* app QR */
+.qrc{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.qrc img{width:200px;height:200px;border-radius:12px;background:#fff;padding:6px;flex:none}.qrc>div{flex:1 1 260px}
