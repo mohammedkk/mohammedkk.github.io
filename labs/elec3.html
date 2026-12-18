@@ -29,15 +29,27 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 </head>
 <body>
 <header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
-<div class="acts"><button id="lng" type="button">English</button></div></div></header>
+<div class="acts"><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
 <main>
 <nav class="crumb" aria-label="breadcrumb"><a href="/"><span lang="ar">الرئيسية</span><span lang="en">Home</span></a> › <a href="/#teaching"><span lang="ar">الملازم</span><span lang="en">Lab manuals</span></a> › <span lang="ar">مختبر الإلكترونيك – المرحلة الثالثة</span><span lang="en">Electronics Lab – Stage 3</span></nav>
 <h1><span lang="ar">مختبر الإلكترونيك – المرحلة الثالثة</span><span lang="en">Electronics Lab – Stage 3</span></h1><p class="sub"><span lang="ar">إشراف م. زين العابدين حبيب وم. محمد حمزة خضر</span><span lang="en">Supervised by Zainalabiden Habeeb and Mohammed Hamzah Khudhur</span></p>
 <div class="meta"><span class="chip"><span lang="ar">المرحلة الثالثة</span><span lang="en">Third stage</span></span></div>
 <div class="ab"><div><h3><span lang="ar">نبذة عن المختبر</span><span lang="en">About the lab</span></h3><p><span lang="ar">يكمل مختبر المرحلة الثانية بدوائر أعقد مثل مضخمات العمليات والمذبذبات والمرشحات الفعالة والمضخمات متعددة المراحل.</span><span lang="en">Continues from stage 2 with op-amps, oscillators, active filters and multistage amplifiers.</span></p></div><div><h3><span lang="ar">أهمية المختبر</span><span lang="en">Why it matters</span></h3><p><span lang="ar">هذه الدوائر تدخل في أنظمة القياس والاتصالات والسيطرة، ويحتاجها الطالب في مشاريع التخرج.</span><span lang="en">These circuits appear in instrumentation, communications and control systems and in graduation projects.</span></p></div></div>
 <div class="ta"><span class="tbtn off">📄 <span lang="ar">الملزمة: تُضاف قريباً</span><span lang="en">Manual: coming soon</span></span><button class="tbtn ghost" id="shr" type="button"><span lang="ar">مشاركة الصفحة</span><span lang="en">Share this page</span></button></div>
+<section id="me-lab" data-lab="elec3">
+<div id="me-out" class="mebox"><span lang="ar">سجّل دخولك لتتابع تقدّمك في التجارب، وتكتب ملاحظاتك الخاصة، وتشارك في التعليقات.</span><span lang="en">Sign in to track your progress, keep private notes and join the comments.</span> <a class="tbtn tologin" href="/login.html"><span lang="ar">دخول / اشتراك</span><span lang="en">Sign in / Join</span></a></div>
+<div id="me-in" class="mebox" hidden><span lang="ar">تابع ملاحظاتك وتعليقاتك في أسفل الصفحة.</span><span lang="en">Your notes and comments are at the bottom of the page.</span> <a href="/account.html" style="color:var(--cu)"><span lang="ar">صفحتي ←</span><span lang="en">My page →</span></a><p id="pmsg" class="note" style="margin:4px 0 0"></p></div>
+</section>
 <h2><span lang="ar">التجارب</span><span lang="en">Experiments</span></h2><p class="note"><span lang="ar">فيديوهات تجارب هذا المختبر تُضاف قريباً.</span><span lang="en">Experiment videos for this lab are coming soon.</span></p>
 
+<h2 id="mynotes"><span lang="ar">ملاحظاتي</span><span lang="en">My notes</span> <span class="note" style="font-size:14px;font-weight:400"><span lang="ar">(خاصة بك، لا يراها أحد غيرك)</span><span lang="en">(private, only you can see them)</span></span></h2>
+<div id="notes-wrap"><textarea id="note" rows="6" maxlength="5000" placeholder="✍️"></textarea><p id="nst" class="note" style="margin:4px 0 0"></p></div>
+<h2 id="comments"><span lang="ar">الأسئلة والتعليقات</span><span lang="en">Questions and comments</span> (<span id="cmn">0</span>)</h2>
+<div id="cmlist"><p class="note">…</p></div>
+<p id="cmlogin" class="mebox"><span lang="ar">لكتابة سؤال أو تعليق </span><span lang="en">To ask a question or comment, </span><a class="tologin" href="/login.html" style="color:var(--cu);font-weight:700"><span lang="ar">سجّل دخولك</span><span lang="en">sign in</span></a>.</p>
+<p id="cmunv" class="mebox" hidden><span lang="ar">لتتمكن من التعليق أكّد بريدك الإلكتروني أولاً.</span><span lang="en">Confirm your email before commenting.</span> <button id="cmverify" class="tbtn ghost" type="button"><span lang="ar">أرسل رسالة التأكيد</span><span lang="en">Send confirmation email</span></button></p>
+<form id="cmf" hidden><textarea id="cmt" rows="3" maxlength="2000" required></textarea><button id="cmsend" class="tbtn" type="submit"><span lang="ar">نشر التعليق</span><span lang="en">Post comment</span></button></form>
+<p id="cmmsg" class="note"></p>
 <h2><span lang="ar">مختبرات أخرى في المرحلة الثالثة</span><span lang="en">More labs in third stage</span></h2><div class="rel"><a href="/labs/mach3.html"><span lang="ar">مختبر المكائن الكهربائية – المرحلة الثالثة</span><span lang="en">Electrical Machines Lab – Stage 3</span></a></div>
 <p style="margin-top:30px"><a class="tbtn ghost" href="/#teaching"><span lang="ar">← كل المختبرات والملازم</span><span lang="en">← All labs and manuals</span></a></p>
 </main>
@@ -47,5 +59,9 @@ const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};s
 b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
 const s=document.getElementById('shr');if(s)s.addEventListener('click',async()=>{const u=location.href.split('#')[0];try{if(navigator.share)await navigator.share({title:document.title,url:u});else{await navigator.clipboard.writeText(u);s.querySelector('[lang=ar]').textContent='تم نسخ الرابط ✓';s.querySelector('[lang=en]').textContent='Link copied ✓'}}catch(e){}});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="/assets/account.js"></script>
 </body>
 </html>

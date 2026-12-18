@@ -1,0 +1,42 @@
+rules_version = '2';
+// Security rules for the Electrical Engineering Hub (project ee-hub-59690).
+// Paste into Firebase console → Firestore Database → Rules, then Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function verified() {
+      return signedIn() && (request.auth.token.email_verified == true
+        || request.auth.token.firebase.sign_in_provider == 'google.com');
+    }
+    function admin() {
+      return signedIn() && request.auth.token.email != null
+        && request.auth.token.email.lower() in ['mhmdhmazahkut@gmail.com', 'mohammad.hamzah@uowasit.edu.iq'];
+    }
+
+    // Each student's own progress and notes: only that student can read or write them.
+    match /users/{uid}/{col}/{lab} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && col in ['progress', 'notes'] && lab.size() <= 20
+        && (col != 'notes' || (request.resource.data.text is string && request.resource.data.text.size() <= 5000));
+    }
+
+    // Public comments on lab pages: anyone can read; signed-in students with a
+    // confirmed email can post; the author or the site owner can delete.
+    match /comments/{id} {
+      allow read: if true;
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly(['lab', 'uid', 'name', 'text', 'admin', 'created'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.lab is string && request.resource.data.lab.size() <= 20
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
+        && request.resource.data.created == request.time
+        && (request.resource.data.admin == false || admin());
+      allow update: if false;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || admin());
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}
