@@ -69,7 +69,7 @@ function vals(){return{R:step(+$('R').value,100),C:step(+$('C').value,1e-9),V:+$
 function draw(){const{R,C,V}=vals(),tau=R*C;$('Rv').textContent=fR(R);$('Cv').textContent=fC(C);$('Vv').textContent=V+' V';
  $('tau').textContent=fT(tau);$('t5').textContent=fT(5*tau);
  const cv=$('cv'),x=cv.getContext('2d'),W=cv.width,H=cv.height,L=60,B=H-46,T=24,Rr=W-20;
- const cs=getComputedStyle(document.documentElement),ink=cs.getPropertyValue('--ink'),mute=cs.getPropertyValue('--mute'),cu=cs.getPropertyValue('--cu'),ln=cs.getPropertyValue('--line'),pet=cs.getPropertyValue('--pet');
+ const col=v=>{const e=document.createElement('i');e.style.color=`var(${v})`;document.body.appendChild(e);const c=getComputedStyle(e).color;e.remove();return c};const ink=col('--ink'),mute=col('--mute'),cu=col('--cu'),ln=col('--line'),pet=col('--ink');
  x.clearRect(0,0,W,H);x.font='15px "IBM Plex Sans",sans-serif';x.lineWidth=1;
  for(let k=0;k<=5;k++){const px=L+(Rr-L)*k/5;x.strokeStyle=ln;x.beginPath();x.moveTo(px,T);x.lineTo(px,B);x.stroke();x.fillStyle=mute;x.textAlign='center';x.fillText(k+'τ',px,B+20)}
  [0,.368,.632,1].forEach(p=>{const py=B-(B-T)*p;x.strokeStyle=ln;x.setLineDash(p%1?[5,5]:[]);x.beginPath();x.moveTo(L,py);x.lineTo(Rr,py);x.stroke();x.setLineDash([]);x.fillStyle=mute;x.textAlign='right';x.fillText((V*p).toFixed(p%1?2:0)+'V',L-6,py+5)});
