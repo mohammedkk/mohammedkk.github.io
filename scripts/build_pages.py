@@ -272,6 +272,9 @@ def search_index(teach):
             out.append(["exp", e[2], e[3], t["ar"] + " · " + e[0], t["en"] + " · " + e[1], f"/labs/{t['id']}.html#e{i}"])
     for k, v in SIMS.items():
         out.append(["sim", v[0], v[1], v[2], v[3], f"/sim/{k}.html"])
+    for a in load_articles():
+        out.append(["art", a["title"], a.get("title_en", a["title"]), a["summary"] + " " + a["text"][:400], a["summary"], f"/articles/{a['slug']}.html"])
+    out.append(["sim", "مكتبة الملفات والجداول", "Files and reference tables", "جداول الكابلات والقواطع والترميز اللوني وAWG وقالب تقرير المختبر", "Cable and breaker tables, colour code, AWG, lab report template", "/library.html"])
     out.append(["sim", "اختبر نفسك", "Test yourself", "اختبارات قصيرة لكل المختبرات", "Self-test quizzes for every lab", "/quiz.html"])
     for l in load_laws():
         out.append(["law", l[1], l[2], l[3] + " — " + l[4], l[3] + " — " + l[5], "/?lq=" + l[2].replace(" ", "+") + "#laws"])
@@ -287,7 +290,7 @@ def search_page():
 <div id="qr"></div>
 <script>
 (()=>{{
-const T={{lab:['مختبر','Lab','📘'],exp:['تجربة','Experiment','🔬'],law:['قانون','Law','⚡'],sim:['محاكي','Simulator','🧪']}};
+const T={{lab:['مختبر','Lab','📘'],exp:['تجربة','Experiment','🔬'],law:['قانون','Law','⚡'],sim:['محاكي','Simulator','🧪'],art:['مقال','Article','📰']}};
 let D=[],f='';const $=i=>document.getElementById(i);
 const norm=s=>String(s).toLowerCase().normalize('NFKD').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[\u0300-\u036f]/g,'').replace(/[^\\p{{L}}\\p{{N}}+.=⊕·]+/gu,' ').trim();
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}}[c]));
@@ -296,7 +299,7 @@ function run(){{const raw=$('q').value.trim();const ws=norm(raw).split(' ').filt
  history.replaceState(null,'',raw?'?q='+encodeURIComponent(raw):location.pathname);
  if(!ws.length){{$('qr').innerHTML='';$('qn').innerHTML='';return}}
  const res=[];for(const d of D){{if(f&&d[0]!==f)continue;const ti=d._t,all=d._a;if(!ws.every(w=>all.includes(w)))continue;
-  let sc=ws.reduce((a,w)=>a+(ti.includes(w)?3:1)+(ti.startsWith(w)?2:0),0)+({{lab:2,sim:1.5,law:1,exp:0}}[d[0]]);res.push([sc,d])}}
+  let sc=ws.reduce((a,w)=>a+(ti.includes(w)?3:1)+(ti.startsWith(w)?2:0),0)+({{lab:2,sim:1.5,law:1,art:1,exp:0}}[d[0]]);res.push([sc,d])}}
  res.sort((a,b)=>b[0]-a[0]);
  $('qn').innerHTML=`<span lang="ar">${{res.length}} نتيجة</span><span lang="en">${{res.length}} results</span>`;
  $('qr').innerHTML=res.slice(0,60).map(([s,d])=>`<a class="qi" href="${{esc(d[5])}}"><span class="qt">${{T[d[0]][2]}} <span lang="ar">${{T[d[0]][0]}}</span><span lang="en">${{T[d[0]][1]}}</span></span><b><span lang="ar">${{esc(d[1])}}</span><span lang="en">${{esc(d[2])}}</span></b><small><span lang="ar">${{esc(d[3]).slice(0,180)}}</span><span lang="en">${{esc(d[4]).slice(0,180)}}</span></small></a>`).join('')||`<p class="note"><span lang="ar">لا توجد نتائج. جرّب كلمة أقصر أو بالإنكليزية.</span><span lang="en">No results. Try a shorter word or Arabic.</span></p>`}}
@@ -445,14 +448,86 @@ def build_guide():
     (ROOT / "course" / "guide.html").write_text(g, encoding="utf-8")
 
 
+def load_articles():
+    import markdown
+    arts = []
+    for f in sorted((ROOT / "scripts" / "articles").glob("*.md")):
+        raw = f.read_text(encoding="utf-8")
+        _, fm, body = raw.split("---", 2)
+        meta = {k.strip(): v.strip() for k, v in (l.split(":", 1) for l in fm.strip().splitlines())}
+        meta["html"] = markdown.markdown(body.strip(), extensions=["tables"])
+        meta["text"] = re.sub(r"<[^>]+>", " ", meta["html"])
+        arts.append(meta)
+    return sorted(arts, key=lambda a: a["date"], reverse=True)
+
+
+def article_pages(teach):
+    arts = load_articles()
+    (ROOT / "articles").mkdir(exist_ok=True)
+    L = {t["id"]: t for t in teach}
+    for a in arts:
+        lab = L.get(a.get("lab", ""))
+        more = "".join(f'<a href="/articles/{b["slug"]}.html">{esc(b["title"])}</a>' for b in arts if b is not a)
+        body = f"""<p class="note" style="margin:0">{esc(a['date'])} · {bi('م. محمد حمزة خضر', 'Mohammed Hamzah Khudhur')} · {" · ".join(esc(x.strip()) for x in a.get('tags', '').split(','))}</p>
+<h1>{esc(a['title'])}</h1>
+<p class="sub" lang="en" style="display:block!important;direction:ltr;text-align:start;font-size:14px">{esc(a.get('title_en', ''))}</p>
+<article class="art" lang="ar" dir="rtl">{a['html']}</article>
+{f'<p class="mebox">📘 {bi("مرتبط بـ", "Related:")} <a href="/labs/{lab["id"]}.html" style="color:var(--cu);font-weight:700">{bi(lab["ar"], lab["en"])}</a></p>' if lab else ''}
+<div class="ta"><button class="tbtn ghost" id="shr" type="button">{bi('مشاركة المقال', 'Share this article')}</button><a class="tbtn ghost" href="/articles/">{bi('← كل المقالات', '← All articles')}</a></div>
+{f'<h2>{bi("مقالات أخرى", "More articles")}</h2><div class="rel">{more}</div>' if more else ''}"""
+        ld = {"@context": "https://schema.org", "@type": "Article", "headline": a["title"], "alternativeHeadline": a.get("title_en", ""),
+              "datePublished": a["date"], "inLanguage": "ar", "description": a["summary"], "url": f"{SITE}/articles/{a['slug']}.html",
+              "author": {"@type": "Person", "name": "Mohammed Hamzah Khudhur", "url": SITE + "/"}, "image": SITE + "/og-image.png"}
+        (ROOT / "articles" / f"{a['slug']}.html").write_text(page(f"articles/{a['slug']}.html", a["title"] + " | بوابة الهندسة الكهربائية", a["summary"], body, ld,
+            [("الرئيسية", "Home", "/"), ("مقالات", "Articles", "/articles/"), (a["title"], a.get("title_en", a["title"]), None)]), encoding="utf-8")
+    cards = "".join(f'<a class="qi" href="/articles/{a["slug"]}.html"><span class="qt">{esc(a["date"])} · {esc(a.get("tags", ""))}</span><b>{esc(a["title"])}</b><small>{esc(a["summary"])}</small></a>' for a in arts)
+    body = f"""<h1>{bi('مقالات تقنية', 'Technical articles')}</h1>
+<p class="sub">{bi('مقالات عملية قصيرة بالعربي في التمديدات والحماية والقدرة، من خبرة المختبر والعمل الميداني.', 'Short practical articles in Arabic on wiring, protection and power, from lab and field experience.')}</p>
+<div style="margin-top:16px">{cards}</div>"""
+    (ROOT / "articles" / "index.html").write_text(page("articles/", "مقالات تقنية | Technical articles – بوابة الهندسة الكهربائية", "Practical Arabic articles on home wiring, protection and power.", body, None,
+        [("الرئيسية", "Home", "/"), ("مقالات", "Articles", None)]), encoding="utf-8")
+    return arts
+
+
+def library_page(teach):
+    SECT = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95]; IZ = [19.5, 27, 36, 46, 63, 85, 112, 138, 168, 213, 258]
+    BRK = [16, 25, 32, 40, 63, 80, 100, 125, 160, 200, 250]
+    USE = ["إنارة", "مآخذ", "مكيف · سخان", "مطبخ كهربائي", "تغذية لوحة فرعية", "تغذية بيت", "", "", "", "", ""]
+    cab = "".join(f"<tr><td>{s_}</td><td>{iz}</td><td>{min([b for b in [6,10,16,20,25,32,40,50,63,80,100,125,160,200,250] if b <= iz][-1:] or ['—'])}</td><td>{u}</td></tr>" for s_, iz, b, u in zip(SECT, IZ, BRK, USE))
+    COL = [("أسود", "#111", 0, "1"), ("بني", "#7a4a24", 1, "10"), ("أحمر", "#d22", 2, "100"), ("برتقالي", "#f07d12", 3, "1k"), ("أصفر", "#f2d11b", 4, "10k"), ("أخضر", "#1e9a3c", 5, "100k"), ("أزرق", "#1f5fd1", 6, "1M"), ("بنفسجي", "#7b3fb5", 7, "10M"), ("رمادي", "#8a8a8a", 8, ""), ("أبيض", "#f5f5f5", 9, ""), ("ذهبي", "#c9a227", "", "0.1 · ±5%"), ("فضي", "#c0c0c0", "", "0.01 · ±10%")]
+    rc = "".join(f'<tr><td><i style="display:inline-block;width:18px;height:18px;border-radius:50%;background:{c};border:1px solid #0004;vertical-align:middle"></i> {n}</td><td>{d_}</td><td>{m}</td></tr>' for n, c, d_, m in COL)
+    E12 = "1.0 1.2 1.5 1.8 2.2 2.7 3.3 3.9 4.7 5.6 6.8 8.2"; E24 = "1.0 1.1 1.2 1.3 1.5 1.6 1.8 2.0 2.2 2.4 2.7 3.0 3.3 3.6 3.9 4.3 4.7 5.1 5.6 6.2 6.8 7.5 8.2 9.1"
+    awg = "".join(f"<tr><td>{n if n > 0 else str(1 - n) + '/0'}</td><td>{0.127 * 92 ** ((36 - n) / 39):.3f}</td><td>{(0.127 * 92 ** ((36 - n) / 39)) ** 2 * 3.14159 / 4:.3f}</td></tr>" for n in [-3, -2, -1, 0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30])
+    man = "".join(f'<tr><td><a href="/labs/{t["id"]}.html">{bi(t["ar"], t["en"])}</a></td><td>{(f"<a class=tbtn href={esc(t[chr(112)+chr(100)+chr(102)])} download>📄 PDF</a>") if t["pdf"] else bi("تُضاف قريباً", "Coming soon")}</td></tr>' for t in teach)
+    body = f"""<h1>{bi('مكتبة الملفات والجداول', 'Files and reference tables')}</h1>
+<p class="sub">{bi('الملازم، وجداول مرجعية جاهزة للطباعة، وقالب تقرير المختبر، ورموز التطبيق. اضغط «اطبع» لتحصل على نسخة ورقية أو PDF.', 'Manuals, printable reference tables, the lab report template and the app QR codes. Press “Print” for paper or PDF.')}</p>
+<div class="ta"><button class="tbtn" type="button" onclick="print()">🖨️ {bi('اطبع الجداول', 'Print the tables')}</button><a class="tbtn tpl" href="/assets/lab-report-template.docx" download="تقرير-مختبر.docx">📝 {bi('قالب تقرير المختبر (Word)', 'Lab report template (Word)')}</a></div>
+<h2>{bi('الملازم', 'Lab manuals')}</h2><div style="overflow-x:auto"><table class="tbl">{man}</table></div>
+<h2>{bi('الكابلات والقواطع (نحاس PVC، داخل أنبوب، 30°C)', 'Cables and breakers (copper PVC, in conduit, 30 °C)')}</h2>
+<div style="overflow-x:auto"><table class="tbl" style="direction:ltr;text-align:center"><tr><th>mm²</th><th>I_z (A)</th><th>{bi('أكبر قاطع', 'Max breaker')} (A)</th><th>{bi('استخدام شائع', 'Typical use')}</th></tr>{cab}</table></div>
+<p class="note">{bi('قيم تقريبية من IEC 60364-5-52 لموصلين محمّلين. في حرارة الصيف العالية أو مع تجميع الكابلات تقل السعة.', 'Approximate IEC 60364-5-52 values for two loaded conductors; capacity drops in high heat or when cables are grouped.')}</p>
+<h2>{bi('الترميز اللوني للمقاومات', 'Resistor colour code')}</h2><table class="tbl" style="max-width:520px"><tr><th>{bi('اللون', 'Colour')}</th><th>{bi('الرقم', 'Digit')}</th><th>{bi('المضاعف · السماحية', 'Multiplier · tolerance')}</th></tr>{rc}</table>
+<h2>{bi('القيم القياسية للمقاومات والمتسعات', 'Standard component values')}</h2>
+<p style="direction:ltr;text-align:start"><b>E12:</b> {E12}<br><b>E24:</b> {E24}</p><p class="note">{bi('كل قيمة تتكرر بمضاعفات العشرة: 4.7Ω و47Ω و470Ω و4.7kΩ…', 'Each value repeats by powers of ten: 4.7 Ω, 47 Ω, 470 Ω, 4.7 kΩ…')}</p>
+<h2>AWG ↔ mm²</h2><div style="overflow-x:auto"><table class="tbl" style="direction:ltr;text-align:center;max-width:520px"><tr><th>AWG</th><th>{bi('القطر', 'Diameter')} (mm)</th><th>mm²</th></tr>{awg}</table></div>
+<h2>{bi('ألوان الأسلاك (IEC)', 'Wire colours (IEC)')}</h2>
+<table class="tbl" style="max-width:520px"><tr><td>{bi('الطور L (أحادي)', 'Phase L (single)')}</td><td>{bi('بني', 'Brown')}</td></tr><tr><td>{bi('الأطوار L1 · L2 · L3', 'Phases L1 · L2 · L3')}</td><td>{bi('بني · أسود · رمادي', 'Brown · black · grey')}</td></tr><tr><td>{bi('المحايد N', 'Neutral N')}</td><td>{bi('أزرق', 'Blue')}</td></tr><tr><td>{bi('الأرضي PE', 'Earth PE')}</td><td>{bi('أخضر/أصفر', 'Green/yellow')}</td></tr></table>
+<h2>{bi('رموز تحميل التطبيق', 'App QR codes')}</h2>
+<div class="ta"><a class="tbtn ghost" href="/icons/qr-android.png" download>🤖 Android QR (PNG)</a><a class="tbtn ghost" href="/icons/qr-ios.png" download> iPhone QR (PNG)</a></div>"""
+    (ROOT / "library.html").write_text(page("library.html", "مكتبة الملفات والجداول | Files and tables – بوابة الهندسة الكهربائية",
+        "Printable reference tables for electrical students: cables and breakers, resistor colour code, E12/E24 values, AWG, wire colours, plus the lab report template.", body, None,
+        [("الرئيسية", "Home", "/"), ("المكتبة", "Library", None)]), encoding="utf-8")
+
+
 def write_sw(teach):
-    pages = ["/", "/course/guide.html", "/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
+    arts = load_articles()
+    pages = ["/", "/course/guide.html", "/articles/", "/library.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
     assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js",
               f"/assets/search-index.json?v={ver('assets/search-index.json')}", "/manifest.webmanifest",
               "/icons/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/icons/qr-android.svg", "/icons/qr-ios.svg", FONT_CSS] + FB_SDK
     urls = pages + assets
     h = hashlib.sha1()
-    for u in pages[1:]: h.update((ROOT / u.lstrip("/")).read_bytes())
+    for u in pages[1:]: h.update((ROOT / (u.lstrip("/") + ("index.html" if u.endswith("/") else ""))).read_bytes())
     h.update((ROOT / "index.html").read_bytes())
     for a in assets: h.update(a.encode())
     cache = "eehub-" + h.hexdigest()[:10]
@@ -509,11 +584,13 @@ def main():
                      '<script type="application/ld+json">\n' + json.dumps(ld, ensure_ascii=False) + '\n</script>', idx, count=1, flags=re.S)
     assert n == 1, "Course list block not found in index.html"
     (ROOT / "index.html").write_text(idx, encoding="utf-8")
-    urls = [("", "1.0", "weekly")] + [(f"labs/{t['id']}.html", "0.8", "monthly") for t in teach] + [(f"sim/{k}.html", "0.7", "monthly") for k in SIMS] + [("course/guide.html", "0.8", "monthly")] + [("search.html", "0.5", "monthly"), ("quiz.html", "0.7", "monthly"), ("app.html", "0.6", "monthly")]
+    urls = [("", "1.0", "weekly")] + [(f"labs/{t['id']}.html", "0.8", "monthly") for t in teach] + [(f"sim/{k}.html", "0.7", "monthly") for k in SIMS] + [("course/guide.html", "0.8", "monthly"), ("articles/", "0.8", "weekly"), ("library.html", "0.7", "monthly")] + [(f"articles/{a['slug']}.html", "0.7", "monthly") for a in load_articles()] + [("search.html", "0.5", "monthly"), ("quiz.html", "0.7", "monthly"), ("app.html", "0.6", "monthly")]
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
         f"  <url><loc>{SITE}/{u}</loc><lastmod>{TODAY}</lastmod><changefreq>{f}</changefreq><priority>{p}</priority></url>\n" for u, p, f in urls) + "</urlset>\n"
     (ROOT / "sitemap.xml").write_text(sm, encoding="utf-8")
     build_guide()
+    arts = article_pages(teach)
+    library_page(teach)
     n_off = write_sw(teach)
     print(f"offline: {n_off} files")
     print(f"{len(teach)} lab pages, {len(SIMS)} simulators, {len(urls)} sitemap URLs")
