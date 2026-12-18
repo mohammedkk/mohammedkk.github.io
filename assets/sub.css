@@ -80,6 +80,7 @@ textarea{width:100%;font:inherit;font-size:15.5px;color:var(--ink);background:va
 .qz legend{padding:0 6px;font-size:16px}
 .qz label{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:8px;cursor:pointer;font-weight:400}
 .qz label:hover{background:var(--pet2)}.qz input{accent-color:var(--cu);margin-top:6px}
+.sims .chip{display:inline-block;margin-top:6px;font-size:12px}
 .qz.good{border-color:#2e9e5b}.qz.bad{border-color:#d2452d}
 .qz label.right{background:color-mix(in srgb,#2e9e5b 18%,transparent);font-weight:700}
 .qz .why{margin:8px 0 2px;color:var(--mute);font-size:14.5px;border-top:1px dashed var(--line);padding-top:8px}

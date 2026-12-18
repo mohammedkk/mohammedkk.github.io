@@ -49,9 +49,9 @@ bi = lambda a, e: f'<span lang="ar">{esc(a)}</span><span lang="en">{esc(e)}</spa
 
 QUIZ = {k: v for k, v in json.loads((ROOT / "scripts" / "quizzes.json").read_text(encoding="utf-8")).items() if not k.startswith("_")}
 
-QUIZ_JS = """<script>(()=>{const box=document.getElementById('quiz');if(!box)return;const Q=JSON.parse(document.getElementById('quiz-data').textContent);
+QUIZ_JS = """<script>(()=>{const box=document.getElementById('quiz');if(!box)return;let Q=JSON.parse(document.getElementById('quiz-data').textContent);const ALL=Q,pick=+box.dataset.pick||0;
 const o=(x,i)=>Array.isArray(x)?x[i]:x;const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-function render(){box.innerHTML=Q.map((q,n)=>{const ord=sh(q[2].map((_,i)=>i));return `<fieldset class="qz" data-c="${q[3]}"><legend><b>${n+1}.</b> <span lang="ar">${q[0]}</span><span lang="en">${q[1]}</span></legend>`+ord.map(i=>`<label><input type="radio" name="q${n}" value="${i}"> <span lang="ar">${o(q[2][i],0)}</span><span lang="en">${o(q[2][i],1)}</span></label>`).join('')+`<p class="why" hidden><span lang="ar">${q[4]}</span><span lang="en">${q[5]}</span></p></fieldset>`}).join('')+
+function render(){if(pick)Q=sh(ALL).slice(0,pick);box.innerHTML=Q.map((q,n)=>{const ord=sh(q[2].map((_,i)=>i));return `<fieldset class="qz" data-c="${q[3]}"><legend><b>${n+1}.</b> <span lang="ar">${q[0]}</span><span lang="en">${q[1]}</span></legend>`+ord.map(i=>`<label><input type="radio" name="q${n}" value="${i}"> <span lang="ar">${o(q[2][i],0)}</span><span lang="en">${o(q[2][i],1)}</span></label>`).join('')+`<p class="why" hidden><span lang="ar">${q[4]}</span><span lang="en">${q[5]}</span></p></fieldset>`}).join('')+
 `<div class="ta"><button class="tbtn" type="button" id="qzgo"><span lang="ar">صحّح إجاباتي</span><span lang="en">Check my answers</span></button><button class="tbtn ghost" type="button" id="qzre" hidden><span lang="ar">أعد الاختبار</span><span lang="en">Try again</span></button></div><p id="qzres" class="out" style="margin-top:12px"></p>`;
 document.getElementById('qzgo').onclick=check;document.getElementById('qzre').onclick=()=>{render();box.scrollIntoView({behavior:'smooth'})}}
 function check(){const fs=[...box.querySelectorAll('.qz')];let ok=0,miss=0;fs.forEach(f=>{const c=f.dataset.c,s=f.querySelector('input:checked');f.classList.remove('good','bad');
@@ -115,7 +115,7 @@ def page(path, title, desc, body, ld, crumbs, extra_head=""):
 </head>
 <body>
 <header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30">{bi('بوابة الهندسة الكهربائية', 'Electrical Engineering Hub')}</a>
-<div class="acts"><a class="srch" href="/search.html" aria-label="Search">🔍</a><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
+<div class="acts"><a class="srch" href="/quiz.html" aria-label="Test yourself" title="اختبر نفسك">📝</a><a class="srch" href="/search.html" aria-label="Search">🔍</a><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
 <main>
 <nav class="crumb" aria-label="breadcrumb">{trail}</nav>
 {body}
@@ -234,6 +234,7 @@ def search_index(teach):
             out.append(["exp", e[2], e[3], t["ar"] + " · " + e[0], t["en"] + " · " + e[1], f"/labs/{t['id']}.html#e{i}"])
     for k, v in SIMS.items():
         out.append(["sim", v[0], v[1], v[2], v[3], f"/sim/{k}.html"])
+    out.append(["sim", "اختبر نفسك", "Test yourself", "اختبارات قصيرة لكل المختبرات", "Self-test quizzes for every lab", "/quiz.html"])
     for l in load_laws():
         out.append(["law", l[1], l[2], l[3] + " — " + l[4], l[3] + " — " + l[5], "/?lq=" + l[2].replace(" ", "+") + "#laws"])
     return out
@@ -270,6 +271,29 @@ fetch('/assets/search-index.json?v={ver('assets/search-index.json')}').then(r=>r
 </script>"""
     return page("search.html", "البحث | Search – بوابة الهندسة الكهربائية", "Search labs, experiments, electrical laws and simulators.", body, None,
                 [("الرئيسية", "Home", "/"), ("البحث", "Search", None)])
+
+
+def quiz_hub(teach):
+    pool = []
+    for t in teach:
+        for q in QUIZ.get(t["id"], []):
+            pool.append(q[:4] + [q[4] + " (" + t["ar"] + ")", q[5] + " (" + t["en"] + ")"])
+    groups = ""
+    for st in sorted(STAGE):
+        labs = [t for t in teach if t["s"] == st and t["id"] in QUIZ]
+        if not labs: continue
+        groups += f"<h2>{bi(*STAGE[st])}</h2><div class='sims'>" + "".join(
+            f'<a href="/labs/{t["id"]}.html#quiz-h"><b>{bi(t["ar"], t["en"])}</b><span>{bi(str(len(QUIZ[t["id"]])) + " أسئلة", str(len(QUIZ[t["id"]])) + " questions")}</span> <span class="chip qzb" data-qz="{t["id"]}" hidden></span></a>'
+            for t in labs) + "</div>"
+    qd = json.dumps(pool, ensure_ascii=False).replace("</", "<\\/")
+    body = f"""<h1>{bi('اختبر نفسك', 'Test yourself')}</h1>
+<p class="sub">{bi(f'{len(pool)} سؤالاً في {len(QUIZ)} مختبراً، بالعربي والإنكليزي. اختر مختبراً، أو جرّب الاختبار الشامل. إذا كنت مسجّلاً تُحفظ أفضل نتيجة لك في كل مختبر.', f'{len(pool)} questions across {len(QUIZ)} labs, in Arabic and English. Pick a lab or try the mixed quiz. Signed-in students keep their best score for each lab.')}</p>
+{groups}
+<h2 id="quiz-h">{bi('الاختبار الشامل', 'Mixed quiz')} <span class="note" style="font-size:14px;font-weight:400">{bi('(10 أسئلة عشوائية من كل المختبرات، تتغير في كل مرة)', '(10 random questions from every lab, different each time)')}</span></h2>
+<div id="quiz" data-pick="10"></div><script type="application/json" id="quiz-data">{qd}</script>{QUIZ_JS}"""
+    return page("quiz.html", "اختبر نفسك | Test yourself – بوابة الهندسة الكهربائية",
+                "Self-test quizzes for every electrical engineering lab at the University of Wasit, in Arabic and English.", body, None,
+                [("الرئيسية", "Home", "/"), ("اختبر نفسك", "Test yourself", None)])
 
 
 def login_page():
@@ -321,6 +345,7 @@ def main():
     (ROOT / "login.html").write_text(login_page(), encoding="utf-8")
     (ROOT / "assets" / "search-index.json").write_text(json.dumps(search_index(teach), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (ROOT / "search.html").write_text(search_page(), encoding="utf-8")
+    (ROOT / "quiz.html").write_text(quiz_hub(teach), encoding="utf-8")
     (ROOT / "account.html").write_text(account_page(teach), encoding="utf-8")
     # Course list on the home page points at the lab pages.
     idx = (ROOT / "index.html").read_text(encoding="utf-8")
@@ -331,7 +356,7 @@ def main():
                      '<script type="application/ld+json">\n' + json.dumps(ld, ensure_ascii=False) + '\n</script>', idx, count=1, flags=re.S)
     assert n == 1, "Course list block not found in index.html"
     (ROOT / "index.html").write_text(idx, encoding="utf-8")
-    urls = [("", "1.0", "weekly")] + [(f"labs/{t['id']}.html", "0.8", "monthly") for t in teach] + [(f"sim/{k}.html", "0.7", "monthly") for k in SIMS] + [("search.html", "0.5", "monthly")]
+    urls = [("", "1.0", "weekly")] + [(f"labs/{t['id']}.html", "0.8", "monthly") for t in teach] + [(f"sim/{k}.html", "0.7", "monthly") for k in SIMS] + [("search.html", "0.5", "monthly"), ("quiz.html", "0.7", "monthly")]
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
         f"  <url><loc>{SITE}/{u}</loc><lastmod>{TODAY}</lastmod><changefreq>{f}</changefreq><priority>{p}</priority></url>\n" for u, p, f in urls) + "</urlset>\n"
     (ROOT / "sitemap.xml").write_text(sm, encoding="utf-8")

@@ -20,7 +20,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://mohammedkk.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Search"}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/sub.css?v=0ad67f17">
+<link rel="stylesheet" href="/assets/sub.css?v=01ee33de">
 <script>(()=>{const r=document.documentElement;let l='ar',m='auto';try{l=localStorage.getItem('mhk-lang')||'ar';m=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
 r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
 const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
@@ -28,7 +28,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 </head>
 <body>
 <header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
-<div class="acts"><a class="srch" href="/search.html" aria-label="Search">🔍</a><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
+<div class="acts"><a class="srch" href="/quiz.html" aria-label="Test yourself" title="اختبر نفسك">📝</a><a class="srch" href="/search.html" aria-label="Search">🔍</a><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
 <main>
 <nav class="crumb" aria-label="breadcrumb"><a href="/"><span lang="ar">الرئيسية</span><span lang="en">Home</span></a> › <span lang="ar">البحث</span><span lang="en">Search</span></nav>
 <h1><span lang="ar">البحث في البوابة</span><span lang="en">Search the hub</span></h1>
@@ -55,7 +55,7 @@ function run(){const raw=$('q').value.trim();const ws=norm(raw).split(' ').filte
 $('qf').innerHTML=[['','الكل','All']].concat(Object.entries(T).map(([k,v])=>[k,v[0],v[1]])).map(([k,a,e])=>`<button type="button" class="tbtn${k?' ghost':''}" data-f="${k}" style="min-height:34px"><span lang="ar">${a}</span><span lang="en">${e}</span></button>`).join('');
 $('qf').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;f=b.dataset.f;$('qf').querySelectorAll('button').forEach(x=>x.className='tbtn'+(x===b?'':' ghost'));run()});
 $('q').addEventListener('input',run);
-fetch('/assets/search-index.json?v=bf8193c3').then(r=>r.json()).then(j=>{D=j.map(d=>Object.assign(d,{_t:norm(d[1]+' '+d[2]),_a:norm(d.join(' '))}));
+fetch('/assets/search-index.json?v=e32fb7a4').then(r=>r.json()).then(j=>{D=j.map(d=>Object.assign(d,{_t:norm(d[1]+' '+d[2]),_a:norm(d.join(' '))}));
  const q=new URLSearchParams(location.search).get('q');if(q)$('q').value=q;run()});
 })();
 </script>
@@ -69,6 +69,6 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="/assets/account.js?v=02f921c8"></script>
+<script src="/assets/account.js?v=eed18b03"></script>
 </body>
 </html>
