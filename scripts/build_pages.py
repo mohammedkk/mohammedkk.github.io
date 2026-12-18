@@ -47,6 +47,22 @@ esc = lambda s: html.escape(str(s), quote=True)
 bi = lambda a, e: f'<span lang="ar">{esc(a)}</span><span lang="en">{esc(e)}</span>'
 
 
+QUIZ = {k: v for k, v in json.loads((ROOT / "scripts" / "quizzes.json").read_text(encoding="utf-8")).items() if not k.startswith("_")}
+
+QUIZ_JS = """<script>(()=>{const box=document.getElementById('quiz');if(!box)return;const Q=JSON.parse(document.getElementById('quiz-data').textContent);
+const o=(x,i)=>Array.isArray(x)?x[i]:x;const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function render(){box.innerHTML=Q.map((q,n)=>{const ord=sh(q[2].map((_,i)=>i));return `<fieldset class="qz" data-c="${q[3]}"><legend><b>${n+1}.</b> <span lang="ar">${q[0]}</span><span lang="en">${q[1]}</span></legend>`+ord.map(i=>`<label><input type="radio" name="q${n}" value="${i}"> <span lang="ar">${o(q[2][i],0)}</span><span lang="en">${o(q[2][i],1)}</span></label>`).join('')+`<p class="why" hidden><span lang="ar">${q[4]}</span><span lang="en">${q[5]}</span></p></fieldset>`}).join('')+
+`<div class="ta"><button class="tbtn" type="button" id="qzgo"><span lang="ar">صحّح إجاباتي</span><span lang="en">Check my answers</span></button><button class="tbtn ghost" type="button" id="qzre" hidden><span lang="ar">أعد الاختبار</span><span lang="en">Try again</span></button></div><p id="qzres" class="out" style="margin-top:12px"></p>`;
+document.getElementById('qzgo').onclick=check;document.getElementById('qzre').onclick=()=>{render();box.scrollIntoView({behavior:'smooth'})}}
+function check(){const fs=[...box.querySelectorAll('.qz')];let ok=0,miss=0;fs.forEach(f=>{const c=f.dataset.c,s=f.querySelector('input:checked');f.classList.remove('good','bad');
+ if(!s){miss++;return}const r=s.value===c;if(r)ok++;f.classList.add(r?'good':'bad');f.querySelectorAll('label').forEach(l=>{if(l.querySelector('input').value===c)l.classList.add('right')});f.querySelector('.why').hidden=false;f.querySelectorAll('input').forEach(i=>i.disabled=true)});
+ if(miss){fs.forEach(f=>{f.classList.remove('good','bad');f.querySelectorAll('input').forEach(i=>i.disabled=false);f.querySelectorAll('.right').forEach(l=>l.classList.remove('right'));f.querySelector('.why').hidden=true});
+  document.getElementById('qzres').innerHTML=`<span lang="ar">بقيت ${miss} أسئلة بلا إجابة.</span><span lang="en">${miss} questions are unanswered.</span>`;return}
+ const pc=Math.round(100*ok/fs.length);document.getElementById('qzres').innerHTML=`<span lang="ar">نتيجتك ${ok} من ${fs.length} (${pc}%)</span><span lang="en">You scored ${ok} of ${fs.length} (${pc}%)</span>`;
+ document.getElementById('qzgo').hidden=true;document.getElementById('qzre').hidden=false;document.dispatchEvent(new CustomEvent('quizdone',{detail:{ok,n:fs.length}}))}
+render()})()</script>"""
+
+
 def load_teach():
     s = (ROOT / "index.html").read_text(encoding="utf-8")
     m = re.search(r"const teach=(\[.*?\]);\n", s, re.S)
@@ -169,6 +185,11 @@ def lab_page(t, teach):
 <p id="cmunv" class="mebox" hidden>{bi('لتتمكن من التعليق أكّد بريدك الإلكتروني أولاً.', 'Confirm your email before commenting.')} <button id="cmverify" class="tbtn ghost" type="button">{bi('أرسل رسالة التأكيد', 'Send confirmation email')}</button></p>
 <form id="cmf" hidden><textarea id="cmt" rows="3" maxlength="2000" required></textarea><button id="cmsend" class="tbtn" type="submit">{bi('نشر التعليق', 'Post comment')}</button></form>
 <p id="cmmsg" class="note"></p>"""
+    quiz = ""
+    if t["id"] in QUIZ:
+        qd = json.dumps(QUIZ[t["id"]], ensure_ascii=False).replace("</", "<\\/")
+        quiz = f"""<h2 id="quiz-h">{bi('اختبر نفسك', 'Test yourself')} <span class="note" style="font-size:14px;font-weight:400">{bi(f'({len(QUIZ[t["id"]])} أسئلة · تُحفظ أفضل نتيجة لك إذا كنت مسجّلاً)', f'({len(QUIZ[t["id"]])} questions · your best score is saved when signed in)')}</span></h2>
+<div id="quiz"></div><p id="qzsave" class="note"></p><script type="application/json" id="quiz-data">{qd}</script>{QUIZ_JS}"""
     note = f'<p class="sub">{bi(t["na"], t["ne"])}</p>' if t["na"] else ""
     body = f"""<h1>{bi(t['ar'], t['en'])}</h1>{note}
 <div class="meta">{''.join(f'<span class="chip">{c}</span>' for c in chips)}</div>
@@ -177,6 +198,7 @@ def lab_page(t, teach):
 {me_top}
 {exp}
 {simh}
+{quiz}
 {me_bottom}
 {rel}
 <p style="margin-top:30px"><a class="tbtn ghost" href="/#teaching">{bi('← كل المختبرات والملازم', '← All labs and manuals')}</a></p>"""

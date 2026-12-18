@@ -89,7 +89,7 @@ function labPage() {
     c.querySelector("input").addEventListener("change", async e => {
       if (!user) { e.target.checked = false; location.href = loginHref(); return; }
       done[li.dataset.k] = e.target.checked; if (!e.target.checked) delete done[li.dataset.k]; bar();
-      try { await progRef().set({done, total: items.length, updated: TS()}); } catch (x) { $("pmsg").innerHTML = errMsg(x); } }); });
+      try { await progRef().set({done, total: items.length, updated: TS()}, {mergeFields: ["done", "total", "updated"]}); } catch (x) { $("pmsg").innerHTML = errMsg(x); } }); });
   const bar = () => { const n = Object.keys(done).length, t = items.length; if (!t) return;
     $("pbar").style.width = (100 * n / t) + "%"; $("ptxt").innerHTML = bi(`أنجزت ${n} من ${t} تجربة`, `${n} of ${t} experiments done`);
     items.forEach(li => { const i = li.querySelector(".dn input"); i.checked = !!done[li.dataset.k]; li.classList.toggle("isdone", i.checked); }); };
@@ -132,6 +132,15 @@ function labPage() {
       done = (p.exists && p.data().done) || {}; note.value = (n.exists && n.data().text) || ""; } catch (x) { $("pmsg").innerHTML = errMsg(x); }
     bar(); });
   document.querySelectorAll("a.tologin").forEach(a => a.href = loginHref());
+  let best = null;
+  document.addEventListener("quizdone", async e => {
+    const {ok, n} = e.detail, m = $("qzsave"); if (!m) return;
+    if (!user) { m.innerHTML = bi("سجّل دخولك لتُحفظ نتيجتك. ", "Sign in to save your score. ") + `<a href="${loginHref()}" style="color:var(--cu)">${bi("دخول", "Sign in")}</a>`; return; }
+    try { const p = await progRef().get(); best = (p.exists && p.data().quiz && p.data().quiz.best) || 0;
+      const q = {best: Math.max(best, ok), last: ok, n, at: TS()};
+      await progRef().set({quiz: q}, {mergeFields: ["quiz"]});
+      m.innerHTML = ok > best ? bi(`أحسنت! أفضل نتيجة جديدة لك: ${ok} من ${n} ✓ حُفظت`, `New best: ${ok} of ${n} ✓ saved`) : bi(`حُفظت. أفضل نتيجة لك: ${best} من ${n}`, `Saved. Your best: ${best} of ${n}`);
+    } catch (x) { m.innerHTML = errMsg(x); } });
 }
 
 /* ---------- account page ---------- */
@@ -147,12 +156,13 @@ function accountPage() {
     if (!db) return;
     try {
       const [ps, ns] = await Promise.all([db.collection("users").doc(u.uid).collection("progress").get(), db.collection("users").doc(u.uid).collection("notes").get()]);
-      const P = {}; ps.forEach(d => P[d.id] = Object.keys(d.data().done || {}).length);
+      const P = {}, QZ = {}; ps.forEach(d => { P[d.id] = Object.keys(d.data().done || {}).length; if (d.data().quiz) QZ[d.id] = d.data().quiz; });
       const withX = LABS.filter(l => l.n > 0);
       const tot = withX.reduce((a, l) => a + l.n, 0), got = withX.reduce((a, l) => a + Math.min(P[l.id] || 0, l.n), 0);
       $("a-sum").innerHTML = bi(`أنجزت ${got} من ${tot} تجربة في كل المختبرات`, `${got} of ${tot} experiments done across all labs`);
       $("a-prog").innerHTML = withX.map(l => { const n = Math.min(P[l.id] || 0, l.n), pc = Math.round(100 * n / l.n);
-        return `<a class="pr" href="/labs/${l.id}.html"><span>${bi(esc(l.ar), esc(l.en))}</span><span class="prb"><i style="width:${pc}%"></i></span><b>${n}/${l.n}</b></a>`; }).join("");
+        const qz = QZ[l.id] ? ` <span class="chip" style="font-size:12px">${bi("الاختبار", "Quiz")} ${QZ[l.id].best}/${QZ[l.id].n}</span>` : "";
+        return `<a class="pr" href="/labs/${l.id}.html"><span>${bi(esc(l.ar), esc(l.en))}${qz}</span><span class="prb"><i style="width:${pc}%"></i></span><b>${n}/${l.n}</b></a>`; }).join("");
       const notes = []; ns.forEach(d => { const t = (d.data().text || "").trim(); if (t) notes.push([d.id, t]); });
       $("a-notes").innerHTML = notes.length ? notes.map(([id, t]) => { const l = LABS.find(x => x.id === id) || {ar: id, en: id};
         return `<div class="card" style="margin-bottom:10px"><a href="/labs/${id}.html#mynotes" style="font-weight:700;color:var(--cu);text-decoration:none">${bi(esc(l.ar), esc(l.en))}</a><p style="margin:6px 0 0;white-space:pre-wrap">${esc(t.slice(0, 600))}${t.length > 600 ? "…" : ""}</p></div>`; }).join("")
