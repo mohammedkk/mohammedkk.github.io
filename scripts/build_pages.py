@@ -51,6 +51,10 @@ SIMS = {
              "حاسبة تفاعلية لكل قانون من القوانين السبعة والعشرين: أوم وكيرشوف وثيفنن وفاراداي ولنز وفليمنج والمحوّل والرنين وغيرها.",
              "An interactive calculator for each of the 27 laws: Ohm, Kirchhoff, Thévenin, Faraday, Lenz, Fleming, transformers, resonance and more.",
              ["fund", "elec2", "mach2", "mach3", "phys"]),
+    "engineer": ("حاسبات المهندس العملية", "Practical engineer calculators",
+                 "مقطع الكابل والقاطع وهبوط الجهد، وقائمة الأحمال وأمبيرات المولدة الأهلية، وتصحيح معامل القدرة، والمحوّل وتيار القصر، ومنظومة البطاريات والطاقة الشمسية.",
+                 "Cable size, breaker and voltage drop; load list and generator size; power factor correction; transformer and short circuit; battery and solar systems.",
+                 ["mach3"]),
 }
 
 FB_JS = """<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
