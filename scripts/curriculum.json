@@ -1,0 +1,94 @@
+{
+"source": "منهج قسم الهندسة الكهربائية 2025-2026، كلية الهندسة، جامعة واسط (نموذج وصف البرنامج الأكاديمي، 2025/9/1)",
+"years": [
+ {"y": 1, "sems": [
+  {"s": 1, "c": [
+   ["UoWEE12346", "Digital Technique I", "التقنيات الرقمية I", 1, 1, 2, 4, ["dig", "logic"]],
+   ["UoWEE12348", "Basics of Electrical Engineering I and Lab I", "أسس الهندسة الكهربائية I ومختبرها", 3, 1, 2, 7, ["fund"]],
+   ["UoWEE12349", "Electronics Physics", "الفيزياء الإلكترونية", 3, 1, 0, 7, ["phys"]],
+   ["WUO3", "Computer Basics and Programming", "أساسيات الحاسوب والبرمجة", 1, 0, 2, 3, ["comp"]],
+   ["COE01", "Mathematics I", "الرياضيات I", 3, 1, 0, 5, []],
+   ["WUO4", "Human Rights and Democracy", "حقوق الإنسان والديمقراطية", 2, 0, 0, 2, []],
+   ["WUO1", "Arabic Language", "اللغة العربية", 2, 0, 0, 2, []]]},
+  {"s": 2, "c": [
+   ["UoWEE12353", "English Language", "اللغة الإنكليزية", 2, 0, 0, 2, []],
+   ["UoWEE12354", "Digital Technique II", "التقنيات الرقمية II", 1, 1, 2, 4, ["dig"]],
+   ["UoWEE12355", "Mathematics II", "الرياضيات II", 3, 1, 0, 5, []],
+   ["UoWEE12356", "Basic of Electrical Engineering II and Lab II", "أسس الهندسة الكهربائية II ومختبرها", 3, 1, 2, 7, ["fund"]],
+   ["UoWEE12357", "Engineering Drawing & AutoCAD", "الرسم الهندسي وAutoCAD", 3, 1, 2, 4, []],
+   ["UoWEE12358", "Mechanical Engineering", "الهندسة الميكانيكية", 3, 0, 0, 3, []],
+   ["UoWEE12360", "Programming Language (C++, Python & MATLAB)", "لغات البرمجة (C++ وبايثون وMATLAB)", 2, 1, 2, 5, ["py", "cpp"]]]}]},
+ {"y": 2, "sems": [
+  {"s": 1, "c": [
+   ["UoWEE123611", "Engineering Mathematics I", "الرياضيات الهندسية I", 3, 1, 0, 4, []],
+   ["UoWEE123612", "Electromagnetic Fields I", "المجالات الكهرومغناطيسية I", 2, 1, 0, 4, []],
+   ["UoWEE123613", "Electrical Circuits I", "الدوائر الكهربائية I", 2, 1, 0, 4, []],
+   ["UoWEE123614", "Electronic Circuits I", "الدوائر الإلكترونية I", 2, 1, 2, 5, ["elec2"]],
+   ["UoWEE123615", "Electrical Machines I", "المكائن الكهربائية I", 2, 1, 0, 5, ["mach2"]],
+   ["UoWEE123616", "Computer Architecture", "معمارية الحاسوب", 2, 0, 2, 4, ["fpga"]],
+   ["WU23", "English Language III", "اللغة الإنكليزية III", 2, 0, 0, 2, []],
+   ["WU21", "Arabic Language II", "اللغة العربية II", 2, 0, 0, 2, []]]},
+  {"s": 2, "c": [
+   ["UoWEE12368", "Engineering Mathematics II", "الرياضيات الهندسية II", 3, 1, 0, 4, []],
+   ["UoWEE12369", "Electromagnetic Fields II", "المجالات الكهرومغناطيسية II", 2, 1, 0, 4, []],
+   ["UoWEE12370", "Electrical Circuits II", "الدوائر الكهربائية II", 2, 1, 0, 4, []],
+   ["UoWEE12371", "Electronic Circuits II", "الدوائر الإلكترونية II", 2, 1, 2, 5, ["elec2"]],
+   ["UoWEE12372", "Electrical Machines II", "المكائن الكهربائية II", 2, 1, 2, 4, ["mach2"]],
+   ["UoWEE12373", "Embedded Systems & Programmable Logic Controller", "الأنظمة المدمجة والمسيطر المنطقي المبرمج", 2, 0, 2, 4, ["ard", "esp"]],
+   ["WU05", "Criminals of Al-Baath Regime", "جرائم النظام البعثي", 2, 0, 0, 2, []],
+   ["WU22", "Computer II", "الحاسوب II", 1, 0, 2, 3, []]]}]},
+ {"y": 3, "sems": [
+  {"s": 1, "c": [
+   ["UoWEE12375", "Engineering Analysis I", "التحليلات الهندسية I", 3, 1, 0, 4, []],
+   ["UoWEE12376", "Electrical Machines III", "المكائن الكهربائية III", 2, 1, 2, 5, ["mach3"]],
+   ["UoWEE12377", "Electronics III", "الإلكترونيك III", 2, 1, 2, 5, ["elec3"]],
+   ["UoWEE12378", "Communications Theories I", "نظريات الاتصالات I", 2, 1, 0, 5, []],
+   ["UoWEE12379", "Antennas & Waves Propagation I", "الهوائيات وانتشار الموجات I", 2, 1, 0, 5, []],
+   ["UoWEE12380", "Electric Power Systems I", "منظومات القدرة الكهربائية I", 3, 0, 2, 5, []],
+   ["UoWEE12381", "English Language V", "اللغة الإنكليزية V", 1, 0, 0, 1, []]]},
+  {"s": 2, "c": [
+   ["UoWEE12382", "Engineering Analysis II", "التحليلات الهندسية II", 3, 1, 0, 4, []],
+   ["UoWEE12383", "Electrical Machines IV", "المكائن الكهربائية IV", 2, 1, 2, 5, ["mach3"]],
+   ["UoWEE12384", "Electronics IV", "الإلكترونيك IV", 2, 1, 2, 5, ["elec3"]],
+   ["UoWEE12385", "Communications Theories II", "نظريات الاتصالات II", 2, 1, 0, 5, []],
+   ["UoWEE12386", "Antennas & Waves Propagation II", "الهوائيات وانتشار الموجات II", 2, 1, 0, 5, []],
+   ["UoWEE12387", "Electric Power Systems II", "منظومات القدرة الكهربائية II", 3, 0, 2, 5, []],
+   ["UoWEE12388", "English Language VI", "اللغة الإنكليزية VI", 1, 0, 0, 1, []]]}]},
+ {"y": 4, "sems": [
+  {"s": 1, "c": [
+   ["EE 4301", "Laboratories V (Control + Communication)", "المختبرات V (السيطرة والاتصالات)", 0, 0, 4, 2, ["ctrl", "comm"]],
+   ["EE 4302", "Digital Communications I", "الاتصالات الرقمية I", 3, 0, 0, 3, []],
+   ["EE 4303", "Electric Power III", "القدرة الكهربائية III", 2, 1, 0, 2, []],
+   ["EE 4304", "Power Electronics", "إلكترونيات القدرة", 2, 1, 0, 2, []],
+   ["EE 4305", "Computer Networks I", "شبكات الحاسوب I", 1, 0, 2, 2, ["net"]],
+   ["EE 4306", "Control Engineering I", "هندسة السيطرة I", 2, 1, 0, 3, ["ctrl"]],
+   ["EE 4307", "Advanced Electronics I", "الإلكترونيك المتقدم I", 2, 1, 0, 2, ["fpga"]],
+   ["EE 4308", "Engineering Project (one year)", "مشروع التخرج (سنة كاملة)", 1, 0, 2, 2, []],
+   ["EE 4107", "English Language VII", "اللغة الإنكليزية VII", 1, 0, 0, 1, []]]},
+  {"s": 2, "c": [
+   ["EE 4309", "Laboratories VI (Control + Communications)", "المختبرات VI (السيطرة والاتصالات)", 0, 0, 4, 2, ["ctrl", "comm"]],
+   ["EE 4310", "Digital Communications II", "الاتصالات الرقمية II", 3, 0, 0, 3, []],
+   ["EE 4311", "Electric Power IV", "القدرة الكهربائية IV", 2, 1, 0, 2, []],
+   ["EE 4312", "Advanced Machines", "المكائن المتقدمة", 2, 1, 0, 2, []],
+   ["EE 4313", "Computer Networks II", "شبكات الحاسوب II", 1, 0, 2, 2, ["net"]],
+   ["EE 4314", "Control Engineering II", "هندسة السيطرة II", 2, 1, 0, 3, ["ctrl"]],
+   ["EE 4315", "Advanced Electronics II", "الإلكترونيك المتقدم II", 2, 1, 0, 2, []],
+   ["EE 4316", "Engineering Project (one year)", "مشروع التخرج (سنة كاملة)", 1, 0, 2, 2, []],
+   ["EE 4108", "English Language VIII", "اللغة الإنكليزية VIII", 1, 0, 0, 1, []]]}]}
+],
+"labs": {
+ "UoWEE12348": ["Introduction to Agilent VEE and PSPICE", "Thévenin's / Norton's Theorem and Kirchhoff's Laws", "First-Order Transient Responses", "Second-Order Transient Responses", "Frequency Response of RC Circuits", "Frequency Response of RLC Circuits", "Filters"],
+ "UoWEE12356": ["D.C. Bridge circuit", "Superposition and Thévenin/Norton theorem", "Oscilloscope and function generator", "Frequency Domain Analysis", "Average and R.M.S. value", "Sinusoidal A.C. analysis", "Maximum power transfer in A.C. circuit"],
+ "UoWEE12346": ["Basics: lab equipment and rules", "Basic logic gates using ICs and VHDL", "Boolean algebra", "Simplification of logic functions using Boolean algebra", "Universal gates", "Karnaugh map", "Demonstration of projects"],
+ "UoWEE12354": ["Half adder from basic logic gates", "Full adder from basic logic gates", "Decoder from basic logic gates", "Parity checker/generator", "Full adder using a decoder as a function generator", "Flip-flops", "Shift register"],
+ "UoWEE123614": ["Normal diode characteristic", "Zener diode characteristics", "HWR, FWR and bridge rectifier", "Clipper diode circuit", "Clamper diode circuit", "Differentiator and integrator", "Common base characteristics", "Common emitter characteristics"],
+ "UoWEE12371": ["Common collector characteristics", "Common base amplifier", "Common emitter amplifier", "Common collector amplifier", "Transistor as inverter", "FET transistor characteristics", "FET amplifier"],
+ "UoWEE123615": ["No-load characteristics of a DC shunt generator", "Load characteristics of a DC shunt generator", "Magnetization and load characteristics of a DC series generator", "Load test of a DC shunt-wound motor", "Speed control of a DC shunt-wound motor", "No-load and short-circuit tests of a single-phase transformer"],
+ "UoWEE12377": ["Single and multistage RC amplifier", "Direct coupled amplifier", "Current series feedback", "Voltage shunt feedback", "Inverting operational amplifier", "Non-inverting and buffer operational amplifier", "Op-amp integrator", "Op-amp differentiator"],
+ "UoWEE12384": ["Op-amp summer", "Active low-pass filter", "Active high-pass filter", "Phase shift oscillator", "Class A power amplifier", "Class B push-pull power amplifier"],
+ "UoWEE12376": ["Efficiency of a three-phase transformer by open-delta test", "Separation of single-phase transformer core losses", "Parallel operation of two three-phase transformers", "Effect of external rotor resistance on a wound-rotor induction motor", "Performance of a squirrel-cage induction motor by load test", "Induction motor performance from the circle diagram", "Speed control of an induction motor by stator voltage and variable frequency"],
+ "UoWEE12383": ["Induction motor parameters by open and short-circuit tests", "Efficiency of an alternator", "Alternator voltage regulation by the synchronous impedance method", "Alternator voltage regulation by the zero power factor method", "V-curves and inverted V-curves of a synchronous motor"],
+ "EE 4301": ["DC servo motor characteristic", "Characteristic of an operational amplifier", "Armature-controlled speed control with constant gain", "Armature-controlled speed control with variable gain", "Characteristics of a pre-amplifier", "Transient response of a simple speed control system", "Simple position control", "General characteristic of synchros", "Measurement of transmitter output", "Measurement of transformer output"],
+ "EE 4309": ["Harmonic analysis of a square wave", "Harmonic analysis of a modulated waveform", "Single-sideband (SSB)", "AM with and without carrier suppression", "AM modulation and demodulation", "FM modulation and demodulation", "Sample and hold", "Pulse code modulation", "Delta and delta-sigma modulation"]
+}
+}
