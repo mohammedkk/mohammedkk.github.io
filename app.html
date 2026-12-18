@@ -22,7 +22,7 @@
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-SZJRTMWGZW');</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/sub.css?v=f2836335">
+<link rel="stylesheet" href="/assets/sub.css?v=b6c649c4">
 <script>(()=>{const r=document.documentElement;let l='ar',m='auto';try{l=localStorage.getItem('mhk-lang')||'ar';m=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
 r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
 const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
@@ -36,10 +36,12 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div id="app-root">
 <h1><span lang="ar">تطبيق بوابة الهندسة الكهربائية</span><span lang="en">The Electrical Engineering Hub app</span></h1>
 <p class="sub"><span lang="ar">ثبّت الموقع كتطبيق على جوالك أو حاسوبك. بعد التثبيت تفتح المختبرات والمحاكيات والحاسبات والاختبارات والبحث حتى دون إنترنت، وتُحفظ علامات «أنجزت» وملاحظاتك على الجهاز ثم تُرفع إلى حسابك عندما يعود الاتصال.</span><span lang="en">Install the site as an app on your phone or computer. Labs, simulators, calculators, quizzes and search then open without the internet, and your ticks and notes are kept on the device and synced when you reconnect.</span></p>
-<div class="card qrc" style="margin-top:16px"><img src="/icons/app-qr.svg" alt="QR" width="200" height="200">
-<div><h2 style="margin-top:0"><span lang="ar">امسح الرمز بكاميرا الجوال</span><span lang="en">Scan with your phone camera</span></h2>
-<p style="margin:0 0 10px"><span lang="ar">وجّه كاميرا الجوال نحو الرمز، واضغط الرابط الذي يظهر، فتفتح هذه الصفحة ومنها تثبّت التطبيق. يمكنك طباعته على الملازم أو لصقه في المختبر.</span><span lang="en">Point your phone camera at the code and tap the link; this page opens and you can install the app. Print it on manuals or post it in the lab.</span></p>
-<a class="tbtn ghost" href="/icons/app-qr.png" download="ee-hub-app-qr.png">⬇️ <span lang="ar">حمّل الرمز للطباعة (PNG)</span><span lang="en">Download the code for printing (PNG)</span></a></div></div>
+<div class="card qrc" style="margin-top:16px"><div class="qrs">
+<figure><img src="/icons/qr-android.svg" alt="QR Android" width="170" height="170" loading="lazy"><figcaption>🤖 <span lang="ar">أندرويد</span><span lang="en">Android</span> <a href="/icons/qr-android.png" download="ee-hub-android-qr.png" title="PNG">⬇️</a></figcaption></figure>
+<figure><img src="/icons/qr-ios.svg" alt="QR iPhone" width="170" height="170" loading="lazy"><figcaption> <span lang="ar">آيفون وآيباد</span><span lang="en">iPhone &amp; iPad</span> <a href="/icons/qr-ios.png" download="ee-hub-iphone-qr.png" title="PNG">⬇️</a></figcaption></figure>
+</div>
+<div><h2 style="margin-top:0"><span lang="ar">امسح رمز جهازك بالكاميرا</span><span lang="en">Scan the code for your device</span></h2>
+<p style="margin:0"><span lang="ar">وجّه كاميرا الجوال نحو رمز جهازك واضغط الرابط الذي يظهر، فتفتح هذه الصفحة بخطوات التثبيت المناسبة لجهازك. اضغط ⬇️ تحت أي رمز لتحميله بدقة عالية للطباعة على الملازم أو للصقه في المختبر.</span><span lang="en">Point your phone camera at the code for your device and tap the link; this page opens with the right install steps. Tap ⬇️ under a code to download a high-resolution copy for printing.</span></p></div></div>
 <div class="card" style="margin-top:16px"><h2 style="margin-top:0"><span lang="ar">١. التثبيت</span><span lang="en">1. Install</span></h2>
 <p id="inst-state" style="margin:0 0 10px"></p>
 <button class="instb tbtn" type="button" hidden>📲 <span lang="ar">ثبّت التطبيق</span><span lang="en">Install the app</span></button>
@@ -62,7 +64,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 </div>
 </main>
 <footer><span lang="ar">بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، قسم الهندسة الكهربائية، جامعة واسط</span><span lang="en">Electrical Engineering Hub · by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit</span></footer>
-<script src="/assets/app.js?v=570f3437"></script>
+<script src="/assets/app.js?v=0bf0733a"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');
 const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
 b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
