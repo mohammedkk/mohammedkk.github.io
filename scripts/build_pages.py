@@ -466,8 +466,8 @@ self.addEventListener('fetch',e=>{
   const u=new URL(r.url);
   if(r.mode==='navigate'&&u.origin===location.origin){
     const key=(u.pathname==='/index.html')?'/':u.pathname;
-    // network first (4 s), then the saved copy, then the home page
-    e.respondWith(timeout(fetch(r),4000).then(res=>put(key,res)).catch(()=>caches.match(key,{ignoreSearch:true}).then(h=>h||caches.match('/'))));
+    // network first (4 s, always revalidated so a new version shows at once), then the saved copy, then the home page
+    e.respondWith(timeout(fetch(r.url,{cache:'no-cache',credentials:'same-origin'}),4000).then(res=>put(key,res)).catch(()=>caches.match(key,{ignoreSearch:true}).then(h=>h||caches.match('/'))));
     return;
   }
   const cdn=['fonts.googleapis.com','fonts.gstatic.com','www.gstatic.com'].includes(u.hostname);
