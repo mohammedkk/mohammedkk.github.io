@@ -10,13 +10,44 @@
   "background_color": "#0d1619",
   "theme_color": "#0b4f6c",
   "icons": [
-    {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    {"name": "الملازم والمختبرات", "short_name": "الملازم", "url": "/#teaching"},
-    {"name": "الفيديوهات", "short_name": "فيديوهات", "url": "/#videos"},
-    {"name": "قوانين الكهرباء", "short_name": "القوانين", "url": "/#laws"}
-  ]
+    {
+      "name": "الملازم والمختبرات",
+      "short_name": "الملازم",
+      "url": "/#teaching"
+    },
+    {
+      "name": "اختبر نفسك",
+      "short_name": "اختبارات",
+      "url": "/quiz.html"
+    },
+    {
+      "name": "حاسبات القوانين",
+      "short_name": "الحاسبات",
+      "url": "/sim/laws.html"
+    },
+    {
+      "name": "البحث",
+      "short_name": "بحث",
+      "url": "/search.html"
+    }
+  ],
+  "id": "/"
 }

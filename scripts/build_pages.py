@@ -137,12 +137,13 @@ def page(path, title, desc, body, ld, crumbs, extra_head=""):
 </head>
 <body>
 <header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30">{bi('بوابة الهندسة الكهربائية', 'Electrical Engineering Hub')}</a>
-<div class="acts"><a class="srch" href="/quiz.html" aria-label="Test yourself" title="اختبر نفسك">📝</a><a class="srch" href="/search.html" aria-label="Search">🔍</a><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
+<div class="acts"><button class="instb accb" type="button" hidden>📲 {bi("ثبّت التطبيق", "Install app")}</button><a class="srch" href="/quiz.html" aria-label="Test yourself" title="اختبر نفسك">📝</a><a class="srch" href="/search.html" aria-label="Search">🔍</a><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
 <main>
 <nav class="crumb" aria-label="breadcrumb">{trail}</nav>
 {body}
 </main>
 <footer>{bi('بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، قسم الهندسة الكهربائية، جامعة واسط', 'Electrical Engineering Hub · by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit')}</footer>
+<script src="/assets/app.js?v={ver('assets/app.js')}"></script>
 {TAIL_JS}
 {FB_JS.replace('{ACCV}', ver('assets/account.js'))}
 </body>
@@ -376,6 +377,78 @@ def admin_page(teach):
                 [("الرئيسية", "Home", "/"), ("لوحة الأستاذ", "Teacher dashboard", None)], '<meta name="robots" content="noindex">\n')
 
 
+FONT_CSS = "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap"
+FB_SDK = [f"https://www.gstatic.com/firebasejs/10.12.2/firebase-{x}-compat.js" for x in ("app", "auth", "firestore")]
+
+
+def app_page():
+    body = f"""<div id="app-root">
+<h1>{bi('تطبيق بوابة الهندسة الكهربائية', 'The Electrical Engineering Hub app')}</h1>
+<p class="sub">{bi('ثبّت الموقع كتطبيق على جوالك أو حاسوبك. بعد التثبيت تفتح المختبرات والمحاكيات والحاسبات والاختبارات والبحث حتى دون إنترنت، وتُحفظ علامات «أنجزت» وملاحظاتك على الجهاز ثم تُرفع إلى حسابك عندما يعود الاتصال.', 'Install the site as an app on your phone or computer. Labs, simulators, calculators, quizzes and search then open without the internet, and your ticks and notes are kept on the device and synced when you reconnect.')}</p>
+<div class="card" style="margin-top:16px"><h2 style="margin-top:0">{bi('١. التثبيت', '1. Install')}</h2>
+<p id="inst-state" style="margin:0 0 10px"></p>
+<button class="instb tbtn" type="button" hidden>📲 {bi('ثبّت التطبيق', 'Install the app')}</button>
+<ol id="ios-steps" hidden style="margin:10px 0 0;padding-inline-start:20px;line-height:2">
+<li>{bi('افتح الموقع في Safari.', 'Open the site in Safari.')}</li>
+<li>{bi('اضغط زر المشاركة ⬆️ أسفل الشاشة.', 'Tap the Share button ⬆️.')}</li>
+<li>{bi('اختر «إضافة إلى الشاشة الرئيسية».', 'Choose “Add to Home Screen”.')}</li>
+<li>{bi('اضغط «إضافة». ستظهر أيقونة البوابة مع تطبيقاتك.', 'Tap “Add”. The hub icon appears with your apps.')}</li></ol></div>
+<div class="card" style="margin-top:16px"><h2 style="margin-top:0">{bi('٢. الحفظ للعمل دون إنترنت', '2. Save for offline use')}</h2>
+<p class="note" style="margin:0">{bi('يُحفظ كل شيء تلقائياً بعد أول فتح للموقع. للتأكد، أو إذا كان الحفظ ناقصاً، اضغط الزر وأنت متصل بالإنترنت (حوالي 2 ميغابايت).', 'Everything is saved automatically after the first visit. To make sure, or if something is missing, press the button while online (about 2 MB).')}</p>
+<div id="off-state" style="margin-top:8px">…</div>
+<button id="off-go" class="tbtn" type="button" hidden>⬇️ {bi('احفظ كل شيء الآن', 'Save everything now')}</button></div>
+<div class="card" style="margin-top:16px"><h2 style="margin-top:0">{bi('ما الذي يعمل دون إنترنت؟', 'What works offline?')}</h2>
+<ul style="margin:0;line-height:2">
+<li>✅ {bi('صفحات المختبرات الـ17 وقوائم التجارب', 'All 17 lab pages and experiment lists')}</li>
+<li>✅ {bi('المحاكيات، وحاسبات القوانين الـ27', 'Simulators and the 27 law calculators')}</li>
+<li>✅ {bi('اختبر نفسك والبحث في الموقع', 'Self-tests and site search')}</li>
+<li>✅ {bi('علامات «أنجزت» والملاحظات (تُرفع لاحقاً)', 'Ticks and notes (synced later)')}</li>
+<li>❌ {bi('فيديوهات يوتيوب، والتعليقات الجديدة، وتسجيل الدخول لأول مرة', 'YouTube videos, posting new comments, and first-time sign-in')}</li></ul></div>
+</div>"""
+    return page("app.html", "التطبيق | The app – بوابة الهندسة الكهربائية", "Install the Electrical Engineering Hub as an app that works offline.", body, None,
+                [("الرئيسية", "Home", "/"), ("التطبيق", "The app", None)])
+
+
+def write_sw(teach):
+    pages = ["/", "/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
+    assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js",
+              f"/assets/search-index.json?v={ver('assets/search-index.json')}", "/manifest.webmanifest",
+              "/icons/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", FONT_CSS] + FB_SDK
+    urls = pages + assets
+    h = hashlib.sha1()
+    for u in pages[1:]: h.update((ROOT / u.lstrip("/")).read_bytes())
+    h.update((ROOT / "index.html").read_bytes())
+    for a in assets: h.update(a.encode())
+    cache = "eehub-" + h.hexdigest()[:10]
+    (ROOT / "assets" / "offline-list.json").write_text(json.dumps({"cache": cache, "urls": urls}, ensure_ascii=False), encoding="utf-8")
+    sw = """// Generated by scripts/build_pages.py: do not edit by hand.
+// Saves every page, simulator, quiz and the search index so the installed app works offline.
+const CACHE=%s;
+const PRE=%s;
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(PRE.map(u=>fetch(u,{mode:u.startsWith('http')?'cors':'same-origin',cache:'reload'}).then(r=>r.ok?c.put(u,r):0)))).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('eehub-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+const put=(k,res)=>{if(res&&(res.ok||res.type==='opaque')){const cp=res.clone();caches.open(CACHE).then(c=>c.put(k,cp))}return res};
+const timeout=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(no,ms))]);
+self.addEventListener('fetch',e=>{
+  const r=e.request;if(r.method!=='GET')return;
+  const u=new URL(r.url);
+  if(r.mode==='navigate'&&u.origin===location.origin){
+    const key=(u.pathname==='/index.html')?'/':u.pathname;
+    // network first (4 s), then the saved copy, then the home page
+    e.respondWith(timeout(fetch(r),4000).then(res=>put(key,res)).catch(()=>caches.match(key,{ignoreSearch:true}).then(h=>h||caches.match('/'))));
+    return;
+  }
+  const cdn=['fonts.googleapis.com','fonts.gstatic.com','www.gstatic.com'].includes(u.hostname);
+  if(u.origin===location.origin||cdn){
+    // saved copy at once, refreshed in the background
+    e.respondWith(caches.match(r).then(hit=>{const net=fetch(r).then(res=>put(r,res)).catch(()=>hit);return hit||net}));
+  }
+});
+""" % (json.dumps(cache), json.dumps(urls, ensure_ascii=False))
+    (ROOT / "sw.js").write_text(sw, encoding="utf-8")
+    return len(urls)
+
+
 def main():
     teach = load_teach()
     (ROOT / "labs").mkdir(exist_ok=True)
@@ -389,6 +462,7 @@ def main():
     (ROOT / "search.html").write_text(search_page(), encoding="utf-8")
     (ROOT / "quiz.html").write_text(quiz_hub(teach), encoding="utf-8")
     (ROOT / "admin.html").write_text(admin_page(teach), encoding="utf-8")
+    (ROOT / "app.html").write_text(app_page(), encoding="utf-8")
     (ROOT / "account.html").write_text(account_page(teach), encoding="utf-8")
     # Course list on the home page points at the lab pages.
     idx = (ROOT / "index.html").read_text(encoding="utf-8")
@@ -399,10 +473,12 @@ def main():
                      '<script type="application/ld+json">\n' + json.dumps(ld, ensure_ascii=False) + '\n</script>', idx, count=1, flags=re.S)
     assert n == 1, "Course list block not found in index.html"
     (ROOT / "index.html").write_text(idx, encoding="utf-8")
-    urls = [("", "1.0", "weekly")] + [(f"labs/{t['id']}.html", "0.8", "monthly") for t in teach] + [(f"sim/{k}.html", "0.7", "monthly") for k in SIMS] + [("search.html", "0.5", "monthly"), ("quiz.html", "0.7", "monthly")]
+    urls = [("", "1.0", "weekly")] + [(f"labs/{t['id']}.html", "0.8", "monthly") for t in teach] + [(f"sim/{k}.html", "0.7", "monthly") for k in SIMS] + [("search.html", "0.5", "monthly"), ("quiz.html", "0.7", "monthly"), ("app.html", "0.6", "monthly")]
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
         f"  <url><loc>{SITE}/{u}</loc><lastmod>{TODAY}</lastmod><changefreq>{f}</changefreq><priority>{p}</priority></url>\n" for u, p, f in urls) + "</urlset>\n"
     (ROOT / "sitemap.xml").write_text(sm, encoding="utf-8")
+    n_off = write_sw(teach)
+    print(f"offline: {n_off} files")
     print(f"{len(teach)} lab pages, {len(SIMS)} simulators, {len(urls)} sitemap URLs")
 
 

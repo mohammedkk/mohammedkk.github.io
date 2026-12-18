@@ -135,6 +135,7 @@ nav .me{font-size:15px}#acct{padding:0 11px}#acct .mt{display:none}.lfull{displa
     <a href="#videos"><span lang="ar">فيديوهات</span><span lang="en">Videos</span></a>
     <a href="#about"><span lang="ar">عن المُعِدّ</span><span lang="en">About the editor</span></a>
     <a href="/quiz.html"><span lang="ar">📝 اختبر نفسك</span><span lang="en">📝 Test yourself</span></a>
+    <a href="/app.html"><span lang="ar">📲 التطبيق</span><span lang="en">📲 App</span></a>
     <a href="/search.html"><span lang="ar">🔍 بحث</span><span lang="en">🔍 Search</span></a>
   </div>
 </div></nav>
@@ -1162,6 +1163,6 @@ $('sh-nt').addEventListener('click',()=>{navigator.share({title:cur.t,url:cur.u}
 })();
 </script>
 <script>addEventListener('load',()=>{const q=new URLSearchParams(location.search).get('lq'),i=document.getElementById('lq');if(q&&i){i.value=q;i.dispatchEvent(new Event('input',{bubbles:true}));setTimeout(()=>document.getElementById('laws')?.scrollIntoView(),300)}});</script>
-<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}</script>
+<script src="/assets/app.js"></script>
 </body>
 </html>
