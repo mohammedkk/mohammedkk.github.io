@@ -385,6 +385,10 @@ def app_page():
     body = f"""<div id="app-root">
 <h1>{bi('تطبيق بوابة الهندسة الكهربائية', 'The Electrical Engineering Hub app')}</h1>
 <p class="sub">{bi('ثبّت الموقع كتطبيق على جوالك أو حاسوبك. بعد التثبيت تفتح المختبرات والمحاكيات والحاسبات والاختبارات والبحث حتى دون إنترنت، وتُحفظ علامات «أنجزت» وملاحظاتك على الجهاز ثم تُرفع إلى حسابك عندما يعود الاتصال.', 'Install the site as an app on your phone or computer. Labs, simulators, calculators, quizzes and search then open without the internet, and your ticks and notes are kept on the device and synced when you reconnect.')}</p>
+<div class="card qrc" style="margin-top:16px"><img src="/icons/app-qr.svg" alt="QR" width="200" height="200">
+<div><h2 style="margin-top:0">{bi('امسح الرمز بكاميرا الجوال', 'Scan with your phone camera')}</h2>
+<p style="margin:0 0 10px">{bi('وجّه كاميرا الجوال نحو الرمز، واضغط الرابط الذي يظهر، فتفتح هذه الصفحة ومنها تثبّت التطبيق. يمكنك طباعته على الملازم أو لصقه في المختبر.', 'Point your phone camera at the code and tap the link; this page opens and you can install the app. Print it on manuals or post it in the lab.')}</p>
+<a class="tbtn ghost" href="/icons/app-qr.png" download="ee-hub-app-qr.png">⬇️ {bi('حمّل الرمز للطباعة (PNG)', 'Download the code for printing (PNG)')}</a></div></div>
 <div class="card" style="margin-top:16px"><h2 style="margin-top:0">{bi('١. التثبيت', '1. Install')}</h2>
 <p id="inst-state" style="margin:0 0 10px"></p>
 <button class="instb tbtn" type="button" hidden>📲 {bi('ثبّت التطبيق', 'Install the app')}</button>
@@ -413,7 +417,7 @@ def write_sw(teach):
     pages = ["/", "/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
     assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js",
               f"/assets/search-index.json?v={ver('assets/search-index.json')}", "/manifest.webmanifest",
-              "/icons/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", FONT_CSS] + FB_SDK
+              "/icons/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/icons/app-qr.svg", FONT_CSS] + FB_SDK
     urls = pages + assets
     h = hashlib.sha1()
     for u in pages[1:]: h.update((ROOT / u.lstrip("/")).read_bytes())
