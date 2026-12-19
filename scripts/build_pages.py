@@ -192,6 +192,9 @@ def lab_page(t, teach):
             else f'<span class="tbtn off">📄 {bi("الملزمة: تُضاف قريباً", "Manual: coming soon")}</span>')
     if t["pl"]:
         acts += f'<a class="tbtn tpl" href="https://www.youtube.com/playlist?list={esc(t["pl"])}" target="_blank" rel="noopener">▶ {bi("قائمة التشغيل كاملة", "Full playlist")}</a>'
+    VL = {"fund": "ohm", "elec2": "diode", "phys": "diode"}
+    if t["id"] in VL:
+        acts += f'<a class="tbtn" href="/vlab/?ex={VL[t["id"]]}">🔧 {bi("نفّذ في المختبر الافتراضي", "Try in the virtual lab")}</a>'
     if t["id"] == "wiring":
         acts += f'<a class="tbtn" href="/course/guide.html">🧪 {bi("الدليل التفاعلي للتوصيل", "Interactive wiring guide")}</a>'
     acts += f'<button class="tbtn ghost" id="shr" type="button">{bi("مشاركة الصفحة", "Share this page")}</button>'
@@ -293,6 +296,7 @@ def search_index(teach):
         for sm in y["sems"]:
             for c in sm["c"]:
                 out.append(["crs", c[2], c[1], f"{c[0]} · {c[6]} ECTS", f"{c[0]} · {c[6]} ECTS", f"/curriculum.html#c-{c[0].replace(' ', '')}"])
+    out.append(["sim", "المختبر الافتراضي", "Virtual lab", "ابن الدوائر بالقطع والأجهزة وشغّلها: قانون أوم، التوالي والتوازي، LED، مقسم الجهد، مهام", "Build and run circuits: Ohm, series, parallel, LED, divider, missions", "/vlab/"])
     out.append(["sim", "مكتبة الملفات والجداول", "Files and reference tables", "جداول الكابلات والقواطع والترميز اللوني وAWG وقالب تقرير المختبر", "Cable and breaker tables, colour code, AWG, lab report template", "/library.html"])
     out.append(["sim", "اختبر نفسك", "Test yourself", "اختبارات قصيرة لكل المختبرات", "Self-test quizzes for every lab", "/quiz.html"])
     for l in load_laws():
@@ -570,10 +574,23 @@ def curriculum_page(teach):
         [("الرئيسية", "Home", "/"), ("منهج القسم", "Curriculum", None)]), encoding="utf-8")
 
 
+def vlab_page():
+    body = f"""<h1>{bi('المختبر الافتراضي', 'Virtual lab')}</h1>
+<p class="sub">{bi('ابنِ الدائرة بقطع وأجهزة كما في المختبر، وصِلها بالأسلاك، ثم شغّلها: الجهود والتيارات تُحسب فعلاً، والـ LED يحترق إذا زاد تياره، والمصدر يحذّرك من القصر. نسخة تجريبية تبدأ بقطع مختبر الأسس.', 'Build circuits with lab parts and meters, wire them up and run them: voltages and currents are really calculated, an LED burns on overcurrent and the supply warns of a short. A first version, starting with the fundamentals lab parts.')}</p>
+""" + (ROOT / "scripts" / "vlab.html").read_text(encoding="utf-8")
+    ld = {"@context": "https://schema.org", "@type": "WebApplication", "name": "Virtual electrical lab", "alternateName": "المختبر الافتراضي",
+          "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "isAccessibleForFree": True, "url": f"{SITE}/vlab/",
+          "author": {"@type": "Person", "name": "Mohammed Hamzah Khudhur"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}
+    (ROOT / "vlab").mkdir(exist_ok=True)
+    (ROOT / "vlab" / "index.html").write_text(page("vlab/", "المختبر الافتراضي | Virtual lab – بوابة الهندسة الكهربائية",
+        "Build and run electric circuits in the browser with realistic parts, meters, examples and missions.", body, ld,
+        [("الرئيسية", "Home", "/"), ("المختبر الافتراضي", "Virtual lab", None)]), encoding="utf-8")
+
+
 def write_sw(teach):
     arts = load_articles()
-    pages = ["/", "/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
-    assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js",
+    pages = ["/", "/vlab/", "/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
+    assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", "/assets/vlab-engine.js",
               f"/assets/search-index.json?v={ver('assets/search-index.json')}", "/manifest.webmanifest",
               "/icons/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/icons/qr-android.svg", "/icons/qr-ios.svg", FONT_CSS] + FB_SDK
     urls = pages + assets
@@ -635,7 +652,7 @@ def main():
                      '<script type="application/ld+json">\n' + json.dumps(ld, ensure_ascii=False) + '\n</script>', idx, count=1, flags=re.S)
     assert n == 1, "Course list block not found in index.html"
     (ROOT / "index.html").write_text(idx, encoding="utf-8")
-    urls = [("", "1.0", "weekly")] + [(f"labs/{t['id']}.html", "0.8", "monthly") for t in teach] + [(f"sim/{k}.html", "0.7", "monthly") for k in SIMS] + [("course/guide.html", "0.8", "monthly"), ("articles/", "0.8", "weekly"), ("library.html", "0.7", "monthly"), ("curriculum.html", "0.8", "yearly")] + [(f"articles/{a['slug']}.html", "0.7", "monthly") for a in load_articles()] + [("search.html", "0.5", "monthly"), ("quiz.html", "0.7", "monthly"), ("app.html", "0.6", "monthly")]
+    urls = [("", "1.0", "weekly")] + [(f"labs/{t['id']}.html", "0.8", "monthly") for t in teach] + [(f"sim/{k}.html", "0.7", "monthly") for k in SIMS] + [("course/guide.html", "0.8", "monthly"), ("articles/", "0.8", "weekly"), ("library.html", "0.7", "monthly"), ("curriculum.html", "0.8", "yearly"), ("vlab/", "0.9", "monthly")] + [(f"articles/{a['slug']}.html", "0.7", "monthly") for a in load_articles()] + [("search.html", "0.5", "monthly"), ("quiz.html", "0.7", "monthly"), ("app.html", "0.6", "monthly")]
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
         f"  <url><loc>{SITE}/{u}</loc><lastmod>{TODAY}</lastmod><changefreq>{f}</changefreq><priority>{p}</priority></url>\n" for u, p, f in urls) + "</urlset>\n"
     (ROOT / "sitemap.xml").write_text(sm, encoding="utf-8")
@@ -643,6 +660,7 @@ def main():
     arts = article_pages(teach)
     library_page(teach)
     curriculum_page(teach)
+    vlab_page()
     n_off = write_sw(teach)
     print(f"offline: {n_off} files")
     print(f"{len(teach)} lab pages, {len(SIMS)} simulators, {len(urls)} sitemap URLs")

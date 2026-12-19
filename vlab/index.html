@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المختبر الافتراضي | Virtual lab – بوابة الهندسة الكهربائية</title>
+<meta name="description" content="Build and run electric circuits in the browser with realistic parts, meters, examples and missions.">
+<link rel="canonical" href="https://mohammedkk.github.io/vlab/">
+<meta property="og:title" content="المختبر الافتراضي | Virtual lab – بوابة الهندسة الكهربائية">
+<meta property="og:description" content="Build and run electric circuits in the browser with realistic parts, meters, examples and missions.">
+<meta property="og:url" content="https://mohammedkk.github.io/vlab/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mohammedkk.github.io/og-image.png">
+<meta property="og:locale" content="ar_IQ">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b4f6c">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Virtual electrical lab", "alternateName": "المختبر الافتراضي", "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "url": "https://mohammedkk.github.io/vlab/", "author": {"@type": "Person", "name": "Mohammed Hamzah Khudhur"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://mohammedkk.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Virtual lab"}]}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SZJRTMWGZW"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-SZJRTMWGZW');</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/sub.css?v=0052e045">
+<script>(()=>{const r=document.documentElement;let l='ar',m='auto';try{l=localStorage.getItem('mhk-lang')||'ar';m=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
+r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
+const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
+r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</script>
+</head>
+<body>
+<header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
+<div class="acts"><button class="instb accb" type="button" hidden>📲 <span lang="ar">ثبّت التطبيق</span><span lang="en">Install app</span></button><a class="srch" href="/quiz.html" aria-label="Test yourself" title="اختبر نفسك">📝</a><a class="srch" href="/search.html" aria-label="Search">🔍</a><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
+<main>
+<nav class="crumb" aria-label="breadcrumb"><a href="/"><span lang="ar">الرئيسية</span><span lang="en">Home</span></a> › <span lang="ar">المختبر الافتراضي</span><span lang="en">Virtual lab</span></nav>
+<h1><span lang="ar">المختبر الافتراضي</span><span lang="en">Virtual lab</span></h1>
+<p class="sub"><span lang="ar">ابنِ الدائرة بقطع وأجهزة كما في المختبر، وصِلها بالأسلاك، ثم شغّلها: الجهود والتيارات تُحسب فعلاً، والـ LED يحترق إذا زاد تياره، والمصدر يحذّرك من القصر. نسخة تجريبية تبدأ بقطع مختبر الأسس.</span><span lang="en">Build circuits with lab parts and meters, wire them up and run them: voltages and currents are really calculated, an LED burns on overcurrent and the supply warns of a short. A first version, starting with the fundamentals lab parts.</span></p>
+<div id="vl">
+<div class="vtabs" role="tablist">
+ <button class="tbtn" data-tab="ws" type="button">🛠️ <span lang="ar">مساحة العمل</span><span lang="en">Workspace</span></button>
+ <button class="tbtn ghost" data-tab="ex" type="button">📚 <span lang="ar">أمثلة جاهزة</span><span lang="en">Examples</span></button>
+ <button class="tbtn ghost" data-tab="ms" type="button">🎯 <span lang="ar">المهام</span><span lang="en">Missions</span> <b id="msn"></b></button>
+ <button class="tbtn ghost" data-tab="pr" type="button">📁 <span lang="ar">مشاريعي</span><span lang="en">My projects</span></button>
+</div>
+
+<section id="tab-ws">
+ <div class="vbar">
+  <button type="button" class="vb" data-mode="sel" title="Select">👆 <span lang="ar">تحديد</span><span lang="en">Select</span></button>
+  <button type="button" class="vb" data-mode="wire" title="Wire">〰️ <span lang="ar">تسليك</span><span lang="en">Wire</span></button>
+  <button type="button" class="vb run" id="run">▶ <span lang="ar">تشغيل</span><span lang="en">Run</span></button>
+  <button type="button" class="vb" id="undo" title="Undo">↶</button>
+  <button type="button" class="vb" id="zin" title="Zoom in">＋</button><button type="button" class="vb" id="zout" title="Zoom out">－</button><button type="button" class="vb" id="fit" title="Fit">⤢</button>
+  <button type="button" class="vb" id="clear" title="Clear">🗑️</button>
+  <button type="button" class="vb" id="share" title="Share">🔗</button>
+ </div>
+ <div class="vpal" id="pal"></div>
+ <div class="vstage">
+  <svg id="cv" xmlns="http://www.w3.org/2000/svg" aria-label="workspace"><defs>
+   <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="var(--vgrid)" stroke-width=".6"/></pattern>
+   <linearGradient id="gbody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dcae"/><stop offset=".55" stop-color="#e2c28a"/><stop offset="1" stop-color="#b8945c"/></linearGradient>
+   <linearGradient id="gmeter" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd24a"/><stop offset="1" stop-color="#e0a516"/></linearGradient>
+   <linearGradient id="gsup" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b6570"/><stop offset="1" stop-color="#2f363d"/></linearGradient>
+   <radialGradient id="gled"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".35" stop-color="currentColor" stop-opacity=".9"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
+  </defs><rect id="bg" x="-5000" y="-5000" width="10000" height="10000" fill="url(#grid)"/><g id="world"><g id="gw"></g><g id="gc"></g></g></svg>
+  <div class="vstat" id="stat"></div>
+ </div>
+ <div class="vprop" id="prop" hidden></div>
+ <p class="note vhelp"><span lang="ar">أضف القطع من الشريط، واسحبها لتحريكها. في وضع «تسليك» اضغط طرف قطعة ثم طرف قطعة أخرى لتوصيلهما. اضغط «تشغيل» لترى التيار يمر وقراءات الأجهزة. المفتاح يُفتح ويُغلق بالضغط عليه أثناء التشغيل.</span><span lang="en">Add parts from the strip and drag to move them. In “Wire” mode tap one terminal, then another, to connect them. Press “Run” to see current flow and meter readings. Tap a switch while running to toggle it.</span></p>
+</section>
+
+<section id="tab-ex" hidden><div class="vcards" id="exl"></div></section>
+<section id="tab-ms" hidden><div class="vcards" id="msl"></div></section>
+<section id="tab-pr" hidden>
+ <div class="ta"><button class="tbtn" id="saveas" type="button">💾 <span lang="ar">احفظ المشروع الحالي</span><span lang="en">Save current project</span></button><button class="tbtn ghost" id="newp" type="button">＋ <span lang="ar">مشروع جديد</span><span lang="en">New project</span></button></div>
+ <div class="vcards" id="prl" style="margin-top:12px"></div>
+ <p class="note"><span lang="ar">المشاريع محفوظة على هذا الجهاز. استخدم زر 🔗 لمشاركة دائرة برابط.</span><span lang="en">Projects are stored on this device. Use 🔗 to share a circuit by link.</span></p>
+</section>
+</div>
+
+<style>
+#vl{--vgrid:light-dark(#d9e2e7,#22323a);--wire:light-dark(#2f3b44,#c9d3d8);--term:light-dark(#b8571f,#e48a52)}
+.vtabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 10px}
+.vbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.vb{font:inherit;font-size:14px;font-weight:700;min-height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--pet2);color:var(--ink);cursor:pointer}
+.vb.on{background:var(--pet);color:#fff;border-color:var(--pet)}
+.vb.run.on{background:#2e9e5b;border-color:#2e9e5b;color:#fff}
+.vpal{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin}
+.vpal button{flex:none;display:grid;justify-items:center;gap:2px;width:84px;padding:6px 4px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
+.vpal button:hover{border-color:var(--cu)}.vpal svg{width:64px;height:34px}
+.vstage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:light-dark(#f7fafb,#0f1a1f)}
+#cv{display:block;width:100%;height:min(64vh,560px);touch-action:none;user-select:none;direction:ltr}
+.vstat{position:absolute;inset-inline:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.vstat span{background:#10202aee;color:#fff;border-radius:10px;padding:5px 10px;font-size:13.5px;font-weight:700}
+.vstat .bad{background:#d2452dee}.vstat .ok{background:#2e9e5bee}
+.vprop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.vprop input[type=number]{width:120px}.vprop select{min-width:110px}
+.vcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+.vcards .card{display:flex;flex-direction:column;gap:6px}.vcards .card b{font-size:16.5px}.vcards .card p{margin:0;color:var(--mute);font-size:14.5px}
+.vcards .card .tbtn{align-self:flex-start;margin-top:auto}
+.vcards .done{border-color:#2e9e5b}
+.vhelp{margin-top:8px}
+.term{cursor:crosshair}.part{cursor:grab}.part.sel .outline{stroke:var(--cu);stroke-width:2.5;stroke-dasharray:6 4}
+.wire{fill:none;stroke:var(--wire);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.wire.sel{stroke:var(--cu)}
+.flow{fill:none;stroke:#ffcc33;stroke-width:3.4;stroke-linecap:round;stroke-dasharray:2 14;pointer-events:none;animation:vflow linear infinite}
+@keyframes vflow{to{stroke-dashoffset:-32}}
+.lbl{font:700 12px "IBM Plex Sans",sans-serif;fill:var(--ink)}
+.rd{font:700 15px ui-monospace,Consolas,monospace;fill:#14ff9c}
+@media(max-width:600px){.vb{padding:0 9px;font-size:13px}.vpal button{width:72px}}
+</style>
+
+<script src="/assets/vlab-engine.js"></script>
+<script>
+(()=>{
+const E=window.VLAB,P=E.PARTS,$=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+const bi=(a,e)=>`<span lang="ar">${a}</span><span lang="en">${e}</span>`;
+const L=()=>document.documentElement.dataset.lang==='en'?1:0;
+const fmt=(v,u)=>{const a=Math.abs(v);if(!isFinite(v))return'—';if(a<1e-9)return'0 '+u;for(const[d,p]of[[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ']])if(a>=d*0.9995)return(+(v/d).toPrecision(3))+' '+p+u;return(+(v/1e-9).toPrecision(3))+' n'+u};
+const fR=v=>fmt(+v,'Ω');
+let C={comps:[],wires:[]},sel=null,mode='sel',running=false,pend=null,hist=[],res=null,view={x:0,y:0,k:1},nid=1;
+const KEY='mhk-vlab-cur',PKEY='mhk-vlab-projects',MKEY='mhk-vlab-missions';
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- part drawings (local coords, terminals at x=-40 and x=+40) ---------- */
+const BANDS=['#111','#7a4a24','#d22','#f07d12','#f2d11b','#1e9a3c','#1f5fd1','#7b3fb5','#8a8a8a','#f5f5f5'];
+function bands(r){r=Math.max(1,+r);let e=Math.floor(Math.log10(r))-1,d=Math.round(r/10**e);if(d>=100){d=Math.round(d/10);e++}return[BANDS[Math.floor(d/10)],BANDS[d%10],e>=0?BANDS[e]:'#c9a227','#c9a227']}
+const LEDC={red:'#ff2d2d',yellow:'#ffd21f',green:'#2fdc5a',blue:'#3a8bff',white:'#f4f8ff'};
+function shape(c,st){const i=st?.i??0,ai=Math.abs(i);let s='',lead='<line x1="-40" y1="0" x2="40" y2="0" stroke="#9aa3a8" stroke-width="2.4"/>';
+ switch(c.type){
+ case'resistor':{const b=bands(c.val);s=lead+`<rect class="outline" x="-24" y="-9" width="48" height="18" rx="8" fill="url(#gbody)" stroke="#8a6a3c"/>`+b.map((col,k)=>`<rect x="${-15+k*8+(k===3?4:0)}" y="-9" width="4" height="18" fill="${col}"/>`).join('');s+=`<text class="lbl" y="-14" text-anchor="middle" transform="rotate(${(c.rot||0)>=180?180:0} 0 -18)">${fR(c.val)}</text>`;break}
+ case'pot':s=lead+`<rect class="outline" x="-22" y="-14" width="44" height="28" rx="5" fill="#2f5d8a" stroke="#1d3c5a"/><circle r="9" fill="#d7dde2" stroke="#7c8890"/><line x1="0" y1="0" x2="${7*Math.cos((c.pos??50)/100*4.7-3.9)}" y2="${7*Math.sin((c.pos??50)/100*4.7-3.9)}" stroke="#333" stroke-width="2.4"/><text class="lbl" y="-19" text-anchor="middle">${fR(c.val)} · ${c.pos??50}%</text>`;break;
+ case'led':{const col=LEDC[c.val]||'#ff2d2d',lit=!c.burnt&&i>1e-4,glow=Math.min(1,i/0.02);s=lead+(lit?`<circle r="${22+18*glow}" style="color:${col}" fill="url(#gled)" opacity="${.35+.65*glow}"/>`:'')+`<path class="outline" d="M-12 8 V-6 A12 12 0 0 1 12 -6 V8 Z" fill="${c.burnt?'#555':col}" fill-opacity="${lit?1:.55}" stroke="#0004"/><rect x="-15" y="8" width="30" height="4" rx="1" fill="${c.burnt?'#444':col}" opacity=".8"/><text class="lbl" x="-40" y="-6" fill="#d22">+</text>`+(c.burnt?`<text class="lbl" y="-22" text-anchor="middle" fill="#d2452d">💥 ${L()?'burnt':'احترق'}</text>`:'');break}
+ case'diode':s=lead+`<rect class="outline" x="-18" y="-7" width="36" height="14" rx="3" fill="#222" stroke="#000"/><rect x="10" y="-7" width="5" height="14" fill="#cfd5d8"/><text class="lbl" y="-12" text-anchor="middle">1N4007</text>`;break;
+ case'lamp':{const p=ai*ai*(+c.val),g=Math.min(1,p/6);s=lead+(g>0.02?`<circle cy="-14" r="${20+16*g}" style="color:#ffd76a" fill="url(#gled)" opacity="${.3+.7*g}"/>`:'')+`<circle class="outline" cy="-14" r="15" fill="${g>0.02?'#fff3c2':'#e8eef1'}" fill-opacity=".9" stroke="#8b979e"/><path d="M-6 -12 q3 -8 6 0 q3 -8 6 0" fill="none" stroke="${g>0.02?'#ff9d00':'#777'}" stroke-width="1.6"/><rect x="-9" y="0" width="18" height="9" rx="2" fill="#b9bfc3"/>`;break}
+ case'switch':{const on=+c.val;s=`<line x1="-40" y1="0" x2="-14" y2="0" stroke="#9aa3a8" stroke-width="2.4"/><line x1="14" y1="0" x2="40" y2="0" stroke="#9aa3a8" stroke-width="2.4"/><rect class="outline" x="-22" y="-16" width="44" height="26" rx="5" fill="#3b4148" stroke="#1d2125"/><circle cx="-14" cy="0" r="3.5" fill="#d8c27a"/><circle cx="14" cy="0" r="3.5" fill="#d8c27a"/><line x1="-14" y1="0" x2="${on?14:10}" y2="${on?0:-14}" stroke="#ff4d3d" stroke-width="5" stroke-linecap="round"/><text class="lbl" y="-21" text-anchor="middle">${on?(L()?'ON':'مغلق'):(L()?'OFF':'مفتوح')}</text>`;break}
+ case'supply':s=`<rect class="outline" x="-30" y="-28" width="60" height="56" rx="6" fill="url(#gsup)" stroke="#1b2024"/><rect x="-24" y="-22" width="48" height="20" rx="3" fill="#0b1a14"/><text class="rd" y="-7" text-anchor="middle">${(+c.val).toFixed(1)}V</text><circle cx="-14" cy="12" r="6" fill="#d22"/><circle cx="14" cy="12" r="6" fill="#111" stroke="#666"/><text class="lbl" x="-14" y="16" text-anchor="middle" fill="#fff">+</text><text class="lbl" x="14" y="16" text-anchor="middle" fill="#fff">−</text>`;break;
+ case'battery':s=`<line x1="-40" y1="0" x2="-28" y2="0" stroke="#d22" stroke-width="3"/><line x1="28" y1="0" x2="40" y2="0" stroke="#111" stroke-width="3"/><rect class="outline" x="-28" y="-14" width="52" height="28" rx="4" fill="#1d1f22" stroke="#000"/><rect x="-28" y="-14" width="18" height="28" rx="4" fill="#c99a2e"/><rect x="24" y="-6" width="5" height="12" fill="#888"/><text class="lbl" x="6" y="5" text-anchor="middle" fill="#fff">${+c.val}V</text><text class="lbl" x="-19" y="5" text-anchor="middle" fill="#111">+</text>`;break;
+ case'ammeter':case'voltmeter':{const A=c.type==='ammeter',val=st?(A?i:st.vd):null;s=`<rect class="outline" x="-29" y="-27" width="58" height="54" rx="9" fill="url(#gmeter)" stroke="#8a6410"/><rect x="-24" y="-22" width="48" height="20" rx="3" fill="#0b1a14"/><text class="rd" y="-7" text-anchor="middle" font-size="13">${val===null?'----':fmt(val,A?'A':'V')}</text><text class="lbl" y="15" text-anchor="middle" fill="#3a2b00" font-size="14">${A?'A':'V'}</text><circle cx="-16" cy="14" r="5" fill="#d22"/><circle cx="16" cy="14" r="5" fill="#111"/>`;break}
+ }
+ return s}
+const UPRIGHT={supply:30,ammeter:29,voltmeter:29};
+function leads(c){const e=UPRIGHT[c.type],r=(c.rot||0)%180?e-2:e;return`<line x1="-40" y1="0" x2="${-r}" y2="0" stroke="#d22" stroke-width="3"/><line x1="${r}" y1="0" x2="40" y2="0" stroke="#111" stroke-width="3"/>`}
+const TERMS=[[-40,0],[40,0]];
+function tpos(c,t){const[x,y]=TERMS[t],r=(c.rot||0)*Math.PI/180;return[c.x+x*Math.cos(r)-y*Math.sin(r),c.y+x*Math.sin(r)+y*Math.cos(r)]}
+
+/* ---------- palette ---------- */
+const ORDER=['supply','battery','resistor','pot','led','lamp','switch','diode','ammeter','voltmeter'];
+$('pal').innerHTML=ORDER.map(t=>`<button type="button" data-add="${t}"><svg viewBox="-46 -40 92 72">${UPRIGHT[t]?leads({type:t,rot:0}):''}${shape({type:t,val:P[t].val,pos:50})}</svg>${bi(P[t].ar,P[t].en)}</button>`).join('');
+
+/* ---------- render ---------- */
+const W=$('world'),GW=$('gw'),GC=$('gc'),cv=$('cv');
+function applyView(){W.setAttribute('transform',`translate(${view.x} ${view.y}) scale(${view.k})`)}
+function wpath(w){const A=C.comps.find(c=>c.id===w.a.c),B=C.comps.find(c=>c.id===w.b.c);if(!A||!B)return'';const[x1,y1]=tpos(A,w.a.t),[x2,y2]=tpos(B,w.b.t);return`M${x1} ${y1} L${x2} ${y1} L${x2} ${y2}`}
+function draw(){
+ GW.innerHTML=C.wires.map((w,k)=>{const d=wpath(w);let f='';if(running&&res){const fl=wflow(w);if(fl&&Math.abs(fl.i)>1e-5){const dur=Math.max(.25,Math.min(4,.02/Math.abs(fl.i)));f=`<path class="flow" d="${fl.rev?rev(d):d}" style="animation-duration:${dur}s"/>`}}
+  return`<path class="wire${sel&&sel.w===k?' sel':''}" data-w="${k}" d="${d}"/><path d="${d}" stroke="transparent" stroke-width="16" fill="none" data-w="${k}"/>${f}`}).join('');
+ GC.innerHTML=C.comps.map(c=>{const st=running&&res?{i:res.cur[c.id],vd:res.vd[c.id]}:null;const[a0,a1]=[tpos(c,0),tpos(c,1)];
+  const up=UPRIGHT[c.type];
+  return`<g class="part${sel&&sel.c===c.id?' sel':''}" data-c="${c.id}" transform="translate(${c.x} ${c.y})">${up?`<g transform="rotate(${c.rot||0})">${leads(c)}</g>${shape(c,st)}`:`<g transform="rotate(${c.rot||0})">${shape(c,st)}</g>`}</g>`+
+   [a0,a1].map((p,t)=>`<circle class="term" data-c="${c.id}" data-t="${t}" cx="${p[0]}" cy="${p[1]}" r="${mode==='wire'?7:5}" fill="${pend&&pend.c===c.id&&pend.t===t?'#2e9e5b':'var(--term)'}" stroke="#fff" stroke-width="1.5"/>`).join('')}).join('');
+ stat();prop()}
+function rev(d){const p=d.match(/-?[\d.]+/g).map(Number);return`M${p[4]} ${p[5]} L${p[2]} ${p[3]} L${p[0]} ${p[1]}`}
+// current along a wire: use an end whose terminal has a single wire
+function wflow(w){for(const[e,o]of[[w.a,0],[w.b,1]]){const deg=C.wires.filter(x=>(x.a.c===e.c&&x.a.t===e.t)||(x.b.c===e.c&&x.b.t===e.t)).length;if(deg!==1)continue;const i=res.cur[e.c]||0;
+   // inside the part current goes t0 -> t1; at t1 it leaves into the wire, at t0 it arrives from the wire
+   const away=(e.t===1)===(i>0);return{i,rev:o===0?!away:away}}return null}
+
+/* ---------- status, properties ---------- */
+function stat(){const s=$('stat');if(!running||!res){s.innerHTML=C.comps.length?'':`<span>${L()?'Add parts from the strip above':'أضف القطع من الشريط أعلاه'}</span>`;return}
+ const out=[];res.warn.forEach(w=>{if(w.kind==='short')out.push(`<span class="bad">⚠️ ${L()?'Short circuit! The supply current is too high.':'قصر في الدائرة! تيار المصدر عالٍ جداً.'}</span>`);
+  if(w.kind==='ammeter')out.push(`<span class="bad">⚠️ ${L()?'The ammeter is across a source (connect it in series).':'الأميتر موصول على التوازي مع المصدر (صِله على التوالي).'}</span>`)});
+ const src=C.comps.filter(c=>c.type==='supply'||c.type==='battery');src.forEach(c=>out.push(`<span>${L()?P[c.type].en:P[c.type].ar}: ${fmt(-res.cur[c.id],'A')} · ${fmt(-res.cur[c.id]*c.val,'W')}</span>`));
+ if(!src.length)out.push(`<span class="bad">${L()?'No power source':'لا يوجد مصدر'}</span>`);
+ s.innerHTML=out.join('')}
+function prop(){const p=$('prop');if(!sel){p.hidden=true;return}p.hidden=false;
+ if(sel.w!==undefined){p.innerHTML=`<b>${bi('سلك','Wire')}</b><button type="button" class="vb" id="pdel">🗑️ ${bi('حذف','Delete')}</button>`;$('pdel').onclick=()=>{push();C.wires.splice(sel.w,1);sel=null;update()};return}
+ const c=C.comps.find(x=>x.id===sel.c);if(!c){sel=null;p.hidden=true;return}const d=P[c.type];let f='';
+ if(['supply','battery','resistor','pot','lamp'].includes(c.type))f=`<label>${bi('القيمة','Value')} (${d.unit}) <input type="number" id="pval" step="any" min="${d.min}" max="${d.max}" value="${c.val}"></label>`;
+ if(c.type==='resistor')f+=`<select id="pstd">${[10,47,100,220,330,470,680,1000,2200,4700,10000,47000,100000].map(r=>`<option value="${r}"${+c.val===r?' selected':''}>${fR(r)}</option>`).join('')}</select>`;
+ if(c.type==='pot')f+=`<label>${bi('موضع المؤشر','Wiper')} <input type="range" id="ppos" min="1" max="100" value="${c.pos??50}" style="width:140px"></label>`;
+ if(c.type==='led')f=`<label>${bi('اللون','Colour')} <select id="pcol">${Object.keys(LEDC).map(k=>`<option${c.val===k?' selected':''}>${k}</option>`).join('')}</select></label>`+(c.burnt?`<button type="button" class="vb" id="pfix">🔧 ${bi('استبدل الـ LED','Replace LED')}</button>`:'');
+ if(c.type==='switch')f=`<button type="button" class="vb" id="ptog">${+c.val?bi('افتح المفتاح','Open switch'):bi('أغلق المفتاح','Close switch')}</button>`;
+ let info='';if(running&&res){const i=res.cur[c.id],v=res.vd[c.id];info=`<span class="chip" dir="ltr">V = ${fmt(v,'V')} · I = ${fmt(Math.abs(i),'A')} · P = ${fmt(Math.abs(v*i),'W')}</span>`}
+ p.innerHTML=`<b>${bi(d.ar,d.en)}</b>${f}<button type="button" class="vb" id="prot">⟳ ${bi('تدوير','Rotate')}</button><button type="button" class="vb" id="pdel">🗑️ ${bi('حذف','Delete')}</button>${info}`;
+ const on=(id,ev,fn)=>{const e=$(id);if(e)e.addEventListener(ev,fn)};
+ on('pval','change',e=>{push();c.val=Math.min(d.max,Math.max(d.min,+e.target.value||d.val));update()});
+ on('pstd','change',e=>{push();c.val=+e.target.value;update()});
+ on('ppos','input',e=>{c.pos=+e.target.value;update(true)});
+ on('pcol','change',e=>{push();c.val=e.target.value;update()});
+ on('pfix','click',()=>{push();c.burnt=false;update()});
+ on('ptog','click',()=>{push();c.val=+c.val?0:1;update()});
+ on('prot','click',()=>{push();c.rot=((c.rot||0)+90)%360;update()});
+ on('pdel','click',()=>{push();C.wires=C.wires.filter(w=>w.a.c!==c.id&&w.b.c!==c.id);C.comps=C.comps.filter(x=>x!==c);sel=null;update()})}
+
+/* ---------- simulate ---------- */
+function update(light){if(running){res=E.solve(C);res.warn.filter(w=>w.kind==='burn').forEach(w=>{const c=C.comps.find(x=>x.id===w.id);c.burnt=true});if(res.warn.some(w=>w.kind==='burn'))res=E.solve(C);checkMissions()}
+ draw();if(!light)store.set(KEY,C)}
+function push(){hist.push(JSON.stringify(C));if(hist.length>60)hist.shift()}
+$('undo').onclick=()=>{if(!hist.length)return;C=JSON.parse(hist.pop());sel=null;update()};
+$('run').onclick=()=>{running=!running;$('run').classList.toggle('on',running);$('run').innerHTML=running?'■ '+bi('إيقاف','Stop'):'▶ '+bi('تشغيل','Run');if(!running)res=null;update()};
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;pend=null;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('on',x===b));draw()});
+document.querySelector('[data-mode="sel"]').classList.add('on');
+$('clear').onclick=()=>{if(!C.comps.length||!confirm(L()?'Clear the workspace?':'مسح مساحة العمل؟'))return;push();C={comps:[],wires:[]};sel=null;update()};
+
+/* ---------- add parts ---------- */
+function center(){const r=cv.getBoundingClientRect();return[(r.width/2-view.x)/view.k,(r.height/2-view.y)/view.k]}
+const snap=v=>Math.round(v/20)*20;
+$('pal').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;push();const t=b.dataset.add,[x,y]=center();const n=C.comps.length%5;
+ const c={id:'p'+(nid++),type:t,x:snap(x+n*20-40),y:snap(y+n*20-40),rot:0,val:P[t].val};if(t==='pot')c.pos=50;C.comps.push(c);sel={c:c.id};update()});
+
+/* ---------- pointer: drag parts, pan, wire, zoom ---------- */
+let drag=null;const pts=new Map();
+function wpt(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left-view.x)/view.k,(e.clientY-r.top-view.y)/view.k]}
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size===2){drag={pinch:[...pts.values()],k:view.k,x:view.x,y:view.y};return}
+ const term=e.target.closest('.term'),part=e.target.closest('.part'),wire=e.target.closest('[data-w]');
+ if(term){const r={c:term.dataset.c,t:+term.dataset.t};
+  if(mode==='wire'||pend){if(!pend){pend=r;draw();return}if(pend.c===r.c&&pend.t===r.t){pend=null;draw();return}
+   push();C.wires.push({a:pend,b:r});pend=mode==='wire'?null:null;update();return}
+  if(mode==='sel'){pend=r;draw();return}}
+ if(part){const c=C.comps.find(x=>x.id===part.dataset.c);if(running&&c.type==='switch'){push();c.val=+c.val?0:1;update();return}
+  sel={c:c.id};const[x,y]=wpt(e);drag={c,dx:c.x-x,dy:c.y-y,moved:false};draw();return}
+ if(wire){sel={w:+wire.dataset.w};draw();return}
+ pend=null;sel=null;drag={pan:true,sx:e.clientX,sy:e.clientY,x:view.x,y:view.y};draw()});
+cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);if(!drag)return;
+ if(drag.pinch&&pts.size===2){const[a,b]=[...pts.values()],d0=Math.hypot(drag.pinch[0][0]-drag.pinch[1][0],drag.pinch[0][1]-drag.pinch[1][1]),d1=Math.hypot(a[0]-b[0],a[1]-b[1]);view.k=Math.min(3,Math.max(.3,drag.k*d1/d0));applyView();return}
+ if(drag.pan){view.x=drag.x+e.clientX-drag.sx;view.y=drag.y+e.clientY-drag.sy;applyView();return}
+ if(drag.c){const[x,y]=wpt(e);const nx=snap(x+drag.dx),ny=snap(y+drag.dy);if(nx!==drag.c.x||ny!==drag.c.y){if(!drag.moved){push();drag.moved=true}drag.c.x=nx;drag.c.y=ny;draw()}}});
+const up=e=>{pts.delete(e.pointerId);if(drag&&drag.c&&drag.moved)store.set(KEY,C);if(pts.size<2)drag=null};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,k=Math.min(3,Math.max(.3,view.k*(e.deltaY<0?1.1:.9)));view.x=mx-(mx-view.x)*k/view.k;view.y=my-(my-view.y)*k/view.k;view.k=k;applyView()},{passive:false});
+const zoom=f=>{const r=cv.getBoundingClientRect(),k=Math.min(3,Math.max(.3,view.k*f));view.x=r.width/2-(r.width/2-view.x)*k/view.k;view.y=r.height/2-(r.height/2-view.y)*k/view.k;view.k=k;applyView()};
+$('zin').onclick=()=>zoom(1.2);$('zout').onclick=()=>zoom(1/1.2);
+function fit(){const r=cv.getBoundingClientRect();if(!C.comps.length){view={x:r.width/2,y:r.height/2,k:1};applyView();return}
+ const xs=C.comps.map(c=>c.x),ys=C.comps.map(c=>c.y),x0=Math.min(...xs)-90,x1=Math.max(...xs)+90,y0=Math.min(...ys)-80,y1=Math.max(...ys)+80;
+ const k=Math.min(2,r.width/(x1-x0),r.height/(y1-y0));view={k,x:r.width/2-(x0+x1)/2*k,y:r.height/2-(y0+y1)/2*k};applyView()}
+$('fit').onclick=fit;
+document.addEventListener('keydown',e=>{if(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
+ if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();$('pdel')?.click()}if(e.key==='r'&&sel?.c)$('prot')?.click();if(e.key==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('undo').click()}});
+
+/* ---------- examples ---------- */
+const w=(a,ta,b,tb)=>({a:{c:a,t:ta},b:{c:b,t:tb}});
+const EX=[
+ {id:'ohm',ar:'قانون أوم',en:"Ohm's law",dar:'مجهز 12V ومقاومة 1kΩ، مع أميتر على التوالي وفولتميتر على المقاومة. غيّر الجهد أو المقاومة وتحقق أن I = V/R.',den:'A 12 V supply and a 1 kΩ resistor with an ammeter in series and a voltmeter across the resistor. Change V or R and check I = V/R.',
+  c:{comps:[{id:'s',type:'supply',x:-200,y:0,rot:90,val:12},{id:'a',type:'ammeter',x:-40,y:-120,rot:0},{id:'r',type:'resistor',x:120,y:0,rot:90,val:1000},{id:'v',type:'voltmeter',x:260,y:0,rot:90}],
+   wires:[w('s',0,'a',0),w('a',1,'r',0),w('r',1,'s',1),w('v',0,'r',0),w('v',1,'r',1)]}},
+ {id:'led',ar:'تشغيل LED بمقاومة',en:'LED with a resistor',dar:'بطارية 9V ومقاومة 470Ω وLED أحمر. احذف المقاومة لترى ماذا يحدث للـ LED.',den:'A 9 V battery, 470 Ω resistor and a red LED. Remove the resistor to see what happens.',
+  c:{comps:[{id:'b',type:'battery',x:-180,y:0,rot:90,val:9},{id:'sw',type:'switch',x:-40,y:-120,rot:0,val:1},{id:'r',type:'resistor',x:120,y:-120,rot:0,val:470},{id:'l',type:'led',x:240,y:0,rot:90,val:'red'}],
+   wires:[w('b',0,'sw',0),w('sw',1,'r',0),w('r',1,'l',0),w('l',1,'b',1)]}},
+ {id:'series',ar:'التوالي',en:'Series circuit',dar:'ثلاث مقاومات على التوالي: التيار نفسه في كل منها، ومجموع الجهود = جهد المصدر.',den:'Three resistors in series: the same current in each, and the drops add up to the supply.',
+  c:{comps:[{id:'s',type:'supply',x:-220,y:20,rot:90,val:12},{id:'r1',type:'resistor',x:-80,y:-100,rot:0,val:1000},{id:'r2',type:'resistor',x:80,y:-100,rot:0,val:2200},{id:'r3',type:'resistor',x:200,y:20,rot:90,val:470},{id:'a',type:'ammeter',x:0,y:140,rot:180},{id:'v',type:'voltmeter',x:80,y:-220,rot:0}],
+   wires:[w('s',0,'r1',0),w('r1',1,'r2',0),w('r2',1,'r3',0),w('r3',1,'a',0),w('a',1,'s',1),w('v',0,'r2',0),w('v',1,'r2',1)]}},
+ {id:'parallel',ar:'التوازي ومجموع التيارات',en:'Parallel and KCL',dar:'مقاومتان على التوازي، ولكل فرع أميتر. مجموع تياري الفرعين = التيار الكلي (قانون كيرشوف للتيار).',den:'Two resistors in parallel with an ammeter in each branch; the branch currents add up to the total (KCL).',
+  c:{comps:[{id:'s',type:'supply',x:-240,y:40,rot:90,val:10},{id:'at',type:'ammeter',x:-120,y:-80,rot:0},{id:'a1',type:'ammeter',x:20,y:-20,rot:90},{id:'a2',type:'ammeter',x:180,y:-20,rot:90},{id:'r1',type:'resistor',x:20,y:120,rot:90,val:1000},{id:'r2',type:'resistor',x:180,y:120,rot:90,val:2200}],
+   wires:[w('s',0,'at',0),w('at',1,'a1',0),w('at',1,'a2',0),w('a1',1,'r1',0),w('a2',1,'r2',0),w('r1',1,'s',1),w('r2',1,'s',1)]}},
+ {id:'divider',ar:'مقسم الجهد',en:'Voltage divider',dar:'مقاومتان 1kΩ و2kΩ على 12V. الفولتميتر يقرأ 8V على المقاومة الأكبر: V₂ = V·R₂/(R₁+R₂).',den:'1 kΩ and 2 kΩ on 12 V. The voltmeter reads 8 V across the larger one: V₂ = V·R₂/(R₁+R₂).',
+  c:{comps:[{id:'s',type:'supply',x:-160,y:0,rot:90,val:12},{id:'r1',type:'resistor',x:60,y:-80,rot:90,val:1000},{id:'r2',type:'resistor',x:60,y:80,rot:90,val:2000},{id:'v',type:'voltmeter',x:200,y:80,rot:90}],
+   wires:[w('s',0,'r1',0),w('r1',1,'r2',0),w('r2',1,'s',1),w('v',0,'r2',0),w('v',1,'r2',1)]}},
+ {id:'lamp',ar:'مصباح ومقاومة متغيرة',en:'Lamp dimmer',dar:'حرّك مؤشر المقاومة المتغيرة لتغيير شدة إضاءة المصباح، وراقب التيار.',den:'Move the potentiometer wiper to dim the lamp and watch the current.',
+  c:{comps:[{id:'s',type:'supply',x:-180,y:0,rot:90,val:12},{id:'p',type:'pot',x:0,y:-120,rot:0,val:100,pos:20},{id:'l',type:'lamp',x:160,y:0,rot:90,val:24},{id:'a',type:'ammeter',x:0,y:120,rot:180}],
+   wires:[w('s',0,'p',0),w('p',1,'l',0),w('l',1,'a',0),w('a',1,'s',1)]}},
+ {id:'diode',ar:'الدايود: أمامي وعكسي',en:'Diode: forward and reverse',dar:'دايود مع مصباح. استخدم «تدوير» على الدايود لعكسه وشاهد انقطاع التيار.',den:'A diode with a lamp. Rotate the diode twice to reverse it and watch the current stop.',
+  c:{comps:[{id:'s',type:'supply',x:-180,y:0,rot:90,val:12},{id:'d',type:'diode',x:0,y:-120,rot:0},{id:'l',type:'lamp',x:160,y:0,rot:90,val:24},{id:'a',type:'ammeter',x:0,y:120,rot:180}],
+   wires:[w('s',0,'d',0),w('d',1,'l',0),w('l',1,'a',0),w('a',1,'s',1)]}}
+];
+$('exl').innerHTML=EX.map(x=>`<div class="card"><b>${bi(x.ar,x.en)}</b><p>${bi(x.dar,x.den)}</p><button class="tbtn" type="button" data-ex="${x.id}">${bi('افتح وشغّل','Open and run')}</button></div>`).join('');
+function load(circ,runIt){active=null;push();C=JSON.parse(JSON.stringify(circ));nid=C.comps.length+10;sel=null;pend=null;tab('ws');if(runIt&&!running)$('run').click();else update();requestAnimationFrame(fit)}
+$('exl').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(b)load(EX.find(x=>x.id===b.dataset.ex).c,true)});
+
+/* ---------- missions ---------- */
+const has=t=>C.comps.filter(c=>c.type===t);
+const MS=[
+ {id:'m1',ar:'أضئ LED بأمان',en:'Light an LED safely',dar:'ابنِ دائرة يضيء فيها LED بتيار بين 5 و20 mA دون أن يحترق.',den:'Build a circuit that lights an LED with 5–20 mA without burning it.',
+  ok:()=>has('led').some(c=>!c.burnt&&res.cur[c.id]>=0.005&&res.cur[c.id]<=0.02)},
+ {id:'m2',ar:'تيار 10 mA بالضبط',en:'Exactly 10 mA',dar:'بمجهز 10V، اختر المقاومة وصِل أميتراً على التوالي ليقرأ 10 mA (±2%).',den:'With a 10 V supply, choose the resistor and an ammeter in series that reads 10 mA (±2%).',
+  ok:()=>has('supply').some(s=>Math.abs(+s.val-10)<0.01)&&has('ammeter').some(a=>Math.abs(Math.abs(res.cur[a.id])-0.01)<=0.0002)},
+ {id:'m3',ar:'مقسم جهد 4V',en:'A 4 V divider',dar:'من مجهز 12V اصنع مقسم جهد، وقِس 4V (±0.1V) بالفولتميتر.',den:'From a 12 V supply build a divider and measure 4 V (±0.1 V) with the voltmeter.',
+  ok:()=>has('supply').some(s=>Math.abs(+s.val-12)<0.01)&&has('voltmeter').some(v=>Math.abs(Math.abs(res.vd[v.id])-4)<=0.1)},
+ {id:'m4',ar:'قانون كيرشوف للتيار',en:"Kirchhoff's current law",dar:'ابنِ ثلاثة فروع على التوازي، ولكل فرع أميتر، والتيار الكلي بين 20 و40 mA.',den:'Build three parallel branches, each with an ammeter, and a total current between 20 and 40 mA.',
+  ok:()=>{const s=has('supply').concat(has('battery'))[0];if(!s)return false;const it=Math.abs(res.cur[s.id]);return has('ammeter').length>=3&&it>=0.02&&it<=0.04}},
+ {id:'m5',ar:'مصباح بنصف شدته',en:'Lamp at half power',dar:'شغّل المصباح (24Ω) بقدرة بين 2.5 و3.5 W من مجهز 12V باستخدام مقاومة أو مقاومة متغيرة.',den:'Run the 24 Ω lamp at 2.5–3.5 W from a 12 V supply using a resistor or potentiometer.',
+  ok:()=>has('lamp').some(l=>{const p=res.cur[l.id]**2*(+l.val);return p>=2.5&&p<=3.5})}
+];
+let done=store.get(MKEY,{});
+function drawMissions(){$('msl').innerHTML=MS.map(m=>`<div class="card${done[m.id]?' done':''}"><b>${done[m.id]?'✅ ':'🎯 '}${bi(m.ar,m.en)}</b><p>${bi(m.dar,m.den)}</p><button class="tbtn${done[m.id]?' ghost':''}" type="button" data-ms="${m.id}">${done[m.id]?bi('أنجزت، أعد المحاولة','Done, try again'):bi('ابدأ المهمة','Start')}</button></div>`).join('');
+ $('msn').textContent=`${Object.keys(done).length}/${MS.length}`}
+let active=null;
+$('msl').addEventListener('click',e=>{const b=e.target.closest('[data-ms]');if(!b)return;active=MS.find(m=>m.id===b.dataset.ms);push();C={comps:[],wires:[]};tab('ws');if(!running)$('run').click();update();
+ $('stat').insertAdjacentHTML('afterbegin',`<span class="ok">🎯 ${L()?active.en:active.ar}</span>`)});
+function checkMissions(){if(!res||!active)return;[active].forEach(m=>{if(done[m.id])return;let ok=false;try{ok=m.ok()}catch(x){}if(ok){done[m.id]=Date.now();store.set(MKEY,done);drawMissions();
+  setTimeout(()=>{$('stat').insertAdjacentHTML('afterbegin',`<span class="ok">🏆 ${L()?'Mission complete: '+m.en:'أنجزت المهمة: '+m.ar}</span>`)},30);
+  document.dispatchEvent(new CustomEvent('vlabmission',{detail:{id:m.id,n:Object.keys(done).length,total:MS.length}}))}})}
+drawMissions();
+
+/* ---------- projects and sharing ---------- */
+function drawProjects(){const ps=store.get(PKEY,[]);$('prl').innerHTML=ps.length?ps.map((p,k)=>`<div class="card"><b>${p.name.replace(/</g,'&lt;')}</b><p dir="ltr" style="text-align:start">${new Date(p.t).toLocaleString()} · ${p.c.comps.length} ${L()?'parts':'قطعة'} · ${p.c.wires.length} ${L()?'wires':'سلك'}</p><div class="ta" style="margin:0"><button class="tbtn" type="button" data-open="${k}">${bi('افتح','Open')}</button><button class="tbtn ghost" type="button" data-delp="${k}">🗑️</button></div></div>`).join(''):`<p class="note">${bi('لا توجد مشاريع محفوظة بعد.','No saved projects yet.')}</p>`}
+$('saveas').onclick=()=>{const name=prompt(L()?'Project name':'اسم المشروع',L()?'My circuit':'دائرتي');if(!name)return;const ps=store.get(PKEY,[]);ps.unshift({name,t:Date.now(),c:C});store.set(PKEY,ps.slice(0,50));drawProjects()};
+$('newp').onclick=()=>{push();C={comps:[],wires:[]};sel=null;tab('ws');update()};
+$('prl').addEventListener('click',e=>{const o=e.target.closest('[data-open]'),d=e.target.closest('[data-delp]'),ps=store.get(PKEY,[]);if(o)load(ps[+o.dataset.open].c,false);if(d&&confirm('?')){ps.splice(+d.dataset.delp,1);store.set(PKEY,ps);drawProjects()}});
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));
+$('share').onclick=async()=>{const slim={comps:C.comps.map(({id,type,x,y,rot,val,pos})=>({id,type,x,y,rot,val,pos})),wires:C.wires};const u=location.origin+location.pathname+'#d='+enc(slim);
+ try{if(navigator.share)await navigator.share({title:document.title,url:u});else{await navigator.clipboard.writeText(u);alert(L()?'Link copied':'تم نسخ رابط الدائرة')}}catch(e){}};
+
+/* ---------- tabs and start ---------- */
+function tab(t){document.querySelectorAll('[data-tab]').forEach(b=>b.className='tbtn'+(b.dataset.tab===t?'':' ghost'));['ws','ex','ms','pr'].forEach(k=>$('tab-'+k).hidden=k!==t);if(t==='pr')drawProjects();if(t==='ws')requestAnimationFrame(()=>{if(!view.init){view.init=1;fit()}})}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+new MutationObserver(()=>{draw();drawMissions()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-lang','data-theme']});
+const q=new URLSearchParams(location.search),h=location.hash.match(/#d=(.+)/);
+if(h){try{C=dec(h[1]);nid=C.comps.length+10}catch(e){}}else if(q.get('ex')&&EX.find(x=>x.id===q.get('ex'))){C=JSON.parse(JSON.stringify(EX.find(x=>x.id===q.get('ex')).c));nid=20}else{C=store.get(KEY,null)||JSON.parse(JSON.stringify(EX[0].c));nid=C.comps.length+10}
+C.comps.forEach(c=>{const n=+String(c.id).replace(/\D/g,'');if(n>=nid)nid=n+1});
+tab(q.get('tab')||'ws');applyView();update();requestAnimationFrame(fit);
+if(q.get('ex')||h)$('run').click();
+})();
+</script>
+
+</main>
+<footer><span lang="ar">بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، قسم الهندسة الكهربائية، جامعة واسط</span><span lang="en">Electrical Engineering Hub · by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit</span></footer>
+<script src="/assets/app.js?v=0bf0733a"></script>
+<script>(()=>{const r=document.documentElement,b=document.getElementById('lng');
+const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
+b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
+const s=document.getElementById('shr');if(s)s.addEventListener('click',async()=>{const u=location.href.split('#')[0];try{if(navigator.share)await navigator.share({title:document.title,url:u});else{await navigator.clipboard.writeText(u);s.querySelector('[lang=ar]').textContent='تم نسخ الرابط ✓';s.querySelector('[lang=en]').textContent='Link copied ✓'}}catch(e){}});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="/assets/account.js?v=ce8209d9"></script>
+</body>
+</html>
