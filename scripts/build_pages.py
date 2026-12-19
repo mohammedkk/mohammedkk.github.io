@@ -192,7 +192,7 @@ def lab_page(t, teach):
             else f'<span class="tbtn off">📄 {bi("الملزمة: تُضاف قريباً", "Manual: coming soon")}</span>')
     if t["pl"]:
         acts += f'<a class="tbtn tpl" href="https://www.youtube.com/playlist?list={esc(t["pl"])}" target="_blank" rel="noopener">▶ {bi("قائمة التشغيل كاملة", "Full playlist")}</a>'
-    VL = {"fund": "ohm", "elec2": "diode", "phys": "diode"}
+    VL = {"fund": "ohm", "elec2": "bbtr", "elec3": "bbtr", "phys": "diode", "dig": "and", "logic": "and"}
     if t["id"] in VL:
         acts += f'<a class="tbtn" href="/vlab/?ex={VL[t["id"]]}">🔧 {bi("نفّذ في المختبر الافتراضي", "Try in the virtual lab")}</a>'
     if t["id"] == "wiring":
@@ -577,7 +577,7 @@ def curriculum_page(teach):
 def vlab_page():
     body = f"""<h1>{bi('المختبر الافتراضي', 'Virtual lab')}</h1>
 <p class="sub">{bi('ابنِ الدائرة بقطع وأجهزة كما في المختبر، وصِلها بالأسلاك، ثم شغّلها: الجهود والتيارات تُحسب فعلاً، والـ LED يحترق إذا زاد تياره، والمصدر يحذّرك من القصر. نسخة تجريبية تبدأ بقطع مختبر الأسس.', 'Build circuits with lab parts and meters, wire them up and run them: voltages and currents are really calculated, an LED burns on overcurrent and the supply warns of a short. A first version, starting with the fundamentals lab parts.')}</p>
-""" + (ROOT / "scripts" / "vlab.html").read_text(encoding="utf-8")
+""" + (ROOT / "scripts" / "vlab.html").read_text(encoding="utf-8").replace('/assets/vlab-engine.js"', f'/assets/vlab-engine.js?v={ver("assets/vlab-engine.js")}"').replace('/assets/vlab-logic.js"', f'/assets/vlab-logic.js?v={ver("assets/vlab-logic.js")}"')
     ld = {"@context": "https://schema.org", "@type": "WebApplication", "name": "Virtual electrical lab", "alternateName": "المختبر الافتراضي",
           "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "isAccessibleForFree": True, "url": f"{SITE}/vlab/",
           "author": {"@type": "Person", "name": "Mohammed Hamzah Khudhur"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}
@@ -590,7 +590,7 @@ def vlab_page():
 def write_sw(teach):
     arts = load_articles()
     pages = ["/", "/vlab/", "/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
-    assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", "/assets/vlab-engine.js",
+    assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", f"/assets/vlab-engine.js?v={ver('assets/vlab-engine.js')}", f"/assets/vlab-logic.js?v={ver('assets/vlab-logic.js')}",
               f"/assets/search-index.json?v={ver('assets/search-index.json')}", "/manifest.webmanifest",
               "/icons/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/icons/qr-android.svg", "/icons/qr-ios.svg", FONT_CSS] + FB_SDK
     urls = pages + assets
