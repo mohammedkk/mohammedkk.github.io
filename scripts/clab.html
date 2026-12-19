@@ -17,12 +17,11 @@
 #clab .cl-t{font:inherit;font-size:13px;font-weight:700;min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--cl-b);background:var(--cl-bg);color:var(--cl-fg);cursor:pointer}
 #clab .cl-t.on{outline:3px solid #d29a22}
 #clab .cl-hint{font-size:13px;opacity:.85}#clab .cl-hint.warn{color:#c0392b;font-weight:700;opacity:1}
-#clab .cl-stage{position:relative;direction:ltr;border:1px solid var(--cl-b);border-radius:14px;overflow:hidden;background:#06121a}
+#clab .cl-stage{position:relative;direction:ltr;background:#06121a}
 #clab #clPanel{display:block;width:100%;height:auto;user-select:none;touch-action:manipulation}
 #clab .cl-pt{cursor:pointer}#clab .cl-pt:hover circle:first-child,#clab .cl-pt:hover rect{stroke:#fff}
 #clab .cl-cm{cursor:pointer}#clab .cl-cord{cursor:pointer}
 #clab .cl-tip{position:absolute;display:none;max-width:240px;font-size:13px;background:#0b1b24;color:#e8f4fb;border:1px solid #2b6a8a;border-radius:8px;padding:5px 8px;pointer-events:none;z-index:3}
-#clab .cl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:12px;margin-top:12px}
 #clab .cl-card{border:1px solid var(--line,#ccd);border-radius:14px;padding:10px;background:var(--card,transparent)}
 #clab .cl-card h3{margin:2px 0 8px;font-size:16px}
 #clab .cl-scope{direction:ltr;background:#1c2329;border-color:#2c3a44;color:#d8e2e8}
@@ -46,14 +45,70 @@
 #clab .cl-seg button{font:inherit;font-size:12px;font-weight:700;min-height:30px;padding:0 8px;border-radius:7px;border:1px solid var(--cl-b);background:var(--cl-bg);color:var(--cl-fg);cursor:pointer}
 #clab .cl-seg button.on{background:#1e9be8;color:#fff;border-color:#1e9be8}
 #clab .cl-note{font-size:13px;opacity:.8}
-#clab .cl-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))}
 @media (max-width:700px){
 #clab .cl-tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
 #clab .cl-tab{flex:0 0 auto}
 #clab .cl-stage{overflow:auto}
-#clab #clPanel{min-width:820px}
 #clab .cl-steps .cl-ol{max-height:200px}
 }
+/* v2: wider work area, framed zoomable panel, procedure, full screen, rotate prompt */
+#clab{width:min(1400px,calc(100vw - 24px));margin-inline-start:calc(50% - min(700px,50vw - 12px));position:relative}
+#clab .cl-t.hi{background:#d29a22;color:#111;border-color:#d29a22}
+#clab .cl-info{margin:6px 0}
+#clab .cl-proc{border:1px solid var(--line,#ccd);border-radius:12px;padding:6px 10px;margin:8px 0}
+#clab .cl-proc summary{cursor:pointer;font-weight:700;padding:4px 0}
+#clab .cl-steps .cl-ol{list-style:none;padding-inline-start:0;border:0;max-height:240px}
+#clab .cl-steps li.done{opacity:.72}
+#clab .cl-sn{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:50%;background:#0b4f6c;color:#fff;font-size:12px;font-weight:700}
+#clab li.cur .cl-sn{background:#d29a22;color:#111}
+#clab .cl-nav{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:6px;font-size:13px}
+#clab .cl-work{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);margin-top:8px}
+@media (min-width:1100px){#clab .cl-work{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"f s" "f c"}#clab .cl-frame{grid-area:f}#clab .cl-scope{grid-area:s}#clab .cl-ctl{grid-area:c}}
+#clab .cl-frame{position:relative;border:2px solid #2b5d76;border-radius:14px;background:#06121a;overflow:hidden}
+#clab .cl-stage{height:clamp(240px,60vh,680px);overflow:auto;border:0;border-radius:0;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+#clab #clPanel{width:100%;margin:0 auto}
+#clab .cl-zoom{display:flex;gap:6px;align-items:center;justify-content:flex-end;padding:6px 8px;background:#0b1b24;border-bottom:1px solid #2b5d76;direction:ltr}
+#clab .cl-zoom button{width:40px;height:36px;border-radius:10px;border:1px solid #9fc3dc;background:rgba(11,27,36,.86);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+#clab .cl-zoom button:focus-visible{outline:3px solid #d29a22}
+#clab .cl-zoom i{font:12px ui-monospace,monospace;color:#cfe3f3;font-style:normal;min-width:44px;text-align:center}
+#clab .cl-zoom .cl-zt{margin-inline-end:auto;color:#cfe3f3;font-size:12px}
+#clab .cl-new{stroke-dasharray:100;stroke-dashoffset:100;animation:cl-draw 1.1s ease-out forwards}
+@keyframes cl-draw{to{stroke-dashoffset:0}}
+#clab .cl-pulse{animation:cl-pulse .5s ease-in-out 3 alternate}
+@keyframes cl-pulse{from{stroke-width:2}to{stroke-width:14}}
+#clab .cl-rot{position:fixed;inset:0;z-index:50;background:rgba(5,14,20,.93);color:#fff;display:grid;place-items:center;padding:20px;text-align:center}
+#clab .cl-rot[hidden]{display:none}
+#clab .cl-rot b{font-size:22px;display:block;margin-bottom:8px}
+#clab .cl-rot p{max-width:320px;margin:0 auto 14px;font-size:15px}
+#clab.cl-fs{position:fixed;inset:0;z-index:40;width:100vw;margin:0;overflow:auto;background:var(--bg,#fff);padding:8px}
+#clab.cl-fs .cl-work{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-areas:"f s" "f c"}
+#clab.cl-fs .cl-frame{grid-area:f}#clab.cl-fs .cl-scope{grid-area:s}#clab.cl-fs .cl-ctl{grid-area:c}
+#clab.cl-fs .cl-stage{height:calc(100vh - 70px)}
+#clab:fullscreen{background:#fff}
+@media (orientation:landscape) and (max-height:520px){
+#clab .cl-work{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"f s" "f c"}
+#clab .cl-frame{grid-area:f}#clab .cl-scope{grid-area:s}#clab .cl-ctl{grid-area:c}
+#clab .cl-stage{height:calc(100vh - 70px)}
+#clab .cl-tabs{flex-wrap:nowrap;overflow-x:auto}#clab .cl-tab{flex:0 0 auto}
+}
+
+/* v3: committee fixes */
+#clab .cl-exp{display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 260px}
+#clab .cl-exp select{flex:1;min-width:0}
+#clab .cl-v{unicode-bidi:isolate;direction:ltr;text-align:start}
+#clab .cl-fine{min-width:34px;min-height:34px;border-radius:8px;border:1px solid var(--cl-b);background:var(--cl-bg);color:var(--cl-fg);font-weight:700;cursor:pointer}
+#clab .cl-pop{position:absolute;z-index:6;width:300px;max-width:calc(100% - 12px);background:var(--bg,#fff);color:inherit;border:2px solid #d29a22;border-radius:12px;padding:8px 10px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#clab .cl-pop .cl-c{border:0}
+#clab .cl-popx{float:inline-end;border:0;background:transparent;font-size:18px;cursor:pointer;color:inherit;min-width:32px;min-height:32px}
+#clab .cl-pb{display:flex;flex-wrap:wrap;gap:6px 14px;font:13px ui-monospace,Consolas,monospace;padding:4px 2px 6px}
+#clab .cl-pb .ch1{color:#f5d10a}#clab .cl-pb .ch2{color:#19c3f0}#clab .cl-pb .tb{color:#d8e2e8}
+#clab .cl-pb button{font:inherit;font-size:12px;border-radius:6px;border:1px solid #4a5a66;background:#2e3a43;color:#e6eef3;cursor:pointer;margin-inline-start:4px}
+#clab .cl-meas .env td{color:#ffd27a}
+#clab #clDid{flex:1;text-align:center}
+@media (pointer:coarse){#clab .cl-sr button{min-width:40px;min-height:40px}}
+#clab .cl-meas .cur td{color:#ff9be4}
+#clab #clScope{touch-action:pan-y}
+#clab .cl-hint.res{font-weight:700;opacity:1}
 </style>
 <script src="/assets/clab.js"></script>
 <script>clabInit(document.getElementById('clab'));</script>
