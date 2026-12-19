@@ -183,6 +183,54 @@ def course_ld(t):
     return c
 
 
+# machines-lab experiments: each one opens its own simulation, a simulation tutorial and YouTube videos.
+# Fill MACH_MEDIA["<trainer>:<exp>"] = {"tut": "<youtube id>", "yt": ["<youtube id>", ...]} as the videos are recorded.
+MACH_MEDIA = {}
+_EX = {
+    "nv7006": {"run": ("تشغيل المحرك وعكس اتجاه دورانه", "Running and reversing the motor"), "nl": ("اختبار اللاحمل", "No-load test"), "br": ("اختبار الدوار المقفل", "Blocked-rotor test"),
+               "slip": ("قياس الانزلاق", "Measuring slip"), "st": ("خواص السرعة والعزم", "Speed–torque characteristics")},
+    "nv7012": {"pa": ("اختبار القطبية (جمعي)", "Polarity test (additive)"), "ps": ("اختبار القطبية (طرحي)", "Polarity test (subtractive)"),
+               "pe": ("التشغيل المتوازي بنسبة جهد متساوية", "Parallel operation, equal voltage ratio"), "pu": ("التشغيل المتوازي بنسبة جهد غير متساوية", "Parallel operation, unequal voltage ratio")},
+    "mg5212": {"st": ("خواص البدء والانزلاق للمحرك القفصي", "Starting characteristics & slip"), "rev": ("تغيير اتجاه دوران المحرك القفصي", "Changing the rotation direction"),
+               "load": ("خواص الحمل والعزم للمحرك الحثي", "Load characteristics & torque"), "pf": ("قياس معامل القدرة", "Measuring the power factor"),
+               "gload": ("خواص الحمل لمولّد DC بتهييج منفصل", "Load characteristics of the separately excited DC generator"), "sat": ("منحني التشبّع لمولّد DC", "Saturation characteristic of the DC generator"),
+               "eff": ("الخسائر والكفاءة لمولّد DC", "Loss & efficiency of the DC generator")},
+    "mg5214": {"cmp": ("خواص الحمل لمحرك DC مركّب", "Load characteristics of the DC compound motor"), "sh": ("خواص الحمل لمحرك DC توازي", "Load characteristics of the DC shunt motor"),
+               "loss": ("الخسائر والكفاءة لمحرك DC مركّب", "Loss & efficiency of the DC compound motor"), "rev": ("تغيير اتجاه الدوران وتيار البدء", "Direction of rotation and starting current"),
+               "spd": ("السرعة والعزم لمحرك DC", "Speed and torque of a DC motor"), "sat": ("منحني التشبّع للمولّد التزامني", "Saturation curve of the alternator"),
+               "alt": ("خواص الحمل للمولّد التزامني", "Load characteristics of the alternator"), "aloss": ("الخسائر والكفاءة للمولّد التزامني", "Loss & efficiency of the alternator"),
+               "yd": ("قدرة الخرج بتوصيل Y", "Output power with the Y connection")}}
+_DEV = {"nv7006": "NV7006", "nv7012": "NV7012", "mg5212": "MG-5212", "mg5214": "MG-5214", "mg5211": "MG-5211"}
+MACH = {
+    "mach2": [("الكورس الأول: المولدات", "Course 1: generators", [("mg5211", None), ("mg5212", ["gload", "sat", "eff"])]),
+              ("الكورس الثاني: المحركات", "Course 2: motors", [("mg5211", None), ("mg5214", ["cmp", "sh", "loss", "rev", "spd"])])],
+    "mach3": [("الكورس الأول: المحرك الحثي ثلاثي الطور والمحوّلات", "Course 1: three-phase induction motor and transformers", [("nv7006", ["run", "nl", "br", "slip", "st"]), ("nv7012", ["pa", "ps", "pe", "pu"])]),
+              ("الكورس الثاني: المحرك أحادي الطور والمولّد التزامني", "Course 2: single-phase motor and synchronous generator", [("mg5212", ["st", "rev", "load", "pf"]), ("mg5214", ["sat", "alt", "aloss", "yd"])])]}
+
+
+def mach_rows(lab):
+    out, i = "", 0
+    for car, cen, devs in MACH[lab]:
+        out += f'<h3 class="mc">{bi(car, cen)}</h3><ol class="ex">'
+        for dev, exps in devs:
+            if not exps:
+                out += f'<li data-k="e{i}" id="e{i}"><span class="el">{_DEV[dev]}</span><span>{bi("تجارب هذا الجهاز تُضاف عند وصول دليله", "Added when this trainer\'s manual arrives")}</span><span class="ev"><span class="off">🧪 {bi("المحاكاة قريباً", "Simulation soon")}</span></span></li>'
+                i += 1
+                continue
+            for x in exps:
+                ar, en = _EX[dev][x]
+                m = MACH_MEDIA.get(f"{dev}:{x}", {})
+                tut = (f'<a href="https://www.youtube.com/watch?v={esc(m["tut"])}" target="_blank" rel="noopener">🎬 {bi("شرح المحاكاة", "Simulation tutorial")}</a>' if m.get("tut")
+                       else f'<span class="off">🎬 {bi("شرح المحاكاة قريباً", "Tutorial soon")}</span>')
+                yt = "".join(f'<a href="https://www.youtube.com/watch?v={esc(v)}" target="_blank" rel="noopener">▶ {bi("يوتيوب " + str(k + 1), "YouTube " + str(k + 1))}</a>' for k, v in enumerate(m.get("yt", []))) \
+                    or f'<span class="off">▶ {bi("يوتيوب قريباً", "YouTube soon")}</span>'
+                out += (f'<li data-k="e{i}" id="e{i}"><span class="el">{_DEV[dev]}</span><span>{bi(ar, en)}</span><span class="ev">'
+                        f'<a href="/vlab/machines/?t={dev}&amp;e={x}">🧪 {bi("المحاكاة", "Simulation")}</a>{tut}{yt}</span></li>')
+                i += 1
+        out += "</ol>"
+    return out, i
+
+
 def lab_page(t, teach):
     vids = sum(len(e[4]) for e in t["x"])
     chips = [bi(*STAGE[t["s"]])]
@@ -200,7 +248,10 @@ def lab_page(t, teach):
     if t["id"] == "wiring":
         acts += f'<a class="tbtn" href="/course/guide.html">🧪 {bi("الدليل التفاعلي للتوصيل", "Interactive wiring guide")}</a>'
     acts += f'<button class="tbtn ghost" id="shr" type="button">{bi("مشاركة الصفحة", "Share this page")}</button>'
-    if t["x"]:
+    if t["id"] in MACH:
+        mr, _n = mach_rows(t["id"])
+        exp = f'<h2>{bi("التجارب: المحاكاة وشرحها وفيديوهاتها", "Experiments: simulation, tutorial and videos")}</h2>{mr}<style>.ex .off{{opacity:.55;font-size:.9em}} h3.mc{{margin:18px 0 6px}}</style>'
+    elif t["x"]:
         rows = "".join(
             f'<li data-k="e{i}" id="e{i}"><span class="el">{bi(e[0], e[1])}{("<br><small>" + bi(e[6], e[7]) + "</small>") if len(e) > 7 else ""}</span><span>{bi(e[2], e[3])}</span><span class="ev">'
             + "".join(f'<a href="{esc(vlink(t, v))}" target="_blank" rel="noopener">▶ {bi("الجزء " + str(v[1]), "Part " + str(v[1])) if v[1] else bi("شاهد", "Watch")}</a>' for v in e[4])
@@ -219,7 +270,7 @@ def lab_page(t, teach):
     if same:
         rel = f'<h2>{bi("مختبرات أخرى في " + STAGE[t["s"]][0], "More labs in " + STAGE[t["s"]][1].lower())}</h2><div class="rel">' + "".join(
             f'<a href="/labs/{x["id"]}.html">{bi(x["ar"], x["en"])}</a>' for x in same) + "</div>"
-    nx = len(t["x"])
+    nx = mach_rows(t["id"])[1] if t["id"] in MACH else len(t["x"])
     me_top = f"""<section id="me-lab" data-lab="{t['id']}">
 <div id="me-out" class="mebox">{bi('سجّل دخولك لتتابع تقدّمك في التجارب، وتكتب ملاحظاتك الخاصة، وتشارك في التعليقات.', 'Sign in to track your progress, keep private notes and join the comments.')} <a class="tbtn tologin" href="/login.html">{bi('دخول / اشتراك', 'Sign in / Join')}</a></div>
 <div id="me-in" class="mebox" hidden>{f'<div class="pw"><div id="pbar"></div></div><b id="ptxt"></b> <span class="note">{bi("· علّم كل تجربة تنجزها بـ «أنجزت»", "· tick “Done” on each experiment you finish")}</span>' if nx else bi('تابع ملاحظاتك وتعليقاتك في أسفل الصفحة.', 'Your notes and comments are at the bottom of the page.')} <a href="/account.html" style="color:var(--cu)">{bi('صفحتي ←', 'My page →')}</a><p id="pmsg" class="note" style="margin:4px 0 0"></p></div>
