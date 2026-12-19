@@ -240,6 +240,8 @@ def lab_page(t, teach):
             else f'<span class="tbtn off">📄 {bi("الملزمة: تُضاف قريباً", "Manual: coming soon")}</span>')
     if t["pl"]:
         acts += f'<a class="tbtn tpl" href="https://www.youtube.com/playlist?list={esc(t["pl"])}" target="_blank" rel="noopener">▶ {bi("قائمة التشغيل كاملة", "Full playlist")}</a>'
+    if t["id"] == "comm":
+        acts += f'<a class="tbtn" href="/vlab/comm/">📡 {bi("مختبر الاتصالات الافتراضي (تجريبي)", "Virtual communications lab (experimental)")}</a>'
     if t["id"] in ("mach2", "mach3"):
         acts += f'<a class="tbtn" href="/vlab/machines/">⚙️ {bi("مختبر المكائن الافتراضي (تجريبي)", "Virtual machines lab (experimental)")}</a>'
     VL = {"fund": "ohm", "elec2": "bbtr", "elec3": "bbtr", "phys": "diode", "dig": "and", "logic": "and"}
@@ -630,7 +632,7 @@ def curriculum_page(teach):
 def vlab_page():
     body = f"""<h1>{bi('المختبر الافتراضي', 'Virtual lab')}</h1>
 <p class="sub">{bi('ابنِ الدائرة بقطع وأجهزة كما في المختبر، وصِلها بالأسلاك، ثم شغّلها: الجهود والتيارات تُحسب فعلاً، والـ LED يحترق إذا زاد تياره، والمصدر يحذّرك من القصر. نسخة تجريبية تبدأ بقطع مختبر الأسس.', 'Build circuits with lab parts and meters, wire them up and run them: voltages and currents are really calculated, an LED burns on overcurrent and the supply warns of a short. A first version, starting with the fundamentals lab parts.')}</p>
-<p><a class="tbtn ghost" href="/vlab/machines/">⚙️ {bi('مختبر المكائن الافتراضي (تجريبي)', 'Virtual machines lab (experimental)')}</a></p>
+<p><a class="tbtn ghost" href="/vlab/machines/">⚙️ {bi('مختبر المكائن الافتراضي (تجريبي)', 'Virtual machines lab (experimental)')}</a> <a class="tbtn ghost" href="/vlab/comm/">📡 {bi('مختبر الاتصالات الافتراضي (تجريبي)', 'Virtual communications lab (experimental)')}</a></p>
 """ + (ROOT / "scripts" / "vlab.html").read_text(encoding="utf-8").replace('/assets/vlab-engine.js"', f'/assets/vlab-engine.js?v={ver("assets/vlab-engine.js")}"').replace('/assets/vlab-logic.js"', f'/assets/vlab-logic.js?v={ver("assets/vlab-logic.js")}"')
     ld = {"@context": "https://schema.org", "@type": "WebApplication", "name": "Virtual electrical lab", "alternateName": "المختبر الافتراضي",
           "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "isAccessibleForFree": True, "url": f"{SITE}/vlab/",
@@ -653,10 +655,22 @@ def machines_page():
         [("الرئيسية", "Home", "/"), ("المختبر الافتراضي", "Virtual lab", "/vlab/"), ("مختبر المكائن", "Machines lab", None)]), encoding="utf-8")
 
 
+def comm_page():
+    body = f"""<h1>{bi('مختبر الاتصالات الافتراضي', 'Virtual communications lab')}</h1>
+<p class="sub">{bi('أجهزة Scientech في مختبر الاتصالات بجامعة واسط مع راسم إشارة UNI-T UTD2052CEX: ضع مجسّي CH1 وCH2 على نقاط الفحص، وصِل الأسلاك بين المقابس، واضبط المقابض والمفاتيح، وشاهد الإشارات كما تظهر على الجهاز. خطوات كل تجربة مأخوذة من الملزمة.', 'The Scientech trainers of the University of Wasit communications lab with a UNI-T UTD2052CEX oscilloscope: put the CH1 and CH2 probes on test points, run patch cords between sockets, set the knobs and switches, and see the signals as they appear on the bench. The steps of each experiment follow the lab manual.')}</p>
+<p><a class="tbtn ghost" href="/labs/comm.html">📘 {bi('صفحة مختبر الاتصالات', 'Communications lab page')}</a> <a class="tbtn ghost" href="/vlab/">🔧 {bi('المختبر الافتراضي للدوائر', 'Circuit virtual lab')}</a></p>
+<div class="note" style="border:2px solid #d97706;background:#fff7e6;color:#5a3a00;border-radius:12px;padding:10px 14px;margin:10px 0">⚠️ <b>{bi('نسخة تجريبية قيد المراجعة', 'Experimental version under review')}</b> · {bi('الإشارات تُحسب من نماذج رياضية للدوائر؛ الأشكال صحيحة لكن بعض القيم (المستويات، الترددات الداخلية لبعض الأجهزة) تقريبية وقد تختلف عن الجهاز الحقيقي. لا تعتمد عليها في التقارير أو الدرجات حتى تكتمل المراجعة.', 'Signals are computed from mathematical models of the circuits; the shapes are right, but some values (levels, internal frequencies of some trainers) are approximate and may differ from the real trainer. Do not use them for reports or grading until the review is complete.')}</div>
+""" + (ROOT / "scripts" / "clab.html").read_text(encoding="utf-8").replace('/assets/clab.js"', f'/assets/clab.js?v={ver("assets/clab.js")}"')
+    (ROOT / "vlab" / "comm").mkdir(parents=True, exist_ok=True)
+    (ROOT / "vlab" / "comm" / "index.html").write_text(page("vlab/comm/", "مختبر الاتصالات الافتراضي | Virtual communications lab – بوابة الهندسة الكهربائية",
+        "Simulators of the Scientech ST2201/2202, ST2203, ST2110, ST2803, ST2808, ST2137 and ST2804 communication trainers with a virtual UTD2052CEX oscilloscope and the nine lab experiments.", body, None,
+        [("الرئيسية", "Home", "/"), ("المختبر الافتراضي", "Virtual lab", "/vlab/"), ("مختبر الاتصالات", "Communications lab", None)]), encoding="utf-8")
+
+
 def write_sw(teach):
     arts = load_articles()
-    pages = ["/", "/vlab/", "/vlab/machines/", "/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
-    assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", f"/assets/vlab-engine.js?v={ver('assets/vlab-engine.js')}", f"/assets/vlab-logic.js?v={ver('assets/vlab-logic.js')}", f"/assets/mlab.js?v={ver('assets/mlab.js')}",
+    pages = ["/", "/vlab/", "/vlab/machines/", "/vlab/comm/", "/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
+    assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", f"/assets/vlab-engine.js?v={ver('assets/vlab-engine.js')}", f"/assets/vlab-logic.js?v={ver('assets/vlab-logic.js')}", f"/assets/mlab.js?v={ver('assets/mlab.js')}", f"/assets/clab.js?v={ver('assets/clab.js')}",
               f"/assets/search-index.json?v={ver('assets/search-index.json')}", "/manifest.webmanifest",
               "/icons/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/icons/qr-android.svg", "/icons/qr-ios.svg", FONT_CSS] + FB_SDK
     urls = pages + assets
@@ -718,7 +732,7 @@ def main():
                      '<script type="application/ld+json">\n' + json.dumps(ld, ensure_ascii=False) + '\n</script>', idx, count=1, flags=re.S)
     assert n == 1, "Course list block not found in index.html"
     (ROOT / "index.html").write_text(idx, encoding="utf-8")
-    urls = [("", "1.0", "weekly")] + [(f"labs/{t['id']}.html", "0.8", "monthly") for t in teach] + [(f"sim/{k}.html", "0.7", "monthly") for k in SIMS] + [("course/guide.html", "0.8", "monthly"), ("articles/", "0.8", "weekly"), ("library.html", "0.7", "monthly"), ("curriculum.html", "0.8", "yearly"), ("vlab/", "0.9", "monthly"), ("vlab/machines/", "0.8", "monthly")] + [(f"articles/{a['slug']}.html", "0.7", "monthly") for a in load_articles()] + [("search.html", "0.5", "monthly"), ("quiz.html", "0.7", "monthly"), ("app.html", "0.6", "monthly")]
+    urls = [("", "1.0", "weekly")] + [(f"labs/{t['id']}.html", "0.8", "monthly") for t in teach] + [(f"sim/{k}.html", "0.7", "monthly") for k in SIMS] + [("course/guide.html", "0.8", "monthly"), ("articles/", "0.8", "weekly"), ("library.html", "0.7", "monthly"), ("curriculum.html", "0.8", "yearly"), ("vlab/", "0.9", "monthly"), ("vlab/machines/", "0.8", "monthly"), ("vlab/comm/", "0.8", "monthly")] + [(f"articles/{a['slug']}.html", "0.7", "monthly") for a in load_articles()] + [("search.html", "0.5", "monthly"), ("quiz.html", "0.7", "monthly"), ("app.html", "0.6", "monthly")]
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
         f"  <url><loc>{SITE}/{u}</loc><lastmod>{TODAY}</lastmod><changefreq>{f}</changefreq><priority>{p}</priority></url>\n" for u, p, f in urls) + "</urlset>\n"
     (ROOT / "sitemap.xml").write_text(sm, encoding="utf-8")
@@ -728,6 +742,7 @@ def main():
     curriculum_page(teach)
     vlab_page()
     machines_page()
+    comm_page()
     n_off = write_sw(teach)
     print(f"offline: {n_off} files")
     print(f"{len(teach)} lab pages, {len(SIMS)} simulators, {len(urls)} sitemap URLs")
