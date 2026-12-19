@@ -11,6 +11,7 @@
   <button type="button" class="vb" data-mode="sel" title="Select">👆 <span lang="ar">تحديد</span><span lang="en">Select</span></button>
   <button type="button" class="vb" data-mode="wire" title="Wire">〰️ <span lang="ar">تسليك</span><span lang="en">Wire</span></button>
   <button type="button" class="vb run" id="run">▶ <span lang="ar">تشغيل</span><span lang="en">Run</span></button>
+  <button type="button" class="vb" id="rotb" title="Rotate (R)">⟳ <span lang="ar">تدوير</span><span lang="en">Rotate</span></button>
   <button type="button" class="vb" id="undo" title="Undo">↶</button>
   <button type="button" class="vb" id="zin" title="Zoom in">＋</button><button type="button" class="vb" id="zout" title="Zoom out">－</button><button type="button" class="vb" id="fit" title="Fit">⤢</button>
   <button type="button" class="vb" id="clear" title="Clear">🗑️</button>
@@ -19,16 +20,19 @@
  <div class="vpal" id="pal"></div>
  <div class="vstage">
   <svg id="cv" xmlns="http://www.w3.org/2000/svg" aria-label="workspace"><defs>
-   <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="var(--vgrid)" stroke-width=".6"/></pattern>
+   <pattern id="grid0" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#38d6ff" stroke-opacity=".07" stroke-width=".7"/></pattern>
+   <pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#grid0)"/><path d="M100 0H0V100" fill="none" stroke="#38d6ff" stroke-opacity=".17" stroke-width="1"/><circle r="1.6" fill="#38d6ff" fill-opacity=".45"/></pattern>
+   <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
    <linearGradient id="gbody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dcae"/><stop offset=".55" stop-color="#e2c28a"/><stop offset="1" stop-color="#b8945c"/></linearGradient>
    <linearGradient id="gmeter" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd24a"/><stop offset="1" stop-color="#e0a516"/></linearGradient>
    <linearGradient id="gsup" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b6570"/><stop offset="1" stop-color="#2f363d"/></linearGradient>
    <radialGradient id="gled"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".35" stop-color="currentColor" stop-opacity=".9"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
-  </defs><rect id="bg" x="-5000" y="-5000" width="10000" height="10000" fill="url(#grid)"/><g id="world"><g id="gw"></g><g id="gc"></g></g></svg>
+  </defs><rect id="bg" x="-5000" y="-5000" width="10000" height="10000" fill="url(#grid)"/><g id="world"><g id="gw"></g><g id="gc"></g><g id="go"></g></g></svg>
+  <div class="vprop" id="prop" hidden></div>
   <div class="vstat" id="stat"></div>
+  <div class="vhud" id="hud" dir="ltr"></div>
  </div>
- <div class="vprop" id="prop" hidden></div>
- <p class="note vhelp"><span lang="ar">أضف القطع من الشريط، واسحبها لتحريكها. في وضع «تسليك» اضغط طرف قطعة ثم طرف قطعة أخرى لتوصيلهما. اضغط «تشغيل» لترى التيار يمر وقراءات الأجهزة. المفتاح يُفتح ويُغلق بالضغط عليه أثناء التشغيل.</span><span lang="en">Add parts from the strip and drag to move them. In “Wire” mode tap one terminal, then another, to connect them. Press “Run” to see current flow and meter readings. Tap a switch while running to toggle it.</span></p>
+ <p class="note vhelp"><span lang="ar">أضف القطع من الشريط واسحبها لتحريكها. للتوصيل: اسحب من طرف قطعة (النقطة البرتقالية) إلى طرف آخر، أو اضغط الطرفين واحداً بعد الآخر. اضغط على أي قطعة لتظهر أزرار ⟳ التدوير و✕ الحذف فوقها (أو زر «تدوير» في الشريط، أو حرف R، أو نقرتين على القطعة). اضغط على سلك لتحديده: اسحب المقبض الدائري في وسطه لتغيير مساره أفقياً أو عمودياً، واسحب أحد مربعَي طرفيه لنقله إلى طرف آخر، واختر لونه من اللوحة أعلى مساحة العمل.</span><span lang="en">Add parts from the strip and drag to move them. To connect: drag from a terminal (orange dot) to another, or tap two terminals in turn. Tap a part to show ⟳ rotate and ✕ delete above it (or the Rotate button, the R key, or a double tap). Tap a wire to select it: drag the round handle in its middle to reroute it horizontally or vertically, drag one of its end squares to move that end to another terminal, and pick its colour in the panel at the top of the workspace.</span></p>
 </section>
 
 <section id="tab-ex" hidden><div class="vcards" id="exl"></div></section>
@@ -41,33 +45,47 @@
 </div>
 
 <style>
-#vl{--vgrid:light-dark(#d9e2e7,#22323a);--wire:light-dark(#2f3b44,#c9d3d8);--term:light-dark(#b8571f,#e48a52)}
+#vl{--wire:#a9bccb;--term:#ff9a4d;--neon:#38d6ff;--neon2:#7cffb2;--panel:#0b1b25}
 .vtabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 10px}
 .vbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
-.vb{font:inherit;font-size:14px;font-weight:700;min-height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--pet2);color:var(--ink);cursor:pointer}
-.vb.on{background:var(--pet);color:#fff;border-color:var(--pet)}
-.vb.run.on{background:#2e9e5b;border-color:#2e9e5b;color:#fff}
+.vbar{padding:6px;border-radius:14px;background:linear-gradient(180deg,#0e2230,#08151d);border:1px solid #1d4256;box-shadow:inset 0 1px 0 #ffffff12}
+.vb{font:inherit;font-size:14px;font-weight:700;min-height:38px;padding:0 12px;border-radius:10px;border:1px solid #1f4a60;background:#0f2633;color:#cfeaf5;cursor:pointer;transition:.15s}
+.vb:hover:not(:disabled){border-color:var(--neon);box-shadow:0 0 0 1px #38d6ff55,0 0 12px #38d6ff33}
+.vb.on{background:#103a4d;color:#fff;border-color:var(--neon);box-shadow:0 0 12px #38d6ff55}
+.vb.run{border-color:#2e9e5b;color:#8affc0}.vb.run.on{background:#14532d;border-color:var(--neon2);color:#fff;box-shadow:0 0 14px #7cffb266}
 .vpal{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin}
-.vpal button{flex:none;display:grid;justify-items:center;gap:2px;width:84px;padding:6px 4px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
-.vpal button:hover{border-color:var(--cu)}.vpal svg{width:64px;height:34px}
-.vstage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:light-dark(#f7fafb,#0f1a1f)}
+.vpal button{flex:none;display:grid;justify-items:center;gap:2px;width:84px;padding:6px 4px;border:1px solid #1d4256;border-radius:12px;background:linear-gradient(180deg,#0f2532,#0a1821);color:#cfeaf5;font:inherit;font-size:12px;cursor:pointer;transition:.15s}
+.vpal button:hover{border-color:var(--neon);box-shadow:0 0 12px #38d6ff44;transform:translateY(-1px)}.vpal svg{width:64px;height:34px}
+.vstage{position:relative;border:1px solid #1f5068;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0f2a3a 0%,#081720 55%,#050e14 100%);box-shadow:0 0 0 1px #38d6ff18,0 10px 30px #00121c55,inset 0 0 60px #00000080}
+.vstage::before,.vstage::after{content:"";position:absolute;width:22px;height:22px;border:2px solid var(--neon);opacity:.6;pointer-events:none;z-index:1}
+.vstage::before{top:8px;left:8px;border-right:0;border-bottom:0;border-top-left-radius:6px}.vstage::after{bottom:8px;right:8px;border-left:0;border-top:0;border-bottom-right-radius:6px}
+.vhud{position:absolute;left:12px;bottom:10px;font:600 11px ui-monospace,Consolas,monospace;letter-spacing:.06em;color:#7fdcff;opacity:.85;pointer-events:none;text-shadow:0 0 6px #38d6ff88}
+.vhud b{color:#7cffb2}
 #cv{display:block;width:100%;height:min(64vh,560px);touch-action:none;user-select:none;direction:ltr}
-.vstat{position:absolute;inset-inline:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
-.vstat span{background:#10202aee;color:#fff;border-radius:10px;padding:5px 10px;font-size:13.5px;font-weight:700}
-.vstat .bad{background:#d2452dee}.vstat .ok{background:#2e9e5bee}
-.vprop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.vstat{position:absolute;inset-inline:10px;bottom:30px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.vstat span{background:#06141ccc;color:#d9f6ff;border:1px solid #38d6ff66;border-radius:8px;padding:5px 10px;font-size:13px;font-weight:700;box-shadow:0 0 10px #38d6ff22;backdrop-filter:blur(3px)}
+.vstat .bad{background:#3a0d0bcc;border-color:#ff5a3c;color:#ffd2c8;box-shadow:0 0 12px #ff5a3c55}.vstat .ok{background:#0b2e1bcc;border-color:var(--neon2);color:#d6ffe8;box-shadow:0 0 12px #7cffb244}
+.vprop{position:absolute;top:10px;inset-inline:38px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:7px 10px;border:1px solid #38d6ff66;border-radius:12px;background:#06141ce6;color:#d9f6ff;box-shadow:0 0 16px #38d6ff26;backdrop-filter:blur(5px);font-size:14px;max-height:45%;overflow:auto;z-index:2}
+.vprop b{color:var(--neon)}.vprop input,.vprop select{background:#0c2230;color:#e6f7ff;border:1px solid #1f4a60;border-radius:8px}.vprop .chip{background:#0c2230;color:#9ff0ff;border-color:#1f4a60;font-family:ui-monospace,Consolas,monospace}
+.vprop .vb{min-height:32px;padding:0 9px;font-size:13px}.vprop input,.vprop select{font:inherit;font-size:14px;min-height:32px}
+.wcols{display:flex;gap:5px}.wcols button{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}.wcols button.on{outline:3px solid var(--cu);outline-offset:1px}
+.wh{fill:var(--neon);filter:url(#glow);stroke:#fff;stroke-width:2;cursor:move}.we{fill:#2e9e5b;stroke:#fff;stroke-width:2;cursor:grab}
+.vt{cursor:pointer}.vt circle{fill:#071923;stroke:var(--neon);stroke-width:1.6;filter:url(#glow)}.vt text{fill:#fff;font:700 16px system-ui,sans-serif;pointer-events:none}.vt[data-act=del] circle{fill:#d2452d}
+.whalo{fill:none;stroke:var(--neon);stroke-width:9;stroke-opacity:.35;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.pv{fill:none;stroke:var(--neon2);filter:url(#glow);stroke-width:3;stroke-dasharray:6 5;pointer-events:none}
+.vb:disabled{opacity:.45;cursor:default}
 .vprop input[type=number]{width:120px}.vprop select{min-width:110px}
 .vcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
 .vcards .card{display:flex;flex-direction:column;gap:6px}.vcards .card b{font-size:16.5px}.vcards .card p{margin:0;color:var(--mute);font-size:14.5px}
 .vcards .card .tbtn{align-self:flex-start;margin-top:auto}
 .vcards .done{border-color:#2e9e5b}
 .vhelp{margin-top:8px}
-.term{cursor:crosshair}.part{cursor:grab}.part.sel .outline{stroke:var(--cu);stroke-width:2.5;stroke-dasharray:6 4}
-.wire{fill:none;stroke:var(--wire);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.term{cursor:crosshair}.part{cursor:grab}.part.sel .outline{stroke:var(--neon);stroke-width:2.5;stroke-dasharray:6 4;filter:url(#glow)}
+.wire{fill:none;stroke:var(--wire);stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}
 .wire.sel{stroke:var(--cu)}
-.flow{fill:none;stroke:#ffcc33;stroke-width:3.4;stroke-linecap:round;stroke-dasharray:2 14;pointer-events:none;animation:vflow linear infinite}
+.flow{fill:none;stroke:#ffe14d;stroke-width:4;filter:url(#glow);stroke-linecap:round;stroke-dasharray:2 14;pointer-events:none;animation:vflow linear infinite}
 @keyframes vflow{to{stroke-dashoffset:-32}}
-.lbl{font:700 12px "IBM Plex Sans",sans-serif;fill:var(--ink)}
+.lbl{font:700 12px "IBM Plex Sans",sans-serif;fill:#d7ecf5}.vpal .lbl{fill:#cfeaf5}
 .rd{font:700 15px ui-monospace,Consolas,monospace;fill:#14ff9c}
 @media(max-width:600px){.vb{padding:0 9px;font-size:13px}.vpal button{width:72px}}
 </style>
@@ -112,17 +130,38 @@ $('pal').innerHTML=ORDER.map(t=>`<button type="button" data-add="${t}"><svg view
 
 /* ---------- render ---------- */
 const W=$('world'),GW=$('gw'),GC=$('gc'),cv=$('cv');
-function applyView(){W.setAttribute('transform',`translate(${view.x} ${view.y}) scale(${view.k})`)}
-function wpath(w){const A=C.comps.find(c=>c.id===w.a.c),B=C.comps.find(c=>c.id===w.b.c);if(!A||!B)return'';const[x1,y1]=tpos(A,w.a.t),[x2,y2]=tpos(B,w.b.t);return`M${x1} ${y1} L${x2} ${y1} L${x2} ${y2}`}
+function applyView(){W.setAttribute('transform',`translate(${view.x} ${view.y}) scale(${view.k})`);if($('hud'))hud()}
+const WCOL={auto:'',red:'#d62f2f',black:'#1b1b1b',blue:'#2563eb',yellow:'#e6b400',green:'#1f9d55',white:'#f1f1f1'};
+const same=(p,q)=>p&&q&&p.c===q.c&&p.t===q.t;
+const sn10=v=>Math.round(v/10)*10;
+function ends(w){const A=C.comps.find(c=>c.id===w.a.c),B=C.comps.find(c=>c.id===w.b.c);return A&&B?[tpos(A,w.a.t),tpos(B,w.b.t)]:null}
+function wpts(w){const e=ends(w);if(!e)return null;const[[x1,y1],[x2,y2]]=e;
+ if(w.r==='h')return[[x1,y1],[w.m,y1],[w.m,y2],[x2,y2]];
+ if(w.r==='v')return[[x1,y1],[x1,w.m],[x2,w.m],[x2,y2]];
+ return[[x1,y1],[x2,y1],[x2,y2]]}
+function autoRoute(w){const e=ends(w);if(!e)return;const[[x1,y1],[x2,y2]]=e;if(Math.abs(x2-x1)>=Math.abs(y2-y1)){w.r='h';w.m=sn10((x1+x2)/2)}else{w.r='v';w.m=sn10((y1+y2)/2)}}
+const toD=p=>'M'+p.map(q=>q[0]+' '+q[1]).join(' L');
+const hpos=p=>p.length===3?p[1]:[(p[1][0]+p[2][0])/2,(p[1][1]+p[2][1])/2];
+function tools(x,y,l){const n=l.length;return l.map(([a,g],i)=>{const cx=x+(i-(n-1)/2)*38;return`<g class="vt" data-act="${a}"><circle cx="${cx}" cy="${y}" r="15"/><text x="${cx}" y="${y+5.5}" text-anchor="middle">${g}</text></g>`}).join('')}
+function overlay(){let o='';
+ if(sel&&sel.w!==undefined&&!(drag&&drag.we)){const w=C.wires[sel.w],p=w&&wpts(w);if(p){const[hx,hy]=hpos(p);
+  [[p[0],'a'],[p[p.length-1],'b']].forEach(([q,e])=>o+=`<rect class="we" data-we="${sel.w}:${e}" x="${q[0]-8}" y="${q[1]-8}" width="16" height="16" rx="3"/>`);
+  o+=`<circle class="wh" data-wh="${sel.w}" cx="${hx}" cy="${hy}" r="11"/><path d="M${hx-6} ${hy}h12M${hx} ${hy-6}v12" stroke="#fff" stroke-width="2" pointer-events="none"/>`;
+  if(!(drag&&drag.moved))o+=tools(hx,hy-36,[['wflip','⇄'],['del','✕']])}}
+ if(sel&&sel.c&&!(drag&&drag.moved)){const c=C.comps.find(x=>x.id===sel.c);if(c){const l=[['rot','⟳'],['del','✕']];if(c.type==='switch')l.unshift(['tog','⏻']);o+=tools(c.x,c.y-66,l)}}
+ if(drag&&(drag.wire||drag.we)&&drag.cur){let from;if(drag.wire){const c=C.comps.find(x=>x.id===drag.wire.c);from=tpos(c,drag.wire.t)}else{const e=ends(drag.we);from=drag.end==='a'?e[1]:e[0]}
+  o+=`<path class="pv" d="M${from[0]} ${from[1]} L${drag.cur[0]} ${drag.cur[1]}"/><circle cx="${drag.cur[0]}" cy="${drag.cur[1]}" r="6" fill="var(--cu)" pointer-events="none"/>`}
+ $('go').innerHTML=o;$('rotb').disabled=!(sel&&sel.c)}
 function draw(){
- GW.innerHTML=C.wires.map((w,k)=>{const d=wpath(w);let f='';if(running&&res){const fl=wflow(w);if(fl&&Math.abs(fl.i)>1e-5){const dur=Math.max(.25,Math.min(4,.02/Math.abs(fl.i)));f=`<path class="flow" d="${fl.rev?rev(d):d}" style="animation-duration:${dur}s"/>`}}
-  return`<path class="wire${sel&&sel.w===k?' sel':''}" data-w="${k}" d="${d}"/><path d="${d}" stroke="transparent" stroke-width="16" fill="none" data-w="${k}"/>${f}`}).join('');
+ GW.innerHTML=C.wires.map((w,k)=>{const p=wpts(w);if(!p)return'';const d=toD(p);let f='';if(running&&res){const fl=wflow(w);if(fl&&Math.abs(fl.i)>1e-5){const dur=Math.max(.25,Math.min(4,.02/Math.abs(fl.i)));f=`<path class="flow" d="${fl.rev?toD(p.slice().reverse()):d}" style="animation-duration:${dur}s"/>`}}
+  const on=sel&&sel.w===k,col=WCOL[w.col||'auto'];
+  return`${on?`<path class="whalo" d="${d}"/>`:''}<path class="wire" data-w="${k}" d="${d}"${col?` style="stroke:${col}"`:''}${f?' filter="url(#glow)"':''}/><path d="${d}" stroke="transparent" stroke-width="16" fill="none" data-w="${k}"/>${f}`}).join('');
  GC.innerHTML=C.comps.map(c=>{const st=running&&res?{i:res.cur[c.id],vd:res.vd[c.id]}:null;const[a0,a1]=[tpos(c,0),tpos(c,1)];
   const up=UPRIGHT[c.type];
   return`<g class="part${sel&&sel.c===c.id?' sel':''}" data-c="${c.id}" transform="translate(${c.x} ${c.y})">${up?`<g transform="rotate(${c.rot||0})">${leads(c)}</g>${shape(c,st)}`:`<g transform="rotate(${c.rot||0})">${shape(c,st)}</g>`}</g>`+
-   [a0,a1].map((p,t)=>`<circle class="term" data-c="${c.id}" data-t="${t}" cx="${p[0]}" cy="${p[1]}" r="${mode==='wire'?7:5}" fill="${pend&&pend.c===c.id&&pend.t===t?'#2e9e5b':'var(--term)'}" stroke="#fff" stroke-width="1.5"/>`).join('')}).join('');
- stat();prop()}
-function rev(d){const p=d.match(/-?[\d.]+/g).map(Number);return`M${p[4]} ${p[5]} L${p[2]} ${p[3]} L${p[0]} ${p[1]}`}
+   [a0,a1].map((p,t)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${mode==='wire'?7:5.5}" fill="${same(pend,{c:c.id,t})?'#7cffb2':'var(--term)'}" stroke="${same(pend,{c:c.id,t})?'#7cffb2':'#38d6ff'}" stroke-width="2" pointer-events="none"${same(pend,{c:c.id,t})?' filter="url(#glow)"':''}/><circle class="term" data-c="${c.id}" data-t="${t}" cx="${p[0]}" cy="${p[1]}" r="14" fill="transparent"/>`).join('')}).join('');
+ overlay();stat();prop();hud()}
+function hud(){const nodes=running&&res&&res.nodes!=null?res.nodes:null;$('hud').innerHTML=`VLAB·DC  ▸ ${running?'<b>● LIVE</b>':'○ IDLE'}  ▸ PARTS ${C.comps.length}  ▸ WIRES ${C.wires.length}  ▸ ZOOM ${Math.round(view.k*100)}%`}
 // current along a wire: use an end whose terminal has a single wire
 function wflow(w){for(const[e,o]of[[w.a,0],[w.b,1]]){const deg=C.wires.filter(x=>(x.a.c===e.c&&x.a.t===e.t)||(x.b.c===e.c&&x.b.t===e.t)).length;if(deg!==1)continue;const i=res.cur[e.c]||0;
    // inside the part current goes t0 -> t1; at t1 it leaves into the wire, at t0 it arrives from the wire
@@ -132,11 +171,14 @@ function wflow(w){for(const[e,o]of[[w.a,0],[w.b,1]]){const deg=C.wires.filter(x=
 function stat(){const s=$('stat');if(!running||!res){s.innerHTML=C.comps.length?'':`<span>${L()?'Add parts from the strip above':'أضف القطع من الشريط أعلاه'}</span>`;return}
  const out=[];res.warn.forEach(w=>{if(w.kind==='short')out.push(`<span class="bad">⚠️ ${L()?'Short circuit! The supply current is too high.':'قصر في الدائرة! تيار المصدر عالٍ جداً.'}</span>`);
   if(w.kind==='ammeter')out.push(`<span class="bad">⚠️ ${L()?'The ammeter is across a source (connect it in series).':'الأميتر موصول على التوازي مع المصدر (صِله على التوالي).'}</span>`)});
- const src=C.comps.filter(c=>c.type==='supply'||c.type==='battery');src.forEach(c=>out.push(`<span>${L()?P[c.type].en:P[c.type].ar}: ${fmt(-res.cur[c.id],'A')} · ${fmt(-res.cur[c.id]*c.val,'W')}</span>`));
+ const src=C.comps.filter(c=>c.type==='supply'||c.type==='battery');src.forEach(c=>out.push(`<span>${L()?P[c.type].en:P[c.type].ar}: <bdi dir="ltr">${fmt(-res.cur[c.id],'A')} · ${fmt(-res.cur[c.id]*c.val,'W')}</bdi></span>`));
  if(!src.length)out.push(`<span class="bad">${L()?'No power source':'لا يوجد مصدر'}</span>`);
  s.innerHTML=out.join('')}
 function prop(){const p=$('prop');if(!sel){p.hidden=true;return}p.hidden=false;
- if(sel.w!==undefined){p.innerHTML=`<b>${bi('سلك','Wire')}</b><button type="button" class="vb" id="pdel">🗑️ ${bi('حذف','Delete')}</button>`;$('pdel').onclick=()=>{push();C.wires.splice(sel.w,1);sel=null;update()};return}
+ if(sel.w!==undefined){const w=C.wires[sel.w];if(!w){sel=null;p.hidden=true;return}
+  p.innerHTML=`<b>${bi('سلك','Wire')}</b><span class="wcols">${Object.entries(WCOL).map(([k,v])=>`<button type="button" data-wc="${k}" title="${k}" class="${(w.col||'auto')===k?'on':''}" style="background:${v||'linear-gradient(135deg,#2f3b44 50%,#c9d3d8 50%)'}"></button>`).join('')}</span><button type="button" class="vb" id="pflip">⇄ ${bi('اقلب المسار','Flip route')}</button><button type="button" class="vb" id="pdel">🗑️ ${bi('حذف','Delete')}</button>`;
+  p.querySelectorAll('[data-wc]').forEach(b=>b.onclick=()=>{push();w.col=b.dataset.wc==='auto'?undefined:b.dataset.wc;update()});
+  $('pflip').onclick=()=>act('wflip');$('pdel').onclick=()=>act('del');return}
  const c=C.comps.find(x=>x.id===sel.c);if(!c){sel=null;p.hidden=true;return}const d=P[c.type];let f='';
  if(['supply','battery','resistor','pot','lamp'].includes(c.type))f=`<label>${bi('القيمة','Value')} (${d.unit}) <input type="number" id="pval" step="any" min="${d.min}" max="${d.max}" value="${c.val}"></label>`;
  if(c.type==='resistor')f+=`<select id="pstd">${[10,47,100,220,330,470,680,1000,2200,4700,10000,47000,100000].map(r=>`<option value="${r}"${+c.val===r?' selected':''}>${fR(r)}</option>`).join('')}</select>`;
@@ -152,8 +194,8 @@ function prop(){const p=$('prop');if(!sel){p.hidden=true;return}p.hidden=false;
  on('pcol','change',e=>{push();c.val=e.target.value;update()});
  on('pfix','click',()=>{push();c.burnt=false;update()});
  on('ptog','click',()=>{push();c.val=+c.val?0:1;update()});
- on('prot','click',()=>{push();c.rot=((c.rot||0)+90)%360;update()});
- on('pdel','click',()=>{push();C.wires=C.wires.filter(w=>w.a.c!==c.id&&w.b.c!==c.id);C.comps=C.comps.filter(x=>x!==c);sel=null;update()})}
+ on('prot','click',()=>act('rot'));
+ on('pdel','click',()=>act('del'))}
 
 /* ---------- simulate ---------- */
 function update(light){if(running){res=E.solve(C);res.warn.filter(w=>w.kind==='burn').forEach(w=>{const c=C.comps.find(x=>x.id===w.id);c.burnt=true});if(res.warn.some(w=>w.kind==='burn'))res=E.solve(C);checkMissions()}
@@ -171,25 +213,45 @@ const snap=v=>Math.round(v/20)*20;
 $('pal').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;push();const t=b.dataset.add,[x,y]=center();const n=C.comps.length%5;
  const c={id:'p'+(nid++),type:t,x:snap(x+n*20-40),y:snap(y+n*20-40),rot:0,val:P[t].val};if(t==='pot')c.pos=50;C.comps.push(c);sel={c:c.id};update()});
 
-/* ---------- pointer: drag parts, pan, wire, zoom ---------- */
+/* ---------- pointer: drag parts, wires, pan, zoom ---------- */
 let drag=null;const pts=new Map();
 function wpt(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left-view.x)/view.k,(e.clientY-r.top-view.y)/view.k]}
+function nearTerm([x,y],skip){let best=null,bd=24/view.k;C.comps.forEach(c=>[0,1].forEach(t=>{const r={c:c.id,t};if(same(r,skip))return;const[a,b]=tpos(c,t),d=Math.hypot(a-x,b-y);if(d<bd){bd=d;best=r}}));return best}
+function addWire(a,b){if(!a||!b||same(a,b))return;if(C.wires.some(w=>(same(w.a,a)&&same(w.b,b))||(same(w.a,b)&&same(w.b,a))))return;push();const w={a,b};autoRoute(w);C.wires.push(w);sel={w:C.wires.length-1}}
+function act(a){
+ if(a==='rot'&&sel&&sel.c){const c=C.comps.find(x=>x.id===sel.c);if(c){push();c.rot=((c.rot||0)+90)%360;update()}}
+ if(a==='tog'&&sel&&sel.c){const c=C.comps.find(x=>x.id===sel.c);if(c){push();c.val=+c.val?0:1;update()}}
+ if(a==='del'&&sel){push();if(sel.w!==undefined)C.wires.splice(sel.w,1);else{C.wires=C.wires.filter(w=>w.a.c!==sel.c&&w.b.c!==sel.c);C.comps=C.comps.filter(x=>x.id!==sel.c)}sel=null;update()}
+ if(a==='wflip'&&sel&&sel.w!==undefined){const w=C.wires[sel.w],e=ends(w);if(!e)return;push();const[[x1,y1],[x2,y2]]=e;if(w.r==='h'){w.r='v';w.m=sn10((y1+y2)/2)}else{w.r='h';w.m=sn10((x1+x2)/2)}update()}}
+$('rotb').onclick=()=>act('rot');
+cv.addEventListener('dblclick',e=>{const part=e.target.closest('.part');if(part){sel={c:part.dataset.c};act('rot')}});
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
  if(pts.size===2){drag={pinch:[...pts.values()],k:view.k,x:view.x,y:view.y};return}
+ const at=e.target.closest('[data-act]');if(at){act(at.dataset.act);return}
+ const wh=e.target.closest('[data-wh]');if(wh){const[x,y]=wpt(e);drag={wh:C.wires[+wh.dataset.wh],sx:x,sy:y,moved:false};return}
+ const we=e.target.closest('[data-we]');if(we){const[k,end]=we.dataset.we.split(':');drag={we:C.wires[+k],end,cur:null,moved:false};return}
  const term=e.target.closest('.term'),part=e.target.closest('.part'),wire=e.target.closest('[data-w]');
  if(term){const r={c:term.dataset.c,t:+term.dataset.t};
-  if(mode==='wire'||pend){if(!pend){pend=r;draw();return}if(pend.c===r.c&&pend.t===r.t){pend=null;draw();return}
-   push();C.wires.push({a:pend,b:r});pend=mode==='wire'?null:null;update();return}
-  if(mode==='sel'){pend=r;draw();return}}
- if(part){const c=C.comps.find(x=>x.id===part.dataset.c);if(running&&c.type==='switch'){push();c.val=+c.val?0:1;update();return}
-  sel={c:c.id};const[x,y]=wpt(e);drag={c,dx:c.x-x,dy:c.y-y,moved:false};draw();return}
- if(wire){sel={w:+wire.dataset.w};draw();return}
+  if(pend&&!same(pend,r)){addWire(pend,r);pend=null;update();return}
+  pend=same(pend,r)?null:r;drag={wire:r,cur:null,moved:false};draw();return}
+ if(part){const c=C.comps.find(x=>x.id===part.dataset.c);if(running&&c.type==='switch'&&sel&&sel.c===c.id){push();c.val=+c.val?0:1;update();return}
+  sel={c:c.id};pend=null;const[x,y]=wpt(e);drag={c,dx:c.x-x,dy:c.y-y,moved:false};draw();return}
+ if(wire){sel={w:+wire.dataset.w};pend=null;draw();return}
  pend=null;sel=null;drag={pan:true,sx:e.clientX,sy:e.clientY,x:view.x,y:view.y};draw()});
 cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);if(!drag)return;
  if(drag.pinch&&pts.size===2){const[a,b]=[...pts.values()],d0=Math.hypot(drag.pinch[0][0]-drag.pinch[1][0],drag.pinch[0][1]-drag.pinch[1][1]),d1=Math.hypot(a[0]-b[0],a[1]-b[1]);view.k=Math.min(3,Math.max(.3,drag.k*d1/d0));applyView();return}
  if(drag.pan){view.x=drag.x+e.clientX-drag.sx;view.y=drag.y+e.clientY-drag.sy;applyView();return}
- if(drag.c){const[x,y]=wpt(e);const nx=snap(x+drag.dx),ny=snap(y+drag.dy);if(nx!==drag.c.x||ny!==drag.c.y){if(!drag.moved){push();drag.moved=true}drag.c.x=nx;drag.c.y=ny;draw()}}});
-const up=e=>{pts.delete(e.pointerId);if(drag&&drag.c&&drag.moved)store.set(KEY,C);if(pts.size<2)drag=null};
+ const[x,y]=wpt(e);
+ if(drag.wh){const dx=x-drag.sx,dy=y-drag.sy;if(!drag.moved){if(Math.hypot(dx,dy)<6/view.k)return;push();drag.moved=true;drag.dir=Math.abs(dx)>=Math.abs(dy)?'h':'v'}
+  const w=drag.wh;w.r=drag.dir;w.m=sn10(drag.dir==='h'?x:y);draw();return}
+ if(drag.wire||drag.we){if(!drag.moved&&drag.wire){const c=C.comps.find(q=>q.id===drag.wire.c),[tx,ty]=tpos(c,drag.wire.t);if(Math.hypot(x-tx,y-ty)<10/view.k)return}
+  drag.moved=true;const n=nearTerm([x,y],drag.wire||null);if(n){const c=C.comps.find(q=>q.id===n.c);drag.cur=tpos(c,n.t)}else drag.cur=[x,y];draw();return}
+ if(drag.c){const nx=snap(x+drag.dx),ny=snap(y+drag.dy);if(nx!==drag.c.x||ny!==drag.c.y){if(!drag.moved){push();drag.moved=true}drag.c.x=nx;drag.c.y=ny;draw()}}});
+const up=e=>{pts.delete(e.pointerId);const d=drag;
+ if(d&&d.wire&&d.moved){const t=nearTerm(wpt(e),d.wire);pend=null;drag=null;if(t){addWire(d.wire,t);update()}else draw();return}
+ if(d&&d.we&&d.moved){const w=d.we,t=nearTerm(wpt(e),null),other=d.end==='a'?w.b:w.a;drag=null;if(t&&!same(t,other)){push();w[d.end]=t;autoRoute(w);update()}else draw();return}
+ if(d&&(d.c||d.wh)&&d.moved){drag=null;store.set(KEY,C);draw();return}
+ if(pts.size<2)drag=null};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,k=Math.min(3,Math.max(.3,view.k*(e.deltaY<0?1.1:.9)));view.x=mx-(mx-view.x)*k/view.k;view.y=my-(my-view.y)*k/view.k;view.k=k;applyView()},{passive:false});
 const zoom=f=>{const r=cv.getBoundingClientRect(),k=Math.min(3,Math.max(.3,view.k*f));view.x=r.width/2-(r.width/2-view.x)*k/view.k;view.y=r.height/2-(r.height/2-view.y)*k/view.k;view.k=k;applyView()};
@@ -199,7 +261,7 @@ function fit(){const r=cv.getBoundingClientRect();if(!C.comps.length){view={x:r.
  const k=Math.min(2,r.width/(x1-x0),r.height/(y1-y0));view={k,x:r.width/2-(x0+x1)/2*k,y:r.height/2-(y0+y1)/2*k};applyView()}
 $('fit').onclick=fit;
 document.addEventListener('keydown',e=>{if(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
- if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();$('pdel')?.click()}if(e.key==='r'&&sel?.c)$('prot')?.click();if(e.key==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('undo').click()}});
+ if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();act('del')}if((e.key==='r'||e.key==='R')&&sel?.c)act('rot');if(e.key==='Escape'){sel=null;pend=null;draw()}if(e.key==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('undo').click()}});
 
 /* ---------- examples ---------- */
 const w=(a,ta,b,tb)=>({a:{c:a,t:ta},b:{c:b,t:tb}});
@@ -262,7 +324,7 @@ $('newp').onclick=()=>{push();C={comps:[],wires:[]};sel=null;tab('ws');update()}
 $('prl').addEventListener('click',e=>{const o=e.target.closest('[data-open]'),d=e.target.closest('[data-delp]'),ps=store.get(PKEY,[]);if(o)load(ps[+o.dataset.open].c,false);if(d&&confirm('?')){ps.splice(+d.dataset.delp,1);store.set(PKEY,ps);drawProjects()}});
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));
-$('share').onclick=async()=>{const slim={comps:C.comps.map(({id,type,x,y,rot,val,pos})=>({id,type,x,y,rot,val,pos})),wires:C.wires};const u=location.origin+location.pathname+'#d='+enc(slim);
+$('share').onclick=async()=>{const slim={comps:C.comps.map(({id,type,x,y,rot,val,pos})=>({id,type,x,y,rot,val,pos})),wires:C.wires.map(({a,b,r,m,col})=>({a,b,r,m,col}))};const u=location.origin+location.pathname+'#d='+enc(slim);
  try{if(navigator.share)await navigator.share({title:document.title,url:u});else{await navigator.clipboard.writeText(u);alert(L()?'Link copied':'تم نسخ رابط الدائرة')}}catch(e){}};
 
 /* ---------- tabs and start ---------- */
