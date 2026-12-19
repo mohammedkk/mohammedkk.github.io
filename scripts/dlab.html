@@ -1,0 +1,35 @@
+<div id="dl">
+<div class="mrow">
+ <label>🧪 <span lang="ar">التجربة</span><span lang="en">Experiment</span> <select id="dexp"></select></label>
+ <button type="button" class="vb" id="dauto">⚡ <span lang="ar">توصيل تلقائي</span><span lang="en">Auto-wire</span></button>
+ <button type="button" class="vb" id="dclear">🗑️ <span lang="ar">إزالة الأسلاك</span><span lang="en">Remove cords</span></button>
+ <button type="button" class="vb" id="ddel" hidden>✕ <span lang="ar">احذف السلك المحدد</span><span lang="en">Delete selected cord</span></button>
+ <span class="chip">⏱ <span id="dfreq"></span></span>
+ <button type="button" class="vb" id="dzin">＋</button><button type="button" class="vb" id="dzout">－</button>
+</div>
+<p class="note" id="dnote"></p>
+<div class="mstage"><svg id="dpanel" viewBox="0 0 2000 1170" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<div class="mread" id="dstat"></div>
+<div class="mgrid">
+ <section class="card"><h3>✅ <span lang="ar">خطوات التوصيل</span><span lang="en">Wiring steps</span> <b id="dprog"></b></h3><ol class="mchk" id="dchk"></ol>
+  <p class="note"><span lang="ar">اضغط على مقبس ثم على آخر لتمد سلكاً. اضغط على المفاتيح لتغيير قيمتها، وعلى أزرار النبضة P1 وP2، وعلى «Hz ▸» لتغيير تردد المولّد، وعلى «اختر ▾» لتغيير شريحة لوحة الاختبار. غيّر الأسلاك والقدرة مطفأة.</span><span lang="en">Tap a jack, then another, to run a cord. Tap switches to flip them, P1/P2 for pulses, “Hz ▸” for the clock rate and “Pick ▾” to change the test-board chip. Change cords with the power off.</span></p></section>
+ <section class="card"><h3>📋 <span lang="ar">جدول الحقيقة</span><span lang="en">Truth table</span></h3>
+  <div class="ta" style="margin:0 0 8px"><button type="button" class="tbtn" id="drec">➕ <span lang="ar">سجّل الحالة الحالية</span><span lang="en">Record this state</span></button><button type="button" class="tbtn ghost" id="dall">⚙️ <span lang="ar">كل الحالات</span><span lang="en">All combinations</span></button><button type="button" class="tbtn ghost" id="dcsv">⬇️ CSV</button><button type="button" class="tbtn ghost" id="drst">↺ <span lang="ar">مسح</span><span lang="en">Clear</span></button></div>
+  <div style="overflow:auto"><table class="mtab" id="dtab"></table></div><p class="note"><span lang="ar">العمود «النظري» يقارن قراءتك بجدول الحقيقة المتوقع: ✅ مطابق، ❌ مختلف مع القيمة الصحيحة.</span><span lang="en">The “Theory” column compares your reading with the expected truth table: ✅ matches, ❌ differs (correct value shown).</span></p></section>
+</div>
+</div>
+<style>
+#dl .mrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+#dl select{font:inherit;min-height:36px;max-width:100%}
+#dl .vb{font:inherit;font-size:14px;font-weight:700;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #1f4a60;background:#0f2633;color:#cfeaf5;cursor:pointer}
+#dl .mstage{direction:ltr;border:1px solid #1f5068;border-radius:16px;overflow:auto;background:radial-gradient(120% 90% at 50% 0%,#0f2a3a,#050e14);padding:8px}
+#dpanel{direction:ltr;display:block;width:100%;height:auto;user-select:none;touch-action:manipulation}
+#dpanel .dj,#dpanel .dcord{cursor:pointer}#dpanel .dcord.sel{stroke-width:9;filter:drop-shadow(0 0 4px #38d6ff)}
+#dl .mread{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}#dl .mread .chip{font-family:ui-monospace,Consolas,monospace}#dl .mread .bad{background:#7a1b14;color:#fff}
+#dl .mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px}
+#dl .mchk{columns:2;font-size:13px;padding-inline-start:20px;margin:6px 0}#dl .mchk li.ok{color:#1f9d55}
+#dl .mtab{border-collapse:collapse;width:100%;font-size:14px}#dl .mtab th,#dl .mtab td{border:1px solid var(--line);padding:4px 7px;text-align:center}
+</style>
+<script src="/assets/vlab-engine.js"></script>
+<script src="/assets/vlab-logic.js"></script>
+<script src="/assets/dlab.js"></script>
