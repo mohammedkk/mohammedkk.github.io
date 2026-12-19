@@ -192,6 +192,8 @@ def lab_page(t, teach):
             else f'<span class="tbtn off">📄 {bi("الملزمة: تُضاف قريباً", "Manual: coming soon")}</span>')
     if t["pl"]:
         acts += f'<a class="tbtn tpl" href="https://www.youtube.com/playlist?list={esc(t["pl"])}" target="_blank" rel="noopener">▶ {bi("قائمة التشغيل كاملة", "Full playlist")}</a>'
+    if t["id"] in ("mach2", "mach3"):
+        acts += f'<a class="tbtn" href="/vlab/machines/">⚙️ {bi("مختبر المكائن الافتراضي", "Virtual machines lab")}</a>'
     VL = {"fund": "ohm", "elec2": "bbtr", "elec3": "bbtr", "phys": "diode", "dig": "and", "logic": "and"}
     if t["id"] in VL:
         acts += f'<a class="tbtn" href="/vlab/?ex={VL[t["id"]]}">🔧 {bi("نفّذ في المختبر الافتراضي", "Try in the virtual lab")}</a>'
@@ -587,10 +589,21 @@ def vlab_page():
         [("الرئيسية", "Home", "/"), ("المختبر الافتراضي", "Virtual lab", None)]), encoding="utf-8")
 
 
+def machines_page():
+    body = f"""<h1>{bi('مختبر المكائن الافتراضي', 'Virtual machines lab')}</h1>
+<p class="sub">{bi('أجهزة مختبر المكائن في جامعة واسط كما هي: مقابس مرقّمة كالدليل، وأسلاك توصيل، وعدادات تناظرية، وقاطع MCB، ومحاكاة حقيقية للمحرك والمحولات. صِل حسب خطوات الدليل، شغّل، وسجّل القراءات.', 'The University of Wasit machines-lab trainers as they are: numbered jacks as in the manual, patch cords, analogue meters, an MCB and a real simulation of the motor and transformers. Wire by the manual, switch on and record your readings.')}</p>
+<p><a class="tbtn ghost" href="/vlab/">🔧 {bi('المختبر الافتراضي للدوائر', 'Circuit virtual lab')}</a></p>
+""" + (ROOT / "scripts" / "mlab.html").read_text(encoding="utf-8").replace('/assets/mlab.js"', f'/assets/mlab.js?v={ver("assets/mlab.js")}"')
+    (ROOT / "vlab" / "machines").mkdir(parents=True, exist_ok=True)
+    (ROOT / "vlab" / "machines" / "index.html").write_text(page("vlab/machines/", "مختبر المكائن الافتراضي | Virtual machines lab – بوابة الهندسة الكهربائية",
+        "Panel simulators of the NV7006 induction motor and NV7012 parallel transformer trainers with patch cords, meters and manual experiments.", body, None,
+        [("الرئيسية", "Home", "/"), ("المختبر الافتراضي", "Virtual lab", "/vlab/"), ("مختبر المكائن", "Machines lab", None)]), encoding="utf-8")
+
+
 def write_sw(teach):
     arts = load_articles()
-    pages = ["/", "/vlab/", "/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
-    assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", f"/assets/vlab-engine.js?v={ver('assets/vlab-engine.js')}", f"/assets/vlab-logic.js?v={ver('assets/vlab-logic.js')}",
+    pages = ["/", "/vlab/", "/vlab/machines/", "/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
+    assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", f"/assets/vlab-engine.js?v={ver('assets/vlab-engine.js')}", f"/assets/vlab-logic.js?v={ver('assets/vlab-logic.js')}", f"/assets/mlab.js?v={ver('assets/mlab.js')}",
               f"/assets/search-index.json?v={ver('assets/search-index.json')}", "/manifest.webmanifest",
               "/icons/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/icons/qr-android.svg", "/icons/qr-ios.svg", FONT_CSS] + FB_SDK
     urls = pages + assets
@@ -652,7 +665,7 @@ def main():
                      '<script type="application/ld+json">\n' + json.dumps(ld, ensure_ascii=False) + '\n</script>', idx, count=1, flags=re.S)
     assert n == 1, "Course list block not found in index.html"
     (ROOT / "index.html").write_text(idx, encoding="utf-8")
-    urls = [("", "1.0", "weekly")] + [(f"labs/{t['id']}.html", "0.8", "monthly") for t in teach] + [(f"sim/{k}.html", "0.7", "monthly") for k in SIMS] + [("course/guide.html", "0.8", "monthly"), ("articles/", "0.8", "weekly"), ("library.html", "0.7", "monthly"), ("curriculum.html", "0.8", "yearly"), ("vlab/", "0.9", "monthly")] + [(f"articles/{a['slug']}.html", "0.7", "monthly") for a in load_articles()] + [("search.html", "0.5", "monthly"), ("quiz.html", "0.7", "monthly"), ("app.html", "0.6", "monthly")]
+    urls = [("", "1.0", "weekly")] + [(f"labs/{t['id']}.html", "0.8", "monthly") for t in teach] + [(f"sim/{k}.html", "0.7", "monthly") for k in SIMS] + [("course/guide.html", "0.8", "monthly"), ("articles/", "0.8", "weekly"), ("library.html", "0.7", "monthly"), ("curriculum.html", "0.8", "yearly"), ("vlab/", "0.9", "monthly"), ("vlab/machines/", "0.8", "monthly")] + [(f"articles/{a['slug']}.html", "0.7", "monthly") for a in load_articles()] + [("search.html", "0.5", "monthly"), ("quiz.html", "0.7", "monthly"), ("app.html", "0.6", "monthly")]
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
         f"  <url><loc>{SITE}/{u}</loc><lastmod>{TODAY}</lastmod><changefreq>{f}</changefreq><priority>{p}</priority></url>\n" for u, p, f in urls) + "</urlset>\n"
     (ROOT / "sitemap.xml").write_text(sm, encoding="utf-8")
@@ -661,6 +674,7 @@ def main():
     library_page(teach)
     curriculum_page(teach)
     vlab_page()
+    machines_page()
     n_off = write_sw(teach)
     print(f"offline: {n_off} files")
     print(f"{len(teach)} lab pages, {len(SIMS)} simulators, {len(urls)} sitemap URLs")

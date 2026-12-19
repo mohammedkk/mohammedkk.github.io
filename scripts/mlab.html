@@ -1,0 +1,36 @@
+<div id="ml">
+<div class="vtabs" id="mtabs"></div>
+<p class="note" id="mspec"></p>
+<div class="mrow">
+ <label class="mexpl">🧪 <span lang="ar">التجربة</span><span lang="en">Experiment</span> <select id="mexp"></select></label>
+ <button type="button" class="vb" id="mauto">⚡ <span lang="ar">توصيل تلقائي</span><span lang="en">Auto-wire</span></button>
+ <button type="button" class="vb" id="mclear">🗑️ <span lang="ar">إزالة الأسلاك</span><span lang="en">Remove cords</span></button>
+ <button type="button" class="vb" id="mdel" hidden>✕ <span lang="ar">احذف السلك المحدد</span><span lang="en">Delete selected cord</span></button>
+ <button type="button" class="vb" id="mzin">＋</button><button type="button" class="vb" id="mzout">－</button>
+</div>
+<p class="note" id="mnote"></p>
+<div class="mstage"><svg id="mpanel" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<div class="mctl" id="mctl"></div>
+<div class="mread" id="mread"></div>
+<div class="mgrid">
+ <section class="card"><h3>✅ <span lang="ar">خطوات التوصيل حسب الدليل</span><span lang="en">Wiring steps from the manual</span> <b id="mprog"></b></h3><ol class="mchk" id="mchk"></ol>
+  <p class="note"><span lang="ar">اضغط على مقبس ثم على مقبس آخر لتمد سلكاً بينهما. اضغط على سلك لتحديده وحذفه. غيّر الأسلاك والقاطع MCB مطفأ فقط.</span><span lang="en">Tap a jack, then another jack, to run a cord. Tap a cord to select and delete it. Change cords only with the MCB off.</span></p></section>
+ <section class="card"><h3>📋 <span lang="ar">جدول القراءات</span><span lang="en">Readings table</span></h3>
+  <div class="ta" style="margin:0 0 8px"><button type="button" class="tbtn" id="mrec">➕ <span lang="ar">سجّل القراءة</span><span lang="en">Record reading</span></button><button type="button" class="tbtn ghost" id="mcsv">⬇️ CSV</button><button type="button" class="tbtn ghost" id="mrst">↺ <span lang="ar">مسح الجدول</span><span lang="en">Clear table</span></button></div>
+  <div style="overflow:auto"><table class="mtab" id="mtab"></table></div></section>
+</div>
+</div>
+<style>
+#ml .mrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+#ml .mexpl select{font:inherit;min-height:36px;max-width:100%}
+#ml .vb{font:inherit;font-size:14px;font-weight:700;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #1f4a60;background:#0f2633;color:#cfeaf5;cursor:pointer}
+#ml .mstage{border:1px solid #1f5068;border-radius:16px;overflow:auto;background:radial-gradient(120% 90% at 50% 0%,#0f2a3a,#050e14);padding:8px}
+#mpanel{direction:ltr;display:block;width:100%;height:auto;min-width:640px;user-select:none;touch-action:manipulation}
+#mpanel .mj{cursor:pointer}#mpanel .mcord{cursor:pointer}#mpanel .mcord.sel{stroke-width:7;filter:drop-shadow(0 0 4px #38d6ff)}
+#ml .mctl{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0;align-items:center}#ml .mctl input[type=range]{width:180px;vertical-align:middle}
+#ml .mread{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}#ml .mread .chip{font-family:ui-monospace,Consolas,monospace}#ml .mread .bad{background:#7a1b14;color:#fff}
+#ml .mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px}
+#ml .mchk{columns:2;font-size:14px;padding-inline-start:20px;margin:6px 0}#ml .mchk li.ok{color:#1f9d55}
+#ml .mtab{border-collapse:collapse;width:100%;font-size:14px}#ml .mtab th,#ml .mtab td{border:1px solid var(--line);padding:5px 8px;text-align:center}
+</style>
+<script src="/assets/mlab.js"></script>
