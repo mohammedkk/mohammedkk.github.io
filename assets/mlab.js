@@ -131,7 +131,7 @@ function imTorque(Va, Vb, Vc, s1, s2, ws) {
 const NV7006 = {
   id: 'nv7006', title: ['مدرب المحرك الحثي ثلاثي الطور NV7006', 'Three-phase induction motor trainer NV7006'],
   spec: ['415V، 50Hz، محرك قفص سنجابي 1HP، 4 أقطاب، 1440 دورة/دقيقة، فولتميتر 0–500V، أميتر 0–5A، واطميتران 0–1000W، MCB 10A', '415 V 50 Hz, 1 HP squirrel-cage motor, 4 poles, 1440 rpm, 0–500 V voltmeter, 0–5 A ammeter, two 0–1000 W wattmeters, 10 A MCB'],
-  vb: '0 0 1900 1310',
+  vb: '0 0 1900 1370',
   /* layout traced from the panel drawing in the NV7006 manual (Experiment 1) and the trainer photo */
   jacks: (() => {
     const J = [{id: 'R', x: 225, y: 573, c: 'r'}, {id: 'Y', x: 80, y: 900, c: 'y'}, {id: 'B', x: 368, y: 900, c: 'u'},
@@ -146,23 +146,30 @@ const NV7006 = {
     Object.entries(C).forEach(([n, a]) => { const col = a.pop(); a.forEach(([x, y], k) => J.push({id: n + 'abcd'[k], n, x, y, c: col, r: 14})); });
     return J;
   })(),
-  init: () => ({mcb: 0, trip: 0, tripT: 0, varPct: 100, brake: 0, lock: 0, w: 0, ang: 0, tacho: 0}),
+  init: () => ({mcb: 0, trip: 0, tripT: 0, varPct: 100, t1: 0, t2: 0, lock: 0, w: 0, ang: 0, tacho: 0}),
   controls: st => [
     {k: 'varPct', type: 'range', min: 0, max: 100, step: 1, lab: ['المتغيّر الثلاثي (Variac) %', 'Three-phase variac %']},
-    {k: 'brake', type: 'range', min: 0, max: 100, step: 1, lab: ['شدّ الحزام (الحمل) %', 'Belt tension (load) %']},
+    {k: 't1', type: 'range', min: 0, max: 100, step: 1, lab: ['لولب الميزان W1 (اليسار) %', 'Screw of balance W1 (left) %']},
+    {k: 't2', type: 'range', min: 0, max: 100, step: 1, lab: ['لولب الميزان W2 (اليمين) %', 'Screw of balance W2 (right) %']},
     {k: 'lock', type: 'check', lab: ['قفل الدوّار', 'Block the rotor']}],
   step(st, net, dt) {
     const ws = 2 * Math.PI * IM.f / (IM.poles / 2), on = st.mcb && !st.trip, k = st.varPct / 100, Vp = 415 / Math.sqrt(3) * k;
     const base = [];
     if (on) [['R', 0], ['Y', -120], ['B', 120]].forEach(([j, a]) => base.push({t: 'S', a: j, v: pol(Vp, a), r: 0.4}));
     base.push({t: 'Y', a: 'V1', b: 'V2', y: cx(1e-5)}, {t: 'Y', a: 'A1', b: 'A2', y: cx(20)}, {t: 'Y', a: 'W1', b: 'W2', y: cx(50)}, {t: 'Y', a: 'W1', b: 'W3', y: cx(1e-5)}, {t: 'Y', a: 'W4', b: 'W5', y: cx(50)}, {t: 'Y', a: 'W4', b: 'W6', y: cx(1e-5)});
-    const F = st.brake / 100 * 14, Tb = F * 9.81 * IM.r;
+    /* belt brake: each screw sets the pull of its own spring balance; while the pulley turns the belt slips,
+       so the tight-side / slack-side ratio is e^(μθ) (μ = 0.3, θ = π), and the two balances share the change equally */
+    const belt = () => { const N1 = 0.3 + 12 * st.t1 / 100, N2 = 0.3 + 12 * st.t2 / 100, k = Math.exp(0.3 * Math.PI), fwd = (st.w || 0) >= 0;
+      const Nt = fwd ? N1 : N2, Ns = fwd ? N2 : N1; let d = (k * Ns - Nt) / (1 + k), Wt = Nt + d, Ws = Ns - d; if (Ws < 0) { Wt = Nt + Ns; Ws = 0; }
+      const Tb = Math.max(0, Wt - Ws) * 9.81 * IM.r, moving = Math.abs(st.w || 0) > 0.5;
+      return {Tb, W1: moving ? (fwd ? Wt : Ws) : N1, W2: moving ? (fwd ? Ws : Wt) : N2}; };
+    let B = belt(), Tb = B.Tb;
     let out = null; const sub_ = 4;
     for (let i = 0; i < sub_; i++) {
       let s1 = (ws - st.w) / ws, s2 = (ws + st.w) / ws; if (Math.abs(s1) < 1e-4) s1 = 1e-4 * (s1 < 0 ? -1 : 1);
       const el = base.concat([{t: 'M', p: ['mR', 'mY', 'mB'], q: ['GND', 'GND', 'GND'], Y: imY(s1, s2)}]), v = solve(net, el);
       const tq = imTorque(v('mR'), v('mY'), v('mB'), s1, s2, ws);
-      const Tload = IM.Tf + Tb;
+      B = belt(); Tb = B.Tb; const Tload = IM.Tf + Tb;
       if (st.lock) st.w = 0;
       else if (Math.abs(st.w) < 0.5 && Math.abs(tq.T) <= Tload) st.w = 0;
       else st.w += (tq.T - Math.sign(st.w || tq.T) * Tload) / IM.J * dt / sub_;
@@ -178,8 +185,8 @@ const NV7006 = {
     if (imax > 35 || st.tripT > 3) { st.trip = 1; st.mcb = 0; }
     st.ang = (st.ang + st.w * dt * 0.25) % (Math.PI * 2);
     const rd = {V: mag(sub(v('V1'), v('V2'))), I: mag(Ia), WA: mul(sub(v('W1'), v('W3')), conj(Iw1))[0], WB: mul(sub(v('W4'), v('W6')), conj(Iw2))[0],
-      N: st.w * 60 / (2 * Math.PI), T: out.T, Tb, W2: 0.3 + 0.25 * st.brake / 100, imax};
-    rd.W1 = rd.W2 + F; st.rd = rd; return rd;
+      N: st.w * 60 / (2 * Math.PI), T: out.T, Tb: Math.abs(B.W1 - B.W2) * 9.81 * IM.r, W1: B.W1, W2: B.W2, imax};
+    st.rd = rd; return rd;
   },
   draw(st, rd) {
     const r = rd || {}, L = '#1c1c1c', on = st.mcb && !st.trip, T = (x, y, t, fs = 17, a = 'middle', w = 600) => `<text x="${x}" y="${y}" font-size="${fs}" text-anchor="${a}" font-weight="${w}" fill="#1d2b45">${t}</text>`;
@@ -210,14 +217,15 @@ const NV7006 = {
      ${meterDig(140, 990, 210, '1φ Watt Meter', 'NV7072', 'Watt', on ? r.WA : null, 1)}${T(372, 1214, 'W<tspan font-size="12">A</tspan>', 18)}${meterDig(980, 990, 210, '1φ Watt Meter', 'Nvis 7072', 'Watt', on ? r.WB : null, 1)}${T(962, 1214, 'W<tspan font-size="12">B</tspan>', 18)}
      ${[0, 376].map(o => coil(407 + o, 1055, 537 + o, 1055, 5, L, 4) + ln([[427 + o, 1055], [427 + o, 1140], [452 + o, 1140]], L, 4) + coil(452 + o, 1140, 537 + o, 1140, 5, L, 4) + T(472 + o, 1030, 'CC', 15, 'middle', 500) + T(482 + o, 1115, 'PC', 15, 'middle', 500)).join('')}`;
     // motor on its stand with the belt brake and two spring balances, as in the trainer photo
-    const w = st.w || 0, rpm = Math.abs(w * 60 / (2 * Math.PI)), ang = (st.ang || 0) * 180 / Math.PI, F = st.brake / 100, kg1 = r.W1 ?? .3, kg2 = r.W2 ?? .3;
+    const w = st.w || 0, rpm = Math.abs(w * 60 / (2 * Math.PI)), ang = (st.ang || 0) * 180 / Math.PI, F = (st.t1 + st.t2) / 200, kg1 = r.W1 ?? .3, kg2 = r.W2 ?? .3;
     s += `<rect x="1420" y="250" width="34" height="1010" fill="#e3e0cc" stroke="#a6a28c" stroke-width="2"/><rect x="1826" y="250" width="34" height="1010" fill="#e3e0cc" stroke="#a6a28c" stroke-width="2"/>
      <rect x="1400" y="300" width="480" height="42" fill="#e3e0cc" stroke="#a6a28c" stroke-width="2"/><rect x="1390" y="1222" width="500" height="40" fill="#dcd8c2" stroke="#a6a28c" stroke-width="2"/>
      <rect x="1452" y="1180" width="376" height="42" fill="#e3e0cc" stroke="#a6a28c"/>
-     ${[[1560, kg1, 'W1'], [1720, kg2, 'W2']].map(([x, kg, n]) => { const ext = 40 * Math.min(1, kg / 14); return `<rect x="${x - 34}" y="230" width="68" height="14" fill="#9aa09a"/><line x1="${x}" y1="230" x2="${x}" y2="${400 - 10}" stroke="#a8aaa6" stroke-width="7"/>
+     ${[[1560, kg1, 'W1'], [1720, kg2, 'W2']].map(([x, kg, n]) => { const ext = 40 * Math.min(1, kg / 13), tt = n === 'W1' ? st.t1 : st.t2; return `<line x1="${x}" y1="${250 - tt * .6}" x2="${x}" y2="390" stroke="#a8aaa6" stroke-width="7"/>${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(q => `<line x1="${x - 5}" y1="${300 + q * 10}" x2="${x + 5}" y2="${305 + q * 10}" stroke="#7d8287" stroke-width="2"/>`).join('')}
+       <g transform="rotate(${tt * 3.6} ${x} ${244 - tt * .6})"><rect x="${x - 38}" y="${238 - tt * .6}" width="76" height="13" rx="4" fill="#8e9398" stroke="#555"/><circle cx="${x - 38}" cy="${244 - tt * .6}" r="7" fill="#555"/><circle cx="${x + 38}" cy="${244 - tt * .6}" r="7" fill="#555"/></g>
        <rect x="${x - 15}" y="390" width="30" height="${200 + ext}" rx="6" fill="#17191b" stroke="#000"/><text x="${x + 5}" y="${470}" font-size="11" fill="#ddd" transform="rotate(90 ${x + 5} 470)">SUPER SAMSON · SALTER</text><rect x="${x - 10}" y="${420 + ext * .5}" width="20" height="60" fill="#e7e7e0"/><line x1="${x - 10}" y1="${450 + ext * .5}" x2="${x + 10}" y2="${450 + ext * .5}" stroke="#d11" stroke-width="3"/>
        <path d="M${x} ${590 + ext} q0 22 -12 26" fill="none" stroke="#222" stroke-width="4"/>
-       <rect x="${x + (n === 'W1' ? -128 : 26)}" y="470" width="100" height="46" rx="6" fill="#fff8da" stroke="#a5852a" stroke-width="2"/><text x="${x + (n === 'W1' ? -78 : 76)}" y="490" font-size="14" text-anchor="middle" fill="#333">${n} (kg)</text><text x="${x + (n === 'W1' ? -78 : 76)}" y="510" font-size="18" font-weight="800" text-anchor="middle" fill="#1d1d1d">${kg.toFixed(2)}</text>`; }).join('')}
+       <rect x="${x - 76}" y="16" width="152" height="122" rx="10" fill="#fff8da" stroke="#a5852a" stroke-width="3"/><text x="${x}" y="50" font-size="24" font-weight="700" text-anchor="middle" fill="#333">${n} (kg)</text><text x="${x}" y="110" font-size="50" font-weight="800" text-anchor="middle" fill="#1d1d1d" font-family="ui-monospace,Consolas,monospace">${kg.toFixed(2)}</text>`; }).join('')}
      <rect x="1652" y="770" width="200" height="190" rx="34" fill="#e9e5d2" stroke="#a29d86" stroke-width="3"/>${[0, 1, 2, 3, 4, 5].map(k => `<line x1="${1672 + k * 30}" y1="786" x2="${1672 + k * 30}" y2="944" stroke="#cfcab3" stroke-width="7"/>`).join('')}
      <rect x="1690" y="718" width="134" height="58" rx="6" fill="#efebd9" stroke="#a29d86" stroke-width="2"/>
      <path d="M1555 ${616 + 40 * Math.min(1, kg1 / 14)} L1553 870 A88 88 0 0 0 1727 870 L1725 ${616 + 40 * Math.min(1, kg2 / 14)}" fill="none" stroke="#1f6b45" stroke-width="${26 + F * 4}" stroke-opacity=".92"/>
@@ -240,7 +248,7 @@ const NV7006 = {
       cols: [['V', 'V0'], ['I', 'I0'], ['WA', 'WA'], ['WB', 'WB'], ['W', 'W0'], ['pf', 'cosφ0']]},
     {id: 'br', t: ['التجربة 3: اختبار الدوار المقفل', 'Exp. 3: Blocked-rotor test'],
       w: [['R', '1'], ['Y', '7'], ['B', '2'], ['1', '3'], ['2', '8'], ['4', '5'], ['6', '10'], ['9', '12'], ['7', '11'], ['10', 'mR'], ['11', 'mY'], ['12', 'mB'], ['V1', '1'], ['V2', '2'], ['A1', '3'], ['A2', '4'], ['W1', '5'], ['W2', '6'], ['W3', '7'], ['W4', '8'], ['W5', '9'], ['W6', '7']],
-      setup: {varPct: 0, lock: 1, brake: 0},
+      setup: {varPct: 0, lock: 1, t1: 0, t2: 0},
       note: ['اقفل الدوار، وابدأ المتغيّر من الصفر ثم ارفعه ببطء حتى يصل التيار إلى 2.1A. الجهد الكامل مع دوار مقفل يفصل MCB.', 'Block the rotor, start the variac at zero and raise it slowly until the current reaches 2.1 A. Full voltage with a blocked rotor trips the MCB.'],
       cols: [['V', 'Vsc'], ['I', 'Isc'], ['WA', 'WA'], ['WB', 'WB'], ['W', 'Wsc'], ['pf', 'cosφsc']]},
     {id: 'slip', t: ['التجربة 4: قياس الانزلاق', 'Exp. 4: Measuring slip'],
@@ -249,11 +257,11 @@ const NV7006 = {
       cols: [['N', 'Nr (rpm)'], ['Ns', 'Ns'], ['s', 'S %']]},
     {id: 'st', t: ['التجربة 5: خواص السرعة والعزم', 'Exp. 5: Speed–torque characteristics'],
       w: [['R', '1'], ['B', '2'], ['Y', 'mY'], ['1', '3'], ['2', '12'], ['4', '10'], ['10', 'mR'], ['12', 'mB'], ['V1', '1'], ['V2', '2'], ['A1', '3'], ['A2', '4']],
-      note: ['شدّ الحزام تدريجياً وسجّل W1 وW2 والسرعة في كل خطوة. T = (W1 − W2) × r × 9.8. لا تتجاوز 2.1A.', 'Tighten the belt step by step and record W1, W2 and the speed. T = (W1 − W2) × r × 9.8. Do not exceed 2.1 A.'],
+      note: ['شدّ لولبي الميزانين W1 وW2 تدريجياً، كل لولب يشدّ جهته فقط، وسجّل W1 وW2 والسرعة في كل خطوة. T = (W1 − W2) × r × 9.8. لا تتجاوز 2.1A.', 'Tighten the screws of balances W1 and W2 step by step (each screw pulls its own side) and record W1, W2 and the speed. T = (W1 − W2) × r × 9.8. Do not exceed 2.1 A.'],
       cols: [['W1', 'W1 (kg)'], ['W2', 'W2 (kg)'], ['N', 'N (rpm)'], ['T', 'T (N·m)'], ['I', 'I (A)']]}
   ],
   row(r, e) { const W = r.WA + r.WB, pf = r.V * r.I > 1e-6 ? W / (Math.sqrt(3) * r.V * r.I) : 0;
-    return {V: r.V, I: r.I, WA: r.WA, WB: r.WB, W, pf, N: Math.abs(r.N), dir: r.N > 1 ? tx('مع عقارب الساعة', 'CW') : r.N < -1 ? tx('عكس عقارب الساعة', 'CCW') : '—', Ns: 1500, s: (1500 - Math.abs(r.N)) / 15, W1: r.W1, W2: r.W2, T: (r.W1 - r.W2) * IM.r * 9.8}; }
+    return {V: r.V, I: r.I, WA: r.WA, WB: r.WB, W, pf, N: Math.abs(r.N), dir: r.N > 1 ? tx('مع عقارب الساعة', 'CW') : r.N < -1 ? tx('عكس عقارب الساعة', 'CCW') : '—', Ns: 1500, s: (1500 - Math.abs(r.N)) / 15, W1: r.W1, W2: r.W2, T: Math.abs(r.W1 - r.W2) * IM.r * 9.8}; }
 };
 
 /* ====================== NV7012: parallel operation of two single-phase transformers ====================== */
@@ -266,7 +274,7 @@ const XA = xfY(0.9992, 0.8), XB = xfY(0.9990, 0.9);
 const NV7012 = {
   id: 'nv7012', title: ['التشغيل المتوازي لمحولتين أحاديتي الطور NV7012', 'Parallel operation of two single-phase transformers NV7012'],
   spec: ['230V، 50Hz، محولتان 1kVA، ابتدائي 0–230V، ثانوي 0–200–230V، فولتميتران 500V، أميتران 10A، MCB 10A', '230 V 50 Hz, two 1 kVA transformers, primary 0–230 V, secondary 0–200–230 V, two 500 V voltmeters, two 10 A ammeters, 10 A MCB'],
-  vb: '200 0 1645 1230',
+  vb: '200 0 1645 1290',
   /* layout traced from Figure 17 of the NV7012 manual */
   jacks: (() => {
     const J = [['As1', 594, 'r'], ['As2', 679, 'b'], ['Vs1', 917, 'r'], ['Vs2', 1002, 'b'], ['As3', 1205, 'r'], ['As4', 1291, 'b'], ['Vs3', 1521, 'r'], ['Vs4', 1607, 'b']].map(([id, x, c]) => ({id, x, y: 459, c, lab: id, ly: 44, tc: '#f2f4f6'}));
@@ -361,6 +369,8 @@ function draw() {
   s += cords.map(([a, b], k) => { const d = cordPath(a, b), col = CORD[k % 4]; return `<path d="${d}" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="13" stroke-linecap="round"/><path class="mcord${k === selCord ? ' sel' : ''}" data-k="${k}" d="${d}" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round"/>`; }).join('');
   s += T.jacks.map(j => jackSvg(j, pick === j.id)).join('');
   s += cords.map(([a, b], k) => [a, b].map(id => { const J = jackXY(id); return J ? `<circle cx="${J.x}" cy="${J.y}" r="${(J.r || 15) * .62}" fill="${CORD[k % 4]}" stroke="#000" stroke-width="2" pointer-events="none"/><circle cx="${J.x}" cy="${J.y}" r="${(J.r || 15) * .22}" fill="#c9ced2" pointer-events="none"/>` : ''; }).join('')).join('');
+  const vb = T.vb.split(' ').map(Number);
+  s += `<text x="${vb[0] + vb[2] / 2}" y="${vb[1] + vb[3] - 22}" font-size="30" font-weight="700" text-anchor="middle" fill="#cfe9ff" letter-spacing="1" stroke="#06131c" stroke-width="8" paint-order="stroke" pointer-events="none">Designed by Mohammed Hamzah Khudhur</text>`;
   sv.innerHTML = s;
   // checklist
   const ok = E.w.map(([a, b]) => net.same(a, b));
