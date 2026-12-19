@@ -190,7 +190,7 @@ function measure(s, t0, span) {
 }
 function drawScope(cv, tNow) {
   const g = cv.getContext('2d'), W = cv.width, H = cv.height;
-  const gx = 30, gy = 26, gw = W - 60, gh = H - 62;
+  const k = W / 1000, gx = 34 * k, gy = 36 * k, gw = W - 68 * k, gh = H - 84 * k;
   g.fillStyle = '#05090c'; g.fillRect(0, 0, W, H);
   // grid
   g.strokeStyle = 'rgba(150,170,180,.28)'; g.lineWidth = 1; g.beginPath();
@@ -198,8 +198,8 @@ function drawScope(cv, tNow) {
   for (let j = 0; j <= 8; j++) { const y = gy + gh * j / 8; g.moveTo(gx, y + .5); g.lineTo(gx + gw, y + .5); }
   g.stroke();
   g.strokeStyle = 'rgba(190,210,220,.45)'; g.beginPath();
-  for (let i = 0; i <= 50; i++) { const x = gx + gw * i / 50; g.moveTo(x, gy + gh / 2 - 3); g.lineTo(x, gy + gh / 2 + 3); }
-  for (let j = 0; j <= 40; j++) { const y = gy + gh * j / 40; g.moveTo(gx + gw / 2 - 3, y); g.lineTo(gx + gw / 2 + 3, y); }
+  for (let i = 0; i <= 50; i++) { const x = gx + gw * i / 50; g.moveTo(x, gy + gh / 2 - 3 * k); g.lineTo(x, gy + gh / 2 + 3 * k); }
+  for (let j = 0; j <= 40; j++) { const y = gy + gh * j / 40; g.moveTo(gx + gw / 2 - 3 * k, y); g.lineTo(gx + gw / 2 + 3 * k, y); }
   g.stroke();
   const span = SC.tdiv * 10;
   const sigs = [0, 1].map(i => SC.ch[i].on ? probeSig(i) : null);
@@ -223,7 +223,7 @@ function drawScope(cv, tNow) {
       for (let i = 0; i < N; i++) {
         const t = t0 + sp * Math.random(), x = sigs[0](t) / SC.ch[0].v + SC.ch[0].pos * 0, y = sigs[1](t) / SC.ch[1].v;
         const px = gx + gw / 2 + x * gw / 10, py = gy + gh / 2 - y * gh / 8;
-        if (px > gx && px < gx + gw && py > gy && py < gy + gh) g.fillRect(px - 1, py - 1, 2.2, 2.2);
+        if (px > gx && px < gx + gw && py > gy && py < gy + gh) g.fillRect(px - k, py - k, 2.2 * k, 2.2 * k);
       }
     }
   } else {
@@ -232,8 +232,8 @@ function drawScope(cv, tNow) {
       const s = sigs[c]; if (!s) continue;
       const vd = SC.ch[c].v, pos = SC.ch[c].pos;
       const yOf = v => gy + gh / 2 - (v / vd + pos) * gh / 8;
-      const K = clamp(Math.ceil(s.fmax * span / NC * 2.2), 1, 40);
-      g.strokeStyle = cols[c]; g.fillStyle = cols[c]; g.lineWidth = 1.6;
+      const K = clamp(Math.ceil(s.fmax * span / NC * 2.2), 1, 40), dense = K > 2 ? clamp(Math.ceil(s.fmax * span / NC * 9), K, 72) : K;
+      g.strokeStyle = cols[c]; g.fillStyle = cols[c]; g.lineWidth = 1.8 * k;
       if (K <= 2) {
         g.beginPath();
         const N2 = NC * 2;
@@ -243,52 +243,68 @@ function drawScope(cv, tNow) {
         }
         g.stroke();
       } else {
-        g.lineWidth = 1.2; g.beginPath();
+        g.lineWidth = 1.2 * k; g.beginPath();
         let py = null;
         for (let i = 0; i < NC; i++) {
           let mn = 1e9, mx = -1e9;
           let lastv = 0;
-          for (let j = 0; j < K; j++) { const v = s(t0 + span * (i + (j + .5) / K) / NC); if (v < mn) mn = v; if (v > mx) mx = v; lastv = v; }
+          for (let j = 0; j < dense; j++) { const v = s(t0 + span * (i + (j + Math.random()) / dense) / NC); if (v < mn) mn = v; if (v > mx) mx = v; lastv = v; }
           let y1 = clamp(yOf(mx), gy - 2, gy + gh + 2), y2 = clamp(yOf(mn), gy - 2, gy + gh + 2);
           if (py !== null) { y1 = Math.min(y1, py); y2 = Math.max(y2, py); }
-          const x = gx + i + .5; g.moveTo(x, y1); g.lineTo(x, y2 + 0.8);
+          const x = gx + (i + .5) * gw / NC; g.moveTo(x, y1); g.lineTo(x, y2 + 0.8 * k);
           py = clamp(yOf(lastv), gy - 2, gy + gh + 2);
         }
         g.stroke();
       }
       // ground marker
       const y0 = gy + gh / 2 - pos * gh / 8;
-      g.beginPath(); g.moveTo(gx - 12, y0 - 6); g.lineTo(gx - 3, y0); g.lineTo(gx - 12, y0 + 6); g.closePath(); g.fill();
-      g.fillStyle = '#000'; g.font = 'bold 9px sans-serif'; g.fillText(String(c + 1), gx - 11, y0 + 3);
+      g.beginPath(); g.moveTo(gx - 16 * k, y0 - 8 * k); g.lineTo(gx - 3 * k, y0); g.lineTo(gx - 16 * k, y0 + 8 * k); g.closePath(); g.fill();
+      g.fillStyle = '#000'; g.font = `bold ${12 * k}px sans-serif`; g.textBaseline = 'middle'; g.fillText(String(c + 1), gx - 15 * k, y0); g.textBaseline = 'alphabetic';
       meas[c] = measure(s, t0, span);
     }
     // trigger level marker
     const ts2 = SC.trig.src, yl = gy + gh / 2 - (SC.trig.level / SC.ch[ts2].v + SC.ch[ts2].pos) * gh / 8;
-    g.fillStyle = '#ff9f1a'; g.beginPath(); g.moveTo(gx + gw + 12, yl - 5); g.lineTo(gx + gw + 3, yl); g.lineTo(gx + gw + 12, yl + 5); g.fill();
+    g.fillStyle = '#ff9f1a'; g.beginPath(); g.moveTo(gx + gw + 16 * k, yl - 7 * k); g.lineTo(gx + gw + 3 * k, yl); g.lineTo(gx + gw + 16 * k, yl + 7 * k); g.fill();
   }
   // time cursors
   if (SC.cur && !SC.xy) {
     SC.curRead = { dt: (SC.cur[1] - SC.cur[0]) * span, v: [] };
-    g.setLineDash([6, 5]); g.lineWidth = 1.4; g.strokeStyle = '#ff7ad9';
-    for (let k = 0; k < 2; k++) {
-      const x = gx + gw * SC.cur[k]; g.beginPath(); g.moveTo(x, gy); g.lineTo(x, gy + gh); g.stroke();
-      g.fillStyle = '#ff7ad9'; g.font = 'bold 13px sans-serif'; g.fillText(k ? 'B' : 'A', x + 4, gy + 14);
-      SC.curRead.v[k] = sigs.map(sg => sg ? sg(t0 + span * SC.cur[k]) : null);
+    g.setLineDash([6 * k, 5 * k]); g.lineWidth = 1.6 * k; g.strokeStyle = '#ff7ad9';
+    for (let q = 0; q < 2; q++) {
+      const x = gx + gw * SC.cur[q]; g.beginPath(); g.moveTo(x, gy); g.lineTo(x, gy + gh); g.stroke();
+      g.fillStyle = '#ff7ad9'; g.font = `bold ${17 * W / 1000}px sans-serif`; g.fillText(q ? 'B' : 'A', x + 5 * W / 1000, gy + 18 * W / 1000);
+      SC.curRead.v[q] = sigs.map(sg => sg ? sg(t0 + span * SC.cur[q]) : null);
     }
     g.setLineDash([]);
   } else SC.curRead = null;
   SC.geo = { gx, gw };
   // status bar
-  g.font = '13px ui-monospace,Consolas,monospace'; g.textBaseline = 'middle';
-  g.fillStyle = trig || SC.xy ? '#2ee66b' : '#ff5d5d'; g.fillText(SC.run ? (trig || SC.xy ? 'Trig\'d' : 'Auto') : 'STOP', 8, 13);
-  g.fillStyle = '#d8e2e8'; g.fillText(SC.xy ? 'X-Y' : 'M ' + fmtT(SC.tdiv), W / 2 - 50, 13);
-  g.fillText('UNI-T  UTD2052CEX', W - 170, 13);
+  const F = n => `${Math.round(n * k)}px ui-monospace,Consolas,monospace`;
+  g.font = F(18); g.textBaseline = 'middle';
+  g.fillStyle = trig || SC.xy ? '#2ee66b' : '#ff5d5d'; g.fillText(SC.run ? (trig || SC.xy ? 'Trig\'d' : 'Auto') : 'STOP', 10 * k, 18 * k);
+  g.fillStyle = '#d8e2e8'; g.textAlign = 'center'; g.fillText(SC.xy ? 'X-Y' : 'M ' + fmtT(SC.tdiv) + '/div', W / 2, 18 * k);
+  g.textAlign = 'right'; g.fillStyle = '#8da2ae'; g.fillText('UNI-T UTD2052CEX', W - 10 * k, 18 * k); g.textAlign = 'left';
+  g.font = F(17);
   for (let c = 0; c < 2; c++) {
     g.fillStyle = SC.ch[c].on ? cols[c] : '#555';
     const p = UI.probes[c]; const nm = p ? (T[p.tr].short + ' ' + T[p.tr].pt[p.id].n) : '—';
-    g.fillText(`CH${c + 1} ${fmtV(SC.ch[c].v)} ${SC.ch[c].cpl}  ${nm}`, 8 + c * (W / 2 - 40), H - 18);
+    g.fillText(`CH${c + 1} ${fmtV(SC.ch[c].v)}/div ${SC.ch[c].cpl}  ${nm}`, 10 * k + c * W * 0.37, H - 24 * k);
   }
-  g.fillStyle = '#ff9f1a'; g.fillText(`T CH${SC.trig.src + 1} ${SC.trig.slope > 0 ? '↑' : '↓'} ${fmtV(SC.trig.level)}`, W - 150, H - 18);
+  g.fillStyle = '#ff9f1a'; g.textAlign = 'right'; g.fillText(`T CH${SC.trig.src + 1} ${SC.trig.slope > 0 ? '↑' : '↓'} ${fmtV(SC.trig.level)}`, W - 10 * k, H - 24 * k); g.textAlign = 'left';
+  // on-screen readout: the two numbers students read most, large, inside the graticule
+  if (SC.readout !== false) {
+    g.font = `bold ${Math.round(20 * k)}px ui-monospace,Consolas,monospace`;
+    let y = gy + 22 * k;
+    for (let c = 0; c < 2; c++) {
+      const m = meas[c]; if (!m || !sigs[c]) continue;
+      const txt = `CH${c + 1}  ${fmtV(m.vpp)}p-p  ${fmtF(m.f)}` + (m.env && !SC.xy ? `  m=${m.env.m.toFixed(2)}` : '');
+      const w = g.measureText(txt).width;
+      g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(gx + gw - w - 18 * k, y - 15 * k, w + 12 * k, 30 * k);
+      g.fillStyle = cols[c]; g.textAlign = 'right'; g.fillText(txt, gx + gw - 12 * k, y); g.textAlign = 'left';
+      y += 34 * k;
+    }
+  }
+  g.textBaseline = 'alphabetic';
   return meas;
 }
 function autoScope() {
@@ -1371,6 +1387,7 @@ function build(root) {
   $('#clPanel').addEventListener('click', panelTap);
   addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); doUndo(); } });
   $('#clUndo').onclick = doUndo; $('#clCheck').onclick = checkWiring;
+  addEventListener('keydown', e => { if (e.key === 'Escape' && SC.big) setBig(false); });
   buildScopeCtl();
   $('#clSauto').onclick = ev => {
     const a = ev.target.closest('[data-s]'); if (!a) return; const k = a.dataset.s;
@@ -1380,6 +1397,7 @@ function build(root) {
       else sonStop();
       sonButton(); return;
     }
+    if (k === 'big') { setBig(!SC.big); return; }
     if (k === 'adv') { SC.adv = !SC.adv; setTimeout(() => fitZoom(true), 0); }
     else { const i = +k.slice(1); SC.ch[i].auto = !SC.ch[i].auto; if (SC.ch[i].auto) { SC.ch[i].on = true; autoV(i); } }
     renderSauto(); updScopeCtl(); saveState();
@@ -1593,7 +1611,7 @@ function autoV(c) {
 function renderSauto() {
   const b = $('#clSauto'); if (!b) return;
   const chB = i => `<button type="button" data-s="a${i}" class="ch${i + 1}${SC.ch[i].auto ? ' on' : ''}">CH${i + 1} · ${SC.ch[i].auto ? L('تلقائي ✓', 'Automatic ✓') : L('يدوي', 'Manual')}</button>`;
-  b.innerHTML = chB(0) + chB(1) + `<button type="button" id="clSon" data-s="son"></button><button type="button" data-s="adv" class="adv${SC.adv ? ' on' : ''}">⚙ ${L('ضبط متقدم', 'Advanced settings')} ${SC.adv ? '▴' : '▾'}</button>`;
+  b.innerHTML = chB(0) + chB(1) + `<button type="button" data-s="big" class="big">${SC.big ? '✕ ' + L('إغلاق الشاشة الكبيرة', 'Close big screen') : '🔍 ' + L('شاشة كبيرة', 'Big screen')}</button><button type="button" id="clSon" data-s="son"></button><button type="button" data-s="adv" class="adv${SC.adv ? ' on' : ''}">⚙ ${L('ضبط متقدم', 'Advanced settings')} ${SC.adv ? '▴' : '▾'}</button>`;
   $('#clSctl').hidden = !SC.adv; sonButton();
 }
 /* ----- live signal sound (sonification of the probed channel) -----
@@ -1671,6 +1689,12 @@ function sonButton() {
   const b = $('#clSon'); if (!b) return;
   b.innerHTML = SON.ch < 0 ? `🎧 ${L('صوت الإشارة: مطفأ', 'Signal sound: off')}` : `🎧 ${L('صوت الإشارة', 'Signal sound')}: CH${SON.ch + 1}`;
   b.className = 'son' + (SON.ch < 0 ? '' : ' on ch' + (SON.ch + 1));
+}
+function setBig(on) {
+  SC.big = on; const sc = $('#clab .cl-scope'), cv = $('#clScope');
+  sc.classList.toggle('big', on); $('#clab').classList.toggle('cl-bigon', on);
+  cv.width = on ? 1800 : 1000; cv.height = on ? 1008 : 560;
+  renderSauto();
 }
 /* ----- panel ----- */
 function renderPanel() {
