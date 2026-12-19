@@ -1,0 +1,59 @@
+<div id="clab"></div>
+<style>
+#clab{--cl-b:#1f5068;--cl-bg:#0f2633;--cl-fg:#cfeaf5}
+#clab .cl-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#clab .cl-tab{font:inherit;font-size:13px;font-weight:700;padding:6px 10px;border-radius:10px;border:1px solid var(--cl-b);background:var(--cl-bg);color:var(--cl-fg);cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:44px}
+#clab .cl-tab small{font-weight:400;opacity:.75;font-size:11px}
+#clab .cl-tab.on{background:#d29a22;color:#111;border-color:#d29a22}
+#clab .cl-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+#clab .cl-exp select{font:inherit;min-height:36px;max-width:100%}
+#clab .cl-info{font-size:14px;padding:6px 10px;border-radius:8px;background:rgba(30,155,232,.12);border:1px solid rgba(30,155,232,.35)}
+#clab .cl-steps .cl-ol{margin:6px 0 10px;padding-inline-start:22px;font-size:14px;max-height:260px;overflow:auto;border:1px solid var(--line,#ccd);border-radius:10px;padding-top:6px;padding-bottom:6px}
+#clab .cl-steps li{display:flex;gap:8px;align-items:flex-start;padding:5px 6px;border-radius:8px}
+#clab .cl-steps li.cur{background:rgba(210,154,34,.18)}
+#clab .cl-go{font:inherit;font-size:12px;font-weight:700;white-space:nowrap;padding:3px 9px;border-radius:8px;border:1px solid #1e8449;background:#1e8449;color:#fff;cursor:pointer;min-height:30px}
+#clab .cl-chk{color:#1e8449;font-size:13px;margin-top:2px}
+#clab .cl-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+#clab .cl-t{font:inherit;font-size:13px;font-weight:700;min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--cl-b);background:var(--cl-bg);color:var(--cl-fg);cursor:pointer}
+#clab .cl-t.on{outline:3px solid #d29a22}
+#clab .cl-hint{font-size:13px;opacity:.85}#clab .cl-hint.warn{color:#c0392b;font-weight:700;opacity:1}
+#clab .cl-stage{position:relative;direction:ltr;border:1px solid var(--cl-b);border-radius:14px;overflow:hidden;background:#06121a}
+#clab #clPanel{display:block;width:100%;height:auto;user-select:none;touch-action:manipulation}
+#clab .cl-pt{cursor:pointer}#clab .cl-pt:hover circle:first-child,#clab .cl-pt:hover rect{stroke:#fff}
+#clab .cl-cm{cursor:pointer}#clab .cl-cord{cursor:pointer}
+#clab .cl-tip{position:absolute;display:none;max-width:240px;font-size:13px;background:#0b1b24;color:#e8f4fb;border:1px solid #2b6a8a;border-radius:8px;padding:5px 8px;pointer-events:none;z-index:3}
+#clab .cl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:12px;margin-top:12px}
+#clab .cl-card{border:1px solid var(--line,#ccd);border-radius:14px;padding:10px;background:var(--card,transparent)}
+#clab .cl-card h3{margin:2px 0 8px;font-size:16px}
+#clab .cl-scope{direction:ltr;background:#1c2329;border-color:#2c3a44;color:#d8e2e8}
+#clab #clScope{width:100%;height:auto;display:block;border-radius:8px;border:6px solid #2a3239}
+#clab .cl-sctl{display:flex;flex-direction:column;gap:5px;margin-top:8px;font-size:13px}
+#clab .cl-sr{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+#clab .cl-sr b{min-width:58px}#clab .cl-sr.ch1 b{color:#f5d10a}#clab .cl-sr.ch2 b{color:#19c3f0}
+#clab .cl-sr button{font:inherit;font-size:12px;font-weight:700;min-width:32px;min-height:30px;border-radius:7px;border:1px solid #4a5a66;background:#2e3a43;color:#e6eef3;cursor:pointer}
+#clab .cl-sr button.hi{background:#d29a22;color:#111;border-color:#d29a22}
+#clab .cl-sr i{font-style:normal;font-family:ui-monospace,Consolas,monospace;min-width:64px;text-align:center}
+#clab .cl-meas{width:100%;border-collapse:collapse;font:12px ui-monospace,Consolas,monospace;margin-top:8px}
+#clab .cl-meas td,#clab .cl-meas th{padding:3px 5px;border-top:1px solid #334}
+#clab .cl-meas .ch1 th{color:#f5d10a}#clab .cl-meas .ch2 th{color:#19c3f0}
+#clab .cl-c{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 4px;border-bottom:1px dashed var(--line,#ccd);border-radius:6px;transition:background .3s}
+#clab .cl-c.flash{background:rgba(210,154,34,.35)}
+#clab .cl-c label{flex:1 1 180px;font-size:14px}
+#clab .cl-c input[type=range]{flex:1 1 160px}
+#clab .cl-n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#d29a22;color:#000;font-weight:700;font-size:12px}
+#clab .cl-v{font-family:ui-monospace,Consolas,monospace;font-size:13px;min-width:92px}
+#clab .cl-seg{display:inline-flex;flex-wrap:wrap;gap:3px}
+#clab .cl-seg button{font:inherit;font-size:12px;font-weight:700;min-height:30px;padding:0 8px;border-radius:7px;border:1px solid var(--cl-b);background:var(--cl-bg);color:var(--cl-fg);cursor:pointer}
+#clab .cl-seg button.on{background:#1e9be8;color:#fff;border-color:#1e9be8}
+#clab .cl-note{font-size:13px;opacity:.8}
+#clab .cl-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))}
+@media (max-width:700px){
+#clab .cl-tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+#clab .cl-tab{flex:0 0 auto}
+#clab .cl-stage{overflow:auto}
+#clab #clPanel{min-width:820px}
+#clab .cl-steps .cl-ol{max-height:200px}
+}
+</style>
+<script src="/assets/clab.js"></script>
+<script>clabInit(document.getElementById('clab'));</script>
