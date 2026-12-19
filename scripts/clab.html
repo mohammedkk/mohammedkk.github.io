@@ -131,6 +131,23 @@
 #clab .cl-frame .cl-c label{flex:1 1 120px;font-size:13px}
 #clab .cl-frame .cl-c input[type=range]{flex:1 1 120px;accent-color:#d29a22}
 #clab .cl-frame .cl-v{font-size:12px;color:#ffd27a;min-width:72px}
+/* v6: procedure readable in any theme; done steps dark, pending steps light */
+#clab .cl-proc{background:#fff;color:#14202a;border-color:#b9c6cf}
+#clab .cl-proc summary{color:#14202a}
+#clab .cl-steps .cl-ol{border-color:#d4dde3}
+#clab .cl-steps li{color:#8a97a2;font-weight:400}
+#clab .cl-steps li .cl-sn{background:#a9b6c0;color:#fff}
+#clab .cl-steps li.done{opacity:1;color:#0d1418;font-weight:700}
+#clab .cl-steps li.done .cl-sn{background:#0d1418;color:#fff}
+#clab .cl-steps li.done .cl-go{background:#2c3a43;border-color:#2c3a43}
+#clab .cl-steps li.cur{color:#0d1418;font-weight:700;background:#f8e6bd;border-inline-start:4px solid #d29a22}
+#clab .cl-steps li.cur .cl-sn{background:#d29a22;color:#111}
+#clab .cl-steps li:not(.done):not(.cur) .cl-go{background:#e9f4ee;color:#1e8449;border-color:#9bd1b2}
+#clab .cl-chk{color:#17723f;font-weight:400}
+#clab .cl-nav,#clab #clDid,#clab #clProg{color:#14202a}
+#clab .cl-info{background:#e8f4fd;color:#0b2a3d}
+#clab .cl-hint{background:#eef4f8;color:#1b2b36;opacity:1;padding:4px 10px;border-radius:8px}
+#clab .cl-hint.warn{background:#fdecea;color:#b0281b}
 </style>
 <script src="/assets/clab.js"></script>
 <script>clabInit(document.getElementById('clab'));</script>
