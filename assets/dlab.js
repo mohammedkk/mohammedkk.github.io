@@ -10,40 +10,42 @@ const tx = (a, e) => (L() ? e : a);
 const ICS = window.VLOGIC.ICS;
 const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
 
-/* ---------------- board layout (2000 × 1120) ---------------- */
-const BW = 286, BH = 250;
+/* ---------------- board layout: traced from the DEL 003 photo (photo pixels × 2), 1988 × 1310 ---------------- */
+const COLX = [74, 440, 784, 1100], ROWS = [{t: 150, f0: 184, f1: 300, b: 326}, {t: 410, f0: 440, f1: 556, b: 582}, {t: 666, f0: 698, f1: 812, b: 838}, {t: 940, f0: 972, f1: 1076, b: 1100}];
 const BLOCKS = [
-  ['jk1', '7476', 'J-K FLIP-FLOP', 40, 56], ['jk2', '7476', 'J-K FLIP-FLOP', 336, 56], ['d', '7474', 'D FLIP-FLOP', 632, 56], ['and', '7408', 'AND', 928, 56], ['or', '7432', 'OR', 1224, 56],
-  ['cmp', '7485', 'COMPARATOR', 40, 318], ['add', '7483', '4-BIT FULL ADDER', 336, 318], ['nand', '7400', 'NAND', 632, 318], ['nor', '7402', 'NOR', 928, 318], ['xor', '7486', 'XOR', 1224, 318],
-  ['dec', '7442', 'BCD TO DECIMAL DECODER', 40, 580], ['enc', '74147', 'DECIMAL TO BCD ENCODER', 336, 580], ['not1', '7404', 'NOT', 632, 580], ['not2', '7404', 'NOT', 928, 580], ['tb14', '', 'TEST BOARD 14 PIN', 1224, 580],
-  ['tb16', '', 'TEST BOARD 16 PIN', 40, 842]
-].map(([id, chip, title, x, y]) => ({id, chip, title, x, y}));
+  ['jk1', '7476', 'J-K FLIP FLOP', 0, 0], ['jk2', '7476', 'J-K FLIP FLOP', 1, 0], ['and', '7408', 'AND GATE', 2, 0], ['nand', '7400', 'NAND GATE', 3, 0],
+  ['cmp', '7485', 'Comparator', 0, 1], ['add', '7483', '4-bit Full Adder', 1, 1], ['nor', '7402', 'NOR GATE', 2, 1], ['not1', '7404', 'NOT GATE', 3, 1],
+  ['dec', '7442', 'BCD -TO- Decimal|DECODER', 0, 2], ['enc', '74147', 'Decimal -TO- BCD|ENCODER', 1, 2], ['or', '7432', 'OR GATE', 2, 2], ['not2', '7404', 'NOT GATE', 3, 2],
+  ['tb14', '', '14 - PIN|TEST BOARD', 0, 3], ['tb16', '', '16 - PIN|TEST BOARD', 1, 3], ['d', '7474', 'D-TYPE|FLIP FLOP', 2, 3], ['xor', '7486', 'XOR GATE', 3, 3]
+].map(([id, chip, title, c, r]) => ({id, chip, title, c, r, x: COLX[c], row: ROWS[r]}));
 const TB = {tb14: ['7410', '7411', '7427', '74266', '7490', '7408', '7432', '7400', '7402', '7486', '7404', '7474'], tb16: ['74153', '74138', '74151', '7483', '7485', '7442', '74147', '7476']};
-function blockPins(b, chip) {
-  const ic = ICS[chip]; if (!ic) return [];
-  const n = ic.pins, half = n / 2, sp = (BW - 40) / (half - 1), out = [];
+const PITCH = 40;
+function blockPins(b, chip, tbn) {
+  const ic = ICS[chip], n = ic ? ic.pins : tbn, half = n / 2, out = [], test = !b.chip;
   for (let p = 1; p <= n; p++) {
-    if (p === ic.vcc || p === ic.gnd) continue;
-    const bottom = p <= half, k = bottom ? p - 1 : n - p;
-    out.push({id: `${b.id}.${p}`, x: b.x + 20 + k * sp, y: bottom ? b.y + BH - 66 : b.y + 64, c: ic.outs.includes(p) ? 'r' : 'b', lab: ic.lbl[p] || p, ly: bottom ? 27 : -18, fs: 13, r: 11, pin: p, blk: b.id});
+    const bottom = p <= half, k = bottom ? p - 1 : n - p, pw = ic && p === ic.vcc, gd = ic && p === ic.gnd;
+    out.push({id: `${b.id}.${p}`, x: b.x + k * PITCH, y: bottom ? b.row.b : b.row.t, c: pw ? 'r' : gd ? 'b' : test ? 'u' : bottom ? 'y' : 'g',
+      lab: test ? String(p) : pw ? 'VCC' : gd ? 'GND' : (ic.lbl[p] || ''), ly: bottom ? 30 : -20, fs: 14, r: 12, pin: p, blk: b.id, n: pw ? 'VCC' : gd ? 'GND' : undefined});
   }
   return out;
 }
+const CLKS = [['C1', 1, '1 Hz'], ['C100', 100, '100 Hz'], ['C500', 500, '500 Hz'], ['C1k', 1e3, '1 KHz'], ['C100k', 1e5, '100 KHz'], ['C500k', 5e5, '500 KHz'], ['C1M', 1e6, '1 MHz']];
 function jacksFor(S) {
   const J = [];
-  BLOCKS.forEach(b => J.push(...blockPins(b, b.chip || S.tb[b.id])));
+  BLOCKS.forEach(b => J.push(...blockPins(b, b.chip || S.tb[b.id], b.id === 'tb16' ? 16 : 14)));
   for (let i = 1; i <= 12; i++) {
-    J.push({id: 'L' + i, x: 1555 + ((i - 1) % 6) * 70, y: (i <= 6 ? 610 : 700), c: 'b', lab: 'L' + i, ly: 30, fs: 13, r: 11});
-    J.push({id: 'S' + i, x: 1555 + ((i - 1) % 6) * 70, y: (i <= 6 ? 860 : 960), c: 'r', lab: 'S' + i, ly: 30, fs: 13, r: 11});
+    const col = i <= 6 ? 0 : 1, row = (i - 1) % 6, y = 604 + row * 50;
+    J.push({id: 'L' + i, x: col ? 1540 : 1428, y, c: 'r', r: 12});
+    J.push({id: 'S' + i, x: col ? 1816 : 1686, y, c: 'r', r: 12});
   }
-  ['A', 'B', 'C', 'D'].forEach((q, k) => { J.push({id: 'D1' + q, x: 1560 + k * 44, y: 1085, c: 'b', lab: q, ly: -16, fs: 12, r: 10}); J.push({id: 'D2' + q, x: 1770 + k * 44, y: 1085, c: 'b', lab: q, ly: -16, fs: 12, r: 10}); });
-  J.push({id: 'PRB', x: 1600, y: 300, c: 'y', lab: 'INPUT', ly: 30, fs: 12, r: 12});
-  J.push({id: 'CLK', x: 1790, y: 300, c: 'r', lab: 'CLK', ly: 30, fs: 12, r: 12}, {id: 'CLKn', x: 1860, y: 300, c: 'b', lab: '/CLK', ly: 30, fs: 12, r: 12});
-  J.push({id: 'P1', x: 1745, y: 470, c: 'r', lab: 'P1', ly: 28, fs: 12, r: 11}, {id: 'P1n', x: 1800, y: 470, c: 'b', lab: '/P1', ly: 28, fs: 12, r: 11}, {id: 'P2', x: 1880, y: 470, c: 'r', lab: 'P2', ly: 28, fs: 12, r: 11}, {id: 'P2n', x: 1935, y: 470, c: 'b', lab: '/P2', ly: 28, fs: 12, r: 11});
-  for (let i = 0; i < 6; i++) { J.push({id: 'V' + i, n: 'VCC', x: 370 + i * 52, y: 905, c: 'r', r: 11}); J.push({id: 'G' + i, n: 'GND', x: 370 + i * 52, y: 1030, c: 'b', r: 11}); }
+  ['A', 'B', 'C', 'D'].forEach((q, k) => { J.push({id: 'D1' + q, x: 1424 + k * 37, y: 1246, c: 'g', lab: q, ly: 30, fs: 14, r: 12}); J.push({id: 'D2' + q, x: 1568 + k * 37, y: 1246, c: 'g', lab: q, ly: 30, fs: 14, r: 12}); });
+  J.push({id: 'PRB', x: 1548, y: 392, c: 'y', r: 12});
+  CLKS.forEach(([id], k) => J.push({id, x: 1800, y: 232 + k * 34, c: 'y', r: 12}));
+  J.push({id: 'P1', x: 1744, y: 974, c: 'r', r: 12}, {id: 'P2', x: 1744, y: 1124, c: 'r', r: 12});
+  for (let i = 0; i < 8; i++) { J.push({id: 'V' + i, n: 'VCC', x: 330 + i * 28, y: 84, c: 'r', r: 12}, {id: 'V' + (i + 8), n: 'VCC', x: 980 + i * 28, y: 90, c: 'r', r: 12});
+    J.push({id: 'G' + i, n: 'GND', x: 300 + i * 28, y: 1214, c: 'b', r: 12}, {id: 'G' + (i + 8), n: 'GND', x: 980 + i * 28, y: 1214, c: 'b', r: 12}); }
   return J;
 }
-
 /* ---------------- logic solver ---------------- */
 function nets(J, cords) {
   const par = {}, f = k => (par[k] === undefined ? (par[k] = k) : par[k] === k ? k : (par[k] = f(par[k])));
@@ -65,7 +67,7 @@ function evaluate(S, J, cords) {
     if (on) {
       put('VCC', 1); put('GND', 0);
       for (let i = 1; i <= 12; i++) put('S' + i, S.sw[i - 1]);
-      put('CLK', S.clk); put('CLKn', 1 - S.clk); put('P1', S.p1); put('P1n', 1 - S.p1); put('P2', S.p2); put('P2n', 1 - S.p2);
+      CLKS.forEach(([id], k) => put(id, S.ck[k])); put('P1', S.p1); put('P2', 1 - S.p2);
       BLOCKS.forEach(b => { const ic = ICS[chipOf(b)], o = out[b.id]; if (!ic || !o) return; ic.outs.forEach(p => { if (o[p] !== undefined && pinsOf[b.id] && pinsOf[b.id][p]) put(pinsOf[b.id][p], o[p]); }); });
     }
     return drv;
@@ -115,64 +117,80 @@ function evaluate(S, J, cords) {
   return {val, lvl: id => (on ? lvlIn(drv, id) : 0), clash, osc, f};
 }
 
-/* ---------------- drawing ---------------- */
-const JC = {r: '#d8263a', b: '#1a1a1a', y: '#e3b505'};
-const T = (x, y, t, fs = 15, a = 'middle', w = 700, c = '#10233a') => `<text x="${x}" y="${y}" font-size="${fs}" text-anchor="${a}" font-weight="${w}" fill="${c}">${t}</text>`;
+/* ---------------- drawing (green PCB, white silkscreen) ---------------- */
+const JC = {r: '#d8263a', b: '#1a1a1a', y: '#e8c21a', g: '#2fb35a', u: '#2f6fe0'};
+const W = '#f4f7f2', PCB = '#16804a';
+const T = (x, y, t, fs = 16, a = 'middle', w = 700, c = W) => `<text x="${x}" y="${y}" font-size="${fs}" text-anchor="${a}" font-weight="${w}" fill="${c}">${t}</text>`;
 function jackSvg(j, hot) {
-  const r = j.r || 11;
-  return `<g class="dj" data-j="${j.id}"><circle cx="${j.x}" cy="${j.y}" r="${r + 8}" fill="transparent"/><circle cx="${j.x}" cy="${j.y}" r="${r}" fill="${JC[j.c] || '#1a1a1a'}" stroke="#000" stroke-width="1.4"/><circle cx="${j.x}" cy="${j.y}" r="${r * .5}" fill="#cfd4d8"/><circle cx="${j.x}" cy="${j.y}" r="${r * .26}" fill="#161616"/>
-    ${hot ? `<circle cx="${j.x}" cy="${j.y}" r="${r + 6}" fill="none" stroke="#18c8ff" stroke-width="3.5"/>` : ''}${j.lab ? `<text x="${j.x}" y="${j.y + (j.ly || -18)}" font-size="${j.fs || 12}" font-weight="700" text-anchor="middle" fill="#10233a">${j.lab}</text>` : ''}</g>`;
+  const r = j.r || 12;
+  return `<g class="dj" data-j="${j.id}"><circle cx="${j.x}" cy="${j.y}" r="${r + 8}" fill="transparent"/><circle cx="${j.x}" cy="${j.y}" r="${r}" fill="${JC[j.c] || '#1a1a1a'}" stroke="#0a3a20" stroke-width="1.6"/><circle cx="${j.x}" cy="${j.y}" r="${r * .52}" fill="#e3e7ea"/><circle cx="${j.x}" cy="${j.y}" r="${r * .27}" fill="#141414"/>
+    ${hot ? `<circle cx="${j.x}" cy="${j.y}" r="${r + 6}" fill="none" stroke="#18c8ff" stroke-width="4"/>` : ''}${j.lab ? `<text x="${j.x}" y="${j.y + (j.ly || -18)}" font-size="${String(j.lab).length > 3 ? 11.5 : (j.fs || 13)}" font-weight="700" text-anchor="middle" fill="${W}">${j.lab}</text>` : ''}</g>`;
 }
-function dip(cx, cy, chip, n) {
-  const w = n === 16 ? 176 : 156, h = 64;
-  let s = `<rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" rx="4" fill="#1f2124"/><path d="M${cx - w / 2} ${cy - 9} a9 9 0 0 1 0 18" fill="#3a3d41"/>`;
-  for (let i = 0; i < n / 2; i++) { const x = cx - w / 2 + 12 + i * (w - 24) / (n / 2 - 1); s += `<rect x="${x - 4}" y="${cy - h / 2 - 8}" width="8" height="8" fill="#b9bec3"/><rect x="${x - 4}" y="${cy + h / 2}" width="8" height="8" fill="#b9bec3"/>`; }
-  return s + `<text x="${cx}" y="${cy + 7}" font-size="20" font-weight="700" text-anchor="middle" fill="#e8e8e8" font-family="ui-monospace,Consolas,monospace">${chip || '—'}</text>`;
+function dipSmall(cx, cy, n, chip) {
+  const w = n === 16 ? 92 : 80;
+  let s = `<rect x="${cx - w / 2}" y="${cy - 17}" width="${w}" height="34" rx="2" fill="#1b1c1e"/>`;
+  for (let i = 0; i < n / 2; i++) { const x = cx - w / 2 + 6 + i * (w - 12) / (n / 2 - 1); s += `<rect x="${x - 2.5}" y="${cy - 22}" width="5" height="6" fill="#c7ccd0"/><rect x="${x - 2.5}" y="${cy + 16}" width="5" height="6" fill="#c7ccd0"/>`; }
+  return s;
 }
+function gateGlyph(kind, x, y) {
+  const st = `fill="none" stroke="${W}" stroke-width="2"`;
+  const body = {and: `<path d="M${x} ${y - 13} h14 a13 13 0 0 1 0 26 h-14 z" ${st}/>`, nand: `<path d="M${x} ${y - 13} h14 a13 13 0 0 1 0 26 h-14 z" ${st}/><circle cx="${x + 31}" cy="${y}" r="3.5" ${st}/>`,
+    or: `<path d="M${x - 3} ${y - 13} q12 13 0 26 q22 0 32 -13 q-10 -13 -32 -13 z" ${st}/>`, nor: `<path d="M${x - 3} ${y - 13} q12 13 0 26 q22 0 32 -13 q-10 -13 -32 -13 z" ${st}/><circle cx="${x + 33}" cy="${y}" r="3.5" ${st}/>`,
+    xor: `<path d="M${x - 3} ${y - 13} q12 13 0 26 q22 0 32 -13 q-10 -13 -32 -13 z" ${st}/><path d="M${x - 9} ${y - 13} q12 13 0 26" ${st}/>`, not: `<path d="M${x} ${y - 11} l22 11 l-22 11 z" ${st}/><circle cx="${x + 26}" cy="${y}" r="3.5" ${st}/>`}[kind];
+  return body + `<line x1="${x - 14}" y1="${y - 7}" x2="${x}" y2="${y - 7}" stroke="${W}" stroke-width="2"/><line x1="${x - 14}" y1="${y + 7}" x2="${x}" y2="${y + 7}" stroke="${W}" stroke-width="2"/><line x1="${x + 30}" y1="${y}" x2="${x + 44}" y2="${y}" stroke="${W}" stroke-width="2"/>`;
+}
+const GK = {'7408': 'and', '7400': 'nand', '7432': 'or', '7402': 'nor', '7486': 'xor', '7404': 'not'};
 function seg7(x, y, v, on) {
   const segs = {a: [10, 0, 40, 8], b: [50, 6, 8, 40], c: [50, 52, 8, 40], d: [10, 90, 40, 8], e: [0, 52, 8, 40], f: [0, 6, 8, 40], g: [10, 45, 40, 8]};
   const map = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg'], lit = on && v >= 0 && v <= 9 ? map[v] : '';
-  return `<rect x="${x - 14}" y="${y - 14}" width="96" height="128" rx="6" fill="#140707"/>` + Object.entries(segs).map(([k, [a, b, w, h]]) => `<rect x="${x + a + 6}" y="${y + b}" width="${w}" height="${h}" rx="3" fill="${lit.includes(k) ? '#ff3020' : '#3a1010'}"/>`).join('');
+  return `<rect x="${x - 16}" y="${y - 14}" width="100" height="128" rx="4" fill="#111"/>` + Object.entries(segs).map(([k, [a, b, w, h]]) => `<rect x="${x + a + 6}" y="${y + b}" width="${w}" height="${h}" rx="3" fill="${lit.includes(k) ? '#ff3020' : '#3a1414'}"/>`).join('') + `<circle cx="${x + 74}" cy="${y + 96}" r="4" fill="#3a1414"/>`;
 }
+const box = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${W}" stroke-width="2.5"/>`;
 function boardSvg(S, R, J) {
   const on = S.power;
-  let s = `<rect x="8" y="8" width="1984" height="1104" rx="14" fill="#cfd8de" stroke="#5d6b75" stroke-width="5"/>
-    ${T(760, 46, 'DIGITAL ELECTRONIC LAB · DEL 003', 30, 'middle', 800, '#0c2a4a')}`;
+  let s = `<rect x="4" y="4" width="1980" height="1302" rx="10" fill="${PCB}" stroke="#0c4f2c" stroke-width="6"/>
+    ${[[58, 24], [1070, 24], [1924, 24], [58, 1280], [1070, 1280], [1924, 1280]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="#1d1d1d"/><circle cx="${x}" cy="${y}" r="5" fill="#555"/>`).join('')}
+    ${T(262, 92, 'VCC', 20, 'end', 600)}${T(560, 92, 'VCC', 20, 'start', 600)}${T(950, 98, 'VCC', 20, 'end', 600)}${T(1210, 98, 'VCC', 20, 'start', 600)}${T(236, 1222, 'GND', 20, 'end', 600)}${T(530, 1222, 'GND', 20, 'start', 600)}${T(940, 1222, 'GND', 20, 'end', 600)}${T(1210, 1222, 'GND', 20, 'start', 600)}`;
   BLOCKS.forEach(b => {
-    const chip = b.chip || S.tb[b.id], ic = ICS[chip];
-    s += `<rect x="${b.x}" y="${b.y}" width="${BW - 10}" height="${BH - 10}" rx="8" fill="#eef2f5" stroke="#3b6c94" stroke-width="2.5"/><rect x="${b.x}" y="${b.y}" width="${BW - 10}" height="30" rx="8" fill="#3b6c94"/>${T(b.x + (BW - 10) / 2, b.y + 21, b.title, 14, 'middle', 800, '#fff')}`;
-    s += dip(b.x + (BW - 10) / 2, b.y + BH / 2 - 2, chip, ic ? ic.pins : (b.id === 'tb16' ? 16 : 14));
-    if (!b.chip) s += `<g class="tbsel" data-tb="${b.id}" style="cursor:pointer"><rect x="${b.x + BW - 92}" y="${b.y + 4}" width="76" height="22" rx="5" fill="#ffd166"/>${T(b.x + BW - 54, b.y + 20, tx('اختر ▾', 'Pick ▾'), 13, 'middle', 800, '#3a2a00')}</g>`;
-    if (ic) s += T(b.x + 12, b.y + BH / 2 - 28, 'VCC ' + ic.vcc, 11, 'start', 600, '#666') + T(b.x + BW - 22, b.y + BH / 2 - 28, 'GND ' + ic.gnd, 11, 'end', 600, '#666');
+    const chip = b.chip || S.tb[b.id], ic = ICS[chip], n = ic ? ic.pins : (b.id === 'tb16' ? 16 : 14), wide = (n / 2 - 1) * PITCH, x0 = b.x - 24, w = wide + 48, y0 = b.row.f0, h = b.row.f1 - b.row.f0;
+    s += box(x0, y0, w, h);
+    const lab = b.title.split('|'), gk = GK[b.chip];
+    if (gk) { s += box(x0 + 10, y0 + 10, w - 130, h - 20); const pos = gk === 'not' ? [[0, .3], [1, .3], [2, .3], [0, .72], [1, .72], [2, .72]] : [[0, .32], [1, .32], [0, .72], [1, .72]];
+      pos.forEach(([c, r]) => { s += gk === 'not' ? `<g transform="translate(${x0 + 30 + c * 47} ${y0 + h * r}) scale(.78)">${gateGlyph(gk, 0, 0)}</g>` : gateGlyph(gk, x0 + 44 + c * 82, y0 + h * r); }); }
+    else if (b.chip === '7476' || b.chip === '7474') { [0, 1].forEach(k => { if (b.chip === '7474' && k) return; const fx = x0 + 14 + k * 98; s += box(fx, y0 + 12, 88, h - 24) + box(fx + 20, y0 + 26, 48, h - 52) + T(fx + 44, y0 + 48, b.chip === '7476' ? 'J  Q' : 'D  Q', 12, 'middle', 600) + T(fx + 44, y0 + h - 34, 'CK Q̄', 12, 'middle', 600); }); }
+    else s += box(x0 + 10, y0 + 10, w - 130, h - 20);
+    const tx0 = gk || b.chip === '7476' || b.chip === '7474' ? x0 + w - 62 : x0 + (w - 120) / 2;
+    if (!gk && b.chip !== '7476' && b.chip !== '7474') lab.forEach((t, k) => { s += T(tx0, y0 + h / 2 + 8 + (k - (lab.length - 1) / 2) * 34, t, lab.length > 1 ? 20 : 24, 'middle', 700); });
+    s += box(x0 + w - 118, y0 + 8, 110, h - 16) + T(x0 + w - 63, y0 + 26, chip || '', 13, 'middle', 700) + dipSmall(x0 + w - 63, y0 + h / 2 + 2, n, chip);
+    if (gk || b.chip === '7476' || b.chip === '7474') lab.forEach((t, k) => { s += T(x0 + w - 63, y0 + h - 22 + (k - (lab.length - 1)) * 15, t, 12, 'middle', 600); });
+    if (!b.chip) s += `<g class="tbsel" data-tb="${b.id}" style="cursor:pointer"><rect x="${x0 + w - 116}" y="${y0 + h - 30}" width="106" height="24" rx="5" fill="#ffd166"/>${T(x0 + w - 63, y0 + h - 12, (chip || '') + ' ▾', 14, 'middle', 800, '#3a2a00')}</g>`;
   });
-  // rails
-  s += `<rect x="340" y="852" width="330" height="232" rx="8" fill="#eef2f5" stroke="#3b6c94" stroke-width="2.5"/>${T(505, 878, '+5V', 16, 'middle', 800, '#c4161c')}${T(505, 1070, 'GND', 16, 'middle', 800, '#111')}<line x1="370" y1="905" x2="630" y2="905" stroke="#c4161c" stroke-width="3"/><line x1="370" y1="1030" x2="630" y2="1030" stroke="#111" stroke-width="3"/>`;
-  // right side: tester, clock, power, pulses
+  // title, logic tester, clock generator, power
   const probe = R && on ? R.val('PRB') : null;
-  s += `<rect x="1530" y="70" width="440" height="270" rx="8" fill="#eef2f5" stroke="#3b6c94" stroke-width="2.5"/>${T(1600, 100, 'LOGIC TESTER', 15, 'middle', 800)}${T(1825, 100, 'CLOCK GENERATOR', 15, 'middle', 800)}
-    ${[['HI', '#ff2a1f', probe === 1], ['LO', '#20c04a', probe === 0], ['X', '#ffb000', probe === 'X']].map(([t, c, l], k) => `<circle cx="${1560 + k * 40}" cy="150" r="13" fill="${l ? c : '#444'}" stroke="#111"/>${T(1560 + k * 40, 182, t, 12)}`).join('')}
-    <circle cx="1825" cy="190" r="48" fill="#141414" stroke="#888" stroke-width="3"/><line x1="1825" y1="190" x2="${1825 + 40 * Math.sin((S.fk / 7 * 270 - 135) * Math.PI / 180)}" y2="${190 - 40 * Math.cos((S.fk / 7 * 270 - 135) * Math.PI / 180)}" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
-    ${T(1825, 262, FREQ[S.fk][1], 15, 'middle', 800, '#0c2a4a')}<g class="fsel" style="cursor:pointer"><rect x="1890" y="140" width="66" height="26" rx="5" fill="#ffd166"/>${T(1923, 158, 'Hz ▸', 13, 'middle', 800, '#3a2a00')}</g>
-    <circle cx="1918" cy="232" r="10" fill="${on && S.clk ? '#ff2a1f' : '#552'}"/>`;
-  s += `<rect x="1530" y="355" width="440" height="160" rx="8" fill="#eef2f5" stroke="#3b6c94" stroke-width="2.5"/>${T(1610, 380, 'POWER', 15, 'middle', 800)}${T(1840, 380, 'CLOCK PULSE', 15, 'middle', 800)}
-    <g class="pwr" style="cursor:pointer"><rect x="1570" y="395" width="80" height="100" rx="8" fill="#1b1c1e"/><rect x="1584" y="${on ? 402 : 446}" width="52" height="42" rx="5" fill="${on ? '#e33' : '#555'}"/>${T(1610, 492, on ? 'ON' : 'OFF', 13, 'middle', 800, '#fff')}</g>
-    <circle cx="1665" cy="410" r="9" fill="${on ? '#ff2a1f' : '#552'}"/>
-    ${[['p1', 1772], ['p2', 1907]].map(([k, x]) => `<g class="pbtn" data-p="${k}" style="cursor:pointer"><circle cx="${x}" cy="420" r="24" fill="#c9ccd0" stroke="#333" stroke-width="2"/><circle cx="${x}" cy="420" r="17" fill="${S[k] ? '#ffcf3a' : '#2b6bd8'}"/></g>`).join('')}`;
-  // LEDs and switches
-  s += `<rect x="1530" y="530" width="440" height="215" rx="8" fill="#eef2f5" stroke="#3b6c94" stroke-width="2.5"/>${T(1750, 556, 'LED INDICATORS', 15, 'middle', 800)}`;
-  for (let i = 1; i <= 12; i++) { const x = 1555 + ((i - 1) % 6) * 70, y = i <= 6 ? 584 : 674, v = R && on ? R.val('L' + i) : null, lit = v === 1;
-    s += `${lit ? `<circle cx="${x}" cy="${y}" r="20" fill="#ff3b2f" opacity=".35"/>` : ''}<circle cx="${x}" cy="${y}" r="11" fill="${lit ? '#ff3b2f' : v === 'X' ? '#ffb000' : '#5a1a14'}" stroke="#111"/>`; }
-  s += `<rect x="1530" y="760" width="440" height="235" rx="8" fill="#eef2f5" stroke="#3b6c94" stroke-width="2.5"/>${T(1750, 786, 'LOGIC SWITCHES', 15, 'middle', 800)}`;
-  for (let i = 1; i <= 12; i++) { const x = 1555 + ((i - 1) % 6) * 70, y = i <= 6 ? 822 : 922, v = S.sw[i - 1];
-    s += `<g class="sw" data-s="${i - 1}" style="cursor:pointer"><rect x="${x - 13}" y="${y - 22}" width="26" height="44" rx="5" fill="#2a2c2f"/><rect x="${x - 9}" y="${v ? y - 18 : y}" width="18" height="18" rx="3" fill="${v ? '#e8e8e4' : '#6b6e72'}"/>${T(x + 22, y - 10, v ? '1' : '0', 13, 'start', 800, v ? '#c4161c' : '#555')}</g>`; }
-  // 7-segment displays
-  s += `<rect x="1530" y="1005" width="440" height="100" rx="8" fill="#eef2f5" stroke="#3b6c94" stroke-width="2.5"/>`;
-  const dv = k => { if (!R || !on) return -1; const b = ['A', 'B', 'C', 'D'].map((q, n) => R.lvl(`D${k}${q}`) << n).reduce((a, c) => a + c, 0); return b; };
-  s += `<g transform="translate(1720 1012) scale(.66)">${seg7(0, 0, dv(1), on)}</g><g transform="translate(1930 1012) scale(.66)">${seg7(0, 0, dv(2), on)}</g>`;
+  s += box(1394, 70, 566, 100) + T(1677, 112, 'Digital Electronic Lab.', 32, 'middle', 700) + T(1677, 156, 'DEL 003', 32, 'middle', 700) + `<circle cx="1590" cy="146" r="7" fill="none" stroke="${W}" stroke-width="2"/><circle cx="1766" cy="146" r="7" fill="none" stroke="${W}" stroke-width="2"/>`;
+  s += box(1456, 184, 186, 262) + T(1549, 214, 'LOGIC TESTER', 18, 'middle', 600)
+    + `<circle cx="1500" cy="258" r="11" fill="${probe === 1 ? '#7dff6a' : '#2f5a2a'}" stroke="#cfe" stroke-width="2"/>${probe === 1 ? '<circle cx="1500" cy="258" r="20" fill="#7dff6a" opacity=".35"/>' : ''}<circle cx="1592" cy="258" r="11" fill="${probe === 0 ? '#ffe14a' : '#5a5a2a'}" stroke="#cfe" stroke-width="2"/>${probe === 0 ? '<circle cx="1592" cy="258" r="20" fill="#ffe14a" opacity=".35"/>' : ''}
+    ${T(1500, 296, 'Logic', 12, 'middle', 500)}${T(1500, 312, '" 1 "', 12, 'middle', 500)}${T(1592, 296, 'Logic', 12, 'middle', 500)}${T(1592, 312, '" 0 "', 12, 'middle', 500)}${T(1548, 366, 'PROBE', 13, 'middle', 600)}`;
+  s += box(1650, 184, 180, 262) + T(1740, 212, 'CLOCK GENERATOR', 15, 'middle', 600) + CLKS.map(([id, f, t], k) => T(1668, 238 + k * 34, t, 14, 'start', 600) + (on && S.ck[k] && f <= 2 ? `<circle cx="1800" cy="${232 + k * 34}" r="20" fill="#ffd400" opacity=".3"/>` : '')).join('');
+  s += box(1456, 456, 374, 92) + T(1474, 512, 'ON', 22, 'start', 600) + T(1690, 512, 'OFF', 22, 'start', 600) + `<g class="pwr" style="cursor:pointer"><rect x="1530" y="468" width="96" height="70" rx="4" fill="#111"/><rect x="1540" y="476" width="76" height="54" rx="3" fill="${on ? '#ff2a2a' : '#8a1212'}"/>${on ? '<rect x="1540" y="476" width="76" height="54" rx="3" fill="#ff6a5a" opacity=".5"/>' : ''}<text x="${on ? 1566 : 1586}" y="510" font-size="20" font-weight="800" fill="#fff">${on ? 'I' : 'O'}</text></g>
+    <circle cx="1790" cy="502" r="22" fill="#222" stroke="#999" stroke-width="3"/><circle cx="1790" cy="502" r="9" fill="#ddd"/>`;
+  // LED indicators and logic switches
+  s += box(1400, 560, 242, 330) + T(1521, 584, 'LED Indicators', 18, 'middle', 600) + box(1644, 560, 266, 330) + T(1777, 584, 'Logic Switches', 18, 'middle', 600);
+  for (let i = 1; i <= 12; i++) { const col = i <= 6 ? 0 : 1, y = 604 + ((i - 1) % 6) * 50, lx = col ? 1584 : 1472, v = R && on ? R.val('L' + i) : null, lit = v === 1;
+    s += T((col ? 1540 : 1428) + 30, y - 12, 'Led' + i, 10, 'start', 500) + `${lit ? `<circle cx="${lx}" cy="${y}" r="17" fill="#ff3b2f" opacity=".4"/>` : ''}<rect x="${lx - 8}" y="${y - 9}" width="16" height="18" rx="7" fill="${lit ? '#ff3b2f' : v === 'X' ? '#ffb000' : '#7a1810'}" stroke="#300" stroke-width="1"/><line x1="${lx + 8}" y1="${y}" x2="${lx + 22}" y2="${y}" stroke="#ccc" stroke-width="2"/>`; }
+  for (let i = 1; i <= 12; i++) { const col = i <= 6 ? 0 : 1, y = 604 + ((i - 1) % 6) * 50, x = col ? 1876 : 1746, v = S.sw[i - 1];
+    s += T(x - 24, y + 6, '1', 13, 'end', 700) + T(x + 22, y + 6, '0', 12, 'start', 700) + T(x, y - 20, 'S' + i, 10, 'middle', 500)
+      + `<g class="sw" data-s="${i - 1}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="18" fill="transparent"/><circle cx="${x}" cy="${y}" r="11" fill="#c9cdd1" stroke="#555" stroke-width="2"/><line x1="${x}" y1="${y}" x2="${v ? x - 15 : x + 15}" y2="${y - 4}" stroke="#e9ecef" stroke-width="8" stroke-linecap="round"/><line x1="${x}" y1="${y}" x2="${v ? x - 15 : x + 15}" y2="${y - 4}" stroke="#8d9297" stroke-width="2.5" stroke-linecap="round"/></g>`; }
+  // 7-segment displays with their decoder chips
+  s += box(1400, 904, 290, 376) + T(1545, 934, '7-Segment Display', 20, 'middle', 600) + box(1700, 904, 220, 376) + T(1810, 934, 'CLOCK Pulse', 20, 'middle', 600);
+  const dv = k => { if (!R || !on) return -1; return ['A', 'B', 'C', 'D'].map((q, n) => R.lvl(`D${k}${q}`) << n).reduce((a, c) => a + c, 0); };
+  s += seg7(1446, 970, dv(1), on) + seg7(1592, 970, dv(2), on);
+  [1478, 1624].forEach(cx => { s += `${[0, 1, 2, 3, 4, 5, 6].map(k => `<rect x="${cx - 30 + k * 9}" y="1112" width="5" height="22" fill="#c2884a"/>`).join('')}` + dipSmall(cx, 1162, 16); });
+  // clock pulse buttons: P1 gives a rising edge (red), P2 a falling edge (yellow)
+  s += [['p1', 1040, '#d61f1f', 'M1830 1056 h22 v-34 h22'], ['p2', 1190, '#f2c400', 'M1830 1172 h22 v34 h22']].map(([k, y, c, edge]) =>
+    `<g class="pbtn" data-p="${k}" style="cursor:pointer"><circle cx="1750" cy="${y}" r="30" fill="#111"/><circle cx="1750" cy="${y}" r="23" fill="${c}" opacity="${S[k] ? .65 : 1}"/><circle cx="1742" cy="${y - 8}" r="7" fill="#fff" opacity=".35"/></g><path d="${edge}" fill="none" stroke="${W}" stroke-width="4"/>`).join('');
   return s;
 }
-const FREQ = [[1, '1 Hz'], [2, '2 Hz'], [5, '5 Hz'], [10, '10 Hz'], [100, '100 Hz'], [1e3, '1 kHz'], [1e5, '100 kHz'], [1e6, '1 MHz']];
-
 /* ---------------- experiments ---------------- */
 const g = (blk, k) => { const nor = blk === 'nor', p = nor ? [[2, 3, 1], [5, 6, 4], [8, 9, 10], [11, 12, 13]][k] : [[1, 2, 3], [4, 5, 6], [9, 10, 8], [12, 13, 11]][k]; return {a: `${blk}.${p[0]}`, b: `${blk}.${p[1]}`, y: `${blk}.${p[2]}`}; };
 const nt = (blk, k) => { const p = [[1, 2], [3, 4], [5, 6], [9, 8], [11, 10], [13, 12]][k]; return {a: `${blk}.${p[0]}`, y: `${blk}.${p[1]}`}; };
@@ -181,8 +199,8 @@ const ADD = {A: [10, 8, 3, 1], B: [11, 7, 4, 16], S: [9, 6, 2, 15], C0: 13, C4: 
 const bitsOf = (v, n) => Array.from({length: n}, (_, k) => (v >> k) & 1);
 const num = a => a.reduce((s, b, k) => s + (b << k), 0);
 const EXPS = [
-  {id: 'e01', t: ['التعرّف على جهاز التدريب والمستويات المنطقية', 'Trainer & logic levels'], ins: ['S1', 'S2'], outs: ['L1', 'L2'], w: [['S1', 'L1'], ['S2', 'L2'], ['S3', 'PRB']], fx: ([a, b]) => [a, b],
-    note: ['وصّل S1 بـ L1 وS2 بـ L2 وS3 بمدخل الفاحص المنطقي. غيّر المفاتيح ولاحظ أن الـ LED يضيء عند 1، والفاحص يعطي HI أو LO. جرّب أيضاً توصيل CLK بأي LED.', 'Wire S1 to L1, S2 to L2 and S3 to the logic tester. Flip the switches: an LED lights for 1 and the tester shows HI or LO. Try CLK on an LED too.']},
+  {id: 'e01', t: ['التعرّف على جهاز التدريب والمستويات المنطقية', 'Trainer & logic levels'], ins: ['S1', 'S2'], outs: ['L1', 'L2'], w: [['S1', 'L1'], ['S2', 'L2'], ['S3', 'PRB'], ['C1', 'L3']], fx: ([a, b]) => [a, b],
+    note: ['وصّل S1 بـ L1 وS2 بـ L2 وS3 بمدخل الفاحص المنطقي PROBE، ومخرج 1 Hz بـ L3. غيّر المفاتيح ولاحظ أن الـ LED يضيء عند 1، والفاحص يضيء «1» أو «0».', 'Wire S1 to L1, S2 to L2, S3 to the logic tester PROBE and the 1 Hz output to L3. Flip the switches: an LED lights for 1 and the tester lights “1” or “0”.']},
   {id: 'e02', t: ['البوابة AND (7408)', 'AND gate (7408)'], ins: ['S1', 'S2'], outs: ['L1'], w: G2('and', 0, 'S1', 'S2', 'L1'), fx: ([a, b]) => [a & b], note: ['A = S1، B = S2، Y = L1. المخرج 1 فقط عندما يكون المدخلان 1.', 'A = S1, B = S2, Y = L1. The output is 1 only when both inputs are 1.']},
   {id: 'e03', t: ['البوابة OR (7432)', 'OR gate (7432)'], ins: ['S1', 'S2'], outs: ['L1'], w: G2('or', 0, 'S1', 'S2', 'L1'), fx: ([a, b]) => [a | b], note: ['المخرج 1 إذا كان أي مدخل 1.', 'The output is 1 when any input is 1.']},
   {id: 'e04', t: ['البوابة NOT (7404)', 'NOT gate (7404)'], ins: ['S1'], outs: ['L1'], w: [['S1', nt('not1', 0).a], [nt('not1', 0).y, 'L1']], fx: ([a]) => [1 - a], note: ['المخرج عكس المدخل.', 'The output is the inverse of the input.']},
@@ -240,18 +258,18 @@ const EXPS = [
   {id: 'e26', t: ['فاحص التماثل (أربعة بتات)', 'Parity checker (4 bits)'], ins: ['S1', 'S2', 'S3', 'S4'], outs: ['L1'], w: [...G2('xor', 0, 'S1', 'S2'), ...G2('xor', 1, 'S3', 'S4'), [g('xor', 0).y, g('xor', 2).a], [g('xor', 1).y, g('xor', 2).b], [g('xor', 2).y, 'L1']], fx: ([a, b, c, d]) => [a ^ b ^ c ^ d], note: ['S4 هو بت التماثل المستلم. L1 = 1 يعني وجود خطأ.', 'S4 is the received parity bit. L1 = 1 means an error.']},
   {id: 'e27', t: ['تحويل الثنائي إلى شفرة غراي', 'Binary to Gray code'], ins: ['S1', 'S2', 'S3', 'S4'], outs: ['L1', 'L2', 'L3', 'L4'], w: [['S4', 'L4'], ...G2('xor', 0, 'S4', 'S3', 'L3'), ...G2('xor', 1, 'S3', 'S2', 'L2'), ...G2('xor', 2, 'S2', 'S1', 'L1')], fx: ([b0, b1, b2, b3]) => [b0 ^ b1, b1 ^ b2, b2 ^ b3, b3], note: ['B3 = S4 هو البت الأعلى. G3 = B3 وGi = Bi+1 ⊕ Bi.', 'B3 = S4 is the MSB. G3 = B3 and Gi = Bi+1 ⊕ Bi.']},
   {id: 'e28', t: ['إضافي: القلّاب D (7474)', 'Extra: D flip-flop (7474)'], ins: ['S1'], outs: ['L1', 'L2'], seq: 1, w: [['S1', 'd.2'], ['P1', 'd.3'], ['d.5', 'L1'], ['d.6', 'L2']],
-    note: ['D = S1، النبضة من زر P1 (حافة صاعدة). Q على L1 وQ̄ على L2: Q يأخذ قيمة D عند كل ضغطة فقط.', 'D = S1, clock from button P1 (rising edge). Q on L1 and Q̄ on L2: Q takes D only at each press.']},
-  {id: 'e29', t: ['إضافي: القلّاب J-K (7476)', 'Extra: J-K flip-flop (7476)'], ins: ['S1', 'S2'], outs: ['L1', 'L2'], seq: 1, w: [['S1', 'jk1.4'], ['S2', 'jk1.16'], ['P1n', 'jk1.1'], ['jk1.15', 'L1'], ['jk1.14', 'L2']],
-    note: ['J = S1، K = S2، والنبضة من P̄1 (الحافة الهابطة عند ترك الزر). J = K = 1 يقلب الحالة في كل نبضة.', 'J = S1, K = S2, clock from P̄1 (falling edge when the button is released). J = K = 1 toggles on every pulse.']},
+    note: ['D = S1، النبضة من زر الحافة الصاعدة P1 (الأحمر). Q على L1 وQ̄ على L2: Q يأخذ قيمة D عند كل ضغطة فقط.', 'D = S1, clock from the rising-edge button P1 (red). Q on L1 and Q̄ on L2: Q takes D only at each press.']},
+  {id: 'e29', t: ['إضافي: القلّاب J-K (7476)', 'Extra: J-K flip-flop (7476)'], ins: ['S1', 'S2'], outs: ['L1', 'L2'], seq: 1, w: [['S1', 'jk1.4'], ['S2', 'jk1.16'], ['P2', 'jk1.1'], ['jk1.15', 'L1'], ['jk1.14', 'L2']],
+    note: ['J = S1، K = S2، والنبضة من P̄1 (الحافة الهابطة عند ترك الزر). J = K = 1 يقلب الحالة في كل نبضة.', 'J = S1, K = S2, clock from the falling-edge button P2 (yellow). J = K = 1 toggles on every pulse.']},
   {id: 'e30', t: ['إضافي: عداد تموجي بأربعة بتات (7476 × 2)', 'Extra: 4-bit ripple counter (7476 × 2)'], ins: [], outs: ['L1', 'L2', 'L3', 'L4'], seq: 1,
-    w: [['CLK', 'jk1.1'], ['jk1.15', 'jk1.6'], ['jk1.11', 'jk2.1'], ['jk2.15', 'jk2.6'], ['jk1.15', 'L1'], ['jk1.11', 'L2'], ['jk2.15', 'L3'], ['jk2.11', 'L4'], ['jk1.15', 'D1A'], ['jk1.11', 'D1B'], ['jk2.15', 'D1C'], ['jk2.11', 'D1D']],
-    note: ['J وK غير موصولة فتقرأ 1، فكل قلّاب يقلب حالته. اجعل المولّد على 1 أو 2 Hz وشاهد العدّ من 0 إلى 15 على الـ LED، ومن 0 إلى 9 على الشاشة.', 'J and K are left open so they read 1 and each flip-flop toggles. Set the clock to 1 or 2 Hz and watch the count 0–15 on the LEDs and 0–9 on the display.']}
+    w: [['C1', 'jk1.1'], ['jk1.15', 'jk1.6'], ['jk1.11', 'jk2.1'], ['jk2.15', 'jk2.6'], ['jk1.15', 'L1'], ['jk1.11', 'L2'], ['jk2.15', 'L3'], ['jk2.11', 'L4'], ['jk1.15', 'D1A'], ['jk1.11', 'D1B'], ['jk2.15', 'D1C'], ['jk2.11', 'D1D']],
+    note: ['J وK غير موصولة فتقرأ 1، فكل قلّاب يقلب حالته. النبضة من مخرج 1 Hz في مولّد النبضات؛ شاهد العدّ من 0 إلى 15 على الـ LED، ومن 0 إلى 9 على الشاشة.', 'J and K are left open so they read 1 and each flip-flop toggles. The clock comes from the 1 Hz output; watch the count 0–15 on the LEDs and 0–9 on the display.']}
 ];
 
 /* ---------------- UI ---------------- */
 let S, E, cords = [], pick = null, selCord = -1, rows = [], R = null, last = 0, clkAcc = 0, viewK = 1, J = [];
-const init = () => ({power: 0, sw: Array(12).fill(0), clk: 0, p1: 0, p2: 0, fk: 0, tb: {tb14: '7410', tb16: '74153'}, out: {}});
-const save = () => store.set('mhk-dlab', {cords, e: E.id, rows, tb: S.tb, fk: S.fk});
+const init = () => ({power: 0, sw: Array(12).fill(0), ck: CLKS.map(() => 0), t: 0, p1: 0, p2: 0, tb: {tb14: '7410', tb16: '74153'}, out: {}});
+const save = () => store.set('mhk-dlab2', {cords, e: E.id, rows, tb: S.tb});
 const jackXY = id => J.find(j => j.id === id);
 const lab = id => { const j = jackXY(id); if (!j) return id; if (j.blk) { const b = BLOCKS.find(x => x.id === j.blk); return `${b.title.split(' ')[0]} ${j.lab}`; } return j.n || j.lab || id; };
 function autoCords(pairs) { return pairs.map(p => p.slice()); }
@@ -263,7 +281,7 @@ function draw() {
   s += cords.map(([a, b], k) => { const d = cordPath(a, b); return `<path d="${d}" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="8" stroke-linecap="round"/><path class="dcord${k === selCord ? ' sel' : ''}" data-k="${k}" d="${d}" fill="none" stroke="${CC[k % 6]}" stroke-width="5" stroke-linecap="round"/>`; }).join('');
   s += J.map(j => jackSvg(j, pick === j.id)).join('');
   s += cords.map(([a, b], k) => [a, b].map(id => { const q = jackXY(id); return q ? `<circle cx="${q.x}" cy="${q.y}" r="7" fill="${CC[k % 6]}" stroke="#000" stroke-width="1.5" pointer-events="none"/>` : ''; }).join('')).join('');
-  s += `<text x="1000" y="1150" font-size="26" font-weight="700" text-anchor="middle" fill="#cfe9ff" stroke="#06131c" stroke-width="6" paint-order="stroke">Designed by Mohammed Hamzah Khudhur</text>`;
+  s += `<text x="994" y="1345" font-size="28" font-weight="700" text-anchor="middle" fill="#cfe9ff" stroke="#06131c" stroke-width="6" paint-order="stroke">Designed by Mohammed Hamzah Khudhur</text>`;
   $('dpanel').innerHTML = s;
   const f = nets(J, cords), ok = E.w.map(([a, b]) => f(a) === f(b));
   $('dchk').innerHTML = E.w.map(([a, b], k) => `<li class="${ok[k] ? 'ok' : ''}">${ok[k] ? '✅' : '⬜'} <b dir="ltr">${lab(a)} ↔ ${lab(b)}</b></li>`).join('');
@@ -287,18 +305,23 @@ function record() {
 }
 function renderAll() {
   $('dexp').innerHTML = EXPS.map(x => `<option value="${x.id}"${x === E ? ' selected' : ''}>${(L() ? x.t[1] : x.t[0])}</option>`).join('');
-  $('dnote').innerHTML = bi(E.note[0], E.note[1]); $('dfreq').textContent = FREQ[S.fk][1];
+  $('dnote').innerHTML = bi(E.note[0], E.note[1]);
   $('dall').hidden = !E.fx || E.ins.length > 4;
   table(); draw();
 }
 function tick(now) {
   const dt = Math.min(.1, (now - (last || now)) / 1000); last = now;
-  if (S.power) { const fr = FREQ[S.fk][0], half = .5 / fr; clkAcc += dt; let n = 0; while (clkAcc >= half && n < 60) { clkAcc -= half; S.clk = 1 - S.clk; R = evaluate(S, J, cords); n++; } if (clkAcc >= half) clkAcc = 0; }
+  if (S.power) {
+    // the fastest clock that is actually wired sets the step; very fast clocks are slowed to at most 60 steps a frame
+    const used = CLKS.map(([id], k) => (cords.some(c => c.includes(id)) ? k : -1)).filter(k => k >= 0), fmax = used.length ? Math.max(...used.map(k => CLKS[k][1])) : 1;
+    const steps = Math.min(60, Math.max(1, Math.ceil(dt * fmax * 2))), h = dt / steps, slow = fmax * 2 * dt > 60 ? 60 / (fmax * 2 * dt) : 1;
+    for (let n = 0; n < steps; n++) { S.t += h * slow; const ck = CLKS.map(([, f]) => (Math.floor(S.t * f * 2) % 2)); if (ck.some((v, k) => v !== S.ck[k])) { S.ck = ck; if (used.length) R = evaluate(S, J, cords); } }
+  }
   R = evaluate(S, J, cords); draw(); requestAnimationFrame(tick);
 }
 document.addEventListener('DOMContentLoaded', () => {
   if (!$('dpanel')) return;
-  S = init(); const d = store.get('mhk-dlab', {}); E = EXPS.find(x => x.id === d.e) || EXPS[0]; rows = d.rows || []; if (d.tb) S.tb = d.tb; if (d.fk !== undefined) S.fk = d.fk;
+  S = init(); const d = store.get('mhk-dlab2', {}); E = EXPS.find(x => x.id === d.e) || EXPS[0]; rows = d.rows || []; if (d.tb) S.tb = d.tb;
   J = jacksFor(S); cords = (d.cords || []).filter(([a, b]) => jackXY(a) && jackXY(b));
   const qe = new URLSearchParams(location.search).get('e'); if (qe && EXPS.find(x => x.id === qe)) E = EXPS.find(x => x.id === qe);
   const warn = () => { $('dstat').insertAdjacentHTML('afterbegin', `<span class="chip bad">🔒 ${tx('أطفئ POWER قبل تغيير الأسلاك أو الشرائح', 'Switch POWER off before changing cords or chips')}</span>`); };
@@ -307,7 +330,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (t.closest('.pwr')) { S.power = S.power ? 0 : 1; if (!S.power) { Object.keys(FFST).forEach(k => delete FFST[k]); S.out = {}; } return; }
     const sw = t.closest('.sw'); if (sw) { S.sw[+sw.dataset.s] ^= 1; return; }
     const pb = t.closest('.pbtn'); if (pb) { const k = pb.dataset.p; S[k] = 1; const up = () => { S[k] = 0; window.removeEventListener('pointerup', up); }; window.addEventListener('pointerup', up); return; }
-    if (t.closest('.fsel')) { S.fk = (S.fk + 1) % FREQ.length; save(); renderAll(); return; }
     const tb = t.closest('.tbsel'); if (tb) { if (S.power) return warn(); const L2 = TB[tb.dataset.tb], i = L2.indexOf(S.tb[tb.dataset.tb]); S.tb[tb.dataset.tb] = L2[(i + 1) % L2.length]; delete FFST[tb.dataset.tb]; J = jacksFor(S); cords = cords.filter(([a, b]) => jackXY(a) && jackXY(b)); save(); draw(); return; }
     const cd = t.closest('.dcord'); if (cd) { selCord = +cd.dataset.k; pick = null; $('ddel').hidden = false; return; }
     const j = t.closest('.dj'); if (!j) { pick = null; selCord = -1; $('ddel').hidden = true; return; }
