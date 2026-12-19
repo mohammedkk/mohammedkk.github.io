@@ -275,6 +275,51 @@ const lab = id => { const j = jackXY(id); if (!j) return id; if (j.blk) { const 
 function autoCords(pairs) { return pairs.map(p => p.slice()); }
 function cordPath(a, b) { const A = jackXY(a), B = jackXY(b); if (!A || !B) return ''; const sag = 40 + Math.hypot(A.x - B.x, A.y - B.y) * .18; return `M${A.x} ${A.y} C ${A.x} ${A.y + sag}, ${B.x} ${B.y + sag}, ${B.x} ${B.y}`; }
 const CC = ['#d62f2f', '#1b1b1b', '#e6b400', '#2563eb', '#16a37a', '#8e44ad'];
+
+/* ---------------- sounds (Web Audio, synthesised: no files) ---------------- */
+const SND = {on: store.get('mhk-dlab-snd', 1), ac: null, hum: null};
+function sndInit() {
+  if (SND.ac) { if (SND.ac.state === 'suspended') SND.ac.resume(); return SND.ac; }
+  try { SND.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { SND.ac = null; }
+  return SND.ac;
+}
+function noiseBuf(ac, sec) { const b = ac.createBuffer(1, Math.ceil(ac.sampleRate * sec), ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; }
+// one short transient: filtered noise burst plus an optional pitched body
+function burst(t0, {dur = .02, f = 3000, q = 1.5, vol = .5, tone = 0, tdur = .04, type = 'bandpass'} = {}) {
+  const ac = SND.ac, n = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+  n.buffer = noiseBuf(ac, dur + .02); bp.type = type; bp.frequency.value = f; bp.Q.value = q;
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.0005, t0 + dur);
+  n.connect(bp).connect(g).connect(ac.destination); n.start(t0); n.stop(t0 + dur + .02);
+  if (tone) { const o = ac.createOscillator(), og = ac.createGain(); o.frequency.setValueAtTime(tone, t0); o.frequency.exponentialRampToValueAtTime(tone * .6, t0 + tdur);
+    og.gain.setValueAtTime(vol * .5, t0); og.gain.exponentialRampToValueAtTime(.0005, t0 + tdur); o.connect(og).connect(ac.destination); o.start(t0); o.stop(t0 + tdur + .02); }
+}
+function snd(kind) {
+  if (!SND.on || !sndInit()) return; const t = SND.ac.currentTime + .005;
+  switch (kind) {
+    case 'pwrOn': burst(t, {dur: .03, f: 1800, q: 1, vol: .7, tone: 140, tdur: .08}); burst(t + .045, {dur: .02, f: 2600, vol: .35}); humStart(); break;
+    case 'pwrOff': burst(t, {dur: .03, f: 1500, q: 1, vol: .7, tone: 120, tdur: .08}); humStop(); break;
+    case 'sw': burst(t, {dur: .012, f: 4200, q: 2, vol: .55}); burst(t + .018, {dur: .02, f: 2400, q: 2, vol: .45, tone: 900, tdur: .025}); break;
+    case 'btnDn': burst(t, {dur: .015, f: 2000, q: 1.2, vol: .45, tone: 380, tdur: .03}); break;
+    case 'btnUp': burst(t, {dur: .012, f: 2800, q: 1.2, vol: .3}); break;
+    case 'plug': burst(t, {dur: .025, f: 1200, q: 1, vol: .55, tone: 220, tdur: .05}); burst(t + .03, {dur: .01, f: 3500, vol: .3}); break;
+    case 'unplug': burst(t, {dur: .03, f: 900, q: .8, vol: .45, tone: 300, tdur: .06}); break;
+    case 'pick': burst(t, {dur: .008, f: 5000, q: 3, vol: .2}); break;
+    case 'chip': burst(t, {dur: .02, f: 1600, vol: .4}); burst(t + .05, {dur: .02, f: 1900, vol: .35}); break;
+    case 'tick': burst(t, {dur: .006, f: 6000, q: 4, vol: .12}); break;
+    case 'warn': { const ac = SND.ac, o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = 420; g.gain.setValueAtTime(.06, t); g.gain.setValueAtTime(0, t + .12); g.gain.setValueAtTime(.06, t + .18); g.gain.linearRampToValueAtTime(0, t + .3); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .32); break; }
+  }
+}
+// faint mains hum of the power supply while the board is on
+function humStart() {
+  if (!SND.ac || SND.hum) return; const ac = SND.ac, g = ac.createGain(), lp = ac.createBiquadFilter(), o1 = ac.createOscillator(), o2 = ac.createOscillator();
+  o1.frequency.value = 100; o2.frequency.value = 200; o2.type = 'triangle'; lp.type = 'lowpass'; lp.frequency.value = 400;
+  g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(.018, ac.currentTime + .25);
+  o1.connect(lp); o2.connect(lp); lp.connect(g).connect(ac.destination); o1.start(); o2.start(); SND.hum = {g, o: [o1, o2]};
+}
+function humStop() {
+  if (!SND.hum) return; const h = SND.hum, t = SND.ac.currentTime; SND.hum = null;
+  h.g.gain.cancelScheduledValues(t); h.g.gain.setValueAtTime(h.g.gain.value, t); h.g.gain.linearRampToValueAtTime(0, t + .4); h.o.forEach(o => o.stop(t + .45));
+}
 function draw() {
   J = jacksFor(S);
   let s = boardSvg(S, R, J);
@@ -315,7 +360,7 @@ function tick(now) {
     // the fastest clock that is actually wired sets the step; very fast clocks are slowed to at most 60 steps a frame
     const used = CLKS.map(([id], k) => (cords.some(c => c.includes(id)) ? k : -1)).filter(k => k >= 0), fmax = used.length ? Math.max(...used.map(k => CLKS[k][1])) : 1;
     const steps = Math.min(60, Math.max(1, Math.ceil(dt * fmax * 2))), h = dt / steps, slow = fmax * 2 * dt > 60 ? 60 / (fmax * 2 * dt) : 1;
-    for (let n = 0; n < steps; n++) { S.t += h * slow; const ck = CLKS.map(([, f]) => (Math.floor(S.t * f * 2) % 2)); if (ck.some((v, k) => v !== S.ck[k])) { S.ck = ck; if (used.length) R = evaluate(S, J, cords); } }
+    for (let n = 0; n < steps; n++) { S.t += h * slow; const ck = CLKS.map(([, f]) => (Math.floor(S.t * f * 2) % 2)); if (ck.some((v, k) => v !== S.ck[k])) { if (ck[0] !== S.ck[0] && cords.some(c => c.includes('C1'))) snd('tick'); S.ck = ck; if (used.length) R = evaluate(S, J, cords); } }
   }
   R = evaluate(S, J, cords); draw(); requestAnimationFrame(tick);
 }
@@ -324,27 +369,30 @@ document.addEventListener('DOMContentLoaded', () => {
   S = init(); const d = store.get('mhk-dlab2', {}); E = EXPS.find(x => x.id === d.e) || EXPS[0]; rows = d.rows || []; if (d.tb) S.tb = d.tb;
   J = jacksFor(S); cords = (d.cords || []).filter(([a, b]) => jackXY(a) && jackXY(b));
   const qe = new URLSearchParams(location.search).get('e'); if (qe && EXPS.find(x => x.id === qe)) E = EXPS.find(x => x.id === qe);
-  const warn = () => { $('dstat').insertAdjacentHTML('afterbegin', `<span class="chip bad">🔒 ${tx('أطفئ POWER قبل تغيير الأسلاك أو الشرائح', 'Switch POWER off before changing cords or chips')}</span>`); };
+  const warn = () => { snd('warn'); $('dstat').insertAdjacentHTML('afterbegin', `<span class="chip bad">🔒 ${tx('أطفئ POWER قبل تغيير الأسلاك أو الشرائح', 'Switch POWER off before changing cords or chips')}</span>`); };
   $('dpanel').addEventListener('pointerdown', e => {
     const t = e.target;
-    if (t.closest('.pwr')) { S.power = S.power ? 0 : 1; if (!S.power) { Object.keys(FFST).forEach(k => delete FFST[k]); S.out = {}; } return; }
-    const sw = t.closest('.sw'); if (sw) { S.sw[+sw.dataset.s] ^= 1; return; }
-    const pb = t.closest('.pbtn'); if (pb) { const k = pb.dataset.p; S[k] = 1; const up = () => { S[k] = 0; window.removeEventListener('pointerup', up); }; window.addEventListener('pointerup', up); return; }
-    const tb = t.closest('.tbsel'); if (tb) { if (S.power) return warn(); const L2 = TB[tb.dataset.tb], i = L2.indexOf(S.tb[tb.dataset.tb]); S.tb[tb.dataset.tb] = L2[(i + 1) % L2.length]; delete FFST[tb.dataset.tb]; J = jacksFor(S); cords = cords.filter(([a, b]) => jackXY(a) && jackXY(b)); save(); draw(); return; }
+    if (t.closest('.pwr')) { S.power = S.power ? 0 : 1; snd(S.power ? 'pwrOn' : 'pwrOff'); if (!S.power) { Object.keys(FFST).forEach(k => delete FFST[k]); S.out = {}; } return; }
+    const sw = t.closest('.sw'); if (sw) { S.sw[+sw.dataset.s] ^= 1; snd('sw'); return; }
+    const pb = t.closest('.pbtn'); if (pb) { const k = pb.dataset.p; S[k] = 1; snd('btnDn'); const up = () => { S[k] = 0; snd('btnUp'); window.removeEventListener('pointerup', up); }; window.addEventListener('pointerup', up); return; }
+    const tb = t.closest('.tbsel'); if (tb) { if (S.power) return warn(); const L2 = TB[tb.dataset.tb], i = L2.indexOf(S.tb[tb.dataset.tb]); S.tb[tb.dataset.tb] = L2[(i + 1) % L2.length]; snd('chip'); delete FFST[tb.dataset.tb]; J = jacksFor(S); cords = cords.filter(([a, b]) => jackXY(a) && jackXY(b)); save(); draw(); return; }
     const cd = t.closest('.dcord'); if (cd) { selCord = +cd.dataset.k; pick = null; $('ddel').hidden = false; return; }
     const j = t.closest('.dj'); if (!j) { pick = null; selCord = -1; $('ddel').hidden = true; return; }
     if (S.power) return warn();
-    const id = j.dataset.j; if (!pick) { pick = id; return; }
-    if (pick !== id) { cords.push([pick, id]); save(); } pick = null;
+    const id = j.dataset.j; if (!pick) { pick = id; snd('pick'); return; }
+    if (pick !== id) { cords.push([pick, id]); save(); snd('plug'); } pick = null;
   });
-  $('ddel').onclick = () => { if (S.power) return warn(); if (selCord >= 0) { cords.splice(selCord, 1); selCord = -1; $('ddel').hidden = true; save(); } };
+  $('ddel').onclick = () => { if (S.power) return warn(); if (selCord >= 0) { cords.splice(selCord, 1); snd('unplug'); selCord = -1; $('ddel').hidden = true; save(); } };
   $('dexp').onchange = e => { E = EXPS.find(x => x.id === e.target.value); save(); renderAll(); };
-  $('dauto').onclick = () => { if (S.power) return warn(); if (E.setup) Object.assign(S.tb, E.setup); Object.keys(FFST).forEach(k => delete FFST[k]); J = jacksFor(S); cords = autoCords(E.w); save(); renderAll(); };
-  $('dclear').onclick = () => { if (S.power) return warn(); if (!cords.length || !confirm(tx('إزالة كل الأسلاك؟', 'Remove all cords?'))) return; cords = []; save(); draw(); };
+  $('dauto').onclick = () => { if (S.power) return warn(); if (E.setup) Object.assign(S.tb, E.setup); Object.keys(FFST).forEach(k => delete FFST[k]); J = jacksFor(S); cords = autoCords(E.w); snd('plug'); setTimeout(() => snd('plug'), 90); save(); renderAll(); };
+  $('dclear').onclick = () => { if (S.power) return warn(); if (!cords.length || !confirm(tx('إزالة كل الأسلاك؟', 'Remove all cords?'))) return; cords = []; snd('unplug'); save(); draw(); };
   $('drec').onclick = record;
   $('dall').onclick = () => { if (!S.power) return; const n = E.ins.length, keep = S.sw.slice(); for (let v = 0; v < (1 << n); v++) { E.ins.forEach((x, k) => { S.sw[+x.slice(1) - 1] = (v >> (n - 1 - k)) & 1; }); R = evaluate(S, J, cords); R = evaluate(S, J, cords); record(); } S.sw = keep; };
   $('drst').onclick = () => { rows = rows.filter(r => r.e !== E.id); save(); table(); };
   $('dcsv').onclick = () => { const R2 = rows.filter(r => r.e === E.id), csv = [[...E.ins, ...E.outs, 'theory'].join(',')].concat(R2.map(r => [...r.i, ...r.o, r.th ? r.th.join('') : ''].join(','))).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], {type: 'text/csv'})); a.download = 'del003-' + E.id + '.csv'; a.click(); };
+  const sb = () => { $('dsnd').innerHTML = (SND.on ? '🔊 ' : '🔇 ') + bi('الصوت', 'Sound'); }; sb();
+  $('dsnd').onclick = () => { SND.on = SND.on ? 0 : 1; store.set('mhk-dlab-snd', SND.on); if (SND.on) { sndInit(); if (S.power) humStart(); snd('sw'); } else humStop(); sb(); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) humStop(); else if (S.power && SND.on && SND.ac) humStart(); });
   $('dzin').onclick = () => { viewK = Math.min(2.5, viewK * 1.25); $('dpanel').style.width = (100 * viewK) + '%'; };
   $('dzout').onclick = () => { viewK = Math.max(1, viewK / 1.25); $('dpanel').style.width = (100 * viewK) + '%'; };
   new MutationObserver(renderAll).observe(document.documentElement, {attributes: true, attributeFilter: ['data-lang']});
