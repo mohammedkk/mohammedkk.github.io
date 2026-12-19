@@ -1258,5 +1258,10 @@ $('sh-nt').addEventListener('click',()=>{navigator.share({title:cur.t,url:cur.u}
 </script>
 <script>addEventListener('load',()=>{const q=new URLSearchParams(location.search).get('lq'),i=document.getElementById('lq');if(q&&i){i.value=q;i.dispatchEvent(new Event('input',{bubbles:true}));setTimeout(()=>document.getElementById('laws')?.scrollIntoView(),300)}});</script>
 <script src="/assets/app.js"></script>
+<!--fb-->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="/assets/account.js?v=17077951"></script>
 </body>
 </html>
