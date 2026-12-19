@@ -90,6 +90,19 @@ function meterSq(x, y, w, h, unit, max, val) {
    <line x1="${cxp}" y1="${cyp}" x2="${cxp + (R - 4) * Math.sin(a)}" y2="${cyp - (R - 4) * Math.cos(a)}" stroke="#c4161c" stroke-width="2.6"/><circle cx="${cxp}" cy="${cyp}" r="${w * .04}" fill="#2b2b2b"/>
    <rect x="${x + w * .06}" y="${cyp + 6}" width="${w * .88}" height="${y + h * .94 - cyp - 6}" fill="#e9e7de"/></g>`;
 }
+/* digital panel meter with red LED digits, as fitted on the NV7006 in the lab */
+function meterDig(x, y, w, title, model, unit, val, dec) {
+  const h = w, on = val != null && isFinite(val), txt = on ? (Math.abs(val) >= 1000 ? val.toFixed(0) : val.toFixed(dec)) : '';
+  return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="#141618" stroke="#000" stroke-width="2"/>
+   <text x="${x + w * .07}" y="${y + h * .12}" font-size="${w * (title.length > 14 ? .045 : .055)}" fill="#e8e8e8">${title}</text><text x="${x + w * .93}" y="${y + h * .12}" font-size="${w * .045}" text-anchor="end" fill="#e8e8e8">${model}</text>
+   <rect x="${x + w * .08}" y="${y + h * .2}" width="${w * .84}" height="${h * .3}" rx="3" fill="#2a0606" stroke="#3b0b0b"/>
+   <text x="${x + w * .88}" y="${y + h * .435}" font-size="${h * .23}" text-anchor="end" fill="#4a0d0d" font-family="ui-monospace,Consolas,monospace" font-weight="700" letter-spacing="2">${on ? txt.replace(/[0-9-]/g, '8') : '8888'}</text>
+   ${on ? `<text x="${x + w * .88}" y="${y + h * .435}" font-size="${h * .23}" text-anchor="end" fill="#ff2a1f" font-family="ui-monospace,Consolas,monospace" font-weight="700" letter-spacing="2" style="filter:drop-shadow(0 0 3px #ff2a1f)">${txt}</text>` : ''}
+   <text x="${x + w * .72}" y="${y + h * .6}" font-size="${w * .06}" text-anchor="middle" fill="#e8e8e8">${unit}</text>
+   <path d="M${x + w * .06} ${y + h * .86} C ${x + w * .35} ${y + h * .66}, ${x + w * .6} ${y + h * .9}, ${x + w * .94} ${y + h * .7}" fill="none" stroke="#21a35a" stroke-width="${w * .05}" stroke-linecap="round"/>
+   <path d="M${x + w * .06} ${y + h * .9} C ${x + w * .35} ${y + h * .72}, ${x + w * .6} ${y + h * .95}, ${x + w * .94} ${y + h * .76}" fill="none" stroke="#e8e8e8" stroke-width="${w * .012}"/>
+   <text x="${x + w * .55}" y="${y + h * .95}" font-size="${w * .05}" text-anchor="middle" font-style="italic" fill="#e8e8e8">Nvis Technologies Pvt. Ltd.</text></g>`;
+}
 /* winding symbol between two points: straight leads with loops in the middle */
 function coil(x1, y1, x2, y2, n, col, sw) {
   const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = -uy, ny = ux, a = L * .3, b = L * .7, st = (b - a) / n, rr = st * .75;
@@ -123,12 +136,12 @@ const NV7006 = {
   jacks: (() => {
     const J = [{id: 'R', x: 225, y: 573, c: 'r'}, {id: 'Y', x: 80, y: 900, c: 'y'}, {id: 'B', x: 368, y: 900, c: 'u'},
       {id: 'V1', x: 445, y: 470, c: 'r', lab: 'V1', lx: -34, ly: 6}, {id: 'V2', x: 507, y: 470, c: 'b', lab: 'V2', lx: 34, ly: 6},
-      {id: 'A1', x: 817, y: 470, c: 'r', lab: 'A1', lx: -34, ly: 6}, {id: 'A2', x: 879, y: 470, c: 'b', lab: 'A2', lx: 34, ly: 6},
-      {id: 'W1', x: 407, y: 1055, c: 'r', lab: 'W1', ly: -28}, {id: 'W2', x: 537, y: 1055, c: 'b', lab: 'W2', ly: -28}, {id: 'W3', x: 537, y: 1140, c: 'b', lab: 'W3', ly: -28},
-      {id: 'W4', x: 783, y: 1055, c: 'r', lab: 'W4', ly: -28}, {id: 'W5', x: 912, y: 1055, c: 'b', lab: 'W5', ly: -28}, {id: 'W6', x: 912, y: 1140, c: 'b', lab: 'W6', ly: -28},
+      {id: 'A1', x: 817, y: 470, c: 'r', lab: 'A1', lx: -34, ly: 6}, {id: 'A2', x: 879, y: 470, c: 'r', lab: 'A2', lx: 34, ly: 6},
+      {id: 'W1', x: 407, y: 1055, c: 'r', lab: 'W1', ly: -28}, {id: 'W2', x: 537, y: 1055, c: 'r', lab: 'W2', ly: -28}, {id: 'W3', x: 537, y: 1140, c: 'b', lab: 'W3', ly: -28},
+      {id: 'W4', x: 783, y: 1055, c: 'r', lab: 'W4', ly: -28}, {id: 'W5', x: 912, y: 1055, c: 'r', lab: 'W5', ly: -28}, {id: 'W6', x: 912, y: 1140, c: 'b', lab: 'W6', ly: -28},
       {id: 'mR', x: 1712, y: 748, c: 'r', lab: 'R', ly: -22, r: 13}, {id: 'mY', x: 1757, y: 748, c: 'y', lab: 'Y', ly: -22, r: 13}, {id: 'mB', x: 1802, y: 748, c: 'u', lab: 'B', ly: -22, r: 13}];
-    const C = {'1': [[437, 538], [437, 585], [437, 632], 'r'], '2': [[437, 820], [437, 867], [437, 915], 'b'], '3': [[522, 538], [522, 585], 'r'], '4': [[626, 540], [626, 587], 'b'],
-      '5': [[707, 540], [707, 587], 'r'], '6': [[837, 540], [837, 587], 'b'], '7': [[785, 705], [835, 705], [785, 752], [835, 752], 'b'], '8': [[708, 857], [708, 907], 'r'], '9': [[838, 857], [838, 907], 'b'],
+    const C = {'1': [[437, 538], [437, 585], [437, 632], 'r'], '2': [[437, 820], [437, 867], [437, 915], 'b'], '3': [[522, 538], [522, 585], 'r'], '4': [[626, 540], [626, 587], 'r'],
+      '5': [[707, 540], [707, 587], 'r'], '6': [[837, 540], [837, 587], 'r'], '7': [[785, 705], [835, 705], [785, 752], [835, 752], 'b'], '8': [[708, 857], [708, 907], 'r'], '9': [[838, 857], [838, 907], 'r'],
       '10': [[1071, 530], [1041, 572], [1101, 572], [1071, 614], 'r'], '11': [[922, 820], [892, 860], [952, 860], [922, 900], 'y'], '12': [[1217, 820], [1187, 860], [1247, 860], [1217, 900], 'u']};
     Object.entries(C).forEach(([n, a]) => { const col = a.pop(); a.forEach(([x, y], k) => J.push({id: n + 'abcd'[k], n, x, y, c: col, r: 14})); });
     return J;
@@ -169,17 +182,21 @@ const NV7006 = {
     rd.W1 = rd.W2 + F; st.rd = rd; return rd;
   },
   draw(st, rd) {
-    const r = rd || {}, L = '#22375e', on = st.mcb && !st.trip, T = (x, y, t, fs = 17, a = 'middle', w = 600) => `<text x="${x}" y="${y}" font-size="${fs}" text-anchor="${a}" font-weight="${w}" fill="#1d2b45">${t}</text>`;
-    let s = `<defs><linearGradient id="pg6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef0ec"/><stop offset="1" stop-color="#dcdfda"/></linearGradient></defs>
-     <rect x="20" y="28" width="1290" height="1262" rx="10" fill="url(#pg6)" stroke="#8e9599" stroke-width="5"/>
+    const r = rd || {}, L = '#1c1c1c', on = st.mcb && !st.trip, T = (x, y, t, fs = 17, a = 'middle', w = 600) => `<text x="${x}" y="${y}" font-size="${fs}" text-anchor="${a}" font-weight="${w}" fill="#1d2b45">${t}</text>`;
+    let s = `<defs><linearGradient id="pg6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ece9dc"/><stop offset="1" stop-color="#e0dccb"/></linearGradient></defs>
+     <rect x="20" y="28" width="1290" height="1262" rx="10" fill="url(#pg6)" stroke="#a9a593" stroke-width="5"/>${[[50, 60], [1280, 60], [50, 690], [1280, 690], [665, 1260], [50, 1260], [1280, 1260]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="8" fill="#b9b6a8" stroke="#7d7a6c"/>`).join('')}
      ${[210, 508, 952].map(y => `<line x1="20" y1="${y}" x2="1310" y2="${y}" stroke="${L}" stroke-width="5"/>`).join('')}
-     ${[['R', 180, '#ff3b30', '#6e2622'], ['Y', 245, '#ffb000', '#6b5214'], ['B', 308, '#2f7bff', '#1d3566']].map(([n, x, c1, c0]) => `${on ? `<circle cx="${x}" cy="150" r="34" fill="${c1}" opacity=".35"/>` : ''}<circle cx="${x}" cy="150" r="22" fill="${on ? c1 : c0}" stroke="#333" stroke-width="2.5"/>${T(x, 200, n, 15)}`).join('')}
-     ${T(690, 120, 'Three Phase Induction Motor Trainer', 34, 'middle', 500)}<ellipse cx="600" cy="155" rx="26" ry="11" fill="none" stroke="#8bd12c" stroke-width="5"/>${T(700, 168, 'NV7006', 34, 'middle', 500)}
-     <rect x="168" y="295" width="154" height="128" fill="#fff" stroke="${L}" stroke-width="4"/>
-     <g class="mcb" style="cursor:pointer"><rect x="183" y="310" width="124" height="98" rx="5" fill="#f4f4f2" stroke="#555" stroke-width="2"/>${[0, 1, 2].map(k => `<rect x="${196 + k * 38}" y="322" width="22" height="74" rx="3" fill="#d7d9d6" stroke="#666"/><rect x="${198 + k * 38}" y="${on ? 326 : 362}" width="18" height="30" rx="3" fill="${st.trip ? '#9a1d14' : on ? '#1d9a46' : '#1c1c1c'}"/>`).join('')}</g>
+     ${[['R', 180, '#ff3b30', '#6e2622'], ['Y', 245, '#ffb000', '#6b5214'], ['B', 308, '#2f7bff', '#1d3566']].map(([n, x, c1, c0]) => `${on ? `<circle cx="${x}" cy="150" r="34" fill="${c1}" opacity=".35"/>` : ''}<circle cx="${x}" cy="150" r="27" fill="#3a3a3a"/><circle cx="${x}" cy="150" r="21" fill="${on ? c1 : c0}" stroke="#111" stroke-width="2"/><circle cx="${x - 7}" cy="143" r="6" fill="#fff" opacity=".35"/>${T(x, 200, n, 15)}`).join('')}
+     <path d="M445 60 L1000 60 L1050 112 L1150 112 L1150 122 L445 122 Z" fill="#3fb6b0"/><path d="M445 60 L1000 60 L1040 104 L445 104 Z" fill="#ffffff" opacity=".18"/>
+     <ellipse cx="510" cy="88" rx="44" ry="20" fill="#2a8f8a" stroke="#d8f0c8" stroke-width="3"/><text x="510" y="94" font-size="16" text-anchor="middle" font-style="italic" fill="#fff">nvis</text>
+     <text x="745" y="100" font-size="31" text-anchor="middle" font-style="italic" fill="#fff" font-family="Georgia,serif">Nvis Technologies Pvt. Ltd.</text><text x="1085" y="98" font-size="32" text-anchor="middle" fill="#1f2b3c">Nvis 7006</text>
+     ${T(780, 178, 'Three Phase Induction Motor Trainer', 34, 'middle', 500)}
+     <g class="mcb" style="cursor:pointer"><rect x="150" y="300" width="190" height="118" rx="4" fill="#f5f5f3" stroke="#9a9a94" stroke-width="2"/><rect x="150" y="300" width="190" height="20" fill="#e6e6e2"/>
+       <text x="168" y="315" font-size="11" fill="#b01c1c" font-weight="800">HAVELLS</text>${[0, 1, 2, 3].map(k => `<line x1="${150 + k * 47.5}" y1="300" x2="${150 + k * 47.5}" y2="418" stroke="#c9c9c3"/><rect x="${160 + k * 47.5}" y="${on ? 330 : 372}" width="28" height="30" rx="3" fill="${k === 3 ? (st.trip ? '#9a1d14' : '#d6332b') : st.trip ? '#9a1d14' : '#1d1d1d'}"/>`).join('')}
+       <rect x="150" y="${on ? 352 : 382}" width="190" height="10" fill="#2a2a2a" opacity=".85"/><text x="320" y="410" font-size="10" fill="#777">10A</text></g>
      ${T(245, 450, 'Mains', 17)}${T(245, 290, st.trip ? 'TRIP' : on ? 'ON' : 'OFF', 15, 'middle', 800)}
-     ${meterSq(402, 233, 150, 195, 'V', 500, on ? r.V : 0)}${meterSq(774, 233, 150, 195, 'A', 5, on ? r.I : 0)}
-     <rect x="58" y="545" width="332" height="397" fill="none" stroke="${L}" stroke-width="4"/>${T(125, 670, 'Three Phase', 15, 'middle', 500)}${T(125, 690, 'Outputs', 15, 'middle', 500)}${T(200, 578, 'R', 15)}${T(80, 870, 'Y', 15)}${T(368, 868, 'B', 15)}
+     ${meterDig(395, 262, 170, 'AC Voltmeter', 'Nvis 7077', 'Volt', on ? r.V : null, 0)}${meterDig(767, 262, 170, 'AC Ammeter', 'NV7079', 'Amp', on ? r.I : null, 2)}
+     ${T(125, 670, 'Three Phase', 15, 'middle', 500)}${T(125, 690, 'Output', 15, 'middle', 500)}${T(200, 578, 'R', 15)}${T(80, 870, 'Y', 15)}${T(368, 868, 'B', 15)}
      ${coil(225, 790, 225, 588, 6, L, 4)}${coil(225, 790, 92, 893, 6, L, 4)}${coil(225, 790, 356, 893, 6, L, 4)}
      ${ln([[437, 538], [437, 632]], L, 4)}${ln([[437, 632], [437, 710]], L, 4)}<circle cx="437" cy="728" r="18" fill="#fff" stroke="${L}" stroke-width="3.5"/>${T(437, 734, 'V', 17, 'middle', 700)}${ln([[437, 746], [437, 915]], L, 4)}
      ${T(470, 545, '1', 16)}${T(470, 922, '2', 16)}${T(522, 622, '3', 16)}${T(626, 622, '4', 16)}${T(707, 622, '5', 16)}${T(837, 622, '6', 16)}${T(862, 735, '7', 16)}${T(708, 945, '8', 16)}${T(838, 945, '9', 16)}${T(1018, 578, '10', 16)}${T(922, 945, '11', 16)}${T(1217, 945, '12', 16)}
@@ -189,22 +206,22 @@ const NV7006 = {
      ${ln([[708, 857], [708, 907]], L, 4)}${ln([[838, 857], [838, 907]], L, 4)}${coil(708, 907, 838, 907, 5, L, 4)}${coil(738, 880, 808, 880, 3, L, 3)}
      ${[[1071, 572], [922, 860], [1217, 860]].map(([x, y]) => ln([[x - 30, y], [x + 30, y]], L, 4) + ln([[x, y - 42], [x, y + 42]], L, 4)).join('')}
      ${coil(1071, 772, 1071, 614, 5, L, 4)}${coil(1071, 772, 952, 860, 5, L, 4)}${coil(1071, 772, 1187, 860, 5, L, 4)}${T(1015, 745, 'Stator', 16, 'middle', 500)}
-     <circle cx="1200" cy="678" r="38" fill="none" stroke="${L}" stroke-width="5"/><circle cx="1200" cy="678" r="22" fill="none" stroke="${L}" stroke-width="4"/>${T(1200, 610, 'Rotor', 16, 'middle', 500)}
-     ${meterSq(148, 965, 196, 255, 'W', 1000, on ? r.WA : 0)}${T(372, 1214, 'W<tspan font-size="12">A</tspan>', 18)}${meterSq(988, 965, 196, 255, 'W', 1000, on ? r.WB : 0)}${T(962, 1214, 'W<tspan font-size="12">B</tspan>', 18)}
+     <circle cx="1200" cy="678" r="40" fill="none" stroke="${L}" stroke-width="3"/>${[0, 1, 2, 3, 4, 5, 6, 7].map(k => `<circle cx="${1200 + 28 * Math.cos(k * Math.PI / 4)}" cy="${678 + 28 * Math.sin(k * Math.PI / 4)}" r="7" fill="none" stroke="${L}" stroke-width="2.5"/>`).join('')}<circle cx="1200" cy="678" r="12" fill="none" stroke="${L}" stroke-width="2.5"/>${T(1200, 610, 'Rotor', 16, 'middle', 500)}
+     ${meterDig(140, 990, 210, '1φ Watt Meter', 'NV7072', 'Watt', on ? r.WA : null, 1)}${T(372, 1214, 'W<tspan font-size="12">A</tspan>', 18)}${meterDig(980, 990, 210, '1φ Watt Meter', 'Nvis 7072', 'Watt', on ? r.WB : null, 1)}${T(962, 1214, 'W<tspan font-size="12">B</tspan>', 18)}
      ${[0, 376].map(o => coil(407 + o, 1055, 537 + o, 1055, 5, L, 4) + ln([[427 + o, 1055], [427 + o, 1140], [452 + o, 1140]], L, 4) + coil(452 + o, 1140, 537 + o, 1140, 5, L, 4) + T(472 + o, 1030, 'CC', 15, 'middle', 500) + T(482 + o, 1115, 'PC', 15, 'middle', 500)).join('')}`;
     // motor on its stand with the belt brake and two spring balances, as in the trainer photo
     const w = st.w || 0, rpm = Math.abs(w * 60 / (2 * Math.PI)), ang = (st.ang || 0) * 180 / Math.PI, F = st.brake / 100, kg1 = r.W1 ?? .3, kg2 = r.W2 ?? .3;
-    s += `<rect x="1420" y="250" width="34" height="1010" fill="#d9dcd2" stroke="#8a8f88" stroke-width="2"/><rect x="1826" y="250" width="34" height="1010" fill="#d9dcd2" stroke="#8a8f88" stroke-width="2"/>
-     <rect x="1400" y="300" width="480" height="42" fill="#d9dcd2" stroke="#8a8f88" stroke-width="2"/><rect x="1390" y="1222" width="500" height="40" fill="#cfd2c8" stroke="#8a8f88" stroke-width="2"/>
-     <rect x="1452" y="1180" width="376" height="42" fill="#d9dcd2" stroke="#8a8f88"/>
+    s += `<rect x="1420" y="250" width="34" height="1010" fill="#e3e0cc" stroke="#a6a28c" stroke-width="2"/><rect x="1826" y="250" width="34" height="1010" fill="#e3e0cc" stroke="#a6a28c" stroke-width="2"/>
+     <rect x="1400" y="300" width="480" height="42" fill="#e3e0cc" stroke="#a6a28c" stroke-width="2"/><rect x="1390" y="1222" width="500" height="40" fill="#dcd8c2" stroke="#a6a28c" stroke-width="2"/>
+     <rect x="1452" y="1180" width="376" height="42" fill="#e3e0cc" stroke="#a6a28c"/>
      ${[[1560, kg1, 'W1'], [1720, kg2, 'W2']].map(([x, kg, n]) => { const ext = 40 * Math.min(1, kg / 14); return `<rect x="${x - 34}" y="230" width="68" height="14" fill="#9aa09a"/><line x1="${x}" y1="230" x2="${x}" y2="${400 - 10}" stroke="#a8aaa6" stroke-width="7"/>
-       <rect x="${x - 15}" y="390" width="30" height="${200 + ext}" rx="6" fill="#17191b" stroke="#000"/><rect x="${x - 10}" y="${420 + ext * .5}" width="20" height="60" fill="#e7e7e0"/><line x1="${x - 10}" y1="${450 + ext * .5}" x2="${x + 10}" y2="${450 + ext * .5}" stroke="#d11" stroke-width="3"/>
+       <rect x="${x - 15}" y="390" width="30" height="${200 + ext}" rx="6" fill="#17191b" stroke="#000"/><text x="${x + 5}" y="${470}" font-size="11" fill="#ddd" transform="rotate(90 ${x + 5} 470)">SUPER SAMSON · SALTER</text><rect x="${x - 10}" y="${420 + ext * .5}" width="20" height="60" fill="#e7e7e0"/><line x1="${x - 10}" y1="${450 + ext * .5}" x2="${x + 10}" y2="${450 + ext * .5}" stroke="#d11" stroke-width="3"/>
        <path d="M${x} ${590 + ext} q0 22 -12 26" fill="none" stroke="#222" stroke-width="4"/>
        <rect x="${x + (n === 'W1' ? -128 : 26)}" y="470" width="100" height="46" rx="6" fill="#fff8da" stroke="#a5852a" stroke-width="2"/><text x="${x + (n === 'W1' ? -78 : 76)}" y="490" font-size="14" text-anchor="middle" fill="#333">${n} (kg)</text><text x="${x + (n === 'W1' ? -78 : 76)}" y="510" font-size="18" font-weight="800" text-anchor="middle" fill="#1d1d1d">${kg.toFixed(2)}</text>`; }).join('')}
-     <rect x="1652" y="770" width="200" height="190" rx="34" fill="#e4e6e2" stroke="#8b918d" stroke-width="3"/>${[0, 1, 2, 3, 4, 5].map(k => `<line x1="${1672 + k * 30}" y1="786" x2="${1672 + k * 30}" y2="944" stroke="#c3c7c2" stroke-width="7"/>`).join('')}
-     <rect x="1690" y="718" width="134" height="58" rx="6" fill="#e9ebe7" stroke="#7c827e" stroke-width="2"/>
-     <path d="M1555 ${616 + 40 * Math.min(1, kg1 / 14)} L1553 870 A88 88 0 0 0 1727 870 L1725 ${616 + 40 * Math.min(1, kg2 / 14)}" fill="none" stroke="#7a1e14" stroke-width="${8 + F * 4}"/>
-     <g transform="rotate(${ang} 1640 870)"><circle cx="1640" cy="870" r="84" fill="#b9bfc4" stroke="#5c6368" stroke-width="5"/><circle cx="1640" cy="870" r="56" fill="#d5dade" stroke="#7d8489" stroke-width="3"/>${[0, 120, 240].map(a => `<line x1="1640" y1="870" x2="${1640 + 52 * Math.cos(a * Math.PI / 180)}" y2="${870 + 52 * Math.sin(a * Math.PI / 180)}" stroke="#7d8489" stroke-width="6"/>`).join('')}<circle cx="1640" cy="870" r="16" fill="#62696e"/><rect x="1690" y="862" width="20" height="16" fill="#2b2f33"/></g>
+     <rect x="1652" y="770" width="200" height="190" rx="34" fill="#e9e5d2" stroke="#a29d86" stroke-width="3"/>${[0, 1, 2, 3, 4, 5].map(k => `<line x1="${1672 + k * 30}" y1="786" x2="${1672 + k * 30}" y2="944" stroke="#cfcab3" stroke-width="7"/>`).join('')}
+     <rect x="1690" y="718" width="134" height="58" rx="6" fill="#efebd9" stroke="#a29d86" stroke-width="2"/>
+     <path d="M1555 ${616 + 40 * Math.min(1, kg1 / 14)} L1553 870 A88 88 0 0 0 1727 870 L1725 ${616 + 40 * Math.min(1, kg2 / 14)}" fill="none" stroke="#1f6b45" stroke-width="${26 + F * 4}" stroke-opacity=".92"/>
+     <g transform="rotate(${ang} 1640 870)"><circle cx="1640" cy="870" r="84" fill="#c7ccd0" stroke="#6b7277" stroke-width="5"/><circle cx="1640" cy="870" r="70" fill="#d9dde0" stroke="#9aa1a6" stroke-width="2"/><circle cx="1640" cy="870" r="30" fill="#7d8489" stroke="#4d5358" stroke-width="3"/>${[0, 120, 240].map(a => `<line x1="1640" y1="870" x2="${1640 + 52 * Math.cos(a * Math.PI / 180)}" y2="${870 + 52 * Math.sin(a * Math.PI / 180)}" stroke="#7d8489" stroke-width="6"/>`).join('')}<circle cx="1640" cy="870" r="16" fill="#62696e"/><rect x="1690" y="862" width="20" height="16" fill="#2b2f33"/></g>
      ${st.lock ? `<rect x="1600" y="955" width="80" height="34" rx="5" fill="#ffd166" stroke="#7a5a00"/><text x="1640" y="978" font-size="16" font-weight="800" text-anchor="middle" fill="#3b2a00">LOCK</text>` : ''}
      <rect x="1450" y="1040" width="230" height="120" rx="14" fill="#2c3136" stroke="#111" stroke-width="2"/><rect x="1466" y="1060" width="198" height="62" rx="5" fill="#a9c9a3"/><text x="1655" y="1106" font-size="40" font-weight="800" text-anchor="end" fill="#18301a" font-family="ui-monospace,monospace">${Math.round(rpm)}</text>
      <text x="1565" y="1145" font-size="15" text-anchor="middle" fill="#dfe6ea">TACHOMETER · RPM ${w > 1 ? '↻' : w < -1 ? '↺' : ''}</text>
