@@ -62,9 +62,9 @@
 #clab li.cur .cl-sn{background:#d29a22;color:#111}
 #clab .cl-nav{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:6px;font-size:13px}
 #clab .cl-work{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);margin-top:8px}
-@media (min-width:1100px){#clab .cl-work{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"f s" "f c"}#clab .cl-frame{grid-area:f}#clab .cl-scope{grid-area:s}#clab .cl-ctl{grid-area:c}}
+@media (min-width:1100px){#clab .cl-work{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"f s";align-items:start}#clab .cl-frame{grid-area:f;max-height:calc(100vh - 16px)}#clab .cl-scope{grid-area:s}}
 #clab .cl-frame{position:relative;border:2px solid #2b5d76;border-radius:14px;background:#06121a;overflow:hidden}
-#clab .cl-stage{height:clamp(240px,60vh,680px);overflow:auto;border:0;border-radius:0;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+#clab .cl-stage{height:clamp(240px,60vh,680px);flex:0 0 auto;overflow:auto;border:0;border-radius:0;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
 #clab #clPanel{width:100%;margin:0 auto}
 #clab .cl-zoom{display:flex;gap:6px;align-items:center;justify-content:flex-end;padding:6px 8px;background:#0b1b24;border-bottom:1px solid #2b5d76;direction:ltr}
 #clab .cl-zoom button{width:40px;height:36px;border-radius:10px;border:1px solid #9fc3dc;background:rgba(11,27,36,.86);color:#fff;font-size:22px;line-height:1;cursor:pointer}
@@ -80,14 +80,12 @@
 #clab .cl-rot b{font-size:22px;display:block;margin-bottom:8px}
 #clab .cl-rot p{max-width:320px;margin:0 auto 14px;font-size:15px}
 #clab.cl-fs{position:fixed;inset:0;z-index:40;width:100vw;margin:0;overflow:auto;background:var(--bg,#fff);padding:8px}
-#clab.cl-fs .cl-work{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-areas:"f s" "f c"}
-#clab.cl-fs .cl-frame{grid-area:f}#clab.cl-fs .cl-scope{grid-area:s}#clab.cl-fs .cl-ctl{grid-area:c}
-#clab.cl-fs .cl-stage{height:calc(100vh - 70px)}
+#clab.cl-fs .cl-work{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-areas:"f s";align-items:start}
+#clab.cl-fs .cl-frame{grid-area:f;max-height:calc(100vh - 16px)}#clab.cl-fs .cl-scope{grid-area:s}
 #clab:fullscreen{background:#fff}
 @media (orientation:landscape) and (max-height:520px){
-#clab .cl-work{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"f s" "f c"}
-#clab .cl-frame{grid-area:f}#clab .cl-scope{grid-area:s}#clab .cl-ctl{grid-area:c}
-#clab .cl-stage{height:calc(100vh - 70px)}
+#clab .cl-work{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"f s";align-items:start}
+#clab .cl-frame{grid-area:f;max-height:calc(100vh - 16px)}#clab .cl-scope{grid-area:s}
 #clab .cl-tabs{flex-wrap:nowrap;overflow-x:auto}#clab .cl-tab{flex:0 0 auto}
 }
 
@@ -123,6 +121,16 @@
 @media (pointer:coarse){#clab .cl-sauto button{min-height:42px}}
 #clab .cl-sctl[hidden]{display:none}
 #clab .cl-sauto button.son.on{background:#7b3fe4;border-color:#a77bff;color:#fff}
+/* v5: controls live inside the trainer frame, under the panel photo */
+#clab .cl-frame{display:flex;flex-direction:column}
+#clab .cl-frame .cl-ctl{--cl-bg:#17313f;--cl-fg:#e6f2f8;--cl-b:#3d6a80;--line:#2b5d76;flex:1 1 auto;min-height:100px;overflow:auto;background:#0b1b24;color:#e6f2f8;border-top:2px solid #2b5d76;padding:8px 10px}
+#clab .cl-frame .cl-ctl h3{margin:0 0 6px;font-size:14px;color:#ffd27a}
+#clab .cl-frame .cl-ctl h3 small{font-weight:400;color:#9fc3dc;font-size:12px}
+#clab .cl-frame #clCtrls{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:2px 14px}
+#clab .cl-frame .cl-c{padding:4px 2px;gap:4px 8px}
+#clab .cl-frame .cl-c label{flex:1 1 120px;font-size:13px}
+#clab .cl-frame .cl-c input[type=range]{flex:1 1 120px;accent-color:#d29a22}
+#clab .cl-frame .cl-v{font-size:12px;color:#ffd27a;min-width:72px}
 </style>
 <script src="/assets/clab.js"></script>
 <script>clabInit(document.getElementById('clab'));</script>
