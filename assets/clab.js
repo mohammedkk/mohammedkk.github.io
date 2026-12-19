@@ -1375,6 +1375,12 @@ function build(root) {
   buildScopeCtl();
   $('#clSauto').onclick = ev => {
     const a = ev.target.closest('[data-s]'); if (!a) return; const k = a.dataset.s;
+    if (k === 'son') {
+      SON.ch = SON.ch === -1 ? 0 : SON.ch === 0 ? 1 : -1;
+      if (SON.ch >= 0) { try { sonNodes(); SON.next = 0; sonUpdate(); } catch (e) { SON.ch = -1; } if (!UI.sonTold) { UI.sonTold = 1; flashHint(L('صوت الإشارة: الحِدّة تتبع التردد، والعلوّ يتبع السعة، والوشيش يتبع الضوضاء، والارتجاف يتبع التضمين. إشارات الصوت (أقل من 5 kHz) تُسمع كما هي.', 'Signal sound: pitch follows frequency, loudness follows amplitude, hiss follows noise, wobble follows modulation. Audio-band signals (below 5 kHz) play as they are.')); } }
+      else sonStop();
+      sonButton(); return;
+    }
     if (k === 'adv') { SC.adv = !SC.adv; setTimeout(() => fitZoom(true), 0); }
     else { const i = +k.slice(1); SC.ch[i].auto = !SC.ch[i].auto; if (SC.ch[i].auto) { SC.ch[i].on = true; autoV(i); } }
     renderSauto(); updScopeCtl(); saveState();
@@ -1585,8 +1591,84 @@ function autoV(c) {
 function renderSauto() {
   const b = $('#clSauto'); if (!b) return;
   const chB = i => `<button type="button" data-s="a${i}" class="ch${i + 1}${SC.ch[i].auto ? ' on' : ''}">CH${i + 1} · ${SC.ch[i].auto ? L('تلقائي ✓', 'Automatic ✓') : L('يدوي', 'Manual')}</button>`;
-  b.innerHTML = chB(0) + chB(1) + `<button type="button" data-s="adv" class="adv${SC.adv ? ' on' : ''}">⚙ ${L('ضبط متقدم', 'Advanced settings')} ${SC.adv ? '▴' : '▾'}</button>`;
-  $('#clSctl').hidden = !SC.adv;
+  b.innerHTML = chB(0) + chB(1) + `<button type="button" id="clSon" data-s="son"></button><button type="button" data-s="adv" class="adv${SC.adv ? ' on' : ''}">⚙ ${L('ضبط متقدم', 'Advanced settings')} ${SC.adv ? '▴' : '▾'}</button>`;
+  $('#clSctl').hidden = !SC.adv; sonButton();
+}
+/* ----- live signal sound (sonification of the probed channel) -----
+   audio-band signals are played as they are; RF and pulse signals become a tone whose
+   pitch follows the frequency (log scale), loudness follows the amplitude, timbre follows the
+   wave shape, AM depth gives a tremolo, FM deviation a vibrato, and noise a hiss. */
+const SON = { ch: -1 };
+function sonNodes() {
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === 'suspended') actx.resume();
+  if (SON.master) return;
+  const A = actx, mk = g => { const n = A.createGain(); n.gain.value = g; return n; };
+  SON.master = mk(0.8); SON.master.connect(A.destination);
+  SON.osc = A.createOscillator(); SON.oscG = mk(0); SON.osc.connect(SON.oscG); SON.oscG.connect(SON.master); SON.osc.start();
+  SON.trem = A.createOscillator(); SON.tremG = mk(0); SON.trem.connect(SON.tremG); SON.tremG.connect(SON.oscG.gain); SON.trem.start();
+  SON.vib = A.createOscillator(); SON.vibG = mk(0); SON.vib.connect(SON.vibG); SON.vibG.connect(SON.osc.detune); SON.vib.start();
+  const nb = A.createBuffer(1, A.sampleRate * 2, A.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  SON.nz = A.createBufferSource(); SON.nz.buffer = nb; SON.nz.loop = true; const bp = A.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3500; bp.Q.value = 0.6;
+  SON.nzG = mk(0); SON.nz.connect(bp); bp.connect(SON.nzG); SON.nzG.connect(SON.master); SON.nz.start();
+  SON.bufG = mk(1); SON.bufG.connect(SON.master); SON.next = 0; SON.ts = 2;
+}
+function sonSet(p, v, tc) { p.setTargetAtTime(v, actx.currentTime, tc || 0.08); }
+function sonStop() { if (!SON.master) return; [SON.oscG.gain, SON.tremG.gain, SON.vibG.gain, SON.nzG.gain].forEach(p => sonSet(p, 0, 0.05)); }
+function sonUpdate() {
+  if (SON.ch < 0 || !SON.master) return;
+  const s = probeSig(SON.ch);
+  if (!s || s.zero || !SC.ch[SON.ch].on) { sonStop(); SON.mode = 'off'; return; }
+  const span = Math.min(Math.max(SC.tdiv * 10, 0.02), 0.05);
+  G.frame++; G.tA = 5; G.tB = 5 + span + 0.05;
+  const m = measure(s, 5, span); if (!m || !isFinite(m.vpp)) { sonStop(); return; }
+  const loud = v => clamp(20 * Math.log10(Math.max(v, 1e-6) / 0.01) / 60, 0, 1);   // 10 mVp-p = silent … 10 Vp-p = full, in dB
+  const f = m.f;
+  if (isFinite(f) && f >= 40 && f < 5000) {                    // audio band: play the real waveform
+    [SON.oscG.gain, SON.tremG.gain, SON.vibG.gain, SON.nzG.gain].forEach(p => sonSet(p, 0, 0.03));
+    SON.mode = 'audio'; if (SON.next - actx.currentTime > 0.3) return;
+    const sr = 24000, dur = 0.45, N = sr * dur | 0, buf = actx.createBuffer(1, N, sr), b = buf.getChannelData(0);
+    G.frame++; G.tA = SON.ts; G.tB = SON.ts + dur + 0.01;
+    let mean = 0; for (let i = 0; i < N; i++) { b[i] = s(SON.ts + i / sr); mean += b[i]; } mean /= N;
+    let pk = 1e-9; for (let i = 0; i < N; i++) { b[i] -= mean; pk = Math.max(pk, Math.abs(b[i])); }
+    const g = 0.85 * loud(2 * pk) / pk; for (let i = 0; i < N; i++) b[i] *= g;
+    SON.ts += dur; if (SON.ts > 60) SON.ts = 2;
+    const src = actx.createBufferSource(); src.buffer = buf; src.connect(SON.bufG);
+    const at = Math.max(SON.next, actx.currentTime + 0.04); src.start(at); SON.next = at + dur;
+    SON.mode = 'audio'; return;
+  }
+  SON.next = 0; SON.mode = 'tone';
+  // noise: whatever does not repeat after one period
+  const P = s.hold || (isFinite(f) && f > 0 ? 1 / f : 0);
+  G.frame++; G.tA = 5; G.tB = 5 + span + P + 0.01;
+  let nq = 0, n = 0;
+  for (let i = 0; i < 700; i++) { const t = 5 + span * Math.random(), a = s(t), d = P ? a - s(t + P) : a - m.mean; nq += d * d; n++; }
+  const nz = P ? Math.sqrt(nq / n / 2) : Math.sqrt(nq / n);
+  sonSet(SON.nzG.gain, 0.3 * loud(2 * nz));
+  if (!isFinite(f) || f <= 0) { sonSet(SON.oscG.gain, 0); sonSet(SON.tremG.gain, 0); return; }
+  const pitch = 180 * Math.pow(9, clamp((Math.log10(f) - 2.5) / 4.5, 0, 1));   // 300 Hz … 10 MHz  →  180 … 1620 Hz
+  sonSet(SON.osc.frequency, pitch, 0.05);
+  const fill = m.rms / Math.max(m.vpp / 2, 1e-9);                             // sine ≈ .71, square ≈ 1, narrow pulses < .6
+  const type = s.pulse || fill > 0.9 || fill < 0.55 ? 'square' : fill > 0.8 ? 'triangle' : 'sine';
+  if (SON.osc.type !== type) SON.osc.type = type;
+  const L = 0.42 * loud(m.vpp - 2 * nz) * (type === 'square' ? 0.45 : 1);
+  // AM: tremolo as deep as the modulation index, rate from the side-band spacing
+  let am = 0, fm = 0;
+  if (m.env && m.env.m > 0.04) {
+    am = Math.min(m.env.m, 1);
+    if (s.comps && s.comps.length > 1) { const fs = s.comps.map(k => k.f).sort((a, b) => a - b); let dmin = 1e9; for (let i = 1; i < fs.length; i++) { const d = fs[i] - fs[i - 1]; if (d > 1 && d < dmin) dmin = d; } fm = dmin < 1e9 ? dmin : 0; }
+  }
+  sonSet(SON.trem.frequency, 2.5 + 9 * clamp((fm || 1000) / 3400, 0, 1));
+  sonSet(SON.oscG.gain, L * (1 - am * 0.5)); sonSet(SON.tremG.gain, L * am * 0.5);
+  // FM: vibrato as wide as the deviation
+  const F = s.fm;
+  if (F && F.dev > 0) { sonSet(SON.vib.frequency, 2.5 + 9 * clamp(F.fa / 3400, 0, 1)); sonSet(SON.vibG.gain, 30 + 400 * clamp(F.dev / 10e3, 0, 1)); }
+  else sonSet(SON.vibG.gain, 0);
+}
+function sonButton() {
+  const b = $('#clSon'); if (!b) return;
+  b.innerHTML = SON.ch < 0 ? `🎧 ${L('صوت الإشارة: مطفأ', 'Signal sound: off')}` : `🎧 ${L('صوت الإشارة', 'Signal sound')}: CH${SON.ch + 1}`;
+  b.className = 'son' + (SON.ch < 0 ? '' : ' on ch' + (SON.ch + 1));
 }
 /* ----- panel ----- */
 function renderPanel() {
@@ -1684,7 +1766,7 @@ function clickPt(id) {
   }
   saveState(); renderPanel();
 }
-function flashHint(h) { const e = $('#clHint'); e.innerHTML = '⚠️ ' + h; e.classList.add('warn'); setTimeout(() => { e.classList.remove('warn'); renderTools(); }, 2600); }
+function flashHint(h) { const e = $('#clHint'); e.innerHTML = '⚠️ ' + h; e.classList.add('warn'); setTimeout(() => { e.classList.remove('warn'); renderTools(); }, Math.max(2600, h.length * 45)); }
 function drawBlocks(svg, tr) {
   svg.appendChild(sv('rect', { x: 0, y: 0, width: tr.w, height: tr.h, rx: 18, fill: '#101820' }));
   const box = (x, y, w, h, t, sub) => { svg.appendChild(sv('rect', { x, y, width: w, height: h, rx: 8, fill: '#16263a', stroke: '#cfe3f3', 'stroke-width': 2 })); const e = sv('text', { x: x + w / 2, y: y + h / 2 + (sub ? -4 : 6), 'text-anchor': 'middle', 'font-size': 19, fill: '#eaf4fb', 'font-weight': 700 }); e.textContent = t; svg.appendChild(e); if (sub) { const f = sv('text', { x: x + w / 2, y: y + h / 2 + 20, 'text-anchor': 'middle', 'font-size': 14, fill: '#9fc3dc' }); f.textContent = sub; svg.appendChild(f); } };
@@ -1875,6 +1957,7 @@ function loop(ts) {
     if (k !== UI.pkey) { UI.pkey = k; const keep = [0, 1].map(c => !SC.ch[c].auto && { ...SC.ch[c] }); autoScope(); keep.forEach((o, c) => { if (o) SC.ch[c] = o; }); updScopeCtl(); }
     else if (fc % 16 === 0) { autoV(0); autoV(1); }
   }
+  if (SON.ch >= 0 && (fc % 7 === 0 || (SON.mode === 'audio' && actx && SON.next - actx.currentTime < 0.25))) sonUpdate();
   const m = drawScope(cv, tNow); SC.meas = m;
   if (++fc % 4 === 0) { renderMeas(m); renderPb(); }
 }
@@ -1890,4 +1973,4 @@ function clabInit(root) {
   document.getElementById('lng') && document.getElementById('lng').addEventListener('click', () => setTimeout(() => { fillExp(); renderPanel(); renderSteps(); }, 0));
   requestAnimationFrame(loop);
 }
-window.clabInit=clabInit;})();
+window.clabInit=clabInit;if(window.CLAB_DEBUG)window.__clab={SON,UI,SC,S,measure,probeSig,G,sonUpdate};})();
