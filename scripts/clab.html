@@ -1,6 +1,5 @@
 <div id="clab"></div>
-<style>
-#clab{--cl-b:#1f5068;--cl-bg:#0f2633;--cl-fg:#cfeaf5}
+<style>#clab{--cl-b:#1f5068;--cl-bg:#0f2633;--cl-fg:#cfeaf5}
 #clab .cl-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 #clab .cl-tab{font:inherit;font-size:13px;font-weight:700;padding:6px 10px;border-radius:10px;border:1px solid var(--cl-b);background:var(--cl-bg);color:var(--cl-fg);cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:44px}
 #clab .cl-tab small{font-weight:400;opacity:.75;font-size:11px}
@@ -109,6 +108,20 @@
 #clab .cl-meas .cur td{color:#ff9be4}
 #clab #clScope{touch-action:pan-y}
 #clab .cl-hint.res{font-weight:700;opacity:1}
+
+#clab .cl-sauto{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#clab .cl-sauto button{font:inherit;font-size:13px;font-weight:700;min-height:34px;padding:0 12px;border-radius:9px;border:1px solid #4a5a66;background:#2e3a43;color:#e6eef3;cursor:pointer}
+#clab .cl-sauto button.ch1.on{background:#f5d10a;color:#111;border-color:#f5d10a}
+#clab .cl-sauto button.ch2.on{background:#19c3f0;color:#111;border-color:#19c3f0}
+#clab .cl-sauto button.adv{margin-inline-start:auto}
+#clab .cl-sauto button.adv.on{outline:2px solid #d29a22}
+#clab .cl-pow{background:#1f7a3f;color:#fff;border-color:#2fbf63}
+#clab .cl-pow.off{background:#7a1f1f;border-color:#e0574a}
+#clab .cl-pw{cursor:pointer}
+#clab .cl-pw.on circle:first-child{animation:clGlow 2.4s ease-in-out infinite}
+@keyframes clGlow{50%{opacity:.55}}
+@media (pointer:coarse){#clab .cl-sauto button{min-height:42px}}
+#clab .cl-sctl[hidden]{display:none}
 </style>
 <script src="/assets/clab.js"></script>
 <script>clabInit(document.getElementById('clab'));</script>

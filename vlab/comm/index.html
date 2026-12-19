@@ -38,8 +38,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <p><a class="tbtn ghost" href="/labs/comm.html">📘 <span lang="ar">صفحة مختبر الاتصالات</span><span lang="en">Communications lab page</span></a> <a class="tbtn ghost" href="/vlab/">🔧 <span lang="ar">المختبر الافتراضي للدوائر</span><span lang="en">Circuit virtual lab</span></a></p>
 <div class="note" style="border:2px solid #d97706;background:#fff7e6;color:#5a3a00;border-radius:12px;padding:10px 14px;margin:10px 0">⚠️ <b><span lang="ar">نسخة تجريبية قيد المراجعة</span><span lang="en">Experimental version under review</span></b> · <span lang="ar">الإشارات تُحسب من نماذج رياضية للدوائر؛ الأشكال صحيحة لكن بعض القيم (المستويات، الترددات الداخلية لبعض الأجهزة) تقريبية وقد تختلف عن الجهاز الحقيقي. لا تعتمد عليها في التقارير أو الدرجات حتى تكتمل المراجعة.</span><span lang="en">Signals are computed from mathematical models of the circuits; the shapes are right, but some values (levels, internal frequencies of some trainers) are approximate and may differ from the real trainer. Do not use them for reports or grading until the review is complete.</span></div>
 <div id="clab"></div>
-<style>
-#clab{--cl-b:#1f5068;--cl-bg:#0f2633;--cl-fg:#cfeaf5}
+<style>#clab{--cl-b:#1f5068;--cl-bg:#0f2633;--cl-fg:#cfeaf5}
 #clab .cl-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 #clab .cl-tab{font:inherit;font-size:13px;font-weight:700;padding:6px 10px;border-radius:10px;border:1px solid var(--cl-b);background:var(--cl-bg);color:var(--cl-fg);cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:44px}
 #clab .cl-tab small{font-weight:400;opacity:.75;font-size:11px}
@@ -148,8 +147,22 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 #clab .cl-meas .cur td{color:#ff9be4}
 #clab #clScope{touch-action:pan-y}
 #clab .cl-hint.res{font-weight:700;opacity:1}
+
+#clab .cl-sauto{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#clab .cl-sauto button{font:inherit;font-size:13px;font-weight:700;min-height:34px;padding:0 12px;border-radius:9px;border:1px solid #4a5a66;background:#2e3a43;color:#e6eef3;cursor:pointer}
+#clab .cl-sauto button.ch1.on{background:#f5d10a;color:#111;border-color:#f5d10a}
+#clab .cl-sauto button.ch2.on{background:#19c3f0;color:#111;border-color:#19c3f0}
+#clab .cl-sauto button.adv{margin-inline-start:auto}
+#clab .cl-sauto button.adv.on{outline:2px solid #d29a22}
+#clab .cl-pow{background:#1f7a3f;color:#fff;border-color:#2fbf63}
+#clab .cl-pow.off{background:#7a1f1f;border-color:#e0574a}
+#clab .cl-pw{cursor:pointer}
+#clab .cl-pw.on circle:first-child{animation:clGlow 2.4s ease-in-out infinite}
+@keyframes clGlow{50%{opacity:.55}}
+@media (pointer:coarse){#clab .cl-sauto button{min-height:42px}}
+#clab .cl-sctl[hidden]{display:none}
 </style>
-<script src="/assets/clab.js?v=6ed47c4f"></script>
+<script src="/assets/clab.js?v=cc22aef3"></script>
 <script>clabInit(document.getElementById('clab'));</script>
 
 </main>
