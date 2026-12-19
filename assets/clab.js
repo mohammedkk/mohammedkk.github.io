@@ -99,10 +99,11 @@ const PATTERNS = {
 };
 
 /* ---------- the trainer registry & probes ---------- */
-const UI = { tr: null, tool: 'ch1', cordFrom: null, probes: [null, null], cords: {} };
+const UI = { tr: null, tool: 'ch1', cordFrom: null, probes: [null, null], cords: {}, pow: {}, snd: true };
 let DEPTH = 0;
 function trSig(trId, pid) {
   const tr = T[trId]; if (!tr) return ZERO;
+  if (UI.pow[trId] === false) return ZERO;          // trainer switched off
   if (DEPTH > 8) return ZERO;                       // a cord loop (output fed back to its own input) gives no signal
   DEPTH++;
   try { return tr.sig(pid) || ZERO; } catch (e) { console.error(e); return ZERO; } finally { DEPTH--; }
@@ -120,7 +121,7 @@ const isWired = (trId, a, b) => (UI.cords[trId] || []).some(c => (c[0] === a && 
 const VDIV = [0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10];
 const TDIV = [5e-7, 1e-6, 2e-6, 5e-6, 1e-5, 2e-5, 5e-5, 1e-4, 2e-4, 5e-4, 1e-3, 2e-3, 5e-3, 1e-2, 2e-2, 5e-2];
 const SC = {
-  ch: [{ on: true, v: 0.5, cpl: 'DC', pos: 1.5 }, { on: true, v: 0.5, cpl: 'DC', pos: -1.5 }],
+  ch: [{ on: true, v: 0.5, cpl: 'DC', pos: 1.5, auto: true }, { on: true, v: 0.5, cpl: 'DC', pos: -1.5, auto: true }], adv: false,
   tdiv: 2e-4, trig: { src: 0, level: 0, slope: 1, mode: 'AUTO' }, xy: false, run: true, hpos: 0, zoom: 1,
   last: null
 };
@@ -336,7 +337,7 @@ function txParts() {
   return { au, dsb, bm, cer, ssb, out, m };
 }
 T.st2201 = {
-  id: 'st2201', short: 'TX', img: 'st2201.webp', w: 1500, h: 700, exps: [1, 3],
+  id: 'st2201', short: 'TX', img: 'st2201.webp', w: 1500, h: 700, power: { x: 102, y: 55 }, exps: [1, 3],
   name: { ar: 'ST2201 — مرسل DSB/SSB', en: 'ST2201 — DSB/SSB transmitter' },
   pt: {
     fm1: { x: 478, y: 118, n: 'fm→BM1', ar: 'الإشارة الصوتية fm الداخلة إلى المضمِّن المتوازن 1', en: 'audio fm into balanced modulator 1' },
@@ -427,7 +428,7 @@ function diodeDet(if2, RC) {                          // peak follower with RC d
   return { out: sig(f, 455e3 * 6, { tdiv: 2e-4 }), smooth: sig(smooth, 8e3), env };
 }
 T.st2202 = {
-  id: 'st2202', short: 'RX', img: 'st2202.webp', w: 1500, h: 735, exps: [2, 3],
+  id: 'st2202', short: 'RX', img: 'st2202.webp', w: 1500, h: 735, power: { x: 131, y: 55 }, exps: [2, 3],
   name: { ar: 'ST2202 — مستقبل DSB/SSB', en: 'ST2202 — DSB/SSB receiver' },
   pt: {
     tp1: { x: 150, y: 160, n: 'TP1', ar: 'TP1 الهوائي', en: 'TP1 antenna' },
@@ -553,61 +554,61 @@ function fmDet(kind) {
   return out;
 }
 T.st2203 = {
-  id: 'st2203', short: 'FM', img: 'st2203.webp', w: 1524, h: 1157, exps: [4], light: true,
+  id: 'st2203', short: 'FM', img: 'st2203.webp', w: 1800, h: 1350, exps: [4], power: { x: 1592, y: 47 },
   name: { ar: 'ST2203 — تضمين وكشف FM', en: 'ST2203 — FM modulation & detection' },
   pt: {
-    aout: { x: 48, y: 347, k: 'out', n: 'Audio out', ar: 'مقبس خرج مذبذب الصوت', en: 'audio oscillator output socket' },
-    tp1: { x: 101, y: 347, n: 'TP1', ar: 'TP1 خرج مذبذب الصوت', en: 'TP1 audio oscillator output' },
-    nin: { x: 47, y: 440, k: 'in', n: 'Noise in', ar: 'مقبس دخل الضوضاء NOISE INPUT', en: 'NOISE INPUT socket' },
-    tp5: { x: 97, y: 467, n: 'TP5', ar: 'TP5 دخل الضوضاء', en: 'TP5 noise input' },
-    ain: { x: 47, y: 815, k: 'in', n: 'Audio in', ar: 'مقبس دخل الصوت للمضمِّنات AUDIO INPUT', en: 'modulator AUDIO INPUT socket' },
-    tp6: { x: 105, y: 627, n: 'TP6', ar: 'TP6 الصوت الداخل للمضمِّن الرادي', en: 'TP6 audio into the reactance modulator' },
-    tp14: { x: 102, y: 967, n: 'TP14', ar: 'TP14 الصوت الداخل لمضمِّن الفاراكتور', en: 'TP14 audio into the varactor modulator' },
-    tp13: { x: 387, y: 581, n: 'TP13', ar: 'TP13 خرج المضمِّن الرادي', en: 'TP13 reactance modulator output' },
-    tp24: { x: 387, y: 1013, n: 'TP24', ar: 'TP24 الدائرة الرنينية للفاراكتور (لا تحمّلها)', en: 'TP24 varactor tank (do not load)' },
-    tp34: { x: 760, y: 693, n: 'TP34', ar: 'TP34 خرج FM', en: 'TP34 FM output' },
-    fmo: { x: 758, y: 795, k: 'out', n: 'FM out', ar: 'مقبس خرج FM', en: 'FM OUTPUT socket' },
-    qin: { x: 833, y: 320, k: 'in', n: 'Quad in', ar: 'دخل كاشف التربيع', en: 'quadrature detector input' },
-    tp41: { x: 833, y: 217, n: 'TP41', ar: 'TP41 دخل كاشف التربيع', en: 'TP41 quadrature detector input' },
-    qout: { x: 1127, y: 320, k: 'out', n: 'Quad out', ar: 'خرج كاشف التربيع', en: 'quadrature detector output' },
-    tp46: { x: 1129, y: 217, n: 'TP46', ar: 'TP46 خرج كاشف التربيع', en: 'TP46 quadrature detector output' },
-    din: { x: 1208, y: 320, k: 'in', n: 'Detuned in', ar: 'دخل كاشف الرنين المنزاح', en: 'detuned resonant detector input' },
-    tp35: { x: 1208, y: 217, n: 'TP35', ar: 'TP35 دخل الكاشف المنزاح', en: 'TP35 detuned detector input' },
-    dout: { x: 1489, y: 320, k: 'out', n: 'Detuned out', ar: 'خرج الكاشف المنزاح', en: 'detuned detector output' },
-    tp40: { x: 1489, y: 213, n: 'TP40', ar: 'TP40 خرج الكاشف المنزاح', en: 'TP40 detuned detector output' },
-    fsin: { x: 833, y: 617, k: 'in', n: 'FS/Ratio in', ar: 'دخل كاشف فوستر-سيلي/النسبة', en: 'Foster–Seeley/ratio input' },
-    tp47: { x: 833, y: 515, n: 'TP47', ar: 'TP47 دخل فوستر-سيلي/النسبة', en: 'TP47 Foster–Seeley/ratio input' },
-    fso: { x: 1130, y: 512, k: 'out', n: 'FS out', ar: 'خرج فوستر-سيلي', en: 'Foster–Seeley output' },
-    tp52: { x: 1130, y: 451, n: 'TP52', ar: 'TP52 خرج فوستر-سيلي', en: 'TP52 Foster–Seeley output' },
-    rto: { x: 1130, y: 717, k: 'out', n: 'Ratio out', ar: 'خرج كاشف النسبة', en: 'ratio detector output' },
-    tp53: { x: 1131, y: 612, n: 'TP53', ar: 'TP53 خرج كاشف النسبة', en: 'TP53 ratio detector output' },
-    pin: { x: 1181, y: 597, k: 'in', n: 'PLL in', ar: 'دخل كاشف PLL', en: 'PLL detector input' },
-    tp54: { x: 1217, y: 492, n: 'TP54', ar: 'TP54 دخل PLL', en: 'TP54 PLL input' },
-    pout: { x: 1489, y: 565, k: 'out', n: 'PLL out', ar: 'خرج PLL', en: 'PLL output' },
-    tp60: { x: 1490, y: 457, n: 'TP60', ar: 'TP60 خرج PLL', en: 'TP60 PLL output' },
-    lin: { x: 833, y: 955, k: 'in', n: 'Lim in', ar: 'دخل المحدِّد', en: 'limiter input' },
-    tp61: { x: 833, y: 852, n: 'TP61', ar: 'TP61 دخل المحدِّد', en: 'TP61 limiter input' },
-    lout: { x: 1129, y: 955, k: 'out', n: 'Lim out', ar: 'خرج المحدِّد', en: 'limiter output' },
-    tp68: { x: 1129, y: 852, n: 'TP68', ar: 'TP68 خرج المحدِّد', en: 'TP68 limiter output' },
-    fin: { x: 1209, y: 955, k: 'in', n: 'LPF in', ar: 'دخل المرشح/المكبّر', en: 'LPF/amplifier input' },
-    tp69: { x: 1209, y: 852, n: 'TP69', ar: 'TP69 دخل المرشح', en: 'TP69 LPF input' },
-    fout: { x: 1489, y: 955, k: 'out', n: 'LPF out', ar: 'خرج المرشح/المكبّر', en: 'LPF/amplifier output' },
-    tp73: { x: 1489, y: 837, n: 'TP73', ar: 'TP73 الصوت المستعاد', en: 'TP73 recovered audio' },
-    vin: { x: 507, y: 1125, k: 'in', n: 'VCO in', ar: 'دخل VCO', en: 'VCO modulator input' },
-    vout: { x: 634, y: 1125, k: 'out', n: 'VCO out', ar: 'خرج VCO', en: 'VCO modulator output' }
+    aout: { x: 109, y: 306, k: 'out', n: 'Audio out', ar: 'مقبس خرج مذبذب الصوت', en: 'audio oscillator output socket' },
+    tp1: { x: 180, y: 307, n: 'TP1', ar: 'TP1 خرج مذبذب الصوت', en: 'TP1 audio oscillator output' },
+    nin: { x: 109, y: 407, k: 'in', n: 'Noise in', ar: 'مقبس دخل الضوضاء NOISE INPUT', en: 'NOISE INPUT socket' },
+    tp5: { x: 154, y: 431, n: 'TP5', ar: 'TP5 دخل الضوضاء', en: 'TP5 noise input' },
+    ain: { x: 96, y: 825, k: 'in', n: 'Audio in', ar: 'مقبس دخل الصوت للمضمِّنات AUDIO INPUT', en: 'modulator AUDIO INPUT socket' },
+    tp6: { x: 161, y: 585, n: 'TP6', ar: 'TP6 الصوت الداخل للمضمِّن الرادي', en: 'TP6 audio into the reactance modulator' },
+    tp14: { x: 143, y: 1010, n: 'TP14', ar: 'TP14 الصوت الداخل لمضمِّن الفاراكتور', en: 'TP14 audio into the varactor modulator' },
+    tp13: { x: 467, y: 538, n: 'TP13', ar: 'TP13 خرج المضمِّن الرادي', en: 'TP13 reactance modulator output' },
+    tp24: { x: 467, y: 1054, n: 'TP24', ar: 'TP24 الدائرة الرنينية للفاراكتور (لا تحمّلها)', en: 'TP24 varactor tank (do not load)' },
+    tp34: { x: 846, y: 729, n: 'TP34', ar: 'TP34 خرج FM', en: 'TP34 FM output' },
+    fmo: { x: 846, y: 824, k: 'out', n: 'FM out', ar: 'مقبس خرج FM', en: 'FM OUTPUT socket' },
+    qin: { x: 964, y: 302, k: 'in', n: 'Quad in', ar: 'دخل كاشف التربيع', en: 'quadrature detector input' },
+    tp41: { x: 964, y: 180, n: 'TP41', ar: 'TP41 دخل كاشف التربيع', en: 'TP41 quadrature detector input' },
+    qout: { x: 1324, y: 306, k: 'out', n: 'Quad out', ar: 'خرج كاشف التربيع', en: 'quadrature detector output' },
+    tp46: { x: 1322, y: 208, n: 'TP46', ar: 'TP46 خرج كاشف التربيع', en: 'TP46 quadrature detector output' },
+    din: { x: 1385, y: 306, k: 'in', n: 'Detuned in', ar: 'دخل كاشف الرنين المنزاح', en: 'detuned resonant detector input' },
+    tp35: { x: 1384, y: 214, n: 'TP35', ar: 'TP35 دخل الكاشف المنزاح', en: 'TP35 detuned detector input' },
+    dout: { x: 1719, y: 307, k: 'out', n: 'Detuned out', ar: 'خرج الكاشف المنزاح', en: 'detuned detector output' },
+    tp40: { x: 1721, y: 202, n: 'TP40', ar: 'TP40 خرج الكاشف المنزاح', en: 'TP40 detuned detector output' },
+    fsin: { x: 968, y: 620, k: 'in', n: 'FS/Ratio in', ar: 'دخل كاشف فوستر-سيلي/النسبة', en: 'Foster–Seeley/ratio input' },
+    tp47: { x: 968, y: 450, n: 'TP47', ar: 'TP47 دخل فوستر-سيلي/النسبة', en: 'TP47 Foster–Seeley/ratio input' },
+    fso: { x: 1328, y: 520, k: 'out', n: 'FS out', ar: 'خرج فوستر-سيلي', en: 'Foster–Seeley output' },
+    tp52: { x: 1328, y: 450, n: 'TP52', ar: 'TP52 خرج فوستر-سيلي', en: 'TP52 Foster–Seeley output' },
+    rto: { x: 1335, y: 726, k: 'out', n: 'Ratio out', ar: 'خرج كاشف النسبة', en: 'ratio detector output' },
+    tp53: { x: 1334, y: 641, n: 'TP53', ar: 'TP53 خرج كاشف النسبة', en: 'TP53 ratio detector output' },
+    pin: { x: 1378, y: 572, k: 'in', n: 'PLL in', ar: 'دخل كاشف PLL', en: 'PLL detector input' },
+    tp54: { x: 1401, y: 448, n: 'TP54', ar: 'TP54 دخل PLL', en: 'TP54 PLL input' },
+    pout: { x: 1721, y: 556, k: 'out', n: 'PLL out', ar: 'خرج PLL', en: 'PLL output' },
+    tp60: { x: 1727, y: 459, n: 'TP60', ar: 'TP60 خرج PLL', en: 'TP60 PLL output' },
+    lin: { x: 974, y: 1018, k: 'in', n: 'Lim in', ar: 'دخل المحدِّد', en: 'limiter input' },
+    tp61: { x: 970, y: 855, n: 'TP61', ar: 'TP61 دخل المحدِّد', en: 'TP61 limiter input' },
+    lout: { x: 1340, y: 1012, k: 'out', n: 'Lim out', ar: 'خرج المحدِّد', en: 'limiter output' },
+    tp68: { x: 1336, y: 853, n: 'TP68', ar: 'TP68 خرج المحدِّد', en: 'TP68 limiter output' },
+    fin: { x: 1404, y: 1012, k: 'in', n: 'LPF in', ar: 'دخل المرشح/المكبّر', en: 'LPF/amplifier input' },
+    tp69: { x: 1401, y: 853, n: 'TP69', ar: 'TP69 دخل المرشح', en: 'TP69 LPF input' },
+    fout: { x: 1771, y: 1005, k: 'out', n: 'LPF out', ar: 'خرج المرشح/المكبّر', en: 'LPF/amplifier output' },
+    tp73: { x: 1768, y: 855, n: 'TP73', ar: 'TP73 الصوت المستعاد', en: 'TP73 recovered audio' },
+    vin: { x: 576, y: 1217, k: 'in', n: 'VCO in', ar: 'دخل VCO', en: 'VCO modulator input' },
+    vout: { x: 739, y: 1217, k: 'out', n: 'VCO out', ar: 'خرج VCO', en: 'VCO modulator output' }
   },
   ctrls: [
-    { k: 'aAmp', t: 'range', min: 0, max: 1, step: .01, x: 160, y: 258, ar: 'سعة مذبذب الصوت', en: 'Audio AMPLITUDE', f: v => (5 * v).toFixed(2) + ' Vp-p' },
-    { k: 'aFreq', t: 'range', min: 300, max: 3400, step: 10, x: 443, y: 258, ar: 'تردد مذبذب الصوت', en: 'Audio FREQUENCY', f: v => v + ' Hz' },
-    { k: 'mod', t: 'sel', o: ['VARACTOR', 'REACTANCE'], x: 420, y: 795, ar: 'مفتاح المضمِّن', en: 'Modulator switch' },
-    { k: 'vc', t: 'range', min: 0, max: 1, step: .005, x: 280, y: 1050, ar: 'تردد الحامل — الفاراكتور', en: 'Varactor CARRIER FREQUENCY', f: v => (430 + 50 * v).toFixed(1) + ' kHz' },
-    { k: 'rc', t: 'range', min: 0, max: 1, step: .005, x: 217, y: 690, ar: 'تردد الحامل — الرادي', en: 'Reactance CARRIER FREQUENCY', f: v => (453 + 7 * v).toFixed(2) + ' kHz' },
-    { k: 'mix', t: 'range', min: 0, max: 1, step: .01, x: 652, y: 887, ar: 'سعة الخالط/المكبّر', en: 'Mixer/amplifier AMPLITUDE', f: v => (2 * (0.04 + 0.56 * v)).toFixed(2) + ' Vp-p' },
-    { k: 'fsr', t: 'sel', o: ['RATIO', 'FOSTER-SEELEY'], x: 980, y: 700, ar: 'مفتاح فوستر-سيلي/النسبة', en: 'Foster–Seeley/ratio switch' },
-    { k: 'pll', t: 'range', min: 0, max: 1, step: .005, x: 1437, y: 668, ar: 'ضبط تردد PLL', en: 'PLL FREQUENCY ADJUST', f: v => (400 + 120 * v).toFixed(1) + ' kHz' },
-    { k: 'lpg', t: 'range', min: 0, max: 1, step: .01, x: 1330, y: 1105, ar: 'كسب المرشح/المكبّر GAIN', en: 'LPF/amplifier GAIN', f: v => '×' + (8 * v).toFixed(1) },
-    { k: 'ng', t: 'chk', x: 40, y: 500, ar: 'مولّد الدوال الخارجي موصول إلى NOISE INPUT', en: 'External function generator on NOISE INPUT' },
-    { k: 'ngA', t: 'range', min: 0, max: .5, step: .01, x: 40, y: 530, ar: 'سعة المولّد الخارجي', en: 'Generator level', f: v => (v * 1000).toFixed(0) + ' mVp-p' }
+    { k: 'aAmp', t: 'range', min: 0, max: 1, step: .01, x: 253, y: 225, ar: 'سعة مذبذب الصوت', en: 'Audio AMPLITUDE', f: v => (5 * v).toFixed(2) + ' Vp-p' },
+    { k: 'aFreq', t: 'range', min: 300, max: 3400, step: 10, x: 529, y: 214, ar: 'تردد مذبذب الصوت', en: 'Audio FREQUENCY', f: v => v + ' Hz' },
+    { k: 'mod', t: 'sel', o: ['VARACTOR', 'REACTANCE'], x: 490, y: 812, ar: 'مفتاح المضمِّن', en: 'Modulator switch' },
+    { k: 'vc', t: 'range', min: 0, max: 1, step: .005, x: 360, y: 1153, ar: 'تردد الحامل — الفاراكتور', en: 'Varactor CARRIER FREQUENCY', f: v => (430 + 50 * v).toFixed(1) + ' kHz' },
+    { k: 'rc', t: 'range', min: 0, max: 1, step: .005, x: 264, y: 692, ar: 'تردد الحامل — الرادي', en: 'Reactance CARRIER FREQUENCY', f: v => (453 + 7 * v).toFixed(2) + ' kHz' },
+    { k: 'mix', t: 'range', min: 0, max: 1, step: .01, x: 739, y: 945, ar: 'سعة الخالط/المكبّر', en: 'Mixer/amplifier AMPLITUDE', f: v => (2 * (0.04 + 0.56 * v)).toFixed(2) + ' Vp-p' },
+    { k: 'fsr', t: 'sel', o: ['RATIO', 'FOSTER-SEELEY'], x: 1148, y: 709, ar: 'مفتاح فوستر-سيلي/النسبة', en: 'Foster–Seeley/ratio switch' },
+    { k: 'pll', t: 'range', min: 0, max: 1, step: .005, x: 1676, y: 675, ar: 'ضبط تردد PLL', en: 'PLL FREQUENCY ADJUST', f: v => (400 + 120 * v).toFixed(1) + ' kHz' },
+    { k: 'lpg', t: 'range', min: 0, max: 1, step: .01, x: 1598, y: 1142, ar: 'كسب المرشح/المكبّر GAIN', en: 'LPF/amplifier GAIN', f: v => '×' + (8 * v).toFixed(1) },
+    { k: 'ng', t: 'chk', x: 68, y: 461, ar: 'مولّد الدوال الخارجي موصول إلى NOISE INPUT', en: 'External function generator on NOISE INPUT' },
+    { k: 'ngA', t: 'range', min: 0, max: .5, step: .01, x: 68, y: 501, ar: 'سعة المولّد الخارجي', en: 'Generator level', f: v => (v * 1000).toFixed(0) + ' mVp-p' }
   ],
   sig(id) {
     const s = S.st2203, au = fmAudio(), get = sock => resolveIn('st2203', sock) || ZERO;
@@ -696,39 +697,39 @@ function pwmOut() {
   }, fs * 60, { tdiv: 1e-4 });
 }
 T.st2110 = {
-  id: 'st2110', short: 'PULSE', img: 'st2110.webp', w: 1400, h: 1053, exps: [5],
+  id: 'st2110', short: 'PULSE', img: 'st2110.webp', w: 2019, h: 1534, exps: [5], power: { x: 125, y: 111 },
   name: { ar: 'ST2110 — PAM و PPM و PWM', en: 'ST2110 — PAM, PPM and PWM' },
   pt: {
-    p8: { x: 104, y: 188, k: 'out', n: '8 kHz', ar: 'نبضات 8 kHz', en: '8 kHz pulses' }, p16: { x: 182, y: 188, k: 'out', n: '16 kHz', ar: 'نبضات 16 kHz', en: '16 kHz pulses' },
-    p32: { x: 104, y: 247, k: 'out', n: '32 kHz', ar: 'نبضات 32 kHz', en: '32 kHz pulses' }, p64: { x: 182, y: 247, k: 'out', n: '64 kHz', ar: 'نبضات 64 kHz', en: '64 kHz pulses' },
-    tp16: { x: 100, y: 402, n: 'TP16', ar: 'TP16 الموجة المربعة', en: 'TP16 square wave' },
-    sq1: { x: 182, y: 405, k: 'out', n: 'Square', ar: 'خرج الموجة المربعة', en: 'square-wave output' }, sq2: { x: 182, y: 488, k: 'out', n: 'Square', ar: 'خرج الموجة المربعة', en: 'square-wave output' },
-    tp15: { x: 100, y: 590, n: 'TP15', ar: 'TP15 الموجة الجيبية', en: 'TP15 sine wave' },
-    sin1: { x: 182, y: 592, k: 'out', n: 'Sine', ar: 'خرج الموجة الجيبية', en: 'sine-wave output' }, sin2: { x: 182, y: 677, k: 'out', n: 'Sine', ar: 'خرج الموجة الجيبية', en: 'sine-wave output' },
-    pamP: { x: 292, y: 299, k: 'in', n: 'PAM pulse in', ar: 'دخل النبضات PAM', en: 'PAM pulse input' }, pamM: { x: 292, y: 424, k: 'in', n: 'PAM mod in', ar: 'دخل إشارة التضمين PAM', en: 'PAM modulation input' },
-    tp1: { x: 322, y: 256, n: 'TP1', ar: 'TP1 نبضات المعاينة', en: 'TP1 sampling pulses' }, tp2: { x: 322, y: 381, n: 'TP2', ar: 'TP2 إشارة التضمين', en: 'TP2 modulating signal' },
-    tp3: { x: 507, y: 175, n: 'TP3', ar: 'TP3 خرج المعاينة الطبيعية', en: 'TP3 natural sample output' }, pamS: { x: 543, y: 220, k: 'out', n: 'Sample out', ar: 'مقبس خرج المعاينة', en: 'sample output socket' },
-    tp4: { x: 507, y: 318, n: 'TP4', ar: 'TP4 خرج المعاينة والإمساك', en: 'TP4 sample & hold output' }, pamH: { x: 543, y: 361, k: 'out', n: 'S&H out', ar: 'مقبس خرج المعاينة والإمساك', en: 'sample & hold socket' },
-    tp5: { x: 509, y: 470, n: 'TP5', ar: 'TP5 خرج القمة المسطحة', en: 'TP5 flat-top output' }, pamF: { x: 543, y: 511, k: 'out', n: 'Flat out', ar: 'مقبس خرج القمة المسطحة', en: 'flat-top socket' },
-    ppmM: { x: 640, y: 264, k: 'in', n: 'PPM in', ar: 'دخل إشارة PPM', en: 'PPM modulation input' }, tp6: { x: 639, y: 178, n: 'TP6', ar: 'TP6 دخل PPM', en: 'TP6 PPM input' },
-    tp7: { x: 811, y: 177, n: 'TP7', ar: 'TP7 خرج PPM', en: 'TP7 PPM output' }, ppmO: { x: 811, y: 264, k: 'out', n: 'PPM out', ar: 'مقبس خرج PPM', en: 'PPM output socket' },
-    pwmP: { x: 898, y: 183, k: 'in', n: 'PWM pulse in', ar: 'دخل النبضات PWM', en: 'PWM pulse input' }, pwmM: { x: 898, y: 306, k: 'in', n: 'PWM mod in', ar: 'دخل إشارة PWM', en: 'PWM modulation input' },
-    tp8: { x: 934, y: 176, n: 'TP8', ar: 'TP8 نبضات PWM', en: 'TP8 PWM pulse input' }, tp9: { x: 935, y: 300, n: 'TP9', ar: 'TP9 إشارة PWM', en: 'TP9 PWM modulating signal' },
-    tp10: { x: 1039, y: 198, n: 'TP10', ar: 'TP10 خرج PWM', en: 'TP10 PWM output' }, pwmO: { x: 1068, y: 243, k: 'out', n: 'PWM out', ar: 'مقبس خرج PWM', en: 'PWM output socket' },
-    lpfI: { x: 1150, y: 242, k: 'in', n: 'LPF in', ar: 'دخل المرشح', en: 'LPF input' }, tp11: { x: 1186, y: 198, n: 'TP11', ar: 'TP11 دخل المرشح', en: 'TP11 LPF input' },
-    tp12: { x: 1297, y: 198, n: 'TP12', ar: 'TP12 خرج المرشح', en: 'TP12 LPF output' }, lpfO: { x: 1322, y: 242, k: 'out', n: 'LPF out', ar: 'خرج المرشح', en: 'LPF output' },
-    acI: { x: 1150, y: 524, k: 'in', n: 'AC amp in', ar: 'دخل المكبّر AC', en: 'AC amplifier input' }, tp13: { x: 1192, y: 485, n: 'TP13', ar: 'TP13 دخل المكبّر', en: 'TP13 amplifier input' },
-    tp14: { x: 1300, y: 485, n: 'TP14', ar: 'TP14 خرج المكبّر', en: 'TP14 amplifier output' }, acO: { x: 1322, y: 524, k: 'out', n: 'AC amp out', ar: 'خرج المكبّر AC', en: 'AC amplifier output' },
-    dc1: { x: 465, y: 818, k: 'out', n: 'DC out', ar: 'خرج DC', en: 'DC output' }, dc2: { x: 550, y: 818, k: 'out', n: 'DC out', ar: 'خرج DC', en: 'DC output' },
-    mic: { x: 812, y: 818, k: 'out', n: 'Audio in out', ar: 'خرج مكبّر المايكروفون', en: 'microphone amplifier output' },
-    spk: { x: 902, y: 818, k: 'in', n: 'Audio out in', ar: 'دخل مكبّر السماعة', en: 'audio output (headphone) input' }
+    p8: { x: 176, y: 293, k: 'out', n: '8 kHz', ar: 'نبضات 8 kHz', en: '8 kHz pulses' }, p16: { x: 285, y: 293, k: 'out', n: '16 kHz', ar: 'نبضات 16 kHz', en: '16 kHz pulses' },
+    p32: { x: 176, y: 376, k: 'out', n: '32 kHz', ar: 'نبضات 32 kHz', en: '32 kHz pulses' }, p64: { x: 285, y: 376, k: 'out', n: '64 kHz', ar: 'نبضات 64 kHz', en: '64 kHz pulses' },
+    tp16: { x: 170, y: 593, n: 'TP16', ar: 'TP16 الموجة المربعة', en: 'TP16 square wave' },
+    sq1: { x: 285, y: 597, k: 'out', n: 'Square', ar: 'خرج الموجة المربعة', en: 'square-wave output' }, sq2: { x: 285, y: 713, k: 'out', n: 'Square', ar: 'خرج الموجة المربعة', en: 'square-wave output' },
+    tp15: { x: 170, y: 856, n: 'TP15', ar: 'TP15 الموجة الجيبية', en: 'TP15 sine wave' },
+    sin1: { x: 285, y: 859, k: 'out', n: 'Sine', ar: 'خرج الموجة الجيبية', en: 'sine-wave output' }, sin2: { x: 285, y: 978, k: 'out', n: 'Sine', ar: 'خرج الموجة الجيبية', en: 'sine-wave output' },
+    pamP: { x: 439, y: 449, k: 'in', n: 'PAM pulse in', ar: 'دخل النبضات PAM', en: 'PAM pulse input' }, pamM: { x: 439, y: 624, k: 'in', n: 'PAM mod in', ar: 'دخل إشارة التضمين PAM', en: 'PAM modulation input' },
+    tp1: { x: 481, y: 388, n: 'TP1', ar: 'TP1 نبضات المعاينة', en: 'TP1 sampling pulses' }, tp2: { x: 481, y: 563, n: 'TP2', ar: 'TP2 إشارة التضمين', en: 'TP2 modulating signal' },
+    tp3: { x: 740, y: 275, n: 'TP3', ar: 'TP3 خرج المعاينة الطبيعية', en: 'TP3 natural sample output' }, pamS: { x: 790, y: 338, k: 'out', n: 'Sample out', ar: 'مقبس خرج المعاينة', en: 'sample output socket' },
+    tp4: { x: 740, y: 475, n: 'TP4', ar: 'TP4 خرج المعاينة والإمساك', en: 'TP4 sample & hold output' }, pamH: { x: 790, y: 535, k: 'out', n: 'S&H out', ar: 'مقبس خرج المعاينة والإمساك', en: 'sample & hold socket' },
+    tp5: { x: 743, y: 688, n: 'TP5', ar: 'TP5 خرج القمة المسطحة', en: 'TP5 flat-top output' }, pamF: { x: 790, y: 745, k: 'out', n: 'Flat out', ar: 'مقبس خرج القمة المسطحة', en: 'flat-top socket' },
+    ppmM: { x: 926, y: 400, k: 'in', n: 'PPM in', ar: 'دخل إشارة PPM', en: 'PPM modulation input' }, tp6: { x: 925, y: 279, n: 'TP6', ar: 'TP6 دخل PPM', en: 'TP6 PPM input' },
+    tp7: { x: 1165, y: 278, n: 'TP7', ar: 'TP7 خرج PPM', en: 'TP7 PPM output' }, ppmO: { x: 1165, y: 400, k: 'out', n: 'PPM out', ar: 'مقبس خرج PPM', en: 'PPM output socket' },
+    pwmP: { x: 1287, y: 286, k: 'in', n: 'PWM pulse in', ar: 'دخل النبضات PWM', en: 'PWM pulse input' }, pwmM: { x: 1287, y: 458, k: 'in', n: 'PWM mod in', ar: 'دخل إشارة PWM', en: 'PWM modulation input' },
+    tp8: { x: 1338, y: 276, n: 'TP8', ar: 'TP8 نبضات PWM', en: 'TP8 PWM pulse input' }, tp9: { x: 1339, y: 450, n: 'TP9', ar: 'TP9 إشارة PWM', en: 'TP9 PWM modulating signal' },
+    tp10: { x: 1485, y: 307, n: 'TP10', ar: 'TP10 خرج PWM', en: 'TP10 PWM output' }, pwmO: { x: 1525, y: 370, k: 'out', n: 'PWM out', ar: 'مقبس خرج PWM', en: 'PWM output socket' },
+    lpfI: { x: 1640, y: 369, k: 'in', n: 'LPF in', ar: 'دخل المرشح', en: 'LPF input' }, tp11: { x: 1690, y: 307, n: 'TP11', ar: 'TP11 دخل المرشح', en: 'TP11 LPF input' },
+    tp12: { x: 1846, y: 307, n: 'TP12', ar: 'TP12 خرج المرشح', en: 'TP12 LPF output' }, lpfO: { x: 1881, y: 369, k: 'out', n: 'LPF out', ar: 'خرج المرشح', en: 'LPF output' },
+    acI: { x: 1640, y: 764, k: 'in', n: 'AC amp in', ar: 'دخل المكبّر AC', en: 'AC amplifier input' }, tp13: { x: 1699, y: 709, n: 'TP13', ar: 'TP13 دخل المكبّر', en: 'TP13 amplifier input' },
+    tp14: { x: 1850, y: 709, n: 'TP14', ar: 'TP14 خرج المكبّر', en: 'TP14 amplifier output' }, acO: { x: 1881, y: 764, k: 'out', n: 'AC amp out', ar: 'خرج المكبّر AC', en: 'AC amplifier output' },
+    dc1: { x: 681, y: 1175, k: 'out', n: 'DC out', ar: 'خرج DC', en: 'DC output' }, dc2: { x: 800, y: 1175, k: 'out', n: 'DC out', ar: 'خرج DC', en: 'DC output' },
+    mic: { x: 1167, y: 1175, k: 'out', n: 'Audio in out', ar: 'خرج مكبّر المايكروفون', en: 'microphone amplifier output' },
+    spk: { x: 1293, y: 1175, k: 'in', n: 'Audio out in', ar: 'دخل مكبّر السماعة', en: 'audio output (headphone) input' }
   },
   ctrls: [
-    { k: 'sw1', t: 'sel', o: ['1k', '2k'], x: 103, y: 487, ar: 'المفتاح SW1 (تردد الدالة)', en: 'SW1 (function frequency)' },
-    { k: 'sinA', t: 'range', min: 0, max: 1, step: .01, x: 88, y: 675, ar: 'سعة الموجة الجيبية', en: 'Sine AMPLITUDE', f: v => (8 * v).toFixed(2) + ' Vp-p' },
-    { k: 'dc', t: 'range', min: 0, max: 1, step: .01, x: 340, y: 820, ar: 'مستوى DC', en: 'DC level', f: v => (4 * v).toFixed(2) + ' V' },
-    { k: 'acg', t: 'range', min: 0, max: 1, step: .01, x: 1160, y: 415, ar: 'كسب المكبّر AC', en: 'AC amplifier GAIN', f: v => '×' + (1 + 9 * v).toFixed(1) },
-    { k: 'mic', t: 'chk', x: 638, y: 820, ar: 'تكلّم في المايكروفون', en: 'Speak into the microphone' }
+    { k: 'sw1', t: 'sel', o: ['1k', '2k'], x: 174, y: 712, ar: 'المفتاح SW1 (تردد الدالة)', en: 'SW1 (function frequency)' },
+    { k: 'sinA', t: 'range', min: 0, max: 1, step: .01, x: 153, y: 975, ar: 'سعة الموجة الجيبية', en: 'Sine AMPLITUDE', f: v => (8 * v).toFixed(2) + ' Vp-p' },
+    { k: 'dc', t: 'range', min: 0, max: 1, step: .01, x: 506, y: 1178, ar: 'مستوى DC', en: 'DC level', f: v => (4 * v).toFixed(2) + ' V' },
+    { k: 'acg', t: 'range', min: 0, max: 1, step: .01, x: 1654, y: 611, ar: 'كسب المكبّر AC', en: 'AC amplifier GAIN', f: v => '×' + (1 + 9 * v).toFixed(1) },
+    { k: 'mic', t: 'chk', x: 923, y: 1178, ar: 'تكلّم في المايكروفون', en: 'Speak into the microphone' }
   ],
   sig(id) {
     const s = S.st2110, src = p10Sig(id); if (src) return src;
@@ -805,7 +806,7 @@ function chanSig(bitFn, fs) {                         // the channel between mod
   return sig(b, fs * 30);
 }
 T.st2803 = {
-  id: 'st2803', short: 'DM', img: 'st2803.webp', w: 1800, h: 1282, exps: [6],
+  id: 'st2803', short: 'DM', img: 'st2803.webp', w: 1800, h: 1282, power: { x: 92, y: 30 }, exps: [6],
   name: { ar: 'ST2803 — دلتا ودلتا المتكيّف وسيجما-دلتا', en: 'ST2803 — Delta, adaptive delta, sigma–delta' },
   pt: {
     tp1: { x: 333, y: 230, n: 'TP1', ar: 'TP1 خرج مولّد الإشارة', en: 'TP1 signal generator output' },
@@ -941,7 +942,7 @@ function integW(prod, Ts, off) {                    // integrate-and-dump, reset
 }
 function decW(iw, Ts, off) { off = off || 0; return t => { const k = Math.floor((t - off) / Ts); return iw(k * Ts + off - Ts / 200) > 0 ? 2.5 : -2.5; }; }
 T.st2808 = {
-  id: 'st2808', short: 'QPSK', img: 'st2808.webp', w: 959, h: 728, exps: [7],
+  id: 'st2808', short: 'QPSK', img: 'st2808.webp', w: 959, h: 728, power: { x: 48, y: 42 }, exps: [7],
   name: { ar: 'ST2808 — QPSK و OQPSK و DQPSK', en: 'ST2808 — QPSK, OQPSK, DQPSK' },
   pt: (() => {
     const raw = { 1: [755, 440], 2: [785, 388], 3: [887, 152], 4: [888, 197], 5: [976, 107], 6: [976, 212], 7: [1024, 140], 8: [1024, 182], 9: [1101, 172], 10: [1246, 107], 11: [1246, 212], 12: [1283, 140], 13: [1283, 182], 14: [1356, 140], 15: [1356, 182], 16: [1428, 140], 17: [1428, 182], 18: [1543, 172], 19: [906, 352], 20: [870, 398], 21: [944, 384], 22: [976, 307], 23: [976, 404], 24: [1024, 338], 25: [1024, 384], 26: [1101, 375], 27: [1222, 307], 28: [1222, 404], 29: [1255, 338], 30: [1255, 384], 31: [1320, 338], 32: [1320, 384], 33: [1371, 338], 34: [1371, 384], 35: [1443, 338], 36: [1443, 384], 37: [1543, 370], 38: [855, 560], 39: [848, 583], 40: [935, 541], 41: [935, 586], 42: [976, 510], 43: [976, 606], 44: [1024, 541], 45: [1024, 586], 46: [1101, 578], 47: [1222, 510], 48: [1222, 606], 49: [1255, 541], 50: [1255, 586], 51: [1320, 541], 52: [1320, 586], 53: [1371, 541], 54: [1371, 586], 55: [1443, 541], 56: [1443, 586], 57: [1543, 573] };
@@ -1002,7 +1003,7 @@ function dg() {
   return { rb, Tb, fc, f1, f0, b, mod };
 }
 T.st2137 = {
-  id: 'st2137', short: 'BIN', svg: true, w: 1200, h: 560, exps: [8],
+  id: 'st2137', short: 'BIN', svg: true, w: 1200, h: 560, power: { x: 1150, y: 42 }, exps: [8],
   name: { ar: 'ST2137 — ASK و FSK و BPSK', en: 'ST2137 — ASK, FSK, BPSK' },
   pt: {
     tp1: { x: 120, y: 170, n: 'TP1', ar: 'TP1 البيانات المرسلة', en: 'TP1 serial data' },
@@ -1063,7 +1064,7 @@ function pcm() {
   return { fs, Ts, rb, Tb, n, q, chBit, frameBit };
 }
 T.st2804 = {
-  id: 'st2804', short: 'PCM', img: 'st2804.webp', w: 904, h: 687, exps: [9],
+  id: 'st2804', short: 'PCM', img: 'st2804.webp', w: 904, h: 687, power: { x: 48, y: 35 }, exps: [9],
   name: { ar: 'ST2804 — مرسل ومستقبل TDM-PCM رباعي القنوات', en: 'ST2804 — 4-channel TDM-PCM transmitter & receiver' },
   pt: (() => {
     const o = {}; const add = (id, x, y, ar, en) => o[id] = { x: x - 620, y, n: id.toUpperCase().replace('TP', 'TP'), ar, en };
@@ -1274,7 +1275,7 @@ const el = (tag, attrs, html) => { const e = document.createElement(tag); if (at
 const SV = 'http://www.w3.org/2000/svg';
 const sv = (tag, attrs) => { const e = document.createElementNS(SV, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
 
-function saveState() { try { localStorage.setItem('clab-state', JSON.stringify({ S, cords: UI.cords, probes: UI.probes, tr: UI.tr, ex: ($('#clExp') || {}).value, step: UI.step, sc: { ch: SC.ch, tdiv: SC.tdiv, trig: SC.trig, xy: SC.xy } })); } catch (e) { } }
+function saveState() { try { localStorage.setItem('clab-state', JSON.stringify({ S, cords: UI.cords, probes: UI.probes, tr: UI.tr, ex: ($('#clExp') || {}).value, step: UI.step, pow: UI.pow, snd: UI.snd, sc: { ch: SC.ch, tdiv: SC.tdiv, trig: SC.trig, xy: SC.xy, adv: SC.adv } })); } catch (e) { } }
 function loadState() {
   try {
     const j = JSON.parse(localStorage.getItem('clab-state') || 'null'); if (!j) return;
@@ -1282,7 +1283,8 @@ function loadState() {
     UI.cords = j.cords || {}; UI.probes = (j.probes || [null, null]).map(p => p && T[p.tr] && T[p.tr].pt[p.id] ? p : null);
     if (j.tr && T[j.tr]) UI.tr = j.tr;
     UI.savedEx = j.ex; UI.savedStep = j.step == null ? -1 : j.step;
-    if (j.sc) { SC.ch = j.sc.ch; SC.tdiv = j.sc.tdiv; SC.trig = j.sc.trig; SC.xy = j.sc.xy; }
+    if (j.sc) { SC.ch = j.sc.ch.map(c => Object.assign({ auto: true }, c)); SC.tdiv = j.sc.tdiv; SC.trig = j.sc.trig; SC.xy = j.sc.xy; SC.adv = !!j.sc.adv; }
+    if (j.pow) UI.pow = j.pow; if (j.snd != null) UI.snd = j.snd;
   } catch (e) { }
 }
 
@@ -1294,6 +1296,8 @@ function build(root) {
   <div class="cl-tabs" id="clTabs"></div>
   <div class="cl-row">
     <label class="cl-exp">🧪 ${L('التجربة', 'Experiment')} <select id="clExp"></select></label>
+    <button type="button" class="cl-t cl-pow" id="clPow"></button>
+    <button type="button" class="cl-t" id="clSnd"></button>
     <button type="button" class="cl-t hi" id="clAuto" title="">⚡ ${L('توصيل تلقائي', 'Auto-wire')}</button>
     <button type="button" class="cl-t" id="clClear">🗑️ ${L('إزالة الأسلاك', 'Remove cords')}</button>
     <button type="button" class="cl-t" id="clCheck">✔ ${L('تحقق من توصيلي', 'Check my wiring')}</button>
@@ -1327,7 +1331,8 @@ function build(root) {
     <section class="cl-card cl-scope">
       <div class="cl-pb" id="clPb"></div>
       <canvas id="clScope" width="1000" height="560"></canvas>
-      <div class="cl-sctl" id="clSctl"></div>
+      <div class="cl-sauto" id="clSauto"></div>
+      <div class="cl-sctl" id="clSctl" hidden></div>
       <table class="cl-meas" id="clMeas"></table>
     </section>
     <section class="cl-card cl-ctl"><h3>🎛️ ${L('أدوات الجهاز', 'Trainer controls')}</h3><div id="clCtrls"></div>
@@ -1347,6 +1352,8 @@ function build(root) {
   });
   $('#clClear').onclick = () => { pushUndo(); UI.cords[UI.tr] = []; saveState(); renderPanel(); refreshInfo(); };
   $('#clAuto').onclick = autoWire;
+  $('#clPow').onclick = () => setPower(UI.tr, !isOn(UI.tr));
+  $('#clSnd').onclick = () => { UI.snd = !UI.snd; renderPowBtns(); saveState(); if (UI.snd) sfx('click'); };
   $('#clReset').onclick = () => { pushUndo(); if (DEF[UI.tr]) Object.assign(S[UI.tr], JSON.parse(DEF[UI.tr])); UI.cords[UI.tr] = []; UI.probes = UI.probes.map(p => p && p.tr === UI.tr ? null : p); UI.step = -1; saveState(); renderPanel(); renderCtrls(); renderSteps(); };
   $('#clPrev').onclick = () => goStep(Math.max(0, UI.step - 1));
   $('#clNext').onclick = () => { const e = curExp(); if (e) goStep(Math.min(e.steps.length - 1, UI.step + 1)); };
@@ -1366,6 +1373,13 @@ function build(root) {
   addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); doUndo(); } });
   $('#clUndo').onclick = doUndo; $('#clCheck').onclick = checkWiring;
   buildScopeCtl();
+  $('#clSauto').onclick = ev => {
+    const a = ev.target.closest('[data-s]'); if (!a) return; const k = a.dataset.s;
+    if (k === 'adv') { SC.adv = !SC.adv; setTimeout(() => fitZoom(true), 0); }
+    else { const i = +k.slice(1); SC.ch[i].auto = !SC.ch[i].auto; if (SC.ch[i].auto) { SC.ch[i].on = true; autoV(i); } }
+    renderSauto(); updScopeCtl(); saveState();
+  };
+  renderSauto(); renderPowBtns();
   setTrainer(UI.tr || 'st2201');
   checkRotate();
   if (innerHeight < 520) $('#clProc').open = false;
@@ -1381,6 +1395,9 @@ function autoWire() {
 }
 function goStep(i) {
   const e = curExp(); if (!e) return;
+  const used = new Set([e.tr]); for (let k = 0; k <= i; k++) { const p = (e.steps[k].set || {}).probes; if (p) p.forEach(q => q && used.add(q[0])); }
+  let woke = false; used.forEach(id => { if (!isOn(id)) { UI.pow[id] = true; woke = true; } });
+  if (woke) { sfx('on'); renderPowBtns(); }
   for (let k = 0; k < i; k++) applyStep(e.steps[k], true);
   UI.step = i; applyStep(e.steps[i]); renderSteps();
   const li = document.querySelectorAll('#clSteps li')[i]; if (li) li.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -1452,7 +1469,7 @@ function setTrainer(id) {
   document.querySelectorAll('.cl-tab').forEach(b => b.classList.toggle('on', b.dataset.tr === id));
   const ex = $('#clExp'); const cur = EXPS.find(x => x.n == ex.value);
   if (!cur || (cur.tr !== id && !(cur.n === 2 && id === 'st2201') && !(cur.n === 3 && id === 'st2202'))) { const e = EXPS.find(x => x.tr === id) || EXPS.find(x => T[id].exps.includes(x.n)); ex.value = e ? e.n : ''; }
-  Z.user = false; renderTools(); renderPanel(); renderCtrls(); renderSteps(); saveState(); setTimeout(() => fitZoom(), 0);
+  Z.user = false; renderTools(); renderPowBtns(); renderPanel(); renderCtrls(); renderSteps(); refreshInfo(); saveState(); setTimeout(() => fitZoom(), 0);
 }
 function renderSteps() {
   const box = $('#clSteps'), e = curExp();
@@ -1489,6 +1506,7 @@ function applyStep(s, quiet) {
   const targetTr = (st.probes && st.probes[1] && st.probes[1][0]) || tr || UI.tr;
   if (targetTr !== UI.tr) setTrainer(targetTr); else { renderPanel(); renderCtrls(); }
   fitChannels(st.scope);
+  UI.pkey = probeKey(); renderSauto();
   updScopeCtl(); saveState();
 }
 /* keep a guided step's traces on the screen */
@@ -1506,12 +1524,91 @@ function fitChannels(o) {
     if (SC.xy) SC.ch[c].pos = 0; else { const ctr = both ? (c ? -2 : 2) : 0; SC.ch[c].pos = +(ctr - (m.vmax + m.vmin) / 2 / SC.ch[c].v).toFixed(1); }
   }
 }
+/* ----- power switch & sounds ----- */
+const isOn = id => UI.pow[id] !== false;
+function renderPowBtns() {
+  const b = $('#clPow'), on = isOn(UI.tr); if (!b) return;
+  b.innerHTML = on ? `⏻ ${L('مشغّل', 'ON')}` : `⏻ ${L('مطفأ', 'OFF')}`; b.classList.toggle('off', !on);
+  b.title = on ? L('اضغط لإطفاء الجهاز', 'Switch the trainer off') : L('اضغط لتشغيل الجهاز', 'Switch the trainer on');
+  const s = $('#clSnd'); if (s) { s.innerHTML = UI.snd ? '🔈' : '🔇'; s.title = UI.snd ? L('أصوات الجهاز: تعمل', 'Trainer sounds: on') : L('أصوات الجهاز: مكتومة', 'Trainer sounds: muted'); }
+}
+function setPower(id, on, quiet) {
+  if (isOn(id) === on) return;
+  UI.pow[id] = on;
+  if (!quiet) sfx(on ? 'on' : 'off');
+  if (id === UI.tr) { renderPanel(); refreshInfo(); }
+  renderPowBtns(); saveState();
+}
+function sfx(kind) {
+  if (!UI.snd) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime, out = actx.createGain(); out.gain.value = 0.9; out.connect(actx.destination);
+    const env = (node, a, d, at = 0, peak = 1) => { const g = actx.createGain(); g.gain.setValueAtTime(0.0001, t + at); g.gain.exponentialRampToValueAtTime(peak, t + at + a); g.gain.exponentialRampToValueAtTime(0.0001, t + at + a + d); node.connect(g); g.connect(out); return g; };
+    // rocker-switch click: a short filtered noise burst plus a low thump
+    const n = actx.createBuffer(1, actx.sampleRate * 0.04 | 0, actx.sampleRate), d = n.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (d.length * 0.12));
+    const ns = actx.createBufferSource(); ns.buffer = n; const hp = actx.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 2600; hp.Q.value = 0.9; ns.connect(hp); env(hp, 0.002, 0.05, 0, 0.7); ns.start(t);
+    const th = actx.createOscillator(); th.type = 'sine'; th.frequency.setValueAtTime(140, t); th.frequency.exponentialRampToValueAtTime(60, t + 0.08); env(th, 0.003, 0.09, 0, 0.45); th.start(t); th.stop(t + 0.15);
+    if (kind === 'on') {
+      // mains transformer energising: 100 Hz hum that swells and settles, then a short ready beep
+      const h = actx.createOscillator(); h.type = 'sawtooth'; h.frequency.value = 100; const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420; h.connect(lp);
+      env(lp, 0.12, 0.9, 0.04, 0.16); h.start(t + 0.04); h.stop(t + 1.2);
+      const b = actx.createOscillator(); b.type = 'sine'; b.frequency.value = 1320; env(b, 0.01, 0.12, 0.32, 0.18); b.start(t + 0.32); b.stop(t + 0.5);
+    } else if (kind === 'off') {
+      // supply collapsing: hum that slides down and fades
+      const h = actx.createOscillator(); h.type = 'triangle'; h.frequency.setValueAtTime(320, t + 0.03); h.frequency.exponentialRampToValueAtTime(55, t + 0.55);
+      env(h, 0.02, 0.55, 0.03, 0.14); h.start(t + 0.03); h.stop(t + 0.7);
+    }
+  } catch (e) { }
+}
+/* ----- oscilloscope: automatic mode ----- */
+const probeKey = () => JSON.stringify(UI.probes);
+function autoV(c) {
+  const ch = SC.ch[c]; if (!ch.auto || !ch.on || !UI.probes[c]) return;
+  const s = probeSig(c); if (!s) return;
+  // peak-to-peak over at least 10 ms, so a slow signal seen on a fast time base keeps a steady scale
+  const win = Math.max(SC.tdiv * 10, 0.01);
+  G.frame++; G.tA = 3; G.tB = 3 + win + 0.006;
+  let mx = -1e9, mn = 1e9; for (let i = 0; i < 3000; i++) { const v = s(3 + win * (i + Math.random()) / 3000); if (v > mx) mx = v; if (v < mn) mn = v; }
+  if (!isFinite(mx - mn)) return;
+  const m = { vpp: mx - mn, vmax: mx, vmin: mn };
+  const both = SC.ch[0].on && SC.ch[1].on && UI.probes[0] && UI.probes[1];
+  const room = SC.xy ? 7.6 : both ? 3.6 : 7.2, vpp = Math.max(m.vpp, 0.008);
+  let v = ch.v; const r = vpp / v;
+  if (r > room || r < room * 0.3) v = VDIV.find(x => vpp / x <= room) || 10;
+  const mid = ch.cpl === 'AC' ? 0 : (m.vmax + m.vmin) / 2, ctr = SC.xy || !both ? 0 : (c ? -2 : 2);
+  const pos = +(ctr - mid / v).toFixed(1);
+  if (v !== ch.v || Math.abs(pos - ch.pos) > 0.6) { ch.v = v; ch.pos = pos; }
+}
+function renderSauto() {
+  const b = $('#clSauto'); if (!b) return;
+  const chB = i => `<button type="button" data-s="a${i}" class="ch${i + 1}${SC.ch[i].auto ? ' on' : ''}">CH${i + 1} · ${SC.ch[i].auto ? L('تلقائي ✓', 'Automatic ✓') : L('يدوي', 'Manual')}</button>`;
+  b.innerHTML = chB(0) + chB(1) + `<button type="button" data-s="adv" class="adv${SC.adv ? ' on' : ''}">⚙ ${L('ضبط متقدم', 'Advanced settings')} ${SC.adv ? '▴' : '▾'}</button>`;
+  $('#clSctl').hidden = !SC.adv;
+}
 /* ----- panel ----- */
 function renderPanel() {
   const tr = T[UI.tr], svg = $('#clPanel');
   svg.innerHTML = ''; svg.setAttribute('viewBox', `0 0 ${tr.w} ${tr.h}`);
   if (tr.svg) drawBlocks(svg, tr); else svg.appendChild(sv('image', { href: (window.CLAB_IMGS && window.CLAB_IMGS[tr.img]) || (IMG_BASE + tr.img), x: 0, y: 0, width: tr.w, height: tr.h }));
-  const R = tr.w / 120, light = tr.light;
+  const R = tr.w / 120, light = tr.light, on = isOn(UI.tr);
+  if (!on) svg.appendChild(sv('rect', { x: 0, y: 0, width: tr.w, height: tr.h, fill: '#000', opacity: .55, 'pointer-events': 'none' }));
+  { // POWER switch
+    const P = tr.power || { x: tr.w - R * 3, y: R * 3 };
+    const g = sv('g', { class: 'cl-pw' + (on ? ' on' : ''), role: 'button', 'aria-label': 'Power' });
+    if (on) g.appendChild(sv('circle', { cx: P.x, cy: P.y, r: R * 2.6, fill: 'url(#clGlow)' }));
+    g.appendChild(sv('circle', { cx: P.x, cy: P.y, r: R * 1.7, fill: on ? 'rgba(40,220,90,.22)' : 'rgba(0,0,0,.55)', stroke: on ? '#38e27a' : '#ff5a4a', 'stroke-width': R * .32 }));
+    const t = sv('text', { x: P.x, y: P.y + R * .55, 'text-anchor': 'middle', 'font-size': R * 1.7, 'font-weight': 700, fill: on ? '#7dffad' : '#ff8a7d' }); t.textContent = '⏻'; g.appendChild(t);
+    const lb = sv('text', { x: P.x, y: P.y + R * 3.4, 'text-anchor': 'middle', 'font-size': R * 1.05, 'font-weight': 700, fill: on ? '#7dffad' : '#ffb0a8', stroke: '#000', 'stroke-width': R * .25, 'paint-order': 'stroke' }); lb.textContent = on ? 'ON' : 'OFF'; g.appendChild(lb);
+    g.appendChild(sv('circle', { cx: P.x, cy: P.y, r: R * 2.8, fill: 'transparent' }));
+    g.appendChild(sv('title', {})).textContent = on ? L('مفتاح التشغيل — اضغط للإطفاء', 'Power switch — tap to switch off') : L('مفتاح التشغيل — اضغط للتشغيل', 'Power switch — tap to switch on');
+    g.addEventListener('click', ev => { ev.stopPropagation(); setPower(UI.tr, !on); });
+    const defs = sv('defs', {}), rg = sv('radialGradient', { id: 'clGlow' });
+    rg.appendChild(sv('stop', { offset: '0', 'stop-color': '#5dff95', 'stop-opacity': '.65' })); rg.appendChild(sv('stop', { offset: '1', 'stop-color': '#5dff95', 'stop-opacity': '0' }));
+    defs.appendChild(rg); svg.appendChild(defs); UI.pwG = g;
+  }
   // controls
   tr.ctrls.forEach((c, i) => {
     const g = sv('g', { class: 'cl-cm', 'data-c': c.k });
@@ -1551,6 +1648,7 @@ function renderPanel() {
     const bg = sv('rect', { x: lx, y: ly - R * 1.5, width: R * 5.2, height: R * 1.9, rx: R * .4, fill: col, stroke: '#000', 'stroke-width': R * .1, 'pointer-events': 'none' }); svg.appendChild(bg);
     const t = sv('text', { x: lx + R * 2.6, y: ly - R * .12, 'text-anchor': 'middle', 'font-size': R * 1.35, 'font-weight': 700, fill: '#000', 'pointer-events': 'none' }); t.textContent = 'CH' + (i + 1); svg.appendChild(t);
   });
+  svg.appendChild(UI.pwG);
 }
 function showTip(ev, p, ms) {
   const tip = $('#clTip'), st = $('#clFrame').getBoundingClientRect();
@@ -1672,7 +1770,7 @@ function checkWiring() {
   const h = $('#clHint'); h.innerHTML = out.join(' · '); h.classList.add('res'); clearTimeout(UI.hT); UI.hT = setTimeout(() => { h.classList.remove('res'); renderTools(); }, 7000);
 }
 function fmtOpt(k, o) { if (typeof o === 'number') { if (k === 'step') return ['S', 'M', 'L'][o]; return o >= 1000 ? (o / 1000) + 'k' : String(o); } return o; }
-function refreshInfo() { const tr = T[UI.tr]; $('#clInfo').innerHTML = tr.info ? 'ℹ️ ' + tr.info() : ''; }
+function refreshInfo() { const tr = T[UI.tr]; $('#clInfo').innerHTML = !isOn(UI.tr) ? '⏻ ' + L('الجهاز مطفأ — اضغط زر Power على اللوحة (أو زر ⏻ في الأعلى) لتشغيله.', 'The trainer is off — tap the Power switch on the panel (or ⏻ above) to switch it on.') : tr.info ? 'ℹ️ ' + tr.info() : ''; }
 /* ----- scope controls ----- */
 function buildScopeCtl() {
   const c = $('#clSctl');
@@ -1688,6 +1786,7 @@ function buildScopeCtl() {
   c.onclick = ev => {
     const a = ev.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a, i = +k.slice(-1);
     const step = (arr, v, d) => arr[clamp(arr.indexOf(arr.reduce((p, x) => Math.abs(x - v) < Math.abs(p - v) ? x : p)) + d, 0, arr.length - 1)];
+    if (/^(vd|vu|pd|pu)\d$/.test(k)) SC.ch[i].auto = false;
     if (k.startsWith('on')) SC.ch[i].on = !SC.ch[i].on;
     else if (k.startsWith('vd')) SC.ch[i].v = step(VDIV, SC.ch[i].v, -1);
     else if (k.startsWith('vu')) SC.ch[i].v = step(VDIV, SC.ch[i].v, 1);
@@ -1704,9 +1803,9 @@ function buildScopeCtl() {
     else if (k === 'ld') SC.trig.level -= SC.ch[SC.trig.src].v / 5;
     else if (k === 'lu') SC.trig.level += SC.ch[SC.trig.src].v / 5;
     else if (k === 'l0') { const m = SC.meas && SC.meas[SC.trig.src]; SC.trig.level = m ? (m.vmax + m.vmin) / 2 : 0; }
-    else if (k === 'auto') { SC.xy = false; SC.hpos = 0; autoScope(); }
+    else if (k === 'auto') { SC.xy = false; SC.hpos = 0; SC.ch[0].auto = SC.ch[1].auto = true; autoScope(); }
     else if (k === 'run') SC.run = !SC.run;
-    updScopeCtl(); saveState();
+    updScopeCtl(); renderSauto(); saveState();
   };
   updScopeCtl();
 }
@@ -1749,6 +1848,7 @@ function renderMeas(m) {
 let actx = null;
 function listen() {
   const tr = T[UI.tr]; if (!tr.audio) return;
+  if (!isOn(UI.tr)) { flashHint(L('الجهاز مطفأ — شغّله أولاً من زر Power.', 'The trainer is off — switch it on first.')); return; }
   const s = tr.audio(); if (!s) { flashHint(L('لا توجد إشارة صوتية في هذا التوصيل.', 'No audio signal in this set-up.')); return; }
   const sr = 24000, N = sr * 1.5, buf = new Float32Array(N);
   G.frame++; G.tA = 0.2; G.tB = 0.2 + 1.5;
@@ -1770,6 +1870,11 @@ function loop(ts) {
   const cv = $('#clScope'); if (!cv) return;
   if (!SC.run) return;
   const tNow = 1 + (ts - t0wall) / 1000;
+  if (SC.ch[0].auto || SC.ch[1].auto) {
+    const k = probeKey();
+    if (k !== UI.pkey) { UI.pkey = k; const keep = [0, 1].map(c => !SC.ch[c].auto && { ...SC.ch[c] }); autoScope(); keep.forEach((o, c) => { if (o) SC.ch[c] = o; }); updScopeCtl(); }
+    else if (fc % 16 === 0) { autoV(0); autoV(1); }
+  }
   const m = drawScope(cv, tNow); SC.meas = m;
   if (++fc % 4 === 0) { renderMeas(m); renderPb(); }
 }
@@ -1777,6 +1882,7 @@ function clabInit(root) {
   for (const k in S) DEF[k] = JSON.stringify(S[k]);
   loadState();
   build(root);
+  UI.pkey = probeKey();
   const qe = +(new URLSearchParams(location.search).get('e') || 0), ex = EXPS.find(x => x.n === qe);
   if (ex) { UI.probes = [null, null]; $('#clExp').value = ex.n; setTrainer(ex.tr); goStep(0); }
   else if (UI.savedEx && EXPS.find(x => x.n == UI.savedEx)) { $('#clExp').value = UI.savedEx; UI.step = UI.savedStep; renderSteps(); }
