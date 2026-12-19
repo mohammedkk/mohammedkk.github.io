@@ -272,7 +272,7 @@ function xfY(kc, Rp) {
   const Z = n.map((_, i) => n.map((__, j) => cx(i === j ? R[i] : 0, w * (i === j ? Ls[i] : kc * Math.sqrt(Ls[i] * Ls[j])))));
   return cinv(Z);
 }
-const XA = xfY(0.9992, 0.8), XB = xfY(0.9990, 0.9);
+const XA = xfY(0.99912, 0.84), XB = xfY(0.99908, 0.86);
 const NV7012 = {
   id: 'nv7012', title: ['التشغيل المتوازي لمحولتين أحاديتي الطور NV7012', 'Parallel operation of two single-phase transformers NV7012'],
   spec: ['230V، 50Hz، محولتان 1kVA، ابتدائي 0–230V، ثانوي 0–200–230V، فولتميتران 500V، أميتران 10A، MCB 10A', '230 V 50 Hz, two 1 kVA transformers, primary 0–230 V, secondary 0–200–230 V, two 500 V voltmeters, two 10 A ammeters, 10 A MCB'],
@@ -726,7 +726,7 @@ const TRAINERS = [NV7006, NV7012, MG5212, MG5214];
 let T = TRAINERS[0], E = T.exps[0], S = T.init(), cords = [], pick = null, selCord = -1, rows = [], last = 0, RD = null, viewK = 1;
 const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
 const save = () => store.set('mhk-mlab2-' + T.id, {cords, e: E.id, rows});
-function load(tr) { T = tr; S = T.init(); const d = store.get('mhk-mlab2-' + T.id, {}); cords = (d.cords || []).filter(([a, b]) => jackXY(a) && jackXY(b)); E = T.exps.find(x => x.id === d.e) || T.exps[0]; rows = d.rows || []; pick = null; selCord = -1; RD = null; renderAll(); }
+function load(tr) { SND.prev = {}; T = tr; S = T.init(); const d = store.get('mhk-mlab2-' + T.id, {}); cords = (d.cords || []).filter(([a, b]) => jackXY(a) && jackXY(b)); E = T.exps.find(x => x.id === d.e) || T.exps[0]; rows = d.rows || []; pick = null; selCord = -1; RD = null; renderAll(); }
 const jackXY = id => T.jacks.find(j => j.id === id);
 const jacksAll = () => T.jacks;
 const nodeJacks = n => T.jacks.filter(j => (j.n || j.id) === n);
@@ -766,11 +766,55 @@ function table() {
   const cols = E.cols;
   $('mtab').innerHTML = `<thead><tr><th>#</th>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${rows.filter(r => r._e === E.id).map((r, k) => `<tr><td>${k + 1}</td>${cols.map(c => `<td dir="ltr">${typeof r[c[0]] === 'number' ? fmtN(r[c[0]]) : r[c[0]]}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length + 1}">${tx('لا توجد قراءات بعد', 'No readings yet')}</td></tr>`}</tbody>`;
 }
+/* ---------- machine sounds (Web Audio): mains hum, rotor whine, bearing/brush noise, contactor clicks ---------- */
+const SND = {on: store.get('mhk-mlab-snd', 1), ctx: null, prev: {}};
+function sndInit() {
+  if (SND.ctx || !SND.on) { if (SND.ctx && SND.ctx.state === 'suspended') SND.ctx.resume(); return; }
+  const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+  const c = SND.ctx = new C(), m = SND.master = c.createGain(); m.gain.value = .55; m.connect(c.destination);
+  const g = () => { const x = c.createGain(); x.gain.value = 0; return x; };
+  SND.hum = c.createOscillator(); SND.hum.type = 'sine'; SND.hum2 = c.createOscillator(); SND.hum2.type = 'triangle';
+  SND.humG = g(); const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500;
+  SND.hum.connect(SND.humG); SND.hum2.connect(lp); lp.connect(SND.humG); SND.humG.connect(m);
+  SND.wh = c.createOscillator(); SND.wh.type = 'sawtooth'; SND.whF = c.createBiquadFilter(); SND.whF.type = 'bandpass'; SND.whF.Q.value = 5; SND.whG = g();
+  SND.wh.connect(SND.whF); SND.whF.connect(SND.whG); SND.whG.connect(m);
+  SND.sh = c.createOscillator(); SND.sh.type = 'sine'; SND.shG = g(); SND.sh.connect(SND.shG); SND.shG.connect(m);
+  const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  SND.nz = c.createBufferSource(); SND.nz.buffer = b; SND.nz.loop = true; SND.nzF = c.createBiquadFilter(); SND.nzF.type = 'bandpass'; SND.nzF.Q.value = .9; SND.nzG = g();
+  SND.nz.connect(SND.nzF); SND.nzF.connect(SND.nzG); SND.nzG.connect(m);
+  SND.noise = b; [SND.hum, SND.hum2, SND.wh, SND.sh, SND.nz].forEach(o => o.start());
+}
+function sndClick(strong) {
+  const c = SND.ctx; if (!c || !SND.on) return;
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime;
+  s.buffer = SND.noise; f.type = 'highpass'; f.frequency.value = strong ? 900 : 2200; g.gain.setValueAtTime(strong ? .9 : .5, t); g.gain.exponentialRampToValueAtTime(.001, t + (strong ? .09 : .04));
+  s.connect(f); f.connect(g); g.connect(SND.master); s.start(t, Math.random()); s.stop(t + .12);
+}
+/* what each trainer sounds like: sp = speed / rated speed, hum = electrical hum level, hz = hum frequency (2 × supply), brush = DC commutator noise */
+function sndOf() {
+  const r = RD || {}, st = S, on = st.mcb && !st.trip;
+  if (T.id === 'nv7012') return {sp: 0, hum: on ? Math.min(1.2, (r.V1 || 0) / 230 * .6 + (r.Is || 0) / 8) : 0, hz: 100, brush: 0, slots: 0};
+  const ref = T.id === 'nv7006' ? 157 : 188.5, sp = Math.min(1.3, Math.abs(st.w || 0) / ref);
+  if (T.id === 'nv7006') return {sp, hum: on ? Math.min(1.2, (r.I || 0) / 2.1 * .7 + .15 * (r.V || 0) / 415) : 0, hz: 100, brush: 0, slots: 28};
+  if (T.id === 'mg5212') return {sp, hum: on && st.mc ? Math.min(1.2, (r.I || 0) / 6.6 * .8 + .1) : 0, hz: 120, brush: sp * .6, slots: 24};
+  return {sp, hum: on ? Math.min(1, (r.IL || 0) * 2 + (Math.abs(st.Ifg || 0) > .05 ? .12 * sp : 0)) : 0, hz: 2 * (r.f || 60), brush: sp, slots: 20};
+}
+function sndUpdate() {
+  if (!SND.ctx) return; const c = SND.ctx, t = c.currentTime, k = .08, z = SND.on ? 1 : 0, o = sndOf(), rps = o.sp * (T.id === 'nv7006' ? 25 : 30);
+  SND.hum.frequency.setTargetAtTime(Math.max(20, o.hz), t, k); SND.hum2.frequency.setTargetAtTime(Math.max(20, o.hz * 3), t, k);
+  SND.humG.gain.setTargetAtTime(z * .14 * o.hum, t, k);
+  SND.wh.frequency.setTargetAtTime(Math.max(20, rps * (o.slots || 1)), t, k); SND.whF.frequency.setTargetAtTime(Math.max(40, rps * (o.slots || 1)), t, k);
+  SND.whG.gain.setTargetAtTime(z * (o.slots ? .09 : 0) * Math.min(1, o.sp * o.sp), t, k);
+  SND.sh.frequency.setTargetAtTime(Math.max(15, rps * 2), t, k); SND.shG.gain.setTargetAtTime(z * .12 * Math.min(1, o.sp), t, k);
+  SND.nzF.frequency.setTargetAtTime(500 + 2600 * Math.min(1, o.sp), t, k); SND.nzG.gain.setTargetAtTime(z * (.05 * Math.min(1, o.sp) + .1 * o.brush), t, k);
+  const keys = ['mcb', 'mc', 'motor', 'out', 'excsw', 'trip', 's1', 's2', 's3', 's4', 'lock'];
+  keys.forEach(q => { if (SND.prev[q] !== undefined && SND.prev[q] !== S[q]) sndClick(q === 'mcb' || q === 'mc' || q === 'trip' || q === 'motor' || q === 'out'); SND.prev[q] = S[q]; });
+}
 function loop(now) {
   const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
   const net = network(jacksAll(), cords, T.inodes || []);
   RD = T.step(S, net, dt || 0.016);
-  draw();
+  draw(); sndUpdate();
   requestAnimationFrame(loop);
 }
 document.addEventListener('DOMContentLoaded', () => {
@@ -796,6 +840,9 @@ document.addEventListener('DOMContentLoaded', () => {
   $('mcsv').onclick = () => { const cols = E.cols, R = rows.filter(r => r._e === E.id), csv = [cols.map(c => c[1]).join(',')].concat(R.map(r => cols.map(c => typeof r[c[0]] === 'number' ? r[c[0]].toFixed(3) : r[c[0]]).join(','))).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], {type: 'text/csv'})); a.download = T.id + '-' + E.id + '.csv'; a.click(); };
   $('mctl').addEventListener('input', e => { const k = e.target.dataset.c; if (!k) return; S[k] = e.target.type === 'checkbox' ? (e.target.checked ? 1 : 0) : +e.target.value; const b = document.querySelector(`[data-v="${k}"]`); if (b) b.textContent = S[k]; });
+  const sb = () => { $('msnd').innerHTML = SND.on ? '🔊 ' + bi('الصوت', 'Sound') : '🔇 ' + bi('الصوت', 'Sound'); }; sb();
+  $('msnd').onclick = () => { SND.on = SND.on ? 0 : 1; store.set('mhk-mlab-snd', SND.on); if (SND.on) sndInit(); sb(); };
+  $('ml').addEventListener('pointerdown', sndInit, true);
   $('mzin').onclick = () => { viewK = Math.min(2.5, viewK * 1.25); $('mpanel').style.width = (100 * viewK) + '%'; };
   $('mzout').onclick = () => { viewK = Math.max(1, viewK / 1.25); $('mpanel').style.width = (100 * viewK) + '%'; };
   new MutationObserver(renderAll).observe(document.documentElement, {attributes: true, attributeFilter: ['data-lang']});
