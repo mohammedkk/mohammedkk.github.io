@@ -12,7 +12,68 @@ const isAdmin = u => !!u && ADMINS.includes((u.email || "").toLowerCase());
 const canWrite = u => !!u && (u.emailVerified || (u.providerData || []).some(p => p.providerId === "google.com"));
 const nameOf = u => u.displayName || (u.email || "").split("@")[0];
 
-if (!window.firebase) return;
+
+/* ---------- sign-in gate ----------
+   Simulators (/vlab/…, /sim/…) open only for signed-in users.
+   Other pages stay readable, but a visitor who is not signed in gets a reminder that pauses the page:
+   first after NAG_FIRST seconds, then again NAG_EVERY seconds after each dismissal; the "later" button unlocks after NAG_HOLD seconds. */
+const NAG_FIRST = 10, NAG_EVERY = 10, NAG_HOLD = 3;
+const PATH = location.pathname;
+const SIM = /^\/(vlab|sim)\//.test(PATH);
+const NO_NAG = /^\/(login|account|admin)\.html$/.test(PATH);
+const loginHref0 = () => "/login.html?next=" + encodeURIComponent(location.pathname + location.search + location.hash);
+function gateCss() {
+  if (document.getElementById("mhk-gate-css")) return;
+  const st = document.createElement("style"); st.id = "mhk-gate-css";
+  st.textContent = `.mhk-ov{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(6,19,28,.62);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);animation:mhkf .25s ease}
+@keyframes mhkf{from{opacity:0}to{opacity:1}}
+.mhk-card{max-width:440px;width:100%;background:#fff;color:#14202b;border-radius:18px;padding:26px 24px 20px;box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center;font:inherit;line-height:1.7}
+.mhk-card h2{margin:4px 0 8px;font-size:22px}.mhk-card p{margin:0 0 16px;color:#41515e;font-size:15.5px}
+.mhk-ic{font-size:44px;line-height:1}
+.mhk-bt{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.mhk-bt a,.mhk-bt button{font:inherit;font-weight:700;font-size:15px;border-radius:12px;padding:10px 18px;cursor:pointer;text-decoration:none;border:2px solid #c2571a}
+.mhk-go{background:#c2571a;color:#fff!important}.mhk-lt{background:#fff;color:#c2571a}
+.mhk-lt[disabled]{opacity:.5;cursor:not-allowed}
+.mhk-perks{list-style:none;padding:0;margin:0 0 16px;font-size:14px;color:#2b3b47;text-align:start;display:inline-block}
+html.mhk-locked body>*:not(.mhk-ov){filter:blur(6px);pointer-events:none;user-select:none}
+html.mhk-locked{overflow:hidden}`;
+  document.head.appendChild(st);
+}
+let ovEl = null;
+function overlay(html) {
+  gateCss(); if (!ovEl) { ovEl = document.createElement("div"); ovEl.className = "mhk-ov"; ovEl.setAttribute("role", "dialog"); ovEl.setAttribute("aria-modal", "true"); document.body.appendChild(ovEl); }
+  ovEl.innerHTML = `<div class="mhk-card">${html}</div>`; return ovEl;
+}
+function closeOverlay() { if (ovEl) { ovEl.remove(); ovEl = null; } document.documentElement.classList.remove("mhk-locked"); }
+const PERKS = `<ul class="mhk-perks"><li>✅ ${bi("المحاكيات والمختبر الافتراضي", "Simulators and the virtual lab")}</li><li>✅ ${bi("حفظ تقدّمك في التجارب ونتائج الاختبارات", "Saved progress and quiz scores")}</li><li>✅ ${bi("ملاحظاتك الخاصة والتعليقات والأسئلة", "Private notes, comments and questions")}</li></ul>`;
+function lockSim(state) {
+  document.documentElement.classList.add("mhk-locked");
+  if (state === "wait") { overlay(`<div class="mhk-ic">⏳</div><p>${bi("جارٍ التحقق من تسجيل الدخول…", "Checking your sign-in…")}</p>`); return; }
+  overlay(`<div class="mhk-ic">🔒</div><h2>${bi("المحاكاة للمسجّلين فقط", "Simulators are for signed-in users")}</h2>
+    <p>${state === "nofb" ? bi("تعذّر التحقق من تسجيل الدخول. تأكد من الاتصال بالإنترنت ثم أعد تحميل الصفحة.", "Couldn't check your sign-in. Check your connection and reload the page.") : bi("سجّل دخولك مجاناً بحساب Google أو ببريدك الإلكتروني لتفتح المحاكاة. تصفّح باقي الموقع متاح دون تسجيل.", "Sign in free with Google or your email to open the simulator. The rest of the site stays open without an account.")}</p>
+    ${PERKS}<div class="mhk-bt"><a class="mhk-go" href="${loginHref0()}">${bi("دخول / اشتراك", "Sign in / Join")}</a><a class="mhk-lt" href="/">${bi("الصفحة الرئيسية", "Home page")}</a></div>`);
+}
+let nagT = null, nagOn = false;
+function nagStop() { clearTimeout(nagT); nagT = null; if (nagOn) { closeOverlay(); nagOn = false; } }
+function nagSchedule(sec) { clearTimeout(nagT); nagT = setTimeout(nagShow, sec * 1000); }
+function nagShow() {
+  if (document.hidden) { nagSchedule(2); return; }
+  nagOn = true; document.documentElement.classList.add("mhk-locked");
+  const o = overlay(`<div class="mhk-ic">👋</div><h2>${bi("سجّل دخولك يا بطل", "Please sign in")}</h2>
+    <p>${bi("أنت تتصفح دون تسجيل دخول. سجّل مجاناً لتحصل على:", "You're browsing without an account. Sign in free to get:")}</p>${PERKS}
+    <div class="mhk-bt"><a class="mhk-go" href="${loginHref0()}">${bi("دخول / اشتراك", "Sign in / Join")}</a><button type="button" class="mhk-lt" disabled>${bi("لاحقاً", "Later")} (<b>${NAG_HOLD}</b>)</button></div>`);
+  const b = o.querySelector(".mhk-lt"); let n = NAG_HOLD;
+  const iv = setInterval(() => { n--; if (n > 0) { b.querySelector("b").textContent = n; } else { clearInterval(iv); b.disabled = false; b.innerHTML = bi("لاحقاً", "Later"); } }, 1000);
+  b.onclick = () => { clearInterval(iv); closeOverlay(); nagOn = false; nagSchedule(NAG_EVERY); };
+}
+function gate(u) {
+  if (SIM) { if (u) closeOverlay(); else lockSim("out"); return; }
+  if (NO_NAG) return;
+  if (u) nagStop(); else if (!nagT && !nagOn) nagSchedule(NAG_FIRST);
+}
+if (SIM) { if (document.body) lockSim("wait"); else document.addEventListener("DOMContentLoaded", () => { if (!window.__mhkGateDone) lockSim("wait"); }); }
+
+if (!window.firebase) { if (SIM) { const f = () => lockSim("nofb"); if (document.body) f(); else document.addEventListener("DOMContentLoaded", f); } return; }
 try { firebase.app(); } catch (e) { firebase.initializeApp(CFG); }
 const auth = firebase.auth(); auth.useDeviceLanguage();
 const db = firebase.firestore ? firebase.firestore() : null;
@@ -236,5 +297,6 @@ function adminPage() {
 }
 
 auth.onAuthStateChanged(drawBar); drawBar(null);
+auth.onAuthStateChanged(u => { window.__mhkGateDone = 1; const go = () => gate(u); if (document.body) go(); else document.addEventListener("DOMContentLoaded", go); });
 loginPage(); labPage(); accountPage(); hubPage(); adminPage();
 })();

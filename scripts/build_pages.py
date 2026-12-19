@@ -732,6 +732,7 @@ def main():
     for k in SIMS:
         (ROOT / "sim" / f"{k}.html").write_text(sim_page(k), encoding="utf-8")
     (ROOT / "login.html").write_text(login_page(), encoding="utf-8")
+    ix = ROOT / "index.html"; ix.write_text(re.sub(r"/assets/account\.js\?v=\w+", "/assets/account.js?v=" + ver("assets/account.js"), ix.read_text(encoding="utf-8")), encoding="utf-8")
     (ROOT / "assets" / "search-index.json").write_text(json.dumps(search_index(teach), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (ROOT / "search.html").write_text(search_page(), encoding="utf-8")
     (ROOT / "quiz.html").write_text(quiz_hub(teach), encoding="utf-8")
