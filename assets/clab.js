@@ -1327,6 +1327,7 @@ function build(root) {
         <i id="clZv"></i><span class="cl-zt">${L('اسحب بإصبعين للتكبير · Ctrl + عجلة الفأرة', 'Pinch or Ctrl + wheel to zoom')}</span>
       </div>
       <div class="cl-stage" id="clStage"><svg id="clPanel"></svg></div><div class="cl-tip" id="clTip"></div>
+      <section class="cl-ctl"><h3>🎛️ ${L('أدوات الجهاز', 'Trainer controls')} <small>${L('— غيّر وشاهد الأثر على اللوحة والأوسيلوسكوب مباشرة', '— change and watch the panel and the oscilloscope react')}</small></h3><div id="clCtrls"></div></section>
     </div>
     <section class="cl-card cl-scope">
       <div class="cl-pb" id="clPb"></div>
@@ -1335,8 +1336,6 @@ function build(root) {
       <div class="cl-sctl" id="clSctl" hidden></div>
       <table class="cl-meas" id="clMeas"></table>
     </section>
-    <section class="cl-card cl-ctl"><h3>🎛️ ${L('أدوات الجهاز', 'Trainer controls')}</h3><div id="clCtrls"></div>
-      <p class="cl-note">${L('الأرقام الذهبية على صورة اللوحة تدل على موضع كل أداة. الحلقة الصفراء = CH1، الزرقاء = CH2، الخط الأحمر = سلك توصيل.', 'Gold numbers on the panel show where each control is. Yellow ring = CH1, cyan ring = CH2, red line = patch cord.')}</p></section>
   </div>`;
   const tabs = $('#clTabs');
   for (const id of ORDER) {
@@ -1412,8 +1411,11 @@ function goStep(i) {
 const Z = { z: 1, fitZ: 1, user: false };
 function fitZoom(keep) {
   const st = $('#clStage'), tr = T[UI.tr]; if (!st || !tr) return;
-  const W = st.clientWidth, H = st.clientHeight || W * tr.h / tr.w;
-  Z.fitZ = Math.min(1, H / (W * tr.h / tr.w));
+  const W = st.clientWidth, nat = W * tr.h / tr.w, root = $('#clab') || document.body;
+  const big = root.classList.contains('cl-fs') || (matchMedia('(orientation:landscape) and (max-height:520px)').matches);
+  const maxH = big ? innerHeight - 70 - 110 : Math.max(240, innerHeight * 0.62);
+  const H = Math.min(nat, maxH); st.style.height = Math.round(H) + 'px';
+  Z.fitZ = Math.min(1, H / nat);
   if (!keep || !Z.user) { Z.z = Z.fitZ; Z.user = false; }
   applyZoom();
 }
@@ -1792,10 +1794,7 @@ function ctrlRow(c, i, pop) {
     inp.oninput = () => { s[c.k] = +inp.value; upd(); refreshInfo(); saveState(); };
     inp.onchange = () => { pushUndo(); if (pop) renderCtrls(); };
     inp.onpointerdown = () => pushUndo();
-    const fine = d => { const v = clamp(+inp.value + d * c.step * (c.max - c.min > 50 ? 5 : 2), c.min, c.max); inp.value = v; s[c.k] = +inp.value; upd(); after(); };
-    const m = el('button', { type: 'button', class: 'cl-fine', 'aria-label': '−' }, '−'), pl = el('button', { type: 'button', class: 'cl-fine', 'aria-label': '+' }, '+');
-    m.onclick = () => { pushUndo(); fine(-1); }; pl.onclick = () => { pushUndo(); fine(1); };
-    upd(); row.append(m, inp, pl, out);
+    upd(); row.append(inp, out);
   } else if (c.t === 'sel') {
     const g = el('span', { class: 'cl-seg' });
     for (const o of c.o) { const b = el('button', { type: 'button' }, fmtOpt(c.k, o)); if (s[c.k] === o) b.className = 'on'; b.onclick = () => { pushUndo(); s[c.k] = o; renderCtrls(); refreshInfo(); if (tr.svg) renderPanel(); saveState(); if (pop) showPop(c, i); }; g.appendChild(b); }
