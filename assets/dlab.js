@@ -11,7 +11,7 @@ const ICS = window.VLOGIC.ICS;
 const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
 
 /* ---------------- board layout: traced from the DEL 003 photo (photo pixels × 2), 1988 × 1310 ---------------- */
-const COLX = [74, 440, 784, 1100], ROWS = [{t: 150, f0: 184, f1: 300, b: 326}, {t: 410, f0: 440, f1: 556, b: 582}, {t: 666, f0: 698, f1: 812, b: 838}, {t: 940, f0: 972, f1: 1076, b: 1100}];
+const COLX = [78, 436, 792, 1102], ROWS = [{t: 150, f0: 184, f1: 300, b: 326}, {t: 410, f0: 440, f1: 556, b: 582}, {t: 666, f0: 698, f1: 812, b: 838}, {t: 940, f0: 972, f1: 1076, b: 1100}];
 const BLOCKS = [
   ['jk1', '7476', 'J-K FLIP FLOP', 0, 0], ['jk2', '7476', 'J-K FLIP FLOP', 1, 0], ['and', '7408', 'AND GATE', 2, 0], ['nand', '7400', 'NAND GATE', 3, 0],
   ['cmp', '7485', 'Comparator', 0, 1], ['add', '7483', '4-bit Full Adder', 1, 1], ['nor', '7402', 'NOR GATE', 2, 1], ['not1', '7404', 'NOT GATE', 3, 1],
@@ -19,13 +19,19 @@ const BLOCKS = [
   ['tb14', '', '14 - PIN|TEST BOARD', 0, 3], ['tb16', '', '16 - PIN|TEST BOARD', 1, 3], ['d', '7474', 'D-TYPE|FLIP FLOP', 2, 3], ['xor', '7486', 'XOR GATE', 3, 3]
 ].map(([id, chip, title, c, r]) => ({id, chip, title, c, r, x: COLX[c], row: ROWS[r]}));
 const TB = {tb14: ['7410', '7411', '7427', '74266', '7490', '7408', '7432', '7400', '7402', '7486', '7404', '7474'], tb16: ['74153', '74138', '74151', '7483', '7485', '7442', '74147', '7476']};
-const PITCH = 40;
+const PITCH = 32, CHIPW = 72;
+// jack labels printed on the real board where they differ from the data-sheet names
+const LBL = {'7476': {1: 'CK', 2: 'PR', 3: 'CLR', 4: 'J', 6: 'CK', 7: 'PR', 8: 'CLR', 9: 'J', 10: 'Q̄', 11: 'Q', 12: 'K', 14: 'Q̄', 15: 'Q', 16: 'K'},
+  '7474': {1: 'CLR', 2: 'D', 3: 'CK', 4: 'PR', 5: 'Q', 6: 'Q̄', 8: 'Q̄', 9: 'Q', 10: 'PR', 11: 'CK', 12: 'D', 13: 'CLR'},
+  '7432': {13: '4A', 12: '4B', 10: '3A', 9: '3B'}, '7486': {13: '4A', 12: '4B', 10: '3A', 9: '3B'}, '74147': {15: ''}};
+const xesc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function blockPins(b, chip, tbn) {
   const ic = ICS[chip], n = ic ? ic.pins : tbn, half = n / 2, out = [], test = !b.chip;
   for (let p = 1; p <= n; p++) {
-    const bottom = p <= half, k = bottom ? p - 1 : n - p, pw = ic && p === ic.vcc, gd = ic && p === ic.gnd;
+    const bottom = p <= half, k = bottom ? p - 1 : n - p, pw = !test && ic && p === ic.vcc, gd = !test && ic && p === ic.gnd, L = LBL[chip] || {};
+    // test-board sockets are not wired to the supply: the student patches VCC and GND to the chip's own pins, as on the real board
     out.push({id: `${b.id}.${p}`, x: b.x + k * PITCH, y: bottom ? b.row.b : b.row.t, c: pw ? 'r' : gd ? 'b' : test ? 'u' : bottom ? 'y' : 'g',
-      lab: test ? String(p) : pw ? 'VCC' : gd ? 'GND' : (ic.lbl[p] || ''), ly: bottom ? 30 : -20, fs: 14, r: 12, pin: p, blk: b.id, n: pw ? 'VCC' : gd ? 'GND' : undefined});
+      lab: test ? String(p) : pw ? 'VCC' : gd ? 'GND' : (p in L ? L[p] : (ic.lbl[p] || '')), ly: bottom ? 30 : -20, fs: 14, r: 11, pin: p, blk: b.id, n: pw ? 'VCC' : gd ? 'GND' : undefined});
   }
   return out;
 }
@@ -124,22 +130,50 @@ const T = (x, y, t, fs = 16, a = 'middle', w = 700, c = W) => `<text x="${x}" y=
 function jackSvg(j, hot) {
   const r = j.r || 12;
   return `<g class="dj" data-j="${j.id}"><circle cx="${j.x}" cy="${j.y}" r="${r + 8}" fill="transparent"/><circle cx="${j.x}" cy="${j.y}" r="${r}" fill="${JC[j.c] || '#1a1a1a'}" stroke="#0a3a20" stroke-width="1.6"/><circle cx="${j.x}" cy="${j.y}" r="${r * .52}" fill="#e3e7ea"/><circle cx="${j.x}" cy="${j.y}" r="${r * .27}" fill="#141414"/>
-    ${hot ? `<circle cx="${j.x}" cy="${j.y}" r="${r + 6}" fill="none" stroke="#18c8ff" stroke-width="4"/>` : ''}${j.lab ? `<text x="${j.x}" y="${j.y + (j.ly || -18)}" font-size="${String(j.lab).length > 3 ? 11.5 : (j.fs || 13)}" font-weight="700" text-anchor="middle" fill="${W}">${j.lab}</text>` : ''}</g>`;
+    ${hot ? `<circle cx="${j.x}" cy="${j.y}" r="${r + 6}" fill="none" stroke="#18c8ff" stroke-width="4"/>` : ''}${j.lab ? `<text x="${j.x}" y="${j.y + (j.ly || -18)}" font-size="${String(j.lab).length > 3 ? 11.5 : (j.fs || 13)}" font-weight="700" text-anchor="middle" fill="${W}">${xesc(j.lab)}</text>` : ''}</g>`;
 }
-function dipSmall(cx, cy, n, chip) {
-  const w = n === 16 ? 92 : 80;
-  let s = `<rect x="${cx - w / 2}" y="${cy - 17}" width="${w}" height="34" rx="2" fill="#1b1c1e"/>`;
-  for (let i = 0; i < n / 2; i++) { const x = cx - w / 2 + 6 + i * (w - 12) / (n / 2 - 1); s += `<rect x="${x - 2.5}" y="${cy - 22}" width="5" height="6" fill="#c7ccd0"/><rect x="${x - 2.5}" y="${cy + 16}" width="5" height="6" fill="#c7ccd0"/>`; }
+function dipSmall(cx, cy, n, w = n === 16 ? 62 : 54) {
+  let s = `<rect x="${cx - w / 2}" y="${cy - 12}" width="${w}" height="24" rx="2" fill="#1b1c1e"/>`;
+  for (let i = 0; i < n / 2; i++) { const x = cx - w / 2 + 5 + i * (w - 10) / (n / 2 - 1); s += `<rect x="${x - 2}" y="${cy - 16}" width="4" height="5" fill="#c7ccd0"/><rect x="${x - 2}" y="${cy + 11}" width="4" height="5" fill="#c7ccd0"/>`; }
   return s;
 }
-function gateGlyph(kind, x, y) {
-  const st = `fill="none" stroke="${W}" stroke-width="2"`;
-  const body = {and: `<path d="M${x} ${y - 13} h14 a13 13 0 0 1 0 26 h-14 z" ${st}/>`, nand: `<path d="M${x} ${y - 13} h14 a13 13 0 0 1 0 26 h-14 z" ${st}/><circle cx="${x + 31}" cy="${y}" r="3.5" ${st}/>`,
-    or: `<path d="M${x - 3} ${y - 13} q12 13 0 26 q22 0 32 -13 q-10 -13 -32 -13 z" ${st}/>`, nor: `<path d="M${x - 3} ${y - 13} q12 13 0 26 q22 0 32 -13 q-10 -13 -32 -13 z" ${st}/><circle cx="${x + 33}" cy="${y}" r="3.5" ${st}/>`,
-    xor: `<path d="M${x - 3} ${y - 13} q12 13 0 26 q22 0 32 -13 q-10 -13 -32 -13 z" ${st}/><path d="M${x - 9} ${y - 13} q12 13 0 26" ${st}/>`, not: `<path d="M${x} ${y - 11} l22 11 l-22 11 z" ${st}/><circle cx="${x + 26}" cy="${y}" r="3.5" ${st}/>`}[kind];
-  return body + `<line x1="${x - 14}" y1="${y - 7}" x2="${x}" y2="${y - 7}" stroke="${W}" stroke-width="2"/><line x1="${x - 14}" y1="${y + 7}" x2="${x}" y2="${y + 7}" stroke="${W}" stroke-width="2"/><line x1="${x + 30}" y1="${y}" x2="${x + 44}" y2="${y}" stroke="${W}" stroke-width="2"/>`;
-}
 const GK = {'7408': 'and', '7400': 'nand', '7432': 'or', '7402': 'nor', '7486': 'xor', '7404': 'not'};
+// [inputs..., output] for each gate of the quad/hex chips
+const GPINS = {std: [[1, 2, 3], [4, 5, 6], [10, 9, 8], [13, 12, 11]], '7402': [[2, 3, 1], [5, 6, 4], [8, 9, 10], [11, 12, 13]], '7404': [[1, 2], [3, 4], [5, 6], [9, 8], [11, 10], [13, 12]]};
+const ln2 = pts => `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${W}" stroke-width="1.8" stroke-linejoin="round"/>`;
+// one gate drawn in local coordinates (near input pin at x = 0, output pin at x = PITCH), traces running to the block edge
+function gateSil(kind, ys, edge, near, out) {
+  const st = `fill="none" stroke="${W}" stroke-width="1.8"`, top = edge < ys, P = PITCH;
+  if (kind === 'not') return `<path d="M4 -9 L22 0 L4 9 Z" ${st}/><circle cx="25" cy="0" r="3" ${st}/>` + ln2([[0, edge - ys], [0, 0], [4, 0]]) + ln2([[28, 0], [P, 0], [P, edge - ys]]);
+  const body = {and: 'M-12 -11 h10 a11 11 0 0 1 0 22 h-10 z', nand: 'M-12 -11 h10 a11 11 0 0 1 0 22 h-10 z', or: 'M-14 -11 q8 11 0 22 q18 0 26 -11 q-8 -11 -26 -11 z',
+    nor: 'M-14 -11 q8 11 0 22 q18 0 26 -11 q-8 -11 -26 -11 z', xor: 'M-14 -11 q8 11 0 22 q18 0 26 -11 q-8 -11 -26 -11 z'}[kind];
+  const tip = kind === 'and' || kind === 'nand' ? 9 : 12, bub = kind === 'nand' || kind === 'nor', o0 = bub ? tip + 6 : tip, xi = kind === 'and' || kind === 'nand' ? -12 : -9;
+  const e = edge - ys, sgn = top ? -1 : 1;
+  return `<path d="${body}" ${st}/>${kind === 'xor' ? `<path d="M-19 -11 q8 11 0 22" ${st}/>` : ''}${bub ? `<circle cx="${tip + 3}" cy="0" r="3" ${st}/>` : ''}`
+    + ln2([[-P, e], [-P, -sgn * 6], [xi, -sgn * 6]])                       // far input straight in
+    + ln2([[0, e], [0, sgn * 18], [-24, sgn * 18], [-24, sgn * 6], [xi, sgn * 6]])   // near input jogs round the body
+    + ln2([[o0, 0], [P, 0], [P, e]]);
+}
+function ffSil(ff, kind, bx, by, pinX, y0, y1) {
+  // flip-flop symbol with ports, traces to its own pins
+  const w = 44, h = 54, st = `fill="none" stroke="${W}" stroke-width="1.8"`;
+  let s = `<rect x="${bx}" y="${by}" width="${w}" height="${h}" ${st}/>`;
+  const port = {pre: [bx + w / 2, by, 'PR'], clr: [bx + w / 2, by + h, 'CLR'], q: [bx + w, by + 12, 'Q'], qn: [bx + w, by + h - 12, 'Q̄'],
+    clk: [bx, by + h / 2, 'CK'], j: [bx, by + 12, 'J'], k: [bx, by + h - 12, 'K'], d: [bx, by + 12, 'D']};
+  s += Object.entries(port).filter(([k]) => ff[k] !== undefined).map(([k, [x, y, t]]) => {
+    const fs = 9, dx = k === 'q' || k === 'qn' ? -9 : k === 'pre' || k === 'clr' ? 0 : k === 'clk' ? 15 : 9, dy = k === 'pre' ? 10 : k === 'clr' ? -4 : 3;
+    return `<text x="${x + dx}" y="${y + dy}" font-size="${fs}" font-weight="700" fill="${W}" text-anchor="middle">${t}</text>`; }).join('');
+  if (ff.clk !== undefined) s += `<path d="M${bx} ${by + h / 2 - 5} l6 5 l-6 5" ${st}/>` + (kind === 'fall' ? `<circle cx="${bx - 3}" cy="${by + h / 2}" r="3" ${st}/>` : '');
+  let lt = 0, lb = 0, kl = 0, kr = 0;
+  Object.keys(port).forEach(k => {
+    if (ff[k] === undefined || !pinX[ff[k]]) return; const [px, top] = pinX[ff[k]], [x, y] = port[k];
+    const ty = top ? y0 + 7 + 5 * lt++ : y1 - 7 - 5 * lb++, ey = top ? y0 : y1;
+    if (k === 'pre' || k === 'clr') { s += ln2([[px, ey], [px, ty], [x, ty], [x, y]]); return; }
+    const left = k === 'j' || k === 'k' || k === 'clk' || k === 'd', ax = left ? bx - 8 - 5 * kl++ - (k === 'clk' ? 4 : 0) : bx + w + 8 + 5 * kr++;
+    s += ln2([[px, ey], [px, ty], [ax, ty], [ax, y], [left && k === 'clk' && kind === 'fall' ? x - 6 : x, y]]);
+  });
+  return s;
+}
 function seg7(x, y, v, on) {
   const segs = {a: [10, 0, 40, 8], b: [50, 6, 8, 40], c: [50, 52, 8, 40], d: [10, 90, 40, 8], e: [0, 52, 8, 40], f: [0, 6, 8, 40], g: [10, 45, 40, 8]};
   const map = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg'], lit = on && v >= 0 && v <= 9 ? map[v] : '';
@@ -152,18 +186,31 @@ function boardSvg(S, R, J) {
     ${[[58, 24], [1070, 24], [1924, 24], [58, 1280], [1070, 1280], [1924, 1280]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="#1d1d1d"/><circle cx="${x}" cy="${y}" r="5" fill="#555"/>`).join('')}
     ${T(262, 92, 'VCC', 20, 'end', 600)}${T(560, 92, 'VCC', 20, 'start', 600)}${T(950, 98, 'VCC', 20, 'end', 600)}${T(1210, 98, 'VCC', 20, 'start', 600)}${T(236, 1222, 'GND', 20, 'end', 600)}${T(530, 1222, 'GND', 20, 'start', 600)}${T(940, 1222, 'GND', 20, 'end', 600)}${T(1210, 1222, 'GND', 20, 'start', 600)}`;
   BLOCKS.forEach(b => {
-    const chip = b.chip || S.tb[b.id], ic = ICS[chip], n = ic ? ic.pins : (b.id === 'tb16' ? 16 : 14), wide = (n / 2 - 1) * PITCH, x0 = b.x - 24, w = wide + 48, y0 = b.row.f0, h = b.row.f1 - b.row.f0;
-    s += box(x0, y0, w, h);
-    const lab = b.title.split('|'), gk = GK[b.chip];
-    if (gk) { s += box(x0 + 10, y0 + 10, w - 130, h - 20); const pos = gk === 'not' ? [[0, .3], [1, .3], [2, .3], [0, .72], [1, .72], [2, .72]] : [[0, .32], [1, .32], [0, .72], [1, .72]];
-      pos.forEach(([c, r]) => { s += gk === 'not' ? `<g transform="translate(${x0 + 30 + c * 47} ${y0 + h * r}) scale(.78)">${gateGlyph(gk, 0, 0)}</g>` : gateGlyph(gk, x0 + 44 + c * 82, y0 + h * r); }); }
-    else if (b.chip === '7476' || b.chip === '7474') { [0, 1].forEach(k => { if (b.chip === '7474' && k) return; const fx = x0 + 14 + k * 98; s += box(fx, y0 + 12, 88, h - 24) + box(fx + 20, y0 + 26, 48, h - 52) + T(fx + 44, y0 + 48, b.chip === '7476' ? 'J  Q' : 'D  Q', 12, 'middle', 600) + T(fx + 44, y0 + h - 34, 'CK Q̄', 12, 'middle', 600); }); }
-    else s += box(x0 + 10, y0 + 10, w - 130, h - 20);
-    const tx0 = gk || b.chip === '7476' || b.chip === '7474' ? x0 + w - 62 : x0 + (w - 120) / 2;
-    if (!gk && b.chip !== '7476' && b.chip !== '7474') lab.forEach((t, k) => { s += T(tx0, y0 + h / 2 + 8 + (k - (lab.length - 1) / 2) * 34, t, lab.length > 1 ? 20 : 24, 'middle', 700); });
-    s += box(x0 + w - 118, y0 + 8, 110, h - 16) + T(x0 + w - 63, y0 + 26, chip || '', 13, 'middle', 700) + dipSmall(x0 + w - 63, y0 + h / 2 + 2, n, chip);
-    if (gk || b.chip === '7476' || b.chip === '7474') lab.forEach((t, k) => { s += T(x0 + w - 63, y0 + h - 22 + (k - (lab.length - 1)) * 15, t, 12, 'middle', 600); });
-    if (!b.chip) s += `<g class="tbsel" data-tb="${b.id}" style="cursor:pointer"><rect x="${x0 + w - 116}" y="${y0 + h - 30}" width="106" height="24" rx="5" fill="#ffd166"/>${T(x0 + w - 63, y0 + h - 12, (chip || '') + ' ▾', 14, 'middle', 800, '#3a2a00')}</g>`;
+    const chip = b.chip || S.tb[b.id], ic = ICS[chip], n = ic ? ic.pins : (b.id === 'tb16' ? 16 : 14), half = n / 2, wide = (half - 1) * PITCH;
+    const x0 = b.x - 22, xe = b.x + wide + 20, y0 = b.row.f0, y1 = b.row.f1, h = y1 - y0, ym = (y0 + y1) / 2, gk = GK[b.chip], lab = b.title.split('|');
+    const pinX = {}; for (let p = 1; p <= n; p++) pinX[p] = [b.x + (p <= half ? p - 1 : n - p) * PITCH, p > half];
+    s += box(x0, y0, xe + CHIPW - x0, h) + `<line x1="${xe}" y1="${y0}" x2="${xe}" y2="${y1}" stroke="${W}" stroke-width="2.5"/>`;
+    if (gk || !b.chip) s += `<path d="M${x0} ${ym - 12} a12 12 0 0 1 0 24" fill="none" stroke="${W}" stroke-width="2.5"/>`;
+    if (gk) {
+      (gk === 'not' ? GPINS['7404'] : GPINS[b.chip] || GPINS.std).forEach(g => {
+        const out = g[g.length - 1], ins = g.slice(0, -1), [xo, top] = pinX[out], d = Math.sign(xo - pinX[ins[0]][0]);
+        const near = ins.reduce((a, p) => Math.abs(pinX[p][0] - xo) < Math.abs(pinX[a][0] - xo) ? p : a, ins[0]), xn = pinX[near][0];
+        const yg = top ? y0 + 36 : y1 - 36, edge = top ? y0 : y1;
+        s += `<g transform="translate(${xn} ${yg}) scale(${d} 1)">${gateSil(gk, yg, edge)}</g>`;
+      });
+    } else if (b.chip === '7476') {
+      ic.ff.forEach((ff, k) => { s += ffSil(ff, 'fall', b.x + (k ? 4.5 : .5) * PITCH + 2, ym - 27, pinX, y0, y1); });
+    } else if (b.chip === '7474') {
+      ic.ff.forEach((ff, k) => { s += ffSil(ff, 'rise', b.x + (k ? 3.2 : .9) * PITCH, k ? y0 + 14 : y1 - 68, pinX, y0, y1); });
+    } else {
+      lab.forEach((t, k) => { s += T((x0 + xe) / 2, ym + 8 + (k - (lab.length - 1) / 2) * 32, xesc(t), lab.length > 1 ? 20 : 23, 'middle', 700); });
+      if (b.chip === '7485') { const bx = p => pinX[p][0]; s += ln2([[bx(2) - 8, y1 - 6], [bx(2) - 8, y1 - 16], [bx(4) + 8, y1 - 16], [bx(4) + 8, y1 - 6]]) + ln2([[bx(5) - 8, y1 - 6], [bx(5) - 8, y1 - 16], [bx(7) + 8, y1 - 16], [bx(7) + 8, y1 - 6]])
+        + T(bx(3), y1 - 22, 'IN', 12, 'middle', 700) + T(bx(6), y1 - 22, 'OUT', 12, 'middle', 700); }
+    }
+    const cx = xe + CHIPW / 2;
+    s += T(cx, y0 + 18, chip || '', 12, 'middle', 700) + dipSmall(cx, ym, n);
+    if (gk || b.chip === '7476' || b.chip === '7474') { const L2 = gk ? [lab[0]] : b.chip === '7476' ? ['J-K', 'FLIP FLOP'] : ['D-TYPE', 'FLIP FLOP']; L2.forEach((t, k) => { s += T(cx, y1 - 10 - (L2.length - 1 - k) * 12, t, 9.5, 'middle', 700); }); }
+    if (!b.chip) s += `<g class="tbsel" data-tb="${b.id}" style="cursor:pointer"><rect x="${xe + 4}" y="${y1 - 26}" width="${CHIPW - 8}" height="20" rx="5" fill="#ffd166"/>${T(cx, y1 - 11, (chip || '') + ' ▾', 12, 'middle', 800, '#3a2a00')}</g>`;
   });
   // title, logic tester, clock generator, power
   const probe = R && on ? R.val('PRB') : null;
@@ -277,7 +324,7 @@ function cordPath(a, b) { const A = jackXY(a), B = jackXY(b); if (!A || !B) retu
 const CC = ['#d62f2f', '#1b1b1b', '#e6b400', '#2563eb', '#16a37a', '#8e44ad'];
 
 /* ---------------- sounds (Web Audio, synthesised: no files) ---------------- */
-const SND = {on: store.get('mhk-dlab-snd', 1), ac: null, hum: null};
+const SND = {on: store.get('mhk-dlab-snd', 1), ac: null, hum: null, log: []};
 function sndInit() {
   if (SND.ac) { if (SND.ac.state === 'suspended') SND.ac.resume(); return SND.ac; }
   try { SND.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { SND.ac = null; }
@@ -294,11 +341,16 @@ function burst(t0, {dur = .02, f = 3000, q = 1.5, vol = .5, tone = 0, tdur = .04
     og.gain.setValueAtTime(vol * .5, t0); og.gain.exponentialRampToValueAtTime(.0005, t0 + tdur); o.connect(og).connect(ac.destination); o.start(t0); o.stop(t0 + tdur + .02); }
 }
 function snd(kind) {
+  SND.log.push(kind); if (SND.log.length > 20) SND.log.shift();
   if (!SND.on || !sndInit()) return; const t = SND.ac.currentTime + .005;
   switch (kind) {
-    case 'pwrOn': burst(t, {dur: .03, f: 1800, q: 1, vol: .7, tone: 140, tdur: .08}); burst(t + .045, {dur: .02, f: 2600, vol: .35}); humStart(); break;
-    case 'pwrOff': burst(t, {dur: .03, f: 1500, q: 1, vol: .7, tone: 120, tdur: .08}); humStop(); break;
-    case 'sw': burst(t, {dur: .012, f: 4200, q: 2, vol: .55}); burst(t + .018, {dur: .02, f: 2400, q: 2, vol: .45, tone: 900, tdur: .025}); break;
+    case 'pwrOn': burst(t, {dur: .035, f: 1600, q: 1, vol: .8, tone: 150, tdur: .09}); beep(t + .08, 660, .09, .07); beep(t + .17, 990, .14, .07); humStart(); break;   // clack + rising two-tone
+    case 'pwrOff': burst(t, {dur: .035, f: 1300, q: 1, vol: .8, tone: 110, tdur: .1}); sweep(t + .06, 700, 180, .35, .08); humStop(); break;            // clack + falling whine
+    case 'sw1': burst(t, {dur: .012, f: 5200, q: 2.5, vol: .6}); burst(t + .016, {dur: .018, f: 3200, q: 2, vol: .45, tone: 1300, tdur: .03}); break;          // toggle to 1: bright click
+    case 'sw0': burst(t, {dur: .014, f: 2600, q: 2, vol: .6}); burst(t + .02, {dur: .024, f: 1500, q: 1.6, vol: .45, tone: 520, tdur: .04}); break;           // toggle to 0: duller click
+    case 'ok': burst(t, {dur: .025, f: 1200, q: 1, vol: .55, tone: 220, tdur: .05}); beep(t + .05, 880, .07, .06); beep(t + .12, 1320, .12, .06); break;     // cord on a correct step
+    case 'done': [523, 659, 784, 1047].forEach((f, k) => beep(t + .05 + k * .1, f, k === 3 ? .3 : .1, .07)); break;                                          // every step wired
+    case 'sw': burst(t, {dur: .012, f: 4200, q: 2, vol: .55}); break;
     case 'btnDn': burst(t, {dur: .015, f: 2000, q: 1.2, vol: .45, tone: 380, tdur: .03}); break;
     case 'btnUp': burst(t, {dur: .012, f: 2800, q: 1.2, vol: .3}); break;
     case 'plug': burst(t, {dur: .025, f: 1200, q: 1, vol: .55, tone: 220, tdur: .05}); burst(t + .03, {dur: .01, f: 3500, vol: .3}); break;
@@ -309,6 +361,8 @@ function snd(kind) {
     case 'warn': { const ac = SND.ac, o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = 420; g.gain.setValueAtTime(.06, t); g.gain.setValueAtTime(0, t + .12); g.gain.setValueAtTime(.06, t + .18); g.gain.linearRampToValueAtTime(0, t + .3); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .32); break; }
   }
 }
+function beep(t0, f, d, vol, type = 'sine') { const ac = SND.ac, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .01); g.gain.exponentialRampToValueAtTime(.0005, t0 + d); o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + d + .02); }
+function sweep(t0, f1, f2, d, vol) { const ac = SND.ac, o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f1, t0); o.frequency.exponentialRampToValueAtTime(f2, t0 + d); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.0005, t0 + d); o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + d + .02); }
 // faint mains hum of the power supply while the board is on
 function humStart() {
   if (!SND.ac || SND.hum) return; const ac = SND.ac, g = ac.createGain(), lp = ac.createBiquadFilter(), o1 = ac.createOscillator(), o2 = ac.createOscillator();
@@ -333,6 +387,8 @@ function draw() {
   $('dprog').textContent = `${ok.filter(Boolean).length}/${ok.length}`;
   const st = [];
   if (!S.power) st.push(tx('شغّل POWER لتعمل اللوحة. غيّر الأسلاك والقدرة مطفأة.', 'Switch POWER on to run the board. Change cords with the power off.'));
+  { const f2 = nets(J, cords); ['tb14', 'tb16'].forEach(id => { const ic = ICS[S.tb[id]]; if (!ic || !cords.some(c => c.some(x => x.startsWith(id + '.')))) return;
+    if (f2(id + '.' + ic.vcc) !== f2('VCC') || f2(id + '.' + ic.gnd) !== f2('GND')) st.push('⚠️ ' + tx(`شريحة لوحة الاختبار ${S.tb[id]} بلا تغذية: صِل الطرف ${ic.vcc} بـ VCC والطرف ${ic.gnd} بـ GND.`, `The ${S.tb[id]} on the test board has no supply: patch pin ${ic.vcc} to VCC and pin ${ic.gnd} to GND.`)); }); }
   if (R && R.clash) st.push('⚠️ ' + tx('مخرجان موصولان معاً بقيمتين مختلفتين (تعارض).', 'Two outputs with different levels are tied together (clash).'));
   if (R && R.osc) st.push('⚠️ ' + tx('الدائرة تتذبذب ولا تستقر.', 'The circuit oscillates and does not settle.'));
   if (S.power) st.push(`<span dir="ltr">${E.ins.map(i => `${i}=${S.sw[+i.slice(1) - 1]}`).join(' ')} → ${E.outs.map(o => `${o}=${R ? R.val(o) ?? '·' : '·'}`).join(' ')}</span>`);
@@ -373,14 +429,15 @@ document.addEventListener('DOMContentLoaded', () => {
   $('dpanel').addEventListener('pointerdown', e => {
     const t = e.target;
     if (t.closest('.pwr')) { S.power = S.power ? 0 : 1; snd(S.power ? 'pwrOn' : 'pwrOff'); if (!S.power) { Object.keys(FFST).forEach(k => delete FFST[k]); S.out = {}; } return; }
-    const sw = t.closest('.sw'); if (sw) { S.sw[+sw.dataset.s] ^= 1; snd('sw'); return; }
+    const sw = t.closest('.sw'); if (sw) { S.sw[+sw.dataset.s] ^= 1; snd(S.sw[+sw.dataset.s] ? 'sw1' : 'sw0'); return; }
     const pb = t.closest('.pbtn'); if (pb) { const k = pb.dataset.p; S[k] = 1; snd('btnDn'); const up = () => { S[k] = 0; snd('btnUp'); window.removeEventListener('pointerup', up); }; window.addEventListener('pointerup', up); return; }
     const tb = t.closest('.tbsel'); if (tb) { if (S.power) return warn(); const L2 = TB[tb.dataset.tb], i = L2.indexOf(S.tb[tb.dataset.tb]); S.tb[tb.dataset.tb] = L2[(i + 1) % L2.length]; snd('chip'); delete FFST[tb.dataset.tb]; J = jacksFor(S); cords = cords.filter(([a, b]) => jackXY(a) && jackXY(b)); save(); draw(); return; }
     const cd = t.closest('.dcord'); if (cd) { selCord = +cd.dataset.k; pick = null; $('ddel').hidden = false; return; }
     const j = t.closest('.dj'); if (!j) { pick = null; selCord = -1; $('ddel').hidden = true; return; }
     if (S.power) return warn();
     const id = j.dataset.j; if (!pick) { pick = id; snd('pick'); return; }
-    if (pick !== id) { cords.push([pick, id]); save(); snd('plug'); } pick = null;
+    if (pick !== id) { const f0 = nets(J, cords), b0 = E.w.filter(([a, c]) => f0(a) === f0(c)).length; cords.push([pick, id]); save();
+      const f1 = nets(J, cords), b1 = E.w.filter(([a, c]) => f1(a) === f1(c)).length; snd(b1 === E.w.length && b1 > b0 ? 'done' : b1 > b0 ? 'ok' : 'plug'); } pick = null;
   });
   $('ddel').onclick = () => { if (S.power) return warn(); if (selCord >= 0) { cords.splice(selCord, 1); snd('unplug'); selCord = -1; $('ddel').hidden = true; save(); } };
   $('dexp').onchange = e => { E = EXPS.find(x => x.id === e.target.value); save(); renderAll(); };
@@ -398,5 +455,5 @@ document.addEventListener('DOMContentLoaded', () => {
   new MutationObserver(renderAll).observe(document.documentElement, {attributes: true, attributeFilter: ['data-lang']});
   renderAll(); requestAnimationFrame(tick);
 });
-window.DLAB = {EXPS, BLOCKS, evaluate, jacksFor, nets, get S() { return S; }, get R() { return R; }, get cords() { return cords; }};
+window.DLAB = {SND,EXPS, BLOCKS, evaluate, jacksFor, nets, get S() { return S; }, get R() { return R; }, get cords() { return cords; }};
 })();
