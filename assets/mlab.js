@@ -71,7 +71,7 @@ function meter(x, y, lab, unit, max, val, w = 118) {
    <text x="${cxp}" y="${y + 52}" font-size="13" font-weight="800" text-anchor="middle" fill="#333">${unit}</text>
    <text x="${x + w / 2}" y="${y + h - 8}" font-size="9.5" font-weight="700" text-anchor="middle" fill="#cfe9ff">${lab}</text></g>`;
 }
-const jackCol = {r: '#d8263a', b: '#1a1a1a', y: '#e3b505', u: '#2160d8', g: '#16a37a', w: '#f2f2f2'};
+const jackCol = {r: '#d8263a', b: '#1a1a1a', y: '#e3b505', u: '#2160d8', g: '#16a37a', w: '#f2f2f2', k: '#4a1616'};
 function jackSvg(j, hot) {
   const r = j.r || 15, c = jackCol[j.c || 'b'];
   return `<g class="mj" data-j="${j.id}"><circle cx="${j.x}" cy="${j.y}" r="${r + 9}" fill="transparent"/><circle cx="${j.x}" cy="${j.y}" r="${r}" fill="${c}" stroke="#0b0b0b" stroke-width="1.6"/><circle cx="${j.x}" cy="${j.y}" r="${r * .56}" fill="#cfd4d8" stroke="#6b7279" stroke-width="1.2"/><circle cx="${j.x}" cy="${j.y}" r="${r * .3}" fill="#161616"/>
@@ -360,56 +360,80 @@ const VMm = (a, b) => ({t: 'Y', a, b, y: cx(1e-5)});
 const vd = (v, a, b) => sub(v(a), v(b));
 /* analogue panel meter of the ED trainers: scale on top, range label and zero screw below */
 function meterMG(x, y, w, h, unit, range, max, val, k = 1) {
-  const cxp = x + w / 2, cyp = y + h * .78, R = w * .36, f = val == null ? 0 : Math.max(-.03, Math.min(1.04, val / max)), A0 = -42, A1 = 42;
+  const cxp = x + w / 2, cyp = y + h * .62, R = w * .4, f = val == null ? 0 : Math.max(-.03, Math.min(1.04, val / max)), A0 = -50, A1 = 50;
   let t = '';
-  for (let i = 0; i <= 25; i++) { const a = (A0 + (A1 - A0) * i / 25) * Math.PI / 180, big = i % 5 === 0, r1 = R - (big ? 14 : 8) * k; t += `<line x1="${cxp + r1 * Math.sin(a)}" y1="${cyp - r1 * Math.cos(a)}" x2="${cxp + R * Math.sin(a)}" y2="${cyp - R * Math.cos(a)}" stroke="#111" stroke-width="${(big ? 2.4 : 1.2) * k}"/>`; }
-  [0, .5, 1].forEach(q => { const a = (A0 + (A1 - A0) * q) * Math.PI / 180; t += `<text x="${cxp + (R + 14 * k) * Math.sin(a)}" y="${cyp - (R + 14 * k) * Math.cos(a)}" font-size="${15 * k}" text-anchor="middle" fill="#111">${+(max * q).toPrecision(3)}</text>`; });
+  for (let i = 0; i <= 25; i++) { const a = (A0 + (A1 - A0) * i / 25) * Math.PI / 180, big = i % 5 === 0, r1 = R - (big ? 13 : 7) * k; t += `<line x1="${cxp + r1 * Math.sin(a)}" y1="${cyp - r1 * Math.cos(a)}" x2="${cxp + R * Math.sin(a)}" y2="${cyp - R * Math.cos(a)}" stroke="#111" stroke-width="${(big ? 2.2 : 1.1) * k}"/>`; }
+  for (let q = 0; q <= 5; q++) { const a = (A0 + (A1 - A0) * q / 5) * Math.PI / 180; t += `<text x="${cxp + (R + 13 * k) * Math.sin(a)}" y="${cyp - (R + 13 * k) * Math.cos(a)}" font-size="${13 * k}" text-anchor="middle" fill="#111">${+(max * q / 5).toPrecision(3)}</text>`; }
   const a = (A0 + (A1 - A0) * f) * Math.PI / 180;
-  return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fbfbf7" stroke="#111" stroke-width="${3 * k}"/><line x1="${x}" y1="${y + h * .64}" x2="${x + w}" y2="${y + h * .64}" stroke="#111" stroke-width="${2.5 * k}"/>
-   ${t}<text x="${cxp}" y="${y + h * .56}" font-size="${20 * k}" font-weight="700" text-anchor="middle" fill="#111">${unit}</text>
-   <line x1="${cxp}" y1="${cyp}" x2="${cxp + R * 1.02 * Math.sin(a)}" y2="${cyp - R * 1.02 * Math.cos(a)}" stroke="#111" stroke-width="${2.6 * k}"/>
-   <text x="${cxp}" y="${y + h * .8}" font-size="${20 * k}" font-weight="700" text-anchor="middle" fill="#111">${range}</text>
-   <circle cx="${cxp}" cy="${y + h * .9}" r="${9 * k}" fill="none" stroke="#111" stroke-width="${2 * k}"/><line x1="${cxp - 6 * k}" y1="${y + h * .9 + 6 * k}" x2="${cxp + 6 * k}" y2="${y + h * .9 - 6 * k}" stroke="#111" stroke-width="${2.4 * k}"/></g>`;
+  return `<g><rect x="${x - 6 * k}" y="${y - 6 * k}" width="${w + 12 * k}" height="${h + 12 * k}" rx="${4 * k}" fill="#cfd3d6" stroke="#8d9296" stroke-width="${2 * k}"/><rect x="${x}" y="${y}" width="${w}" height="${h * .66}" fill="#fbfbf8"/>
+   <path d="M${cxp + R * Math.sin(A0 * Math.PI / 180)} ${cyp - R * Math.cos(A0 * Math.PI / 180)} A${R} ${R} 0 0 1 ${cxp + R * Math.sin(A1 * Math.PI / 180)} ${cyp - R * Math.cos(A1 * Math.PI / 180)}" fill="none" stroke="#111" stroke-width="${1.5 * k}"/>${t}
+   <text x="${cxp}" y="${cyp - R * .3}" font-size="${24 * k}" font-weight="500" text-anchor="middle" fill="#111">${unit}</text><text x="${cxp}" y="${cyp - R * .3 + 14 * k}" font-size="${11 * k}" text-anchor="middle" fill="#333">${range}</text>
+   <path d="M${cxp - 26 * k} ${y + h * .66} A${26 * k} ${18 * k} 0 0 1 ${cxp + 26 * k} ${y + h * .66}" fill="#5b5f63"/>
+   <line x1="${cxp}" y1="${y + h * .66}" x2="${cxp + R * 1.05 * Math.sin(a)}" y2="${cyp + h * .04 - R * 1.05 * Math.cos(a)}" stroke="#111" stroke-width="${2.2 * k}"/>
+   <rect x="${x}" y="${y + h * .66}" width="${w}" height="${h * .34}" fill="#45494d"/><circle cx="${cxp}" cy="${y + h * .83}" r="${h * .1}" fill="#efe9d8" stroke="#9a937f" stroke-width="${2 * k}"/><line x1="${cxp - h * .05}" y1="${y + h * .83}" x2="${cxp + h * .05}" y2="${y + h * .83}" stroke="#8a836f" stroke-width="${2 * k}"/></g>`;
 }
 function tachoMG(x, y, w, h, rpm, on, k = 1) {
-  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fbfbf7" stroke="#111" stroke-width="${3 * k}"/><rect x="${x + w * .06}" y="${y + h * .08}" width="${w * .88}" height="${h * .5}" fill="#120404"/>
-   <text x="${x + w * .9}" y="${y + h * .48}" font-size="${h * .36}" text-anchor="end" fill="${on ? '#ff3020' : '#3a0c0c'}" font-family="ui-monospace,Consolas,monospace" font-weight="700">${on ? Math.round(rpm) : '8888'}</text>
-   <line x1="${x}" y1="${y + h * .66}" x2="${x + w}" y2="${y + h * .66}" stroke="#111" stroke-width="${2 * k}"/><text x="${x + w / 2}" y="${y + h * .87}" font-size="${17 * k}" font-weight="700" text-anchor="middle" fill="#111">TACHO(M4W-C)</text>`;
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${4 * k}" fill="#1b1d20" stroke="#000" stroke-width="${2 * k}"/><text x="${x + w / 2}" y="${y + h * .16}" font-size="${13 * k}" text-anchor="middle" fill="#e8e8e8" font-weight="700">PULSE METER</text>
+   <rect x="${x + w * .2}" y="${y + h * .22}" width="${w * .58}" height="${h * .34}" fill="#160f26"/><text x="${x + w * .76}" y="${y + h * .5}" font-size="${h * .28}" text-anchor="end" fill="${on ? '#9b7bff' : '#3a2d63'}" font-family="ui-monospace,Consolas,monospace" font-weight="700">${on ? Math.round(rpm) : '88888'}</text>
+   <rect x="${x + w * .81}" y="${y + h * .3}" width="${w * .13}" height="${h * .12}" fill="#f2f2f2"/><text x="${x + w * .875}" y="${y + h * .39}" font-size="${10 * k}" text-anchor="middle" fill="#2a3a8a">R.P.M</text>
+   <rect x="${x + w * .24}" y="${y + h * .66}" width="${w * .09}" height="${h * .16}" fill="#e7c94a"/>${[0, 1, 2].map(i => `<rect x="${x + w * (.4 + i * .14)}" y="${y + h * .66}" width="${w * .1}" height="${h * .16}" rx="${2 * k}" fill="#55595e"/>`).join('')}
+   <text x="${x + w * .05}" y="${y + h * .9}" font-size="${11 * k}" fill="#ddd">MP5W</text><text x="${x + w * .95}" y="${y + h * .9}" font-size="${11 * k}" text-anchor="end" font-style="italic" fill="#ddd">Autonics</text>`;
 }
 const zig = (x1, y1, x2, y2, n = 6, amp = 10, sw = 3) => { const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = -uy * amp, ny = ux * amp; let d = `M${x1} ${y1}`; for (let i = 1; i < n * 2; i++) { const t = i / (n * 2), sg = i % 2 ? 1 : -1; d += ` L${x1 + dx * t + nx * sg} ${y1 + dy * t + ny * sg}`; } return `<path d="${d} L${x2} ${y2}" fill="none" stroke="#111" stroke-width="${sw}"/>`; };
 const dash = (x1, y1, x2, y2, sw = 2.5) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#111" stroke-width="${sw}" stroke-dasharray="9 7"/>`;
 const L2 = (pts, sw = 3.5) => ln(pts, '#111', sw);
-const capH = (x, y, k = 1) => `<rect x="${x - 7 * k}" y="${y - 16 * k}" width="${14 * k}" height="${32 * k}" fill="#dfe2e4"/><line x1="${x - 6 * k}" y1="${y - 15 * k}" x2="${x - 6 * k}" y2="${y + 15 * k}" stroke="#111" stroke-width="${4 * k}"/><line x1="${x + 6 * k}" y1="${y - 15 * k}" x2="${x + 6 * k}" y2="${y + 15 * k}" stroke="#111" stroke-width="${4 * k}"/>`;
-const nfb = (x, y, k = 1) => `<rect x="${x - 26 * k}" y="${y - 6 * k}" width="${52 * k}" height="${12 * k}" fill="#dfe2e4"/><path d="M${x - 22 * k} ${y} A${22 * k} ${16 * k} 0 0 1 ${x + 22 * k} ${y}" fill="none" stroke="#111" stroke-width="${3 * k}"/><circle cx="${x - 24 * k}" cy="${y}" r="${4 * k}" fill="#fff" stroke="#111" stroke-width="${2 * k}"/><circle cx="${x + 24 * k}" cy="${y}" r="${4 * k}" fill="#fff" stroke="#111" stroke-width="${2 * k}"/>`;
-const swH = (x, y, on, k = 1) => `<rect x="${x - 24 * k}" y="${y - 8 * k}" width="${48 * k}" height="${16 * k}" fill="#dfe2e4"/><circle cx="${x - 18 * k}" cy="${y}" r="${4 * k}" fill="#fff" stroke="#111" stroke-width="${2 * k}"/><circle cx="${x + 18 * k}" cy="${y}" r="${4 * k}" fill="#fff" stroke="#111" stroke-width="${2 * k}"/><line x1="${x - 18 * k}" y1="${y}" x2="${x + 16 * k}" y2="${on ? y - 3 * k : y - 18 * k}" stroke="#111" stroke-width="${3 * k}"/>`;
-const swV = (x, y, on, k = 1) => `<rect x="${x - 8 * k}" y="${y - 24 * k}" width="${16 * k}" height="${48 * k}" fill="#dfe2e4"/><circle cx="${x}" cy="${y - 18 * k}" r="${4 * k}" fill="#fff" stroke="#111" stroke-width="${2 * k}"/><circle cx="${x}" cy="${y + 18 * k}" r="${4 * k}" fill="#fff" stroke="#111" stroke-width="${2 * k}"/><line x1="${x}" y1="${y + 18 * k}" x2="${on ? x + 3 * k : x + 18 * k}" y2="${y - 16 * k}" stroke="#111" stroke-width="${3 * k}"/>`;
+const capH = (x, y, k = 1) => `<rect x="${x - 7 * k}" y="${y - 16 * k}" width="${14 * k}" height="${32 * k}" fill="#d9dcd8"/><line x1="${x - 6 * k}" y1="${y - 15 * k}" x2="${x - 6 * k}" y2="${y + 15 * k}" stroke="#111" stroke-width="${4 * k}"/><line x1="${x + 6 * k}" y1="${y - 15 * k}" x2="${x + 6 * k}" y2="${y + 15 * k}" stroke="#111" stroke-width="${4 * k}"/>`;
+const nfb = (x, y, k = 1) => `<rect x="${x - 26 * k}" y="${y - 6 * k}" width="${52 * k}" height="${12 * k}" fill="#d9dcd8"/><path d="M${x - 22 * k} ${y} A${22 * k} ${16 * k} 0 0 1 ${x + 22 * k} ${y}" fill="none" stroke="#111" stroke-width="${3 * k}"/><circle cx="${x - 24 * k}" cy="${y}" r="${4 * k}" fill="#fff" stroke="#111" stroke-width="${2 * k}"/><circle cx="${x + 24 * k}" cy="${y}" r="${4 * k}" fill="#fff" stroke="#111" stroke-width="${2 * k}"/>`;
+const swH = (x, y, on, k = 1) => `<rect x="${x - 24 * k}" y="${y - 8 * k}" width="${48 * k}" height="${16 * k}" fill="#d9dcd8"/><circle cx="${x - 18 * k}" cy="${y}" r="${4 * k}" fill="#fff" stroke="#111" stroke-width="${2 * k}"/><circle cx="${x + 18 * k}" cy="${y}" r="${4 * k}" fill="#fff" stroke="#111" stroke-width="${2 * k}"/><line x1="${x - 18 * k}" y1="${y}" x2="${x + 16 * k}" y2="${on ? y - 3 * k : y - 18 * k}" stroke="#111" stroke-width="${3 * k}"/>`;
+const swV = (x, y, on, k = 1) => `<rect x="${x - 8 * k}" y="${y - 24 * k}" width="${16 * k}" height="${48 * k}" fill="#d9dcd8"/><circle cx="${x}" cy="${y - 18 * k}" r="${4 * k}" fill="#fff" stroke="#111" stroke-width="${2 * k}"/><circle cx="${x}" cy="${y + 18 * k}" r="${4 * k}" fill="#fff" stroke="#111" stroke-width="${2 * k}"/><line x1="${x}" y1="${y + 18 * k}" x2="${on ? x + 3 * k : x + 18 * k}" y2="${y - 16 * k}" stroke="#111" stroke-width="${3 * k}"/>`;
 const coilV = (x, y1, y2, k = 1) => coil(x, y1, x, y2, 5, '#111', 3.5 * k);
 const TX = (x, y, t, fs = 20, a = 'middle', w = 700) => `<text x="${x}" y="${y}" font-size="${fs}" text-anchor="${a}" font-weight="${w}" fill="#111">${t}</text>`;
 const screw = (x, y, k = 1) => `<circle cx="${x}" cy="${y}" r="${10 * k}" fill="#9aa0a6" stroke="#333" stroke-width="${2 * k}"/><circle cx="${x}" cy="${y}" r="${4 * k}" fill="#333"/>`;
 function toggleMG(x, y, on, act, lab, k = 1) {
-  return `<g data-act="${act}" style="cursor:pointer"><rect x="${x - 40 * k}" y="${y - 60 * k}" width="${80 * k}" height="${120 * k}" rx="${4 * k}" fill="#f3f3ef" stroke="#111" stroke-width="${3 * k}"/>
-   <rect x="${x - 20 * k}" y="${y - 34 * k}" width="${40 * k}" height="${68 * k}" rx="${4 * k}" fill="#e6e6e0" stroke="#111" stroke-width="${2 * k}"/><rect x="${x - 15 * k}" y="${on ? y - 30 * k : y}" width="${30 * k}" height="${30 * k}" rx="${3 * k}" fill="${on ? '#1d9a46' : '#222'}"/></g>
-   ${TX(x, y - 72 * k, 'ON', 18 * k)}${TX(x, y + 84 * k, 'OFF', 18 * k)}${lab ? TX(x, y + 112 * k, lab, 22 * k) : ''}`;
+  return `<g data-act="${act}" style="cursor:pointer"><rect x="${x - 42 * k}" y="${y - 56 * k}" width="${84 * k}" height="${112 * k}" rx="${3 * k}" fill="#1b1c1e" stroke="#000" stroke-width="${2 * k}"/>
+   <rect x="${x - 30 * k}" y="${y - 40 * k}" width="${26 * k}" height="${80 * k}" fill="#2a2c2f"/><rect x="${x - 28 * k}" y="${on ? y - 38 * k : y}" width="${22 * k}" height="${36 * k}" rx="${2 * k}" fill="${on ? '#e9e9e4' : '#3b3e42'}"/>
+   <rect x="${x + 6 * k}" y="${y - 40 * k}" width="${22 * k}" height="${14 * k}" fill="${on ? '#d32f2f' : '#2b7a2b'}"/><circle cx="${x + 17 * k}" cy="${y + 4 * k}" r="${9 * k}" fill="#f2f2f2"/><text x="${x + 17 * k}" y="${y + 9 * k}" font-size="${12 * k}" text-anchor="middle" fill="#111">×</text>
+   <text x="${x + 17 * k}" y="${y + 36 * k}" font-size="${10 * k}" text-anchor="middle" fill="#ddd">LS</text></g>
+   ${TX(x, y - 68 * k, 'ON', 18 * k)}${TX(x, y + 80 * k, 'OFF', 18 * k)}${lab ? TX(x, y + 108 * k, lab, 22 * k) : ''}`;
 }
 function dblMG(x, y, on, act, lab, k = 1) {
-  return `<g data-act="${act}" style="cursor:pointer"><rect x="${x - 80 * k}" y="${y - 60 * k}" width="${160 * k}" height="${120 * k}" rx="${4 * k}" fill="#f3f3ef" stroke="#111" stroke-width="${3 * k}"/>
-   ${[-36, 36].map(d => `<rect x="${x + d * k - 22 * k}" y="${y - 40 * k}" width="${44 * k}" height="${70 * k}" rx="${16 * k}" fill="#e6e6e0" stroke="#111" stroke-width="${2 * k}"/><rect x="${x + d * k - 13 * k}" y="${on ? y - 34 * k : y - 2 * k}" width="${26 * k}" height="${30 * k}" rx="${3 * k}" fill="${on ? '#1d9a46' : '#222'}"/>`).join('')}
-   <rect x="${x - 50 * k}" y="${on ? y - 12 * k : y + 14 * k}" width="${100 * k}" height="${12 * k}" fill="#cfd0ca" stroke="#111" stroke-width="${1.5 * k}"/></g>
-   ${TX(x, y - 72 * k, 'ON', 18 * k)}${TX(x, y + 84 * k, 'OFF', 18 * k)}${lab ? TX(x, y + 112 * k, lab, 22 * k) : ''}`;
+  return `<g data-act="${act}" style="cursor:pointer"><rect x="${x - 56 * k}" y="${y - 56 * k}" width="${112 * k}" height="${112 * k}" rx="${3 * k}" fill="#1b1c1e" stroke="#000" stroke-width="${2 * k}"/>
+   ${[-24, 24].map(d => `<rect x="${x + d * k - 15 * k}" y="${y - 40 * k}" width="${30 * k}" height="${80 * k}" fill="#2a2c2f"/><rect x="${x + d * k - 13 * k}" y="${on ? y - 38 * k : y}" width="${26 * k}" height="${36 * k}" rx="${2 * k}" fill="${on ? '#e9e9e4' : '#3b3e42'}"/>`).join('')}
+   <rect x="${x - 40 * k}" y="${on ? y - 26 * k : y + 12 * k}" width="${80 * k}" height="${7 * k}" fill="#7a7d80"/></g>
+   ${TX(x, y - 68 * k, 'ON', 18 * k)}${TX(x, y + 80 * k, 'OFF', 18 * k)}${lab ? TX(x, y + 108 * k, lab, 22 * k) : ''}`;
 }
 function smallTog(x, y, on, act, top, k = 1) {
-  return `${top ? TX(x, y - 72 * k, top, 15 * k) : ''}${TX(x, y - 46 * k, 'ON', 16 * k)}<g data-act="${act}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${26 * k}" fill="#d4d6d2" stroke="#111" stroke-width="${2.5 * k}"/><circle cx="${x}" cy="${y}" r="${12 * k}" fill="#8d9298" stroke="#111"/><line x1="${x}" y1="${y}" x2="${x}" y2="${on ? y - 30 * k : y + 30 * k}" stroke="#2d2f31" stroke-width="${10 * k}" stroke-linecap="round"/></g>${TX(x, y + 58 * k, 'OFF', 16 * k)}`;
+  return `${top ? TX(x, y - 72 * k, top, 15 * k) : ''}${TX(x, y - 46 * k, 'ON', 16 * k)}<g data-act="${act}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${22 * k}" fill="#cfd2d5" stroke="#6c7176" stroke-width="${2.5 * k}"/><circle cx="${x}" cy="${y}" r="${12 * k}" fill="#9ea3a8" stroke="#555"/><line x1="${x}" y1="${y}" x2="${x}" y2="${on ? y - 34 * k : y + 34 * k}" stroke="#b7bcc1" stroke-width="${11 * k}" stroke-linecap="round"/><line x1="${x}" y1="${y}" x2="${x}" y2="${on ? y - 34 * k : y + 34 * k}" stroke="#7d8287" stroke-width="${3 * k}" stroke-linecap="round"/></g>${TX(x, y + 58 * k, 'OFF', 16 * k)}`;
 }
 function pushMG(x, y, act, lab, pressed, k = 1) {
-  return `<g data-act="${act}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${32 * k}" fill="#f3f3ef" stroke="#111" stroke-width="${3 * k}"/><circle cx="${x}" cy="${y}" r="${22 * k}" fill="${lab === 'START' ? '#1f8f4a' : '#c4271d'}" stroke="#111" stroke-width="${2 * k}" opacity="${pressed ? .7 : 1}"/></g>${TX(x, y + 64 * k, lab, 22 * k)}`;
+  return `<g data-act="${act}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${32 * k}" fill="#1d1e20"/><circle cx="${x}" cy="${y}" r="${27 * k}" fill="#c9ccd0"/><circle cx="${x}" cy="${y}" r="${21 * k}" fill="${lab === 'START' ? (pressed ? '#5ee08a' : '#2fbf5e') : '#d6506a'}" stroke="#555" stroke-width="${1.5 * k}"/><circle cx="${x - 7 * k}" cy="${y - 7 * k}" r="${6 * k}" fill="#fff" opacity=".35"/></g>${TX(x, y + 64 * k, lab, 22 * k)}`;
 }
 function knobMG(x, y, frac, lab1, lab2, k = 1, nums) {
   const a = (-135 + 270 * frac) * Math.PI / 180; let t = '';
   for (let i = 0; i <= 10; i++) { const b = (-135 + 27 * i) * Math.PI / 180; t += `<line x1="${x + 80 * k * Math.sin(b)}" y1="${y - 80 * k * Math.cos(b)}" x2="${x + 98 * k * Math.sin(b)}" y2="${y - 98 * k * Math.cos(b)}" stroke="#111" stroke-width="${3 * k}"/>`; if (nums) t += TX(x + 114 * k * Math.sin(b), y - 114 * k * Math.cos(b) + 6 * k, i, 16 * k, 'middle', 500); }
-  return `${t}<circle cx="${x}" cy="${y}" r="${74 * k}" fill="#2b2d30" stroke="#111" stroke-width="${3 * k}"/><circle cx="${x}" cy="${y}" r="${60 * k}" fill="#3a3d41"/><line x1="${x + 20 * k * Math.sin(a)}" y1="${y - 20 * k * Math.cos(a)}" x2="${x + 70 * k * Math.sin(a)}" y2="${y - 70 * k * Math.cos(a)}" stroke="#fff" stroke-width="${7 * k}" stroke-linecap="round"/>
+  return `${t}<circle cx="${x}" cy="${y}" r="${76 * k}" fill="#e8e1c8" stroke="#a79e80" stroke-width="${3 * k}" stroke-dasharray="${3 * k} ${3 * k}"/><circle cx="${x}" cy="${y}" r="${60 * k}" fill="#141414"/><circle cx="${x - 18 * k}" cy="${y - 18 * k}" r="${16 * k}" fill="#fff" opacity=".08"/><line x1="${x + 20 * k * Math.sin(a)}" y1="${y - 20 * k * Math.cos(a)}" x2="${x + 70 * k * Math.sin(a)}" y2="${y - 70 * k * Math.cos(a)}" stroke="#5a5a5a" stroke-width="${5 * k}" stroke-linecap="round"/>
    ${TX(x - 60 * k, y + 104 * k, 'MIN.', 15 * k)}${TX(x + 60 * k, y + 104 * k, 'MAX.', 15 * k)}${lab2 ? TX(x, y + 128 * k, lab2, 17 * k) : ''}${TX(x, y + (lab2 ? 156 : 134) * k, lab1, 22 * k)}`;
 }
 const pilot = (x, y, on, k = 1) => `${on ? `<circle cx="${x}" cy="${y}" r="${30 * k}" fill="#ff5a3c" opacity=".35"/>` : ''}<circle cx="${x}" cy="${y}" r="${18 * k}" fill="${on ? '#ff6a4a' : '#5a2a24'}" stroke="#111" stroke-width="${3 * k}"/>`;
+function bedMG(st, x0, x1, left, right) {
+  const W = x1 - x0, a = (st.ang || 0) * 57.3, cyl = (x, w, lab, kind) => {
+    const y = -650, h = 440;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="60" fill="#3b3f44" stroke="#1d1f22" stroke-width="4"/><rect x="${x + 14}" y="${y + 20}" width="${w - 28}" height="40" rx="18" fill="#4c5157"/>
+      ${[0.12, 0.88].map(q => `<rect x="${x + w * q - 14}" y="${y - 8}" width="28" height="${h + 16}" rx="10" fill="#33373b"/>`).join('')}
+      <rect x="${x + w * .25}" y="${y + 70}" width="${w * .4}" height="96" rx="4" fill="#e9ecef" stroke="#999"/><text x="${x + w * .45}" y="${y + 100}" font-size="20" text-anchor="middle" fill="#123" font-weight="700">ED LABORATORY</text><text x="${x + w * .45}" y="${y + 128}" font-size="17" text-anchor="middle" fill="#123">${lab}</text><text x="${x + w * .45}" y="${y + 152}" font-size="14" text-anchor="middle" fill="#456">VOLTS · AMPS · H.P · R.P.M</text>
+      ${kind === 'ac' ? `<rect x="${x + w * .3}" y="${y - 70}" width="${w * .32}" height="74" rx="10" fill="#2e3236" stroke="#1d1f22" stroke-width="3"/>` : `<rect x="${x + w * .72}" y="${y - 40}" width="${w * .18}" height="54" rx="6" fill="#b8a77a" stroke="#6e6349" stroke-width="3"/><circle cx="${x + w * .82}" cy="${y + h * .5}" r="22" fill="#25282b"/>`}`; };
+  const ped = x => `<path d="M${x - 60} -150 L${x - 60} -560 A60 60 0 0 1 ${x + 60} -560 L${x + 60} -150 Z" fill="#b9bdc1" stroke="#7d8287" stroke-width="3"/><circle cx="${x}" cy="-430" r="24" fill="#8d9296"/>`;
+  const L = x0 + W * .1, R1 = x0 + W * .52;
+  return `<rect x="${x0}" y="-190" width="${W}" height="60" fill="#a6aaae" stroke="#73787d" stroke-width="3"/><polygon points="${x0},-130 ${x1},-130 ${x1 + 30},-60 ${x0 - 30},-60" fill="#8e9398" stroke="#6c7176" stroke-width="3"/>
+    ${[[L + W * .05, 'l'], [R1 + W * .05, 'r']].map(([x]) => `<rect x="${x - 40}" y="-210" width="${W * .32}" height="24" fill="#c4c7ca" stroke="#888"/><polygon points="${x + W * .12},-210 ${x + W * .12 + 30},-240 ${x + W * .12 + 60},-210" fill="#1d1d1d"/><circle cx="${x + W * .12 + 30}" cy="-236" r="16" fill="#f08a2a" stroke="#7a3d00" stroke-width="3"/>`).join('')}
+    <line x1="${x0 + W * .04}" y1="-430" x2="${x1 - W * .04}" y2="-430" stroke="#1b1d1f" stroke-width="30"/>
+    ${ped(x0 + W * .08)}${ped(x0 + W * .5)}${ped(x1 - W * .07)}
+    ${cyl(L, W * .32, left[0], left[1])}${cyl(R1, W * .34, right[0], right[1])}
+    <g transform="rotate(${a} ${x0 + W * .5} -430)"><rect x="${x0 + W * .5 - 6}" y="-454" width="12" height="48" fill="#f2f2f2"/></g>
+    ${[x0 - 20, x1 + 20].map(x => `<rect x="${x - 16}" y="-310" width="32" height="70" rx="6" fill="#3a3a3a"/><path d="M${x} -310 C ${x} -420, ${x + (x < x0 ? 40 : -40)} -460, ${x + (x < x0 ? 70 : -70)} -470" fill="none" stroke="#1e1e1e" stroke-width="22"/>`).join('')}
+    <rect x="-40" y="-60" width="${x1 + 160}" height="${0}" fill="none"/>`;
+}
+const cabMG = (w, h) => `<rect x="-34" y="-46" width="${w + 68}" height="${h + 92}" rx="18" fill="#2c6fd8" stroke="#1d4fa0" stroke-width="6"/><rect x="-34" y="${h + 14}" width="${w + 68}" height="32" rx="6" fill="#2a66c8"/>`;
 const mgAct = (st, a) => {
   if (a === 'motor') { st.motor = st.motor ? 0 : 1; if (!st.motor) st.mc = 0; }
   else if (a === 'start') { if (st.mcb && st.motor && !st.trip && (st.vbus || 0) > 30 && st.flok !== 0) st.mc = 1; }
@@ -425,17 +449,17 @@ const kphiG = If => (3 * (If < 0 ? -1 : 1) + 185 * If / (.45 + Math.abs(If))) / 
 const MG5212 = {
   id: 'mg5212', title: ['محرك حثّي أحادي الطور ومولّد تيار مستمر MG-5212', 'Single-phase induction motor + DC generator MG-5212'],
   spec: ['محرك قفص سنجابي ببدء بمتسعة: AC 110V، 6.6A، 60Hz، 4 أقطاب، 1/3HP، 1725 دورة/دقيقة، متسعة بدء 180–220µF. مولّد DC بتهييج منفصل: 120V، 1A، تهييج DC 0–120V، RH-1 = 300Ω، حمل 120–480Ω', 'Capacitor-start squirrel-cage motor: AC 110 V, 6.6 A, 60 Hz, 4 poles, 1/3 HP, 1725 rpm, 180–220 µF start capacitor. Separately excited DC generator: 120 V, 1 A, excitation DC 0–120 V, RH-1 = 300 Ω, load 120–480 Ω'],
-  vb: '0 0 3052 1420', credit: 1,
+  vb: '-60 -800 3172 2240', credit: 1,
   labs: {aM1p: 'M-1 J1', aM1n: 'M-1 J2', aM2p: 'M-2 (meter)', aM2n: 'M-2 (meter)', aWc1: 'W (C)', aWc2: 'W (C/V)', aWv: 'W (V)', srcA: 'AC 0~110V', srcB: 'AC 0~110V', aA: 'A', aB: 'B', aJ1: 'J1', aJ2: 'J2', aM2a: 'M-2', aM2b: 'M-2', aC1: 'C1', aC2: 'C2', aWV: 'V (WATT-METER)', aJ3: 'J3', aJ4: 'J4', aJ5: 'J5', aJ6: 'J6',
     gM1p: 'G M-1', gM1n: 'G M-1', gM2p: 'G M-2', gM2n: 'G M-2', gM3p: 'G M-3 J3', gM3n: 'G M-3 J4', gM4p: 'G M-4 J5', gM4n: 'G M-4 J6', gM1a: 'G M-1 (circuit)', gM1b: 'G M-1 (circuit)', gM2a: 'G M-2 (circuit)', gM2b: 'G M-2 (circuit)', gJ3: 'G J3', gJ4: 'G J4', gJ5: 'G J5', gJ6: 'G J6'},
   jacks: [
-    ['aM1p', 172, 348, 'r', 'J1', -34, 6], ['aM1n', 234, 348, 'b', 'J2', 36, 6], ['aM2p', 470, 348, 'r'], ['aM2n', 532, 348, 'b'], ['aWc1', 766, 348, 'r'], ['aWc2', 829, 348, 'b'], ['aWv', 941, 348, 'y'],
-    ['srcA', 190, 524, 'r'], ['aA', 253, 524, 'r', 'A', 0, -30], ['aJ1', 404, 524, 'r', 'J1', 30, -18], ['srcB', 190, 853, 'b'], ['aB', 253, 853, 'b', 'B', 0, -30], ['aJ2', 404, 853, 'b', 'J2', 30, -18],
-    ['aM2a', 582, 480, 'r', 'M-2', 32, -30, 'aJ1'], ['aM2b', 647, 480, 'b'], ['aC1', 748, 480, 'r', 'C1', 0, -30, 'aM2b'], ['aC2', 811, 480, 'b', 'C2', 0, -30], ['aWV', 777, 548, 'y', 'V', 0, -26, 'aJ2'],
-    ['aJ3', 1158, 480, 'r', 'J3', 0, -30], ['aJ4', 1220, 480, 'r', 'J4', 0, -30], ['aJ5', 1158, 898, 'b', 'J5', 0, 44], ['aJ6', 1220, 898, 'b', 'J6', 0, 44],
-    ['gM1p', 1789, 348, 'r'], ['gM1n', 1851, 348, 'b'], ['gM2p', 2086, 348, 'r'], ['gM2n', 2148, 348, 'b'], ['gM3p', 2381, 348, 'r', 'J3', -34, 6], ['gM3n', 2443, 348, 'b', 'J4', 36, 6], ['gM4p', 2680, 348, 'r', 'J5', -34, 6], ['gM4n', 2741, 348, 'b', 'J6', 36, 6],
-    ['gJ1', 1683, 460, 'r', 'J1', -30, -14], ['gJ2', 1683, 940, 'b', 'J2', -30, -14], ['gM2a', 2185, 460, 'r', 'M-2', 32, -30, 'gJ1'], ['gM2b', 2247, 460, 'b'],
-    ['gF1', 1799, 557, 'r'], ['gF2', 1799, 887, 'b'], ['gM1a', 2003, 557, 'r', 'M-1', 32, -30], ['gM1b', 2066, 557, 'b'], ['gJ3', 2267, 557, 'r', 'J3', 0, -30], ['gJ4', 2267, 887, 'b', 'J4', 0, -30],
+    ['aM1p', 172, 348, 'y', 'J1', -34, 6], ['aM1n', 234, 348, 'y', 'J2', 36, 6], ['aM2p', 470, 348, 'b'], ['aM2n', 532, 348, 'b'], ['aWc1', 766, 348, 'b'], ['aWc2', 829, 348, 'b'], ['aWv', 941, 348, 'y'],
+    ['srcA', 190, 524, 'k'], ['aA', 253, 524, 'k', 'A', 0, -30], ['aJ1', 404, 524, 'y', 'J1', 30, -18], ['srcB', 190, 853, 'k'], ['aB', 253, 853, 'k', 'B', 0, -30], ['aJ2', 404, 853, 'y', 'J2', 30, -18],
+    ['aM2a', 582, 480, 'b', 'M-2', 32, -30, 'aJ1'], ['aM2b', 647, 480, 'b'], ['aC1', 748, 480, 'b', 'C1', 0, -30, 'aM2b'], ['aC2', 811, 480, 'b', 'C2', 0, -30], ['aWV', 777, 548, 'y', 'V', 0, -26, 'aJ2'],
+    ['aJ3', 1158, 480, 'y', 'J3', 0, -30], ['aJ4', 1220, 480, 'y', 'J4', 0, -30], ['aJ5', 1158, 898, 'y', 'J5', 0, 44], ['aJ6', 1220, 898, 'y', 'J6', 0, 44],
+    ['gM1p', 1789, 348, 'w'], ['gM1n', 1851, 348, 'b'], ['gM2p', 2086, 348, 'b'], ['gM2n', 2148, 348, 'w'], ['gM3p', 2381, 348, 'r', 'J3', -34, 6], ['gM3n', 2443, 348, 'b', 'J4', 36, 6], ['gM4p', 2680, 348, 'r', 'J5', -34, 6], ['gM4n', 2741, 348, 'b', 'J6', 36, 6],
+    ['gJ1', 1683, 460, 'r', 'J1', -30, -14], ['gJ2', 1683, 940, 'b', 'J2', -30, -14], ['gM2a', 2185, 460, 'b', 'M-2', 32, -30, 'gJ1'], ['gM2b', 2247, 460, 'w'],
+    ['gF1', 1799, 557, 'y'], ['gF2', 1799, 887, 'b'], ['gM1a', 2003, 557, 'w', 'M-1', 32, -30], ['gM1b', 2066, 557, 'b'], ['gJ3', 2267, 557, 'r', 'J3', 0, -30], ['gJ4', 2267, 887, 'b', 'J4', 0, -30],
     ['gJ5', 2628, 460, 'r', 'J5', 0, -30], ['gJ6', 2628, 985, 'b', 'J6', 0, -30], ['gOp', 2910, 557, 'r', '+', 0, -30, 'gJ5'], ['gOn', 2910, 887, 'b', '−', 0, -30, 'gJ6']
   ].map(([id, x, y, c, lab, lx, ly, n]) => ({id, x, y, c, lab, lx, ly, n, r: 17, fs: 20})),
   init: () => ({mcb: 0, trip: 0, motor: 0, mc: 0, cs: 1, w: 0, ang: 0, vac: 0, rh1: 150, exc: 0, excsw: 0, out: 0, s1: 0, s2: 0, s3: 0, s4: 0, If: 0, olT: 0, vbus: 0}),
@@ -482,7 +506,7 @@ const MG5212 = {
   },
   draw(st, r) {
     const on = st.mcb && !st.trip, o = on;
-    let s = `<rect x="8" y="8" width="3036" height="1322" rx="6" fill="#dfe2e4" stroke="#111" stroke-width="5"/>
+    let s = `${cabMG(3052, 1338)}${bedMG(st, 260, 2860, ['ALTERNATING CURRENT · 110V 1φ', 'ac'], ['DIRECT CURRENT · 120V', 'dc'])}<rect x="8" y="8" width="3036" height="1322" rx="6" fill="#d9dcd8" stroke="#9aa09c" stroke-width="4"/>
      ${[[60, 30], [790, 30], [1525, 30], [2257, 30], [2988, 30], [60, 1310], [790, 1310], [1525, 1310], [2257, 1310], [2988, 1310]].map(([x, y]) => screw(x, y)).join('')}
      ${TX(670, 82, 'SQUIRREL−CAGE INDUCTION MOTOR', 48, 'middle', 500)}${TX(1500, 76, '<tspan text-decoration="underline">MODEL MG−5212</tspan>', 34)}${TX(2315, 82, 'DC GENERATOR (EXTERNAL EXCITING)', 48, 'middle', 500)}
      ${meterMG(140, 110, 265, 198, 'V', 'AC 150V', 150, o ? r.V : 0)}${meterMG(437, 110, 262, 198, 'A', 'AC 8A', 8, o ? r.I : 0)}${meterMG(733, 110, 265, 198, 'W', 'AC 1200W', 1200, o ? r.W : 0)}${tachoMG(1030, 148, 319, 160, Math.abs(r.N || 0), o)}${TX(1068, 342, 'R.P.M', 18)}
@@ -493,7 +517,7 @@ const MG5212 = {
      ${dash(190, 524, 253, 524)}${dash(190, 853, 253, 853)}${L2([[270, 524], [300, 524]])}${nfb(325, 524)}${L2([[350, 524], [388, 524]])}${L2([[270, 853], [300, 853]])}${nfb(325, 853)}${L2([[350, 853], [388, 853]])}${TX(325, 492, 'NFB', 20)}
      ${dash(325, 538, 325, 1105)}${dash(325, 1105, 386, 1105)}
      <text x="160" y="690" font-size="20" font-weight="700" fill="#111" transform="rotate(90 160 690)" text-anchor="middle">AC 0 ~ 110V SOURCE</text><text x="252" y="690" font-size="22" font-weight="700" fill="#111" transform="rotate(-90 252 690)" text-anchor="middle">INPUT</text>
-     ${L2([[404, 541], [404, 670]])}${L2([[404, 710], [404, 836]])}<circle cx="404" cy="690" r="24" fill="${o && st.motor ? '#ffd27a' : '#f3f3ef'}" stroke="#111" stroke-width="4"/><circle cx="404" cy="690" r="13" fill="none" stroke="#111" stroke-width="2"/>
+     ${L2([[404, 541], [404, 670]])}${L2([[404, 710], [404, 836]])}<circle cx="404" cy="690" r="24" fill="${o && st.motor ? '#ff3b2f' : '#6a1a14'}" stroke="#111" stroke-width="4"/><circle cx="404" cy="690" r="13" fill="none" stroke="#111" stroke-width="2"/>
      ${L2([[404, 507], [404, 480], [565, 480]])}${dash(582, 480, 647, 480)}${L2([[664, 480], [731, 480]])}${dash(748, 480, 811, 480)}${L2([[828, 480], [940, 480]])}${capH(955, 480)}${L2([[970, 480], [1141, 480]])}${TX(955, 456, 'MC', 18)}
      ${dash(1158, 480, 1220, 480)}${L2([[1220, 497], [1220, 640]])}${coilV(1220, 640, 750)}${L2([[1220, 750], [1220, 881]])}${TX(1170, 690, 'MAIN', 16)}${TX(1170, 708, 'WINDING', 16)}${TX(1200, 632, '1', 18)}${TX(1200, 756, '2', 18)}
      ${dash(1158, 898, 1220, 898)}${L2([[1141, 898], [970, 898]])}${capH(955, 898)}${L2([[940, 898], [404, 898], [404, 870]])}${TX(955, 874, 'MC', 18)}
@@ -505,7 +529,7 @@ const MG5212 = {
      ${pilot(222, 987, o)}${toggleMG(222, 1137, st.mcb, 'mcb', 'MAIN')}${dblMG(463, 1137, st.motor, 'motor', 'MOTOR')}${pushMG(822, 1137, 'start', 'START', st.mc)}${pushMG(1022, 1137, 'stop', 'STOP', 0)}
      ${knobMG(1457, 1137, st.rh1 / 300, 'EXCITE FIELD (RH−1)', 'MIN. (300Ω) MAX.')}
      <circle cx="1310" cy="690" r="46" fill="#f3f3ef" stroke="#111" stroke-width="4"/><g transform="rotate(${(st.ang || 0) * 57.3} 1310 690)"><text x="1310" y="700" font-size="30" font-weight="700" text-anchor="middle" fill="#111">R</text></g>${TX(1310, 620, 'ROTOR', 20)}
-     <line x1="1357" y1="690" x2="1642" y2="690" stroke="#111" stroke-width="12"/><line x1="1357" y1="690" x2="1642" y2="690" stroke="#dfe2e4" stroke-width="5" stroke-dasharray="20 12" stroke-dashoffset="${-(st.ang || 0) * 60}"/>
+     <line x1="1357" y1="690" x2="1642" y2="690" stroke="#111" stroke-width="12"/><line x1="1357" y1="690" x2="1642" y2="690" stroke="#d9dcd8" stroke-width="5" stroke-dasharray="20 12" stroke-dashoffset="${-(st.ang || 0) * 60}"/>
      <circle cx="1683" cy="690" r="42" fill="#f3f3ef" stroke="#111" stroke-width="4"/>${TX(1683, 700, 'ARM', 26)}<rect x="1672" y="640" width="22" height="12" fill="#111"/><rect x="1672" y="728" width="22" height="12" fill="#111"/>${TX(1708, 640, '1', 18)}${TX(1708, 752, '2', 18)}
      ${L2([[1683, 640], [1683, 477]])}${L2([[1683, 740], [1683, 923]])}${L2([[1700, 460], [2168, 460]])}${dash(2185, 460, 2247, 460)}${L2([[2264, 460], [2440, 460]])}${nfb(2465, 460)}${L2([[2490, 460], [2611, 460]])}${TX(2465, 428, 'NFB', 20)}
      ${L2([[1683, 957], [1683, 985], [2440, 985]])}${nfb(2465, 985)}${L2([[2490, 985], [2611, 985]])}${dash(2465, 474, 2465, 971)}${dash(2465, 999, 2465, 1105)}${dash(2465, 1105, 2412, 1105)}
@@ -562,14 +586,14 @@ const M4 = (x, y) => [x * 1.6, y * 1.6 + 120];
 const MG5214 = {
   id: 'mg5214', title: ['محرك DC (توازي/مركّب) ومولّد تزامني ثلاثي MG-5214', 'DC shunt/compound motor + 3-phase synchronous generator MG-5214'],
   spec: ['محرك DC: 115V، 3.5A، 1/3HP، قطبان، 1250–1800 دورة/دقيقة، مجال توازي 115V 0.4A، RH-1 = 300Ω، RH-2 = 10Ω. مولّد تزامني: 3φ 4-wire، 200V، 120VA، 1800 دورة/دقيقة، 60Hz، تهييج DC 0–120V 1A، حمل 375Ω–2kΩ', 'DC motor: 115 V, 3.5 A, 1/3 HP, 2 poles, 1250–1800 rpm, shunt field 115 V 0.4 A, RH-1 = 300 Ω, RH-2 = 10 Ω. Synchronous generator: 3φ 4-wire, 200 V, 120 VA, 1800 rpm, 60 Hz, excitation DC 0–120 V 1 A, load 375 Ω–2 kΩ'],
-  vb: '0 0 3040 1530', credit: 1, inodes: ['gR2', 'gR3', 'gPA', 'gPB', 'gPC'],
+  vb: '-60 -800 3160 2350', credit: 1, inodes: ['gR2', 'gR3', 'gPA', 'gPB', 'gPC'],
   labs: {srcP: 'DC 0~120V +', srcN: 'DC 0~120V −', dP: 'INPUT +', dN: 'INPUT −', mM1p: 'M-1 J1', mM1n: 'M-1 J2', mJ1: 'J1', mJ2: 'J2', mM2p: 'M-2 (meter)', mM2n: 'M-2 (meter)', mM2a: 'M-2', mM2b: 'M-2', m10A: 'M-3 10A', m5A: 'M-3 5A', mCOM: 'M-3 COM', mM3a: 'M-3', mM3b: tx('M-3 / طرف المجال المتوالي 1', 'M-3 / series field 1'), mJ3: 'J3', mJ4: 'J4', mJ5: 'J5', mJ6: 'J6',
     gM1p: 'G M-1 J1', gM1n: 'G M-1 J2', gJ1: 'G J1', gJ2: 'G J2', gM2p: 'G M-2', gM2n: 'G M-2', gM2a: 'G M-2 (circuit)', gM2b: 'G M-2 (circuit)', gM3p: 'G M-3', gM3n: 'G M-3', gM3a: 'G M-3 (circuit)', gM3b: 'G M-3 (circuit)', gM4p: 'G M-4', gM4n: 'G M-4', gJ3: 'G J3', gJ4: 'G J4', gJ5: 'G J5'},
   jacks: [
-    ['mM1p', 100, 157, 'r', 'J1', -22, 4], ['mM1n', 143, 157, 'b', 'J2', 22, 4], ['mM2p', 290, 157, 'r'], ['mM2n', 330, 157, 'b'], ['m5A', 477, 157, 'r', '5A', 0, -18], ['m10A', 517, 157, 'r', '10A', 0, -18], ['mCOM', 556, 157, 'b', 'COM', 0, -18],
-    ['srcP', 112, 284, 'r', '+', 0, -18], ['dP', 153, 284, 'r', '+', 0, -18], ['mJ1', 247, 284, 'r', 'J1', 18, -14], ['srcN', 112, 490, 'b', '−', 0, -18], ['dN', 153, 490, 'b', '−', 0, -18], ['mJ2', 247, 490, 'b', 'J2', 18, -14],
-    ['mM2a', 376, 228, 'r', 'M-2', 28, 22, 'mJ1'], ['mM2b', 376, 262, 'b'], ['mSH2', 376, 393, 'r'], ['mM3a', 556, 228, 'r', 'M-3', 22, 24, 'mJ1'], ['mM3b', 600, 228, 'b'],
-    ['mJ3', 810, 228, 'r', 'J3', 0, -18], ['mJ4', 853, 228, 'r', 'J4', 0, -18], ['mA2', 853, 393, 'b'], ['mJ6', 853, 555, 'b', 'J6', 0, -18], ['mJ5', 810, 555, 'b', 'J5', 0, -18],
+    ['mM1p', 100, 157, 'r', 'J1', -22, 4], ['mM1n', 143, 157, 'b', 'J2', 22, 4], ['mM2p', 290, 157, 'w'], ['mM2n', 330, 157, 'g'], ['m5A', 477, 157, 'g', '5A', 0, -18], ['m10A', 517, 157, 'w', '10A', 0, -18], ['mCOM', 556, 157, 'w', 'COM', 0, -18],
+    ['srcP', 112, 284, 'k', '+', 0, -18], ['dP', 153, 284, 'k', '+', 0, -18], ['mJ1', 247, 284, 'r', 'J1', 18, -14], ['srcN', 112, 490, 'k', '−', 0, -18], ['dN', 153, 490, 'k', '−', 0, -18], ['mJ2', 247, 490, 'b', 'J2', 18, -14],
+    ['mM2a', 376, 228, 'r', 'M-2', 28, 22, 'mJ1'], ['mM2b', 376, 262, 'g'], ['mSH2', 376, 393, 'y'], ['mM3a', 556, 228, 'g', 'M-3', 22, 24, 'mJ1'], ['mM3b', 600, 228, 'w'],
+    ['mJ3', 810, 228, 'r', 'J3', 0, -18], ['mJ4', 853, 228, 'r', 'J4', 0, -18], ['mA2', 853, 393, 'y'], ['mJ6', 853, 555, 'b', 'J6', 0, -18], ['mJ5', 810, 555, 'b', 'J5', 0, -18],
     ['gM1p', 1115, 158, 'r', 'J1', -22, 4], ['gM1n', 1155, 158, 'b', 'J2', 22, 4], ['gM2p', 1300, 158, 'r'], ['gM2n', 1340, 158, 'b'], ['gM3p', 1486, 160, 'r'], ['gM3n', 1526, 160, 'b'], ['gM4p', 1671, 162, 'r'], ['gM4n', 1711, 162, 'b'],
     ['gM2a', 1260, 320, 'r', 'M-2', 20, -18, 'gR2'], ['gM2b', 1300, 320, 'b'], ['gJ1', 1191, 470, 'r', 'J1', -18, -14], ['gJ2', 1328, 470, 'b', 'J2', 18, -14],
     ['gM3a', 1400, 236, 'r', 'M-3', 20, -18, 'gPC'], ['gM3b', 1440, 236, 'b'], ['gN', 1630, 405, 'b', 'N', 0, -18], ['gJ3', 1682, 405, 'y', 'J3', 0, -18], ['gJ4', 1738, 405, 'y', 'J4', 0, -18], ['gJ5', 1785, 405, 'y', 'J5', 0, -18]
@@ -620,7 +644,7 @@ const MG5214 = {
   draw(st, r) {
     const on = st.mcb && !st.trip, o = on, k = 1 / 1.6, T2 = (x, y, t, fs = 13, a = 'middle', w = 700) => TX(x, y, t, fs, a, w);
     const l = (pts, sw = 2.2) => L2(pts, sw), d2 = (a, b, c, e) => dash(a, b, c, e, 1.6);
-    let s = `<rect x="6" y="6" width="3028" height="1448" rx="6" fill="#dfe2e4" stroke="#111" stroke-width="5"/>
+    let s = `${cabMG(3040, 1460)}${bedMG(st, 300, 2840, ['DIRECT CURRENT · 115V', 'dc'], ['SYNCHRONOUS · 200V 3φ', 'ac'])}<rect x="6" y="6" width="3028" height="1448" rx="6" fill="#d9dcd8" stroke="#9aa09c" stroke-width="4"/>
      ${[[50, 40], [1520, 40], [2990, 40], [50, 1420], [1520, 1420], [2990, 1420]].map(([x, y]) => screw(x, y)).join('')}
      ${TX(640, 86, 'DC MOTOR (SHUNT/COMPOUND WINDING)', 44, 'middle', 500)}${TX(1480, 80, '<tspan text-decoration="underline">MODEL MG−5214</tspan>', 32)}${TX(2360, 86, 'AC GENERATOR (SYNCHRONOUS MACHINE)', 44, 'middle', 500)}
      <g transform="translate(0 120) scale(1.6)">
@@ -630,7 +654,7 @@ const MG5214 = {
      ${l([[85, 284], [104, 284]])}<circle cx="85" cy="284" r="4" fill="#fff" stroke="#111" stroke-width="1.6"/>${l([[85, 490], [104, 490]])}<circle cx="85" cy="490" r="4" fill="#fff" stroke="#111" stroke-width="1.6"/>
      ${d2(112, 284, 153, 284)}${d2(112, 490, 153, 490)}${l([[162, 284], [184, 284]])}${nfb(200, 284, k)}${l([[216, 284], [238, 284]])}${l([[162, 490], [184, 490]])}${nfb(200, 490, k)}${l([[216, 490], [238, 490]])}${T2(200, 266, 'NFB', 12)}
      ${d2(200, 292, 200, 628)}${d2(200, 628, 236, 628)}<text x="80" y="388" font-size="12" font-weight="700" fill="#111" transform="rotate(90 80 388)" text-anchor="middle">DC 0 ~ 120V SOURCE</text><text x="152" y="388" font-size="13" font-weight="700" fill="#111" transform="rotate(-90 152 388)" text-anchor="middle">INPUT</text>
-     ${l([[247, 293], [247, 373]])}${l([[247, 403], [247, 481]])}<circle cx="247" cy="388" r="15" fill="${o && st.motor ? '#ffd27a' : '#f3f3ef'}" stroke="#111" stroke-width="2.4"/>${T2(272, 393, 'FL', 12, 'start')}
+     ${l([[247, 293], [247, 373]])}${l([[247, 403], [247, 481]])}<circle cx="247" cy="388" r="15" fill="${o && st.motor ? '#ff3b2f' : '#6a1a14'}" stroke="#111" stroke-width="2.4"/>${T2(272, 393, 'FL', 12, 'start')}
      ${l([[247, 275], [247, 228], [367, 228]])}${d2(376, 228, 376, 262)}${l([[385, 228], [547, 228]])}${d2(556, 228, 600, 228)}${l([[609, 228], [640, 228]])}${coil(640, 228, 760, 228, 5, '#111', 2.2)}${l([[760, 228], [801, 228]])}${T2(672, 210, '1', 11)}${T2(737, 210, '2', 11)}${T2(700, 252, 'SERIES FIELD', 11)}
      ${d2(810, 228, 853, 228)}${l([[853, 237], [853, 300]])}<circle cx="853" cy="327" r="26" fill="#f3f3ef" stroke="#111" stroke-width="2.4"/>${T2(853, 332, 'ARM', 13)}<rect x="846" y="298" width="14" height="7" fill="#111"/><rect x="846" y="349" width="14" height="7" fill="#111"/>${T2(840, 296, '1', 11)}${T2(840, 370, '2', 11)}${l([[853, 356], [853, 384]])}
      ${l([[853, 402], [853, 420]])}${zig(853, 420, 853, 480, 4, 7, 2)}<path d="M838 470 L868 430 m-6 0 l6 0 l0 6" fill="none" stroke="#111" stroke-width="1.8"/>${T2(880, 450, 'RH−2', 10, 'start')}${T2(880, 462, '(10Ω)', 10, 'start')}${l([[853, 480], [853, 546]])}
@@ -640,7 +664,7 @@ const MG5214 = {
      ${l([[470, 228], [470, 430], [500, 430]])}${capH(510, 430, k)}${l([[520, 430], [580, 430]])}<line x1="586" y1="421" x2="610" y2="421" stroke="#111" stroke-width="2.4"/>${l([[616, 430], [660, 430]])}<line x1="664" y1="427" x2="686" y2="427" stroke="#111" stroke-width="2.4"/>${l([[690, 430], [722, 430], [722, 476]])}
      <circle cx="722" cy="490" r="14" fill="#f3f3ef" stroke="#111" stroke-width="2"/>${T2(722, 494, 'MC', 10)}${l([[722, 504], [722, 555]])}${l([[560, 430], [560, 490], [588, 490]])}${capH(598, 490, k)}${l([[608, 490], [635, 490], [635, 430]])}${T2(510, 414, 'FL', 10)}${T2(598, 414, 'START', 10)}${T2(675, 414, 'STOP', 10)}${T2(598, 512, 'MC', 10)}
      ${pilot(130, 553, o, k)}${toggleMG(130, 655, st.mcb, 'mcb', 'MAIN', k)}${dblMG(268, 655, st.motor, 'motor', 'MOTOR', k)}${knobMG(458, 655, st.rh1 / 300, 'SHUNT FIELD (RH−1)', '(300Ω)', k * .66, 1)}${pushMG(610, 648, 'start', 'START', st.mc, k)}${pushMG(723, 648, 'stop', 'STOP', 0, k)}${knobMG(890, 655, st.rh2 / 10, 'ARMATURE (RH−2)', '(10Ω)', k * .66, 1)}
-     <line x1="880" y1="327" x2="1026" y2="327" stroke="#111" stroke-width="7"/><line x1="880" y1="327" x2="1026" y2="327" stroke="#dfe2e4" stroke-width="3" stroke-dasharray="12 8" stroke-dashoffset="${-(st.ang || 0) * 40}"/>
+     <line x1="880" y1="327" x2="1026" y2="327" stroke="#111" stroke-width="7"/><line x1="880" y1="327" x2="1026" y2="327" stroke="#d9dcd8" stroke-width="3" stroke-dasharray="12 8" stroke-dashoffset="${-(st.ang || 0) * 40}"/>
      <circle cx="1088" cy="327" r="62" fill="none" stroke="#111" stroke-width="1.8" stroke-dasharray="6 5"/>${T2(1048, 332, 'ROTOR', 11)}<g transform="rotate(${(st.ang || 0) * 57.3} 1088 327)"><line x1="1088" y1="272" x2="1088" y2="382" stroke="#999" stroke-width="1"/></g>${coilV(1100, 295, 360, k)}
      ${l([[1100, 295], [1100, 273], [1150, 273]])}${l([[1100, 327], [1150, 318]])}${l([[1100, 360], [1100, 380], [1150, 380]])}
      <circle cx="1158" cy="273" r="9" fill="#f3f3ef" stroke="#111" stroke-width="1.8"/><circle cx="1158" cy="318" r="9" fill="#f3f3ef" stroke="#111" stroke-width="1.8"/><circle cx="1158" cy="380" r="9" fill="#f3f3ef" stroke="#111" stroke-width="1.8"/>
