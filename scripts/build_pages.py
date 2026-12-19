@@ -193,7 +193,7 @@ def lab_page(t, teach):
     if t["pl"]:
         acts += f'<a class="tbtn tpl" href="https://www.youtube.com/playlist?list={esc(t["pl"])}" target="_blank" rel="noopener">▶ {bi("قائمة التشغيل كاملة", "Full playlist")}</a>'
     if t["id"] in ("mach2", "mach3"):
-        acts += f'<a class="tbtn" href="/vlab/machines/">⚙️ {bi("مختبر المكائن الافتراضي", "Virtual machines lab")}</a>'
+        acts += f'<a class="tbtn" href="/vlab/machines/">⚙️ {bi("مختبر المكائن الافتراضي (تجريبي)", "Virtual machines lab (experimental)")}</a>'
     VL = {"fund": "ohm", "elec2": "bbtr", "elec3": "bbtr", "phys": "diode", "dig": "and", "logic": "and"}
     if t["id"] in VL:
         acts += f'<a class="tbtn" href="/vlab/?ex={VL[t["id"]]}">🔧 {bi("نفّذ في المختبر الافتراضي", "Try in the virtual lab")}</a>'
@@ -579,7 +579,7 @@ def curriculum_page(teach):
 def vlab_page():
     body = f"""<h1>{bi('المختبر الافتراضي', 'Virtual lab')}</h1>
 <p class="sub">{bi('ابنِ الدائرة بقطع وأجهزة كما في المختبر، وصِلها بالأسلاك، ثم شغّلها: الجهود والتيارات تُحسب فعلاً، والـ LED يحترق إذا زاد تياره، والمصدر يحذّرك من القصر. نسخة تجريبية تبدأ بقطع مختبر الأسس.', 'Build circuits with lab parts and meters, wire them up and run them: voltages and currents are really calculated, an LED burns on overcurrent and the supply warns of a short. A first version, starting with the fundamentals lab parts.')}</p>
-<p><a class="tbtn ghost" href="/vlab/machines/">⚙️ {bi('مختبر المكائن الافتراضي (NV7006 · NV7012)', 'Virtual machines lab (NV7006 · NV7012)')}</a></p>
+<p><a class="tbtn ghost" href="/vlab/machines/">⚙️ {bi('مختبر المكائن الافتراضي (تجريبي)', 'Virtual machines lab (experimental)')}</a></p>
 """ + (ROOT / "scripts" / "vlab.html").read_text(encoding="utf-8").replace('/assets/vlab-engine.js"', f'/assets/vlab-engine.js?v={ver("assets/vlab-engine.js")}"').replace('/assets/vlab-logic.js"', f'/assets/vlab-logic.js?v={ver("assets/vlab-logic.js")}"')
     ld = {"@context": "https://schema.org", "@type": "WebApplication", "name": "Virtual electrical lab", "alternateName": "المختبر الافتراضي",
           "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "isAccessibleForFree": True, "url": f"{SITE}/vlab/",
@@ -594,6 +594,7 @@ def machines_page():
     body = f"""<h1>{bi('مختبر المكائن الافتراضي', 'Virtual machines lab')}</h1>
 <p class="sub">{bi('أجهزة مختبر المكائن في جامعة واسط كما هي: مقابس مرقّمة كالدليل، وأسلاك توصيل، وعدادات تناظرية، وقاطع MCB، ومحاكاة حقيقية للمحرك والمحولات. صِل حسب خطوات الدليل، شغّل، وسجّل القراءات.', 'The University of Wasit machines-lab trainers as they are: numbered jacks as in the manual, patch cords, analogue meters, an MCB and a real simulation of the motor and transformers. Wire by the manual, switch on and record your readings.')}</p>
 <p><a class="tbtn ghost" href="/vlab/">🔧 {bi('المختبر الافتراضي للدوائر', 'Circuit virtual lab')}</a></p>
+<div class="note" style="border:2px solid #d97706;background:#fff7e6;color:#5a3a00;border-radius:12px;padding:10px 14px;margin:10px 0">⚠️ <b>{bi('نسخة تجريبية قيد المراجعة', 'Experimental version under review')}</b> · {bi('قيم هذه المحاكاة تقريبية ولم يراجعها مختصو مختبر المكائن بعد، وقد تختلف عن قراءات الأجهزة الحقيقية. لا تعتمد عليها في التقارير أو الدرجات حتى تكتمل المراجعة.', 'The values in this simulation are approximate and have not yet been checked by machines-lab specialists. They may differ from the real trainers. Do not use them for reports or grading until the review is complete.')}</div>
 """ + (ROOT / "scripts" / "mlab.html").read_text(encoding="utf-8").replace('/assets/mlab.js"', f'/assets/mlab.js?v={ver("assets/mlab.js")}"')
     (ROOT / "vlab" / "machines").mkdir(parents=True, exist_ok=True)
     (ROOT / "vlab" / "machines" / "index.html").write_text(page("vlab/machines/", "مختبر المكائن الافتراضي | Virtual machines lab – بوابة الهندسة الكهربائية",
