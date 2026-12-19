@@ -42,15 +42,14 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
  <button type="button" class="vb" id="dauto">⚡ <span lang="ar">توصيل تلقائي</span><span lang="en">Auto-wire</span></button>
  <button type="button" class="vb" id="dclear">🗑️ <span lang="ar">إزالة الأسلاك</span><span lang="en">Remove cords</span></button>
  <button type="button" class="vb" id="ddel" hidden>✕ <span lang="ar">احذف السلك المحدد</span><span lang="en">Delete selected cord</span></button>
- <span class="chip">⏱ <span id="dfreq"></span></span>
  <button type="button" class="vb" id="dzin">＋</button><button type="button" class="vb" id="dzout">－</button>
 </div>
 <p class="note" id="dnote"></p>
-<div class="mstage"><svg id="dpanel" viewBox="0 0 2000 1170" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<div class="mstage"><svg id="dpanel" viewBox="0 0 1988 1370" xmlns="http://www.w3.org/2000/svg"></svg></div>
 <div class="mread" id="dstat"></div>
 <div class="mgrid">
  <section class="card"><h3>✅ <span lang="ar">خطوات التوصيل</span><span lang="en">Wiring steps</span> <b id="dprog"></b></h3><ol class="mchk" id="dchk"></ol>
-  <p class="note"><span lang="ar">اضغط على مقبس ثم على آخر لتمد سلكاً. اضغط على المفاتيح لتغيير قيمتها، وعلى أزرار النبضة P1 وP2، وعلى «Hz ▸» لتغيير تردد المولّد، وعلى «اختر ▾» لتغيير شريحة لوحة الاختبار. غيّر الأسلاك والقدرة مطفأة.</span><span lang="en">Tap a jack, then another, to run a cord. Tap switches to flip them, P1/P2 for pulses, “Hz ▸” for the clock rate and “Pick ▾” to change the test-board chip. Change cords with the power off.</span></p></section>
+  <p class="note"><span lang="ar">اضغط على مقبس ثم على آخر لتمد سلكاً. اضغط على المفاتيح لتغيير قيمتها، وعلى أزرار النبضة P1 وP2، ووصّل أحد مخارج مولّد النبضات حسب التردد، واضغط على اسم الشريحة في لوحة الاختبار لتغييرها. غيّر الأسلاك والقدرة مطفأة.</span><span lang="en">Tap a jack, then another, to run a cord. Tap switches to flip them, P1/P2 for pulses, pick a clock output by its frequency, and tap the test-board chip name to change it. Change cords with the power off.</span></p></section>
  <section class="card"><h3>📋 <span lang="ar">جدول الحقيقة</span><span lang="en">Truth table</span></h3>
   <div class="ta" style="margin:0 0 8px"><button type="button" class="tbtn" id="drec">➕ <span lang="ar">سجّل الحالة الحالية</span><span lang="en">Record this state</span></button><button type="button" class="tbtn ghost" id="dall">⚙️ <span lang="ar">كل الحالات</span><span lang="en">All combinations</span></button><button type="button" class="tbtn ghost" id="dcsv">⬇️ CSV</button><button type="button" class="tbtn ghost" id="drst">↺ <span lang="ar">مسح</span><span lang="en">Clear</span></button></div>
   <div style="overflow:auto"><table class="mtab" id="dtab"></table></div><p class="note"><span lang="ar">العمود «النظري» يقارن قراءتك بجدول الحقيقة المتوقع: ✅ مطابق، ❌ مختلف مع القيمة الصحيحة.</span><span lang="en">The “Theory” column compares your reading with the expected truth table: ✅ matches, ❌ differs (correct value shown).</span></p></section>
@@ -70,7 +69,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 </style>
 <script src="/assets/vlab-engine.js?v=da3308b3"></script>
 <script src="/assets/vlab-logic.js?v=f01e82c9"></script>
-<script src="/assets/dlab.js?v=7a9c1991"></script>
+<script src="/assets/dlab.js?v=a219d7e0"></script>
 
 </main>
 <footer><span lang="ar">بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، قسم الهندسة الكهربائية، جامعة واسط</span><span lang="en">Electrical Engineering Hub · by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit</span></footer>
