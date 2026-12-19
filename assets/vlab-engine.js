@@ -14,7 +14,17 @@ const PARTS = {
   lamp:     {ar: 'مصباح 12V', en: 'Lamp 12 V', unit: 'Ω', val: 24, min: 1, max: 1e4},
   switch:   {ar: 'مفتاح', en: 'Switch', unit: '', val: 1},
   ammeter:  {ar: 'أميتر', en: 'Ammeter', unit: 'A', val: 0},
-  voltmeter:{ar: 'فولتميتر', en: 'Voltmeter', unit: 'V', val: 0}
+  voltmeter:{ar: 'فولتميتر', en: 'Voltmeter', unit: 'V', val: 0},
+  cap:      {ar: 'متسعة', en: 'Capacitor', unit: 'F', val: 1e-5, min: 1e-12, max: 1},
+  npn:      {ar: 'ترانزستور NPN', en: 'NPN transistor', unit: '', val: '2N2222', beta: 150},
+  pnp:      {ar: 'ترانزستور PNP', en: 'PNP transistor', unit: '', val: '2N2907', beta: 150},
+  opamp:    {ar: 'مضخم عمليات 741', en: 'Op-amp 741', unit: '', val: '741'},
+  bb:       {ar: 'لوحة توصيل (بريدبورد)', en: 'Breadboard', unit: '', val: 0}
+};
+/* transistor models: pin order left to right as seen from the flat face, and a typical hFE */
+const BJT = {
+  '2N2222': {pol: 1, pins: 'EBC', beta: 150}, 'BC547': {pol: 1, pins: 'CBE', beta: 200}, 'BC107': {pol: 1, pins: 'EBC', beta: 180}, 'BD131': {pol: 1, pins: 'ECB', beta: 60}, 'BCY72': {pol: -1, pins: 'EBC', beta: 120},
+  '2N2907': {pol: -1, pins: 'EBC', beta: 150}, 'BC557': {pol: -1, pins: 'CBE', beta: 200}, '2N3906': {pol: -1, pins: 'EBC', beta: 180}
 };
 /* multimeter dial: m = function, r = full-scale range in base units, u = display unit, k = factor to display unit.
    Jacks: 0 = 10A, 1 = mA µA, 2 = COM, 3 = VΩ */
@@ -33,8 +43,11 @@ const DIALS = Object.fromEntries(DIAL.map(d => [d.id, d]));
 const LED_VF = {red: 1.8, yellow: 2.0, green: 2.1, blue: 3.0, white: 3.0};
 const R_SRC = 0.05, R_AMM = 0.01, R_VM = 1e7, R_SW = 1e-3, G_LEAK = 1e-9, LED_MAX = 0.04, SRC_MAX = 5;
 const R_10A = 0.01, OHM_VOC = 3, FUSE_MA = 0.2, VD = 0.7, RS_D = 0.5, RZ = 5;
-const NT = {dmm: 4};
-const nT = c => NT[c.type] || 2;
+const VBE = 0.7, RBE = 50, VCESAT = 0.2, R_SAT = 2, R_OUT = 75, A_OL = 2e5;
+const beta = c => +(c.beta || (BJT[c.val] || {}).beta || 150);
+const NT = {dmm: 4, npn: 3, pnp: 3, opamp: 8};
+let pinsHook = null, linksHook = null;
+const nT = c => (pinsHook && pinsHook(c)) || NT[c.type] || 2;
 const shuntMA = d => (d && d.m === 'dca' && d.jack === 1 ? {0.0002: 1000, 0.002: 100, 0.02: 10, 0.2: 1}[d.r] : 1);
 
 function nodesOf(circ) {
@@ -42,6 +55,7 @@ function nodesOf(circ) {
   const par = {}, f = k => (par[k] === undefined ? (par[k] = k) : par[k] === k ? k : (par[k] = f(par[k])));
   const u = (a, b) => { a = f(a); b = f(b); if (a !== b) par[a] = b; };
   circ.comps.forEach(c => { for (let t = 0; t < nT(c); t++) f(c.id + ':' + t); });
+  if (linksHook) circ.comps.forEach(c => { const L = linksHook(c); if (L) L.forEach(([a, b]) => u(c.id + ':' + a, c.id + ':' + b)); });
   circ.wires.forEach(w => u(w.a.c + ':' + w.a.t, w.b.c + ':' + w.b.t));
   const idx = {}; let n = 0;
   Object.keys(par).forEach(k => { const r = f(k); if (idx[r] === undefined) idx[r] = n++; });
@@ -69,14 +83,19 @@ function solve(circ) {
   const ref = src ? node(src.id + ':1') : 0;
   const map = []; let m = 0; for (let i = 0; i < count; i++) map[i] = i === ref ? -1 : m++;
   const st = {}; // piecewise state: diode/led on, zener 'off'|'f'|'r', supply cc
-  comps.forEach(c => { if (c.type === 'led' || c.type === 'diode') st[c.id] = false; if (c.type === 'zener') st[c.id] = 'off'; if (c.type === 'supply') st[c.id] = false; });
+  comps.forEach(c => { if (c.type === 'led' || c.type === 'diode') st[c.id] = false; if (c.type === 'zener') st[c.id] = 'off'; if (c.type === 'supply') st[c.id] = false; if (c.type === 'npn' || c.type === 'pnp') st[c.id] = 'off'; if (c.type === 'opamp') st[c.id] = 'lin'; });
+  const R = (c, ch) => { const m = BJT[c.val] || BJT[c.type === 'pnp' ? '2N2907' : '2N2222']; return m.pins.indexOf(ch); };
   const N = (c, t) => node(c.id + ':' + t);
   const ilim = c => Math.max(0, +(c.ilim ?? PARTS.supply.ilim));
   let v = new Array(count).fill(0);
-  for (let it = 0; it < 60; it++) {
+  for (let it = 0; it < 80; it++) {
     const A = Array.from({length: m}, () => new Array(m).fill(0)), b = new Array(m).fill(0);
     const G = (a, k, g) => { a = map[a]; k = map[k]; if (a >= 0) A[a][a] += g; if (k >= 0) A[k][k] += g; if (a >= 0 && k >= 0) { A[a][k] -= g; A[k][a] -= g; } };
     const I = (a, k, i) => { a = map[a]; k = map[k]; if (a >= 0) b[a] -= i; if (k >= 0) b[k] += i; }; // current i flowing a -> k inside the element
+    // current leaving node p through the element to node q = gm*(v(x)-v(y)) - off
+    const VC = (p, q, x, y, gm, off) => { p = map[p]; q = map[q]; x = map[x]; y = map[y];
+      if (p >= 0) { if (x >= 0) A[p][x] += gm; if (y >= 0) A[p][y] -= gm; b[p] += off; }
+      if (q >= 0) { if (x >= 0) A[q][x] -= gm; if (y >= 0) A[q][y] += gm; b[q] -= off; } };
     for (let i = 0; i < m; i++) A[i][i] += G_LEAK;
     comps.forEach(c => {
       const a = N(c, 0), k = N(c, 1);
@@ -98,6 +117,25 @@ function solve(circ) {
           else if (st[c.id] === 'r') { G(a, k, 1 / RZ); I(a, k, vz / RZ); }
           else G(a, k, 1e-9); break;
         }
+        case 'cap': G(a, k, 1e-12); break;
+        case 'npn': case 'pnp': {
+          const e = N(c, R(c, 'E')), bb = N(c, R(c, 'B')), co = N(c, R(c, 'C')), be = beta(c), gd = 1 / RBE, gm = be / RBE;
+          const [an, ca] = c.type === 'npn' ? [bb, e] : [e, bb];       // base-emitter diode anode/cathode
+          const [hi, lo] = c.type === 'npn' ? [co, e] : [e, co];       // collector current flows hi -> lo
+          G(co, e, 1e-7);
+          if (st[c.id] === 'off') { G(an, ca, 1e-9); break; }
+          G(an, ca, gd); I(an, ca, -VBE * gd);
+          if (st[c.id] === 'act') VC(hi, lo, an, ca, gm, gm * VBE);
+          else { G(hi, lo, 1 / R_SAT); I(hi, lo, -VCESAT / R_SAT); }
+          break;
+        }
+        case 'opamp': {
+          const vn = N(c, 1), vp = N(c, 2), vm = N(c, 3), o = N(c, 5), vpl = N(c, 6), g = 1 / R_OUT;
+          if (st[c.id] === 'hi') { G(o, vpl, g); I(o, vpl, 1.5 * g); }
+          else if (st[c.id] === 'lo') { G(o, vm, g); I(o, vm, -1.5 * g); }
+          else { const mo = map[o]; if (mo >= 0) { A[mo][mo] += g; [[vpl, -0.5 * g], [vm, -0.5 * g], [vp, -A_OL * g], [vn, A_OL * g]].forEach(([n, x]) => { const k2 = map[n]; if (k2 >= 0) A[mo][k2] += x; }); } }
+          break;
+        }
         case 'dmm': {
           const d = DIALS[c.val] || DIALS.dcv20, j10 = N(c, 0), jm = N(c, 1), jc = N(c, 2), jv = N(c, 3);
           G(j10, jc, 1 / R_10A);
@@ -117,12 +155,26 @@ function solve(circ) {
       if (c.type === 'led' || c.type === 'diode') { const vf = c.type === 'led' ? (LED_VF[c.val] || 2) : VD; want = st[c.id] ? d > vf - 1e-6 : d > vf; }
       else if (c.type === 'zener') { const vz = +c.val || 6.2; want = d > VD ? 'f' : d < -vz ? 'r' : (st[c.id] === 'f' && d > VD - 1e-6) ? 'f' : (st[c.id] === 'r' && d < -vz + 1e-6) ? 'r' : 'off'; }
       else if (c.type === 'supply') { if (st[c.id]) want = !(d > +c.val + 1e-6); else want = (+c.val - d) / R_SRC > ilim(c) + 1e-9; }
+      else if (c.type === 'npn' || c.type === 'pnp') {
+        const s = c.type === 'npn' ? 1 : -1, V = t => v[N(c, R(c, t))], vbe = s * (V('B') - V('E')), vce = s * (V('C') - V('E'));
+        const ib = (vbe - VBE) / RBE, icsat = (vce - VCESAT) / R_SAT;
+        if (st[c.id] === 'off') want = vbe > VBE ? (vce < VCESAT ? 'sat' : 'act') : 'off';
+        else if (vbe < VBE - 1e-6) want = 'off';
+        else if (st[c.id] === 'act') want = vce < VCESAT - 1e-6 ? 'sat' : 'act';
+        else want = icsat > beta(c) * ib + 1e-9 ? 'act' : 'sat';
+      }
+      else if (c.type === 'opamp') {
+        const V = t => v[N(c, t)], vpl = V(6), vm = V(3), lin = (vpl + vm) / 2 + A_OL * (V(2) - V(1)), vo = V(5);
+        if (st[c.id] === 'lin') want = lin > vpl - 1.5 ? 'hi' : lin < vm + 1.5 ? 'lo' : 'lin';
+        else if (st[c.id] === 'hi') want = lin < vpl - 1.5 - 1e-6 ? 'lin' : 'hi';
+        else want = lin > vm + 1.5 + 1e-6 ? 'lin' : 'lo';
+      }
       if (want !== st[c.id]) { st[c.id] = want; changed = true; }
     });
     if (!changed) break;
   }
   // element currents (from terminal 0 to terminal 1 inside the element), voltages, and current leaving each terminal into its wires
-  const res = {v, node, cur: {}, vd: {}, out: {}, cc: {}, dmm: {}, warn: []};
+  const res = {v, node, cur: {}, vd: {}, out: {}, cc: {}, dmm: {}, bjt: {}, op: {}, warn: []};
   circ.comps.forEach(c => {
     const a = N(c, 0), k = N(c, 1), d = v[a] - v[k]; let i = 0;
     if (c.type === 'led' && c.burnt) i = 0;
@@ -136,6 +188,18 @@ function solve(circ) {
       case 'voltmeter': i = d / R_VM; break;
       case 'led': case 'diode': { const vf = c.type === 'led' ? (LED_VF[c.val] || 2) : VD, rs = c.type === 'led' ? 15 : RS_D; i = st[c.id] ? (d - vf) / rs : 0; break; }
       case 'zener': { const vz = +c.val || 6.2; i = st[c.id] === 'f' ? (d - VD) / RS_D : st[c.id] === 'r' ? (d + vz) / RZ : 0; break; }
+      case 'cap': i = 0; break;
+      case 'npn': case 'pnp': {
+        const s = c.type === 'npn' ? 1 : -1, ie_ = R(c, 'E'), ib_ = R(c, 'B'), ic_ = R(c, 'C'), V = t => v[N(c, t)];
+        const vbe = s * (V(ib_) - V(ie_)), vce = s * (V(ic_) - V(ie_)), on = st[c.id] !== 'off';
+        const ib = on ? (vbe - VBE) / RBE : 0, ic = st[c.id] === 'act' ? beta(c) * ib : st[c.id] === 'sat' ? (vce - VCESAT) / R_SAT : 0;
+        res.bjt[c.id] = {ib, ic, ie: ib + ic, vbe, vce, state: st[c.id]};
+        const out = [0, 0, 0]; out[ib_] = -s * ib; out[ic_] = -s * ic; out[ie_] = s * (ib + ic); res.out[c.id] = out; i = ic; break;
+      }
+      case 'opamp': {
+        const V = t => v[N(c, t)], io = st[c.id] === 'hi' ? (V(5) - V(6) + 1.5) / R_OUT : st[c.id] === 'lo' ? (V(5) - V(3) - 1.5) / R_OUT : (V(5) - ((V(6) + V(3)) / 2 + A_OL * (V(2) - V(1)))) / R_OUT;
+        res.op[c.id] = {vo: V(5), vd: V(2) - V(1), state: st[c.id]}; const out = new Array(8).fill(0); out[5] = -io; res.out[c.id] = out; i = 0; break;
+      }
       case 'dmm': {
         const dl = DIALS[c.val] || DIALS.dcv20, V = t => v[N(c, t)];
         const i10 = (V(0) - V(2)) / R_10A, im = c.fuse ? 0 : (V(1) - V(2)) / shuntMA(dl), vv = V(3) - V(2);
@@ -167,6 +231,6 @@ function dmmText(r) {
   const x = r.read * d.k; return (x < 0 ? '-' : '') + Math.abs(x).toFixed(dec);
 }
 
-const api = {PARTS, LED_VF, DIAL, DIALS, solve, nodesOf, nT, dmmText, LED_MAX};
+const api = {PARTS, LED_VF, DIAL, DIALS, BJT, solve, nodesOf, nT, dmmText, LED_MAX, setPins: f => { pinsHook = f; }, setLinks: f => { linksHook = f; }};
 if (typeof module !== 'undefined') module.exports = api; else root.VLAB = api;
 })(this);
