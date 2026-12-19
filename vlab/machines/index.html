@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مختبر المكائن الافتراضي | Virtual machines lab – بوابة الهندسة الكهربائية</title>
+<meta name="description" content="Panel simulators of the NV7006 induction motor and NV7012 parallel transformer trainers with patch cords, meters and manual experiments.">
+<link rel="canonical" href="https://mohammedkk.github.io/vlab/machines/">
+<meta property="og:title" content="مختبر المكائن الافتراضي | Virtual machines lab – بوابة الهندسة الكهربائية">
+<meta property="og:description" content="Panel simulators of the NV7006 induction motor and NV7012 parallel transformer trainers with patch cords, meters and manual experiments.">
+<meta property="og:url" content="https://mohammedkk.github.io/vlab/machines/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mohammedkk.github.io/og-image.png">
+<meta property="og:locale" content="ar_IQ">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b4f6c">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://mohammedkk.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Virtual lab", "item": "https://mohammedkk.github.io/vlab/"}, {"@type": "ListItem", "position": 3, "name": "Machines lab"}]}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SZJRTMWGZW"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-SZJRTMWGZW');</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/sub.css?v=0052e045">
+<script>(()=>{const r=document.documentElement;let l='ar',m='auto';try{l=localStorage.getItem('mhk-lang')||'ar';m=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
+r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
+const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
+r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</script>
+</head>
+<body>
+<header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
+<div class="acts"><button class="instb accb" type="button" hidden>📲 <span lang="ar">ثبّت التطبيق</span><span lang="en">Install app</span></button><a class="srch" href="/quiz.html" aria-label="Test yourself" title="اختبر نفسك">📝</a><a class="srch" href="/search.html" aria-label="Search">🔍</a><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
+<main>
+<nav class="crumb" aria-label="breadcrumb"><a href="/"><span lang="ar">الرئيسية</span><span lang="en">Home</span></a> › <a href="/vlab/"><span lang="ar">المختبر الافتراضي</span><span lang="en">Virtual lab</span></a> › <span lang="ar">مختبر المكائن</span><span lang="en">Machines lab</span></nav>
+<h1><span lang="ar">مختبر المكائن الافتراضي</span><span lang="en">Virtual machines lab</span></h1>
+<p class="sub"><span lang="ar">أجهزة مختبر المكائن في جامعة واسط كما هي: مقابس مرقّمة كالدليل، وأسلاك توصيل، وعدادات تناظرية، وقاطع MCB، ومحاكاة حقيقية للمحرك والمحولات. صِل حسب خطوات الدليل، شغّل، وسجّل القراءات.</span><span lang="en">The University of Wasit machines-lab trainers as they are: numbered jacks as in the manual, patch cords, analogue meters, an MCB and a real simulation of the motor and transformers. Wire by the manual, switch on and record your readings.</span></p>
+<p><a class="tbtn ghost" href="/vlab/">🔧 <span lang="ar">المختبر الافتراضي للدوائر</span><span lang="en">Circuit virtual lab</span></a></p>
+<div id="ml">
+<div class="vtabs" id="mtabs"></div>
+<p class="note" id="mspec"></p>
+<div class="mrow">
+ <label class="mexpl">🧪 <span lang="ar">التجربة</span><span lang="en">Experiment</span> <select id="mexp"></select></label>
+ <button type="button" class="vb" id="mauto">⚡ <span lang="ar">توصيل تلقائي</span><span lang="en">Auto-wire</span></button>
+ <button type="button" class="vb" id="mclear">🗑️ <span lang="ar">إزالة الأسلاك</span><span lang="en">Remove cords</span></button>
+ <button type="button" class="vb" id="mdel" hidden>✕ <span lang="ar">احذف السلك المحدد</span><span lang="en">Delete selected cord</span></button>
+ <button type="button" class="vb" id="mzin">＋</button><button type="button" class="vb" id="mzout">－</button>
+</div>
+<p class="note" id="mnote"></p>
+<div class="mstage"><svg id="mpanel" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<div class="mctl" id="mctl"></div>
+<div class="mread" id="mread"></div>
+<div class="mgrid">
+ <section class="card"><h3>✅ <span lang="ar">خطوات التوصيل حسب الدليل</span><span lang="en">Wiring steps from the manual</span> <b id="mprog"></b></h3><ol class="mchk" id="mchk"></ol>
+  <p class="note"><span lang="ar">اضغط على مقبس ثم على مقبس آخر لتمد سلكاً بينهما. اضغط على سلك لتحديده وحذفه. غيّر الأسلاك والقاطع MCB مطفأ فقط.</span><span lang="en">Tap a jack, then another jack, to run a cord. Tap a cord to select and delete it. Change cords only with the MCB off.</span></p></section>
+ <section class="card"><h3>📋 <span lang="ar">جدول القراءات</span><span lang="en">Readings table</span></h3>
+  <div class="ta" style="margin:0 0 8px"><button type="button" class="tbtn" id="mrec">➕ <span lang="ar">سجّل القراءة</span><span lang="en">Record reading</span></button><button type="button" class="tbtn ghost" id="mcsv">⬇️ CSV</button><button type="button" class="tbtn ghost" id="mrst">↺ <span lang="ar">مسح الجدول</span><span lang="en">Clear table</span></button></div>
+  <div style="overflow:auto"><table class="mtab" id="mtab"></table></div></section>
+</div>
+</div>
+<style>
+#ml .mrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+#ml .mexpl select{font:inherit;min-height:36px;max-width:100%}
+#ml .vb{font:inherit;font-size:14px;font-weight:700;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #1f4a60;background:#0f2633;color:#cfeaf5;cursor:pointer}
+#ml .mstage{border:1px solid #1f5068;border-radius:16px;overflow:auto;background:radial-gradient(120% 90% at 50% 0%,#0f2a3a,#050e14);padding:8px}
+#mpanel{direction:ltr;display:block;width:100%;height:auto;min-width:640px;user-select:none;touch-action:manipulation}
+#mpanel .mj{cursor:pointer}#mpanel .mcord{cursor:pointer}#mpanel .mcord.sel{stroke-width:7;filter:drop-shadow(0 0 4px #38d6ff)}
+#ml .mctl{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0;align-items:center}#ml .mctl input[type=range]{width:180px;vertical-align:middle}
+#ml .mread{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}#ml .mread .chip{font-family:ui-monospace,Consolas,monospace}#ml .mread .bad{background:#7a1b14;color:#fff}
+#ml .mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px}
+#ml .mchk{columns:2;font-size:14px;padding-inline-start:20px;margin:6px 0}#ml .mchk li.ok{color:#1f9d55}
+#ml .mtab{border-collapse:collapse;width:100%;font-size:14px}#ml .mtab th,#ml .mtab td{border:1px solid var(--line);padding:5px 8px;text-align:center}
+</style>
+<script src="/assets/mlab.js?v=eefaec6b"></script>
+
+</main>
+<footer><span lang="ar">بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، قسم الهندسة الكهربائية، جامعة واسط</span><span lang="en">Electrical Engineering Hub · by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit</span></footer>
+<script src="/assets/app.js?v=0bf0733a"></script>
+<script>(()=>{const r=document.documentElement,b=document.getElementById('lng');
+const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
+b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
+const s=document.getElementById('shr');if(s)s.addEventListener('click',async()=>{const u=location.href.split('#')[0];try{if(navigator.share)await navigator.share({title:document.title,url:u});else{await navigator.clipboard.writeText(u);s.querySelector('[lang=ar]').textContent='تم نسخ الرابط ✓';s.querySelector('[lang=en]').textContent='Link copied ✓'}}catch(e){}});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="/assets/account.js?v=ce8209d9"></script>
+</body>
+</html>
