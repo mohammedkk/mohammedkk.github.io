@@ -33,7 +33,7 @@ function cinv(M) { const n = M.length, out = M.map(() => []); for (let j = 0; j 
 /* ---------- network: jacks joined by cords, elements stamped as admittances ---------- */
 function network(jacks, cords) {
   const par = {}, f = k => (par[k] === undefined ? (par[k] = k) : par[k] === k ? k : (par[k] = f(par[k])));
-  jacks.forEach(j => f(j)); f('GND');
+  jacks.forEach(j => { if (typeof j === 'string') { f(j); return; } const x = f(j.id); if (j.n) { const y = f(j.n); if (x !== y) par[x] = y; } }); f('GND');
   cords.forEach(([a, b]) => { const x = f(a), y = f(b); if (x !== y) par[x] = y; });
   const idx = {}; let n = 0; const g = f('GND');
   Object.keys(par).forEach(k => { const r = f(k); if (r !== g && idx[r] === undefined) idx[r] = n++; });
@@ -70,11 +70,34 @@ function meter(x, y, lab, unit, max, val, w = 118) {
    <text x="${cxp}" y="${y + 52}" font-size="13" font-weight="800" text-anchor="middle" fill="#333">${unit}</text>
    <text x="${x + w / 2}" y="${y + h - 8}" font-size="9.5" font-weight="700" text-anchor="middle" fill="#cfe9ff">${lab}</text></g>`;
 }
-const jackCol = {r: '#d8263a', b: '#1c1c1c', y: '#e0b100', u: '#2563eb', g: '#16a37a', w: '#f2f2f2'};
-function jackSvg(j, hot, lvl) {
-  return `<g class="mj" data-j="${j.id}"><circle cx="${j.x}" cy="${j.y}" r="13" fill="transparent"/><circle cx="${j.x}" cy="${j.y}" r="8.5" fill="#fafafa" stroke="${jackCol[j.c || 'b']}" stroke-width="3.2"/><circle cx="${j.x}" cy="${j.y}" r="3.4" fill="#555"/>
-   ${hot ? `<circle cx="${j.x}" cy="${j.y}" r="12" fill="none" stroke="#38d6ff" stroke-width="2.5"/>` : ''}<text x="${j.x + (j.lx || 0)}" y="${j.y + (j.ly ?? -13)}" font-size="${j.fs || 9}" font-weight="800" text-anchor="middle" fill="${j.tc || '#10304a'}">${j.lab ?? j.id}</text></g>`;
+const jackCol = {r: '#d8263a', b: '#1a1a1a', y: '#e3b505', u: '#2160d8', g: '#16a37a', w: '#f2f2f2'};
+function jackSvg(j, hot) {
+  const r = j.r || 15, c = jackCol[j.c || 'b'];
+  return `<g class="mj" data-j="${j.id}"><circle cx="${j.x}" cy="${j.y}" r="${r + 9}" fill="transparent"/><circle cx="${j.x}" cy="${j.y}" r="${r}" fill="${c}" stroke="#0b0b0b" stroke-width="1.6"/><circle cx="${j.x}" cy="${j.y}" r="${r * .56}" fill="#cfd4d8" stroke="#6b7279" stroke-width="1.2"/><circle cx="${j.x}" cy="${j.y}" r="${r * .3}" fill="#161616"/>
+   ${hot ? `<circle cx="${j.x}" cy="${j.y}" r="${r + 7}" fill="none" stroke="#18c8ff" stroke-width="4"/>` : ''}${j.lab ? `<text x="${j.x + (j.lx || 0)}" y="${j.y + (j.ly ?? -24)}" font-size="${j.fs || 17}" font-weight="700" text-anchor="middle" fill="${j.tc || '#1d2b45'}">${j.lab}</text>` : ''}</g>`;
 }
+/* square analogue panel meter, as on the Nvis trainers */
+function meterSq(x, y, w, h, unit, max, val) {
+  const cxp = x + w / 2, R = Math.min(w * .38, h * .5), cyp = y + h * .8, f = val == null ? 0 : Math.max(-.05, Math.min(1.05, val / max)), A0 = -48, A1 = 48;
+  let t = '';
+  for (let k = 0; k <= 20; k++) { const a = (A0 + (A1 - A0) * k / 20) * Math.PI / 180, big = k % 5 === 0, r1 = R - (big ? 13 : 7);
+    t += `<line x1="${cxp + r1 * Math.sin(a)}" y1="${cyp - r1 * Math.cos(a)}" x2="${cxp + R * Math.sin(a)}" y2="${cyp - R * Math.cos(a)}" stroke="#1a1a1a" stroke-width="${big ? 2.2 : 1.1}"/>`;
+    if (k % 10 === 0) t += `<text x="${cxp + (R + 13) * Math.sin(a)}" y="${cyp - (R + 13) * Math.cos(a) + 4}" font-size="${Math.round(w * .085)}" text-anchor="middle" fill="#1a1a1a">${+(max * k / 20).toPrecision(3)}</text>`; }
+  const a = (A0 + (A1 - A0) * f) * Math.PI / 180, ar = (d) => d * Math.PI / 180;
+  return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="#26292d" stroke="#0a0a0a" stroke-width="2"/><rect x="${x + w * .06}" y="${y + h * .06}" width="${w * .88}" height="${h * .88}" rx="3" fill="#fbfaf3"/>
+   <path d="M${cxp + R * Math.sin(ar(A0))} ${cyp - R * Math.cos(ar(A0))} A${R} ${R} 0 0 1 ${cxp + R * Math.sin(ar(A1))} ${cyp - R * Math.cos(ar(A1))}" fill="none" stroke="#1a1a1a" stroke-width="1.6"/>${t}
+   <text x="${cxp}" y="${cyp - R * .22}" font-size="${Math.round(w * .15)}" font-weight="700" text-anchor="middle" fill="#1a1a1a">${unit}</text>
+   <line x1="${cxp}" y1="${cyp}" x2="${cxp + (R - 4) * Math.sin(a)}" y2="${cyp - (R - 4) * Math.cos(a)}" stroke="#c4161c" stroke-width="2.6"/><circle cx="${cxp}" cy="${cyp}" r="${w * .04}" fill="#2b2b2b"/>
+   <rect x="${x + w * .06}" y="${cyp + 6}" width="${w * .88}" height="${y + h * .94 - cyp - 6}" fill="#e9e7de"/></g>`;
+}
+/* winding symbol between two points: straight leads with loops in the middle */
+function coil(x1, y1, x2, y2, n, col, sw) {
+  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = -uy, ny = ux, a = L * .3, b = L * .7, st = (b - a) / n, rr = st * .75;
+  let d = `M${x1} ${y1} L${x1 + ux * a} ${y1 + uy * a}`;
+  for (let k = 0; k < n; k++) { const s0 = a + k * st, s1 = s0 + st; d += ` C ${x1 + ux * s0 + nx * rr} ${y1 + uy * s0 + ny * rr}, ${x1 + ux * s1 + nx * rr} ${y1 + uy * s1 + ny * rr}, ${x1 + ux * s1} ${y1 + uy * s1}`; }
+  return `<path d="${d} L${x2} ${y2}" fill="none" stroke="${col}" stroke-width="${sw}"/>`;
+}
+const ln = (pts, col, sw) => `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linejoin="round"/>`;
 const CORD = ['#d62f2f', '#1b1b1b', '#e6b400', '#2563eb'];
 
 /* ====================== NV7006: three-phase induction motor trainer ====================== */
@@ -95,14 +118,19 @@ function imTorque(Va, Vb, Vc, s1, s2, ws) {
 const NV7006 = {
   id: 'nv7006', title: ['مدرب المحرك الحثي ثلاثي الطور NV7006', 'Three-phase induction motor trainer NV7006'],
   spec: ['415V، 50Hz، محرك قفص سنجابي 1HP، 4 أقطاب، 1440 دورة/دقيقة، فولتميتر 0–500V، أميتر 0–5A، واطميتران 0–1000W، MCB 10A', '415 V 50 Hz, 1 HP squirrel-cage motor, 4 poles, 1440 rpm, 0–500 V voltmeter, 0–5 A ammeter, two 0–1000 W wattmeters, 10 A MCB'],
-  vb: '0 0 1000 640',
+  vb: '0 0 1900 1310',
+  /* layout traced from the panel drawing in the NV7006 manual (Experiment 1) and the trainer photo */
   jacks: (() => {
-    const J = [{id: 'R', x: 70, y: 120, c: 'r'}, {id: 'Y', x: 120, y: 120, c: 'y'}, {id: 'B', x: 170, y: 120, c: 'u'},
-      {id: 'V1', x: 260, y: 236, c: 'r'}, {id: 'V2', x: 330, y: 236, c: 'b'}, {id: 'A1', x: 400, y: 236, c: 'r'}, {id: 'A2', x: 470, y: 236, c: 'b'},
-      {id: 'W1', x: 540, y: 236, c: 'r'}, {id: 'W2', x: 585, y: 236, c: 'b'}, {id: 'W3', x: 630, y: 236, c: 'y'},
-      {id: 'W4', x: 690, y: 236, c: 'r'}, {id: 'W5', x: 735, y: 236, c: 'b'}, {id: 'W6', x: 780, y: 236, c: 'y'},
-      {id: 'mR', lab: 'R', x: 820, y: 455, c: 'r'}, {id: 'mY', lab: 'Y', x: 870, y: 455, c: 'y'}, {id: 'mB', lab: 'B', x: 920, y: 455, c: 'u'}];
-    for (let k = 1; k <= 12; k++) J.push({id: String(k), x: 270 + ((k - 1) % 6) * 80, y: k <= 6 ? 330 : 410, c: 'w'});
+    const J = [{id: 'R', x: 225, y: 573, c: 'r'}, {id: 'Y', x: 80, y: 900, c: 'y'}, {id: 'B', x: 368, y: 900, c: 'u'},
+      {id: 'V1', x: 445, y: 470, c: 'r', lab: 'V1', lx: -34, ly: 6}, {id: 'V2', x: 507, y: 470, c: 'b', lab: 'V2', lx: 34, ly: 6},
+      {id: 'A1', x: 817, y: 470, c: 'r', lab: 'A1', lx: -34, ly: 6}, {id: 'A2', x: 879, y: 470, c: 'b', lab: 'A2', lx: 34, ly: 6},
+      {id: 'W1', x: 407, y: 1055, c: 'r', lab: 'W1', ly: -28}, {id: 'W2', x: 537, y: 1055, c: 'b', lab: 'W2', ly: -28}, {id: 'W3', x: 537, y: 1140, c: 'b', lab: 'W3', ly: -28},
+      {id: 'W4', x: 783, y: 1055, c: 'r', lab: 'W4', ly: -28}, {id: 'W5', x: 912, y: 1055, c: 'b', lab: 'W5', ly: -28}, {id: 'W6', x: 912, y: 1140, c: 'b', lab: 'W6', ly: -28},
+      {id: 'mR', x: 1712, y: 748, c: 'r', lab: 'R', ly: -22, r: 13}, {id: 'mY', x: 1757, y: 748, c: 'y', lab: 'Y', ly: -22, r: 13}, {id: 'mB', x: 1802, y: 748, c: 'u', lab: 'B', ly: -22, r: 13}];
+    const C = {'1': [[437, 538], [437, 585], [437, 632], 'r'], '2': [[437, 820], [437, 867], [437, 915], 'b'], '3': [[522, 538], [522, 585], 'r'], '4': [[626, 540], [626, 587], 'b'],
+      '5': [[707, 540], [707, 587], 'r'], '6': [[837, 540], [837, 587], 'b'], '7': [[785, 705], [835, 705], [785, 752], [835, 752], 'b'], '8': [[708, 857], [708, 907], 'r'], '9': [[838, 857], [838, 907], 'b'],
+      '10': [[1071, 530], [1041, 572], [1101, 572], [1071, 614], 'r'], '11': [[922, 820], [892, 860], [952, 860], [922, 900], 'y'], '12': [[1217, 820], [1187, 860], [1247, 860], [1217, 900], 'u']};
+    Object.entries(C).forEach(([n, a]) => { const col = a.pop(); a.forEach(([x, y], k) => J.push({id: n + 'abcd'[k], n, x, y, c: col, r: 14})); });
     return J;
   })(),
   init: () => ({mcb: 0, trip: 0, tripT: 0, varPct: 100, brake: 0, lock: 0, w: 0, ang: 0, tacho: 0}),
@@ -141,28 +169,46 @@ const NV7006 = {
     rd.W1 = rd.W2 + F; st.rd = rd; return rd;
   },
   draw(st, rd) {
-    const r = rd || {};
-    let s = `<rect x="10" y="10" width="980" height="620" rx="14" fill="#dfe6ea" stroke="#7a8a96" stroke-width="2"/><rect x="20" y="20" width="700" height="600" rx="10" fill="#e9eef1" stroke="#2f6fa8" stroke-width="1.5"/>
-     <text x="370" y="46" text-anchor="middle" font-size="17" font-weight="800" fill="#1c3f63">Three Phase Induction Motor Trainer · Nvis 7006</text>
-     <rect x="40" y="70" width="170" height="110" rx="8" fill="#f6f8f9" stroke="#2f6fa8"/><text x="125" y="90" text-anchor="middle" font-size="10" font-weight="800" fill="#1c3f63">THREE PHASE OUTPUTS</text>
-     <rect x="60" y="148" width="92" height="26" rx="4" fill="${st.trip ? '#7a1b14' : st.mcb ? '#16a34a' : '#3b4148'}" class="mcb" style="cursor:pointer"/><text x="106" y="166" text-anchor="middle" font-size="11" font-weight="800" fill="#fff" pointer-events="none">${st.trip ? 'MCB TRIP' : st.mcb ? 'MCB ON' : 'MCB OFF'}</text>
-     <text x="182" y="166" font-size="8" fill="#555">10A</text>`;
-    s += meter(230, 120, 'V1 · V2', 'V', 500, st.mcb ? r.V : 0) + meter(370, 120, 'A1 · A2', 'A', 5, st.mcb ? r.I : 0) + meter(510, 120, 'W1 · W2 · W3', 'W', 1000, st.mcb ? r.WA : 0, 150) + meter(670, 120, 'W4 · W5 · W6', 'W', 1000, st.mcb ? r.WB : 0, 130);
-    s += `<rect x="240" y="300" width="460" height="140" rx="8" fill="none" stroke="#2f6fa8" stroke-dasharray="5 4"/>
-     <text x="470" y="470" text-anchor="middle" font-size="9" fill="#2f6fa8">${tx('نقاط التوصيل 1–12', 'Connection points 1–12')}</text>`;
-    // motor side
-    const w = st.w || 0, rpm = Math.abs(w * 60 / (2 * Math.PI)), ang = st.ang || 0;
-    s += `<rect x="735" y="300" width="245" height="310" rx="10" fill="#e3e9ed" stroke="#7a8a96"/><text x="857" y="322" text-anchor="middle" font-size="11" font-weight="800" fill="#1c3f63">${tx('المحرك + الحزام + الميزانان', 'Motor + belt brake + spring balances')}</text>
-     <rect x="760" y="340" width="150" height="90" rx="14" fill="#2b5c8a" stroke="#173a5a"/>${[0, 1, 2, 3, 4, 5].map(k => `<line x1="${770 + k * 24}" y1="345" x2="${770 + k * 24}" y2="425" stroke="#1f4a73" stroke-width="4"/>`).join('')}
-     <rect x="800" y="430" width="140" height="44" rx="6" fill="#d9dfe3" stroke="#7a8a96"/><text x="870" y="478" text-anchor="middle" font-size="8" fill="#333">${tx('صندوق أطراف المحرك', 'Motor terminal box')}</text>
-     <rect x="910" y="378" width="30" height="12" fill="#9aa3a8"/><g transform="rotate(${ang * 180 / Math.PI} 955 384)"><circle cx="955" cy="384" r="22" fill="#c9d1d6" stroke="#555" stroke-width="3"/>${[0, 60, 120].map(a => `<line x1="955" y1="384" x2="${955 + 20 * Math.cos(a * Math.PI / 180)}" y2="${384 + 20 * Math.sin(a * Math.PI / 180)}" stroke="#555" stroke-width="3"/>`).join('')}</g>
-     <path d="M933 384 C 930 300, 980 300, 977 384" fill="none" stroke="#3a2a18" stroke-width="${3 + st.brake / 30}"/>
-     ${[[925, r.W1], [985, r.W2]].map(([x, kg]) => `<rect x="${x - 16}" y="270" width="32" height="30" rx="5" fill="#f2c94c" stroke="#8a6a12"/><text x="${x}" y="289" text-anchor="middle" font-size="8.5" font-weight="800" fill="#333">${(kg ?? 0.3).toFixed(2)}</text>`).join('')}
-     <text x="955" y="262" text-anchor="middle" font-size="8" fill="#333">W1 · W2 (kg)</text>
-     <rect x="760" y="500" width="200" height="56" rx="8" fill="#10161b"/><text x="770" y="516" font-size="8" fill="#9fb2bd">${tx('تاكوميتر', 'TACHOMETER')} (RPM)</text><text x="950" y="546" text-anchor="end" font-size="24" font-weight="800" fill="#2bf5c0" font-family="ui-monospace,monospace">${Math.round(rpm)}</text>
-     <text x="770" y="546" font-size="16" fill="#ffd166">${w > 1 ? '↻' : w < -1 ? '↺' : ''}</text>
-     ${st.lock ? `<text x="835" y="395" text-anchor="middle" font-size="12" font-weight="800" fill="#ffd166">🔒 ${tx('الدوار مقفل', 'ROTOR BLOCKED')}</text>` : ''}
-     <text x="860" y="590" text-anchor="middle" font-size="9" fill="#333">T = ${(r.Tb || 0).toFixed(2)} N·m · r = ${IM.r} m</text>`;
+    const r = rd || {}, L = '#22375e', on = st.mcb && !st.trip, T = (x, y, t, fs = 17, a = 'middle', w = 600) => `<text x="${x}" y="${y}" font-size="${fs}" text-anchor="${a}" font-weight="${w}" fill="#1d2b45">${t}</text>`;
+    let s = `<defs><linearGradient id="pg6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef0ec"/><stop offset="1" stop-color="#dcdfda"/></linearGradient></defs>
+     <rect x="20" y="28" width="1290" height="1262" rx="10" fill="url(#pg6)" stroke="#8e9599" stroke-width="5"/>
+     ${[210, 508, 952].map(y => `<line x1="20" y1="${y}" x2="1310" y2="${y}" stroke="${L}" stroke-width="5"/>`).join('')}
+     ${[['R', 180, '#ff3b30', '#6e2622'], ['Y', 245, '#ffb000', '#6b5214'], ['B', 308, '#2f7bff', '#1d3566']].map(([n, x, c1, c0]) => `${on ? `<circle cx="${x}" cy="150" r="34" fill="${c1}" opacity=".35"/>` : ''}<circle cx="${x}" cy="150" r="22" fill="${on ? c1 : c0}" stroke="#333" stroke-width="2.5"/>${T(x, 200, n, 15)}`).join('')}
+     ${T(690, 120, 'Three Phase Induction Motor Trainer', 34, 'middle', 500)}<ellipse cx="600" cy="155" rx="26" ry="11" fill="none" stroke="#8bd12c" stroke-width="5"/>${T(700, 168, 'NV7006', 34, 'middle', 500)}
+     <rect x="168" y="295" width="154" height="128" fill="#fff" stroke="${L}" stroke-width="4"/>
+     <g class="mcb" style="cursor:pointer"><rect x="183" y="310" width="124" height="98" rx="5" fill="#f4f4f2" stroke="#555" stroke-width="2"/>${[0, 1, 2].map(k => `<rect x="${196 + k * 38}" y="322" width="22" height="74" rx="3" fill="#d7d9d6" stroke="#666"/><rect x="${198 + k * 38}" y="${on ? 326 : 362}" width="18" height="30" rx="3" fill="${st.trip ? '#9a1d14' : on ? '#1d9a46' : '#1c1c1c'}"/>`).join('')}</g>
+     ${T(245, 450, 'Mains', 17)}${T(245, 290, st.trip ? 'TRIP' : on ? 'ON' : 'OFF', 15, 'middle', 800)}
+     ${meterSq(402, 233, 150, 195, 'V', 500, on ? r.V : 0)}${meterSq(774, 233, 150, 195, 'A', 5, on ? r.I : 0)}
+     <rect x="58" y="545" width="332" height="397" fill="none" stroke="${L}" stroke-width="4"/>${T(125, 670, 'Three Phase', 15, 'middle', 500)}${T(125, 690, 'Outputs', 15, 'middle', 500)}${T(200, 578, 'R', 15)}${T(80, 870, 'Y', 15)}${T(368, 868, 'B', 15)}
+     ${coil(225, 790, 225, 588, 6, L, 4)}${coil(225, 790, 92, 893, 6, L, 4)}${coil(225, 790, 356, 893, 6, L, 4)}
+     ${ln([[437, 538], [437, 632]], L, 4)}${ln([[437, 632], [437, 710]], L, 4)}<circle cx="437" cy="728" r="18" fill="#fff" stroke="${L}" stroke-width="3.5"/>${T(437, 734, 'V', 17, 'middle', 700)}${ln([[437, 746], [437, 915]], L, 4)}
+     ${T(470, 545, '1', 16)}${T(470, 922, '2', 16)}${T(522, 622, '3', 16)}${T(626, 622, '4', 16)}${T(707, 622, '5', 16)}${T(837, 622, '6', 16)}${T(862, 735, '7', 16)}${T(708, 945, '8', 16)}${T(838, 945, '9', 16)}${T(1018, 578, '10', 16)}${T(922, 945, '11', 16)}${T(1217, 945, '12', 16)}
+     ${ln([[522, 538], [522, 585]], L, 4)}${ln([[522, 540], [557, 540]], L, 4)}<circle cx="575" cy="540" r="18" fill="#fff" stroke="${L}" stroke-width="3.5"/>${T(575, 546, 'A', 17, 'middle', 700)}${ln([[593, 540], [626, 540], [626, 587]], L, 4)}
+     ${ln([[707, 540], [707, 587]], L, 4)}${ln([[837, 540], [837, 587]], L, 4)}${coil(707, 540, 837, 540, 5, L, 4)}${ln([[808, 548], [808, 866]], L, 3)}
+     ${ln([[785, 705], [835, 705]], L, 4)}${ln([[785, 752], [835, 752]], L, 4)}${ln([[785, 705], [785, 752]], L, 4)}
+     ${ln([[708, 857], [708, 907]], L, 4)}${ln([[838, 857], [838, 907]], L, 4)}${coil(708, 907, 838, 907, 5, L, 4)}${coil(738, 880, 808, 880, 3, L, 3)}
+     ${[[1071, 572], [922, 860], [1217, 860]].map(([x, y]) => ln([[x - 30, y], [x + 30, y]], L, 4) + ln([[x, y - 42], [x, y + 42]], L, 4)).join('')}
+     ${coil(1071, 772, 1071, 614, 5, L, 4)}${coil(1071, 772, 952, 860, 5, L, 4)}${coil(1071, 772, 1187, 860, 5, L, 4)}${T(1015, 745, 'Stator', 16, 'middle', 500)}
+     <circle cx="1200" cy="678" r="38" fill="none" stroke="${L}" stroke-width="5"/><circle cx="1200" cy="678" r="22" fill="none" stroke="${L}" stroke-width="4"/>${T(1200, 610, 'Rotor', 16, 'middle', 500)}
+     ${meterSq(148, 965, 196, 255, 'W', 1000, on ? r.WA : 0)}${T(372, 1214, 'W<tspan font-size="12">A</tspan>', 18)}${meterSq(988, 965, 196, 255, 'W', 1000, on ? r.WB : 0)}${T(962, 1214, 'W<tspan font-size="12">B</tspan>', 18)}
+     ${[0, 376].map(o => coil(407 + o, 1055, 537 + o, 1055, 5, L, 4) + ln([[427 + o, 1055], [427 + o, 1140], [452 + o, 1140]], L, 4) + coil(452 + o, 1140, 537 + o, 1140, 5, L, 4) + T(472 + o, 1030, 'CC', 15, 'middle', 500) + T(482 + o, 1115, 'PC', 15, 'middle', 500)).join('')}`;
+    // motor on its stand with the belt brake and two spring balances, as in the trainer photo
+    const w = st.w || 0, rpm = Math.abs(w * 60 / (2 * Math.PI)), ang = (st.ang || 0) * 180 / Math.PI, F = st.brake / 100, kg1 = r.W1 ?? .3, kg2 = r.W2 ?? .3;
+    s += `<rect x="1420" y="250" width="34" height="1010" fill="#d9dcd2" stroke="#8a8f88" stroke-width="2"/><rect x="1826" y="250" width="34" height="1010" fill="#d9dcd2" stroke="#8a8f88" stroke-width="2"/>
+     <rect x="1400" y="300" width="480" height="42" fill="#d9dcd2" stroke="#8a8f88" stroke-width="2"/><rect x="1390" y="1222" width="500" height="40" fill="#cfd2c8" stroke="#8a8f88" stroke-width="2"/>
+     <rect x="1452" y="1180" width="376" height="42" fill="#d9dcd2" stroke="#8a8f88"/>
+     ${[[1560, kg1, 'W1'], [1720, kg2, 'W2']].map(([x, kg, n]) => { const ext = 40 * Math.min(1, kg / 14); return `<rect x="${x - 34}" y="230" width="68" height="14" fill="#9aa09a"/><line x1="${x}" y1="230" x2="${x}" y2="${400 - 10}" stroke="#a8aaa6" stroke-width="7"/>
+       <rect x="${x - 15}" y="390" width="30" height="${200 + ext}" rx="6" fill="#17191b" stroke="#000"/><rect x="${x - 10}" y="${420 + ext * .5}" width="20" height="60" fill="#e7e7e0"/><line x1="${x - 10}" y1="${450 + ext * .5}" x2="${x + 10}" y2="${450 + ext * .5}" stroke="#d11" stroke-width="3"/>
+       <path d="M${x} ${590 + ext} q0 22 -12 26" fill="none" stroke="#222" stroke-width="4"/>
+       <rect x="${x + (n === 'W1' ? -128 : 26)}" y="470" width="100" height="46" rx="6" fill="#fff8da" stroke="#a5852a" stroke-width="2"/><text x="${x + (n === 'W1' ? -78 : 76)}" y="490" font-size="14" text-anchor="middle" fill="#333">${n} (kg)</text><text x="${x + (n === 'W1' ? -78 : 76)}" y="510" font-size="18" font-weight="800" text-anchor="middle" fill="#1d1d1d">${kg.toFixed(2)}</text>`; }).join('')}
+     <rect x="1652" y="770" width="200" height="190" rx="34" fill="#e4e6e2" stroke="#8b918d" stroke-width="3"/>${[0, 1, 2, 3, 4, 5].map(k => `<line x1="${1672 + k * 30}" y1="786" x2="${1672 + k * 30}" y2="944" stroke="#c3c7c2" stroke-width="7"/>`).join('')}
+     <rect x="1690" y="718" width="134" height="58" rx="6" fill="#e9ebe7" stroke="#7c827e" stroke-width="2"/>
+     <path d="M1555 ${616 + 40 * Math.min(1, kg1 / 14)} L1553 870 A88 88 0 0 0 1727 870 L1725 ${616 + 40 * Math.min(1, kg2 / 14)}" fill="none" stroke="#7a1e14" stroke-width="${8 + F * 4}"/>
+     <g transform="rotate(${ang} 1640 870)"><circle cx="1640" cy="870" r="84" fill="#b9bfc4" stroke="#5c6368" stroke-width="5"/><circle cx="1640" cy="870" r="56" fill="#d5dade" stroke="#7d8489" stroke-width="3"/>${[0, 120, 240].map(a => `<line x1="1640" y1="870" x2="${1640 + 52 * Math.cos(a * Math.PI / 180)}" y2="${870 + 52 * Math.sin(a * Math.PI / 180)}" stroke="#7d8489" stroke-width="6"/>`).join('')}<circle cx="1640" cy="870" r="16" fill="#62696e"/><rect x="1690" y="862" width="20" height="16" fill="#2b2f33"/></g>
+     ${st.lock ? `<rect x="1600" y="955" width="80" height="34" rx="5" fill="#ffd166" stroke="#7a5a00"/><text x="1640" y="978" font-size="16" font-weight="800" text-anchor="middle" fill="#3b2a00">LOCK</text>` : ''}
+     <rect x="1450" y="1040" width="230" height="120" rx="14" fill="#2c3136" stroke="#111" stroke-width="2"/><rect x="1466" y="1060" width="198" height="62" rx="5" fill="#a9c9a3"/><text x="1655" y="1106" font-size="40" font-weight="800" text-anchor="end" fill="#18301a" font-family="ui-monospace,monospace">${Math.round(rpm)}</text>
+     <text x="1565" y="1145" font-size="15" text-anchor="middle" fill="#dfe6ea">TACHOMETER · RPM ${w > 1 ? '↻' : w < -1 ? '↺' : ''}</text>
+     <text x="1640" y="1018" font-size="15" text-anchor="middle" fill="#333">r = ${IM.r} m · T = ${(r.Tb || 0).toFixed(2)} N·m</text>`;
     return s;
   },
   readouts: r => [['V', r.V, 'V'], ['I', r.I, 'A'], ['WA', r.WA, 'W'], ['WB', r.WB, 'W'], ['WA+WB', r.WA + r.WB, 'W'], ['N', Math.abs(r.N), 'rpm'], ['W1', r.W1, 'kg'], ['W2', r.W2, 'kg'], ['T', r.Tb, 'N·m']],
@@ -203,18 +249,17 @@ const XA = xfY(0.9992, 0.8), XB = xfY(0.9990, 0.9);
 const NV7012 = {
   id: 'nv7012', title: ['التشغيل المتوازي لمحولتين أحاديتي الطور NV7012', 'Parallel operation of two single-phase transformers NV7012'],
   spec: ['230V، 50Hz، محولتان 1kVA، ابتدائي 0–230V، ثانوي 0–200–230V، فولتميتران 500V، أميتران 10A، MCB 10A', '230 V 50 Hz, two 1 kVA transformers, primary 0–230 V, secondary 0–200–230 V, two 500 V voltmeters, two 10 A ammeters, 10 A MCB'],
-  vb: '0 0 1000 640',
+  vb: '200 0 1645 1230',
+  /* layout traced from Figure 17 of the NV7012 manual */
   jacks: (() => {
-    const J = [{id: '1', x: 70, y: 140, c: 'r', lab: '1 (L)'}, {id: '2', x: 70, y: 196, c: 'b', lab: '2 (N)'},
-      {id: '3', x: 200, y: 330, c: 'r', lab: '3 · 230V'}, {id: '4', x: 200, y: 450, c: 'b', lab: '4 · 0V'},
-      {id: '5', x: 330, y: 330, c: 'r', lab: '5 · 230V'}, {id: '6', x: 330, y: 390, c: 'y', lab: '6 · 200V'}, {id: '7', x: 330, y: 450, c: 'b', lab: '7 · 0V'},
-      {id: '12', x: 200, y: 520, c: 'r', lab: '12 · 230V', ly: 22}, {id: '13', x: 200, y: 600, c: 'b', lab: '13 · 0V', ly: 22},
-      {id: '14', x: 330, y: 520, c: 'r', lab: '14 · 230V', ly: 22}, {id: '15', x: 330, y: 560, c: 'y', lab: '15 · 200V', ly: 22}, {id: '16', x: 330, y: 600, c: 'b', lab: '16 · 0V', ly: 22},
-      {id: 'As1', x: 470, y: 205, c: 'r'}, {id: 'As2', x: 530, y: 205, c: 'b'}, {id: 'Vs1', x: 600, y: 205, c: 'r'}, {id: 'Vs2', x: 660, y: 205, c: 'b'},
-      {id: 'As3', x: 740, y: 205, c: 'r'}, {id: 'As4', x: 800, y: 205, c: 'b'}, {id: 'Vs3', x: 870, y: 205, c: 'r'}, {id: 'Vs4', x: 930, y: 205, c: 'b'},
-      {id: '21', x: 760, y: 470, c: 'r'}, {id: '22', x: 820, y: 470, c: 'b'}, {id: '23', x: 880, y: 470, c: 'r'}, {id: '24', x: 940, y: 470, c: 'b'}];
-    [8, 9, 10, 11].forEach((k, i) => J.push({id: String(k), x: 460 + i * 60, y: 330, c: 'w'}));
-    [17, 18, 19, 20].forEach((k, i) => J.push({id: String(k), x: 460 + i * 60, y: 560, c: 'w', ly: 22}));
+    const J = [['As1', 594, 'r'], ['As2', 679, 'b'], ['Vs1', 917, 'r'], ['Vs2', 1002, 'b'], ['As3', 1205, 'r'], ['As4', 1291, 'b'], ['Vs3', 1521, 'r'], ['Vs4', 1607, 'b']].map(([id, x, c]) => ({id, x, y: 459, c, lab: id, ly: 44, tc: '#f2f4f6'}));
+    const C = {'1': [[314, 640], [314, 690], [314, 740], 'r'], '2': [[307, 982], [307, 1032], [307, 1082], 'b'], '3': [[424, 638], [474, 638], [424, 690], 'r'], '4': [[424, 1040], [424, 1088], [472, 1088], 'b'],
+      '5': [[620, 640], [668, 640], [670, 690], 'r'], '6': [[623, 816], [671, 816], 'r'], '7': [[666, 1038], [666, 1086], [618, 1086], 'b'], '8': [[782, 722], [782, 772], 'r'], '9': [[895, 722], [895, 772], 'b'],
+      '10': [[782, 976], [782, 1026], [782, 1076], 'r'], '11': [[895, 976], [895, 1026], [895, 1076], 'b'], '12': [[1009, 645], [1058, 645], [1010, 693], 'r'], '13': [[1009, 1045], [1009, 1094], [1058, 1094], 'b'],
+      '14': [[1205, 647], [1254, 647], [1254, 695], 'r'], '15': [[1208, 822], [1257, 820], 'r'], '16': [[1251, 1043], [1251, 1092], [1203, 1092], 'b'], '17': [[1376, 723], [1376, 773], 'r'], '18': [[1489, 722], [1489, 770], 'b'],
+      '19': [[1376, 977], [1376, 1025], [1376, 1075], 'r'], '20': [[1489, 975], [1489, 1025], [1489, 1075], 'b'], '21': [[1591, 720], [1591, 768], 'r'], '22': [[1735, 718], [1735, 767], 'b'],
+      '23': [[1605, 1077], [1580, 1124], [1630, 1124], 'r'], '24': [[1730, 1077], [1705, 1124], [1753, 1124], 'b']};
+    Object.entries(C).forEach(([n, a]) => { const col = a.pop(); a.forEach(([x, y], k) => J.push({id: n + 'abcd'[k], n, x, y, c: col, r: 16})); });
     return J;
   })(),
   init: () => ({mcb: 0, trip: 0, tripT: 0, load: 300}),
@@ -236,21 +281,29 @@ const NV7012 = {
     st.rd = rd; return rd;
   },
   draw(st, r = {}) {
-    const coil = (x, y, n, col) => Array.from({length: n}, (_, k) => `<path d="M${x} ${y + k * 10} a8 5 0 0 1 0 10" fill="none" stroke="${col}" stroke-width="3"/>`).join('');
-    const xf = (y, lab) => `<rect x="225" y="${y - 10}" width="80" height="140" rx="6" fill="#59646d" stroke="#2a3036"/><rect x="243" y="${y}" width="44" height="120" fill="#e9eef1"/>
-      ${coil(238, y + 6, 10, '#c46a2b')}${coil(292, y + 6, 10, '#d9822b').replace(/a8 5 0 0 1/g, 'a8 5 0 0 0')}<text x="265" y="${y + 146}" text-anchor="middle" font-size="10" font-weight="800" fill="#1c3f63">${lab}</text>
-      <circle cx="232" cy="${y + 2}" r="3" fill="#111"/><circle cx="298" cy="${y + 2}" r="3" fill="#111"/>`;
-    const lit = Math.min(1, (r.lamp || 0) / 100);
-    return `<rect x="10" y="10" width="980" height="620" rx="14" fill="#dfe6ea" stroke="#7a8a96" stroke-width="2"/>
-     <text x="500" y="44" text-anchor="middle" font-size="17" font-weight="800" fill="#1c3f63">Parallel Operation Of Two Single Phase Transformer · NV7012</text>
-     <rect x="30" y="80" width="120" height="180" rx="8" fill="#f6f8f9" stroke="#2f6fa8"/><text x="90" y="100" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1c3f63">MAINS 230V AC</text>
-     <rect x="44" y="234" width="92" height="22" rx="4" fill="${st.trip ? '#7a1b14' : st.mcb ? '#16a34a' : '#3b4148'}" class="mcb" style="cursor:pointer"/><text x="90" y="249" text-anchor="middle" font-size="10" font-weight="800" fill="#fff" pointer-events="none">${st.trip ? 'MCB TRIP' : st.mcb ? 'MCB ON' : 'MCB OFF'}</text>
-     ${xf(320, 'Transformer A')}${xf(510, 'Transformer B')}
-     ${meter(440, 70, 'As1 · As2', 'A', 10, st.mcb ? r.A1 : 0)}${meter(570, 70, 'Vs1 · Vs2', 'V', 500, st.mcb ? r.V1 : 0)}${meter(710, 70, 'As3 · As4', 'A', 10, st.mcb ? r.A2 : 0)}${meter(840, 70, 'Vs3 · Vs4', 'V', 500, st.mcb ? r.V2 : 0)}
-     <rect x="440" y="300" width="250" height="60" rx="8" fill="none" stroke="#2f6fa8" stroke-dasharray="5 4"/><rect x="440" y="530" width="250" height="60" rx="8" fill="none" stroke="#2f6fa8" stroke-dasharray="5 4"/>
-     <rect x="740" y="380" width="230" height="130" rx="8" fill="#f6f8f9" stroke="#2f6fa8"/><text x="790" y="398" text-anchor="middle" font-size="9" font-weight="800" fill="#1c3f63">LAMP 100W</text><text x="910" y="398" text-anchor="middle" font-size="9" font-weight="800" fill="#1c3f63">LOAD ${st.load}W</text>
-     ${lit > 0.02 ? `<circle cx="790" cy="430" r="${16 + 14 * lit}" fill="#ffd76a" opacity="${0.35 + 0.5 * lit}"/>` : ''}<circle cx="790" cy="430" r="14" fill="${lit > 0.02 ? '#fff3c2' : '#e8eef1'}" stroke="#8b979e"/>
-     <rect x="880" y="414" width="60" height="30" rx="4" fill="#59646d"/><text x="910" y="434" text-anchor="middle" font-size="8.5" fill="#fff">${Math.round(r.P || 0)} W</text>`;
+    const W = '#eef1f3', on = st.mcb && !st.trip, T = (x, y, t, fs = 19, a = 'middle') => `<text x="${x}" y="${y}" font-size="${fs}" text-anchor="${a}" fill="${W}">${t}</text>`, lit = Math.min(1, (r.lamp || 0) / 100);
+    const xf = (p, s2, top, bot, mid, pj, pb, st5, s6, s7, lab, lx) => `${[0, 6, 12].map(d => `<line x1="${p + 14 + d}" y1="662" x2="${p + 14 + d}" y2="1052" stroke="${W}" stroke-width="2.4"/>`).join('')}
+      ${coil(p, 662, p, 1052, 15, W, 3)}${coil(s2, 662, s2, 1052, 15, W, 3)}
+      ${ln([[pj, top], [p, top], [p, 662]], W, 3)}${ln([[p, 1052], [p, bot], [pb, bot]], W, 3)}
+      ${ln([[s2, 662], [s2, top + 2], [st5, top + 2]], W, 3)}${ln([[s2, mid], [s6, mid]], W, 3)}${ln([[s2, 1052], [s2, bot - 2], [s7, bot - 2]], W, 3)}${T(lx, 1170, lab, 20)}`;
+    let s = `<rect x="213" y="10" width="1617" height="1205" rx="12" fill="#1c1e21" stroke="#4a4e53" stroke-width="6"/>
+     ${on ? `<circle cx="389" cy="110" r="46" fill="#ff5a3c" opacity=".35"/>` : ''}<circle cx="389" cy="110" r="30" fill="${on ? '#ff6a4a' : '#4a2420'}" stroke="${W}" stroke-width="2"/>${T(393, 168, 'Lamp', 18)}
+     ${T(1080, 80, 'Parallel Operation Of Two Single Phase Transformer', 36)}<ellipse cx="862" cy="123" rx="34" ry="12" fill="none" stroke="#9aa0a6" stroke-width="4"/>${T(1015, 136, 'NV7012', 38)}
+     <line x1="222" y1="190" x2="1828" y2="190" stroke="${W}" stroke-width="2.5"/><line x1="218" y1="567" x2="1828" y2="567" stroke="${W}" stroke-width="2.5"/><line x1="1537" y1="567" x2="1537" y2="1213" stroke="${W}" stroke-width="2.5"/>
+     <g class="mcb" style="cursor:pointer"><rect x="361" y="290" width="60" height="134" rx="5" fill="#e9eaec" stroke="#888" stroke-width="2"/><rect x="376" y="${on ? 300 : 356}" width="30" height="58" rx="4" fill="${st.trip ? '#9a1d14' : on ? '#1d9a46' : '#202020'}"/></g>${T(391, 450, 'Mains', 18)}${T(391, 280, st.trip ? 'TRIP' : on ? 'ON' : 'OFF', 15)}
+     ${meterSq(547, 224, 179, 183, 'A', 10, on ? r.A1 : 0)}${meterSq(870, 224, 179, 183, 'V', 500, on ? r.V1 : 0)}${meterSq(1159, 224, 179, 183, 'A', 10, on ? r.A2 : 0)}${meterSq(1475, 224, 179, 183, 'V', 500, on ? r.V2 : 0)}
+     ${xf(527, 567, 638, 1088, 816, 474, 472, 620, 623, 618, 'Transformer A', 549)}${xf(1112, 1152, 645, 1094, 822, 1058, 1058, 1205, 1208, 1203, 'Transformer B', 1140)}
+     ${[[314, 640, 740], [307, 982, 1082], [782, 976, 1076], [895, 976, 1076], [1376, 977, 1075], [1489, 975, 1075], [782, 722, 772], [895, 722, 772], [1376, 723, 773], [1489, 722, 770], [1591, 720, 768], [1735, 718, 767]].map(([x, a, b]) => ln([[x, a], [x, b]], W, 3)).join('')}
+     ${ln([[424, 638], [424, 690]], W, 3)}${ln([[424, 1040], [424, 1088]], W, 3)}${ln([[670, 640], [670, 690]], W, 3)}${ln([[666, 1038], [666, 1086]], W, 3)}${ln([[1010, 645], [1010, 693]], W, 3)}${ln([[1009, 1045], [1009, 1094]], W, 3)}${ln([[1254, 647], [1254, 695]], W, 3)}${ln([[1251, 1043], [1251, 1092]], W, 3)}
+     ${[[841, 724, 782, 895, 'A'], [1433, 724, 1376, 1489, 'A'], [841, 980, 782, 895, 'V'], [1433, 978, 1376, 1489, 'V']].map(([x, y, a, b, t]) => ln([[a, y], [b, y]], W, 3) + `<circle cx="${x}" cy="${y}" r="15" fill="#1c1e21" stroke="${W}" stroke-width="2.5"/>` + T(x, y + 7, t, 18)).join('')}
+     ${[[1605, 1077], [1730, 1077]].map(([x, y]) => `<polygon points="${x},${y} ${x - 25},${y + 47} ${x + 25},${y + 47}" fill="none" stroke="${W}" stroke-width="3"/>`).join('')}
+     ${[['1', 314, 615], ['3', 448, 615], ['5', 645, 615], ['12', 1028, 615], ['14', 1229, 615], ['8', 782, 697], ['9', 895, 697], ['17', 1378, 697], ['18', 1491, 697], ['6', 706, 828], ['15', 1289, 836], ['10', 779, 950], ['11', 897, 950], ['19', 1381, 950], ['20', 1494, 950],
+        ['2', 304, 1139], ['4', 447, 1139], ['7', 646, 1139], ['13', 1033, 1139], ['16', 1231, 1139], ['21', 1594, 817], ['22', 1736, 817], ['23', 1600, 1043], ['24', 1734, 1043]].map(([t, x, y]) => T(x, y, t, 18)).join('')}
+     ${T(436, 744, '230V', 18)}${T(660, 744, '230V', 18)}${T(1020, 744, '230V', 18)}${T(1246, 750, '230V', 18)}${T(658, 860, '200V', 18)}${T(1243, 866, '200V', 18)}${T(425, 1012, '0V', 18)}${T(666, 1004, '0V', 18)}${T(1010, 1012, '0V', 18)}${T(1250, 1006, '0V', 18)}
+     ${T(305, 845, 'Single Phase', 18)}${T(305, 866, 'Supply', 18)}${T(305, 889, '230V', 18)}
+     ${lit > .02 ? `<circle cx="1655" cy="640" r="${40 + 30 * lit}" fill="#ffd76a" opacity="${.25 + .5 * lit}"/>` : ''}<circle cx="1655" cy="640" r="36" fill="${lit > .02 ? '#fff1b8' : '#2a2c2f'}" stroke="${W}" stroke-width="2.5"/>${T(1667, 843, 'Fixed  Load', 19)}
+     <rect x="1630" y="909" width="84" height="85" fill="#2a2c2f" stroke="${W}" stroke-width="2.5"/><text x="1672" y="947" font-size="17" text-anchor="middle" fill="#ffd166">${st.load} W</text><text x="1672" y="972" font-size="15" text-anchor="middle" fill="#cfd5da">${Math.round(r.P || 0)} W</text>${T(1670, 1172, 'Variable Load (Nv726)', 18)}`;
+    return s;
   },
   readouts: r => [['V1', r.V1, 'V'], ['A1', r.A1, 'A'], ['V2', r.V2, 'V'], ['A2', r.A2, 'A'], [tx('تيار المصدر', 'Supply I'), r.Is, 'A'], [tx('قدرة الحمل', 'Load P'), r.P, 'W']],
   exps: [
@@ -277,17 +330,20 @@ const TRAINERS = [NV7006, NV7012];
 /* ====================== UI ====================== */
 let T = TRAINERS[0], E = T.exps[0], S = T.init(), cords = [], pick = null, selCord = -1, rows = [], last = 0, RD = null, viewK = 1;
 const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
-const save = () => store.set('mhk-mlab-' + T.id, {cords, e: E.id, rows});
-function load(tr) { T = tr; S = T.init(); const d = store.get('mhk-mlab-' + T.id, {}); cords = d.cords || []; E = T.exps.find(x => x.id === d.e) || T.exps[0]; rows = d.rows || []; pick = null; selCord = -1; RD = null; renderAll(); }
+const save = () => store.set('mhk-mlab2-' + T.id, {cords, e: E.id, rows});
+function load(tr) { T = tr; S = T.init(); const d = store.get('mhk-mlab2-' + T.id, {}); cords = (d.cords || []).filter(([a, b]) => jackXY(a) && jackXY(b)); E = T.exps.find(x => x.id === d.e) || T.exps[0]; rows = d.rows || []; pick = null; selCord = -1; RD = null; renderAll(); }
 const jackXY = id => T.jacks.find(j => j.id === id);
-const jacksAll = () => T.jacks.map(j => j.id);
-function cordPath(a, b) { const A = jackXY(a), B = jackXY(b); if (!A || !B) return ''; const sag = 40 + Math.hypot(A.x - B.x, A.y - B.y) * 0.18; return `M${A.x} ${A.y} C ${A.x} ${A.y + sag}, ${B.x} ${B.y + sag}, ${B.x} ${B.y}`; }
+const jacksAll = () => T.jacks;
+const nodeJacks = n => T.jacks.filter(j => (j.n || j.id) === n);
+function autoCords(pairs) { const use = {}; const pk = n => { const js = nodeJacks(n); if (!js.length) return n; const k = use[n] || 0; use[n] = k + 1; return js[k % js.length].id; }; return pairs.map(([a, b]) => [pk(a), pk(b)]); }
+function cordPath(a, b) { const A = jackXY(a), B = jackXY(b); if (!A || !B) return ''; const sag = 70 + Math.hypot(A.x - B.x, A.y - B.y) * 0.22; return `M${A.x} ${A.y} C ${A.x} ${A.y + sag}, ${B.x} ${B.y + sag}, ${B.x} ${B.y}`; }
 function draw() {
   const net = network(jacksAll(), cords);
   const sv = $('mpanel');
   let s = T.draw(S, RD || {});
-  s += cords.map(([a, b], k) => { const d = cordPath(a, b), col = CORD[k % 4]; return `<path d="${d}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="7" stroke-linecap="round"/><path class="mcord${k === selCord ? ' sel' : ''}" data-k="${k}" d="${d}" fill="none" stroke="${col}" stroke-width="4.5" stroke-linecap="round"/>`; }).join('');
+  s += cords.map(([a, b], k) => { const d = cordPath(a, b), col = CORD[k % 4]; return `<path d="${d}" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="13" stroke-linecap="round"/><path class="mcord${k === selCord ? ' sel' : ''}" data-k="${k}" d="${d}" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round"/>`; }).join('');
   s += T.jacks.map(j => jackSvg(j, pick === j.id)).join('');
+  s += cords.map(([a, b], k) => [a, b].map(id => { const J = jackXY(id); return J ? `<circle cx="${J.x}" cy="${J.y}" r="${(J.r || 15) * .62}" fill="${CORD[k % 4]}" stroke="#000" stroke-width="2" pointer-events="none"/><circle cx="${J.x}" cy="${J.y}" r="${(J.r || 15) * .22}" fill="#c9ced2" pointer-events="none"/>` : ''; }).join('')).join('');
   sv.innerHTML = s;
   // checklist
   const ok = E.w.map(([a, b]) => net.same(a, b));
@@ -297,7 +353,7 @@ function draw() {
   $('mread').innerHTML = r && S.mcb ? T.readouts(r).map(([n, v, u]) => `<span class="chip" dir="ltr">${n} = ${fmtN(v)} ${u}</span>`).join('') : `<span class="chip">${tx('شغّل MCB لتظهر القراءات', 'Switch the MCB on to see readings')}</span>`;
   if (S.trip) $('mread').innerHTML = `<span class="chip bad">⚡ ${tx('فصل قاطع MCB بسبب تيار زائد. أعد ضبط الدائرة ثم شغّله.', 'The MCB tripped on overcurrent. Fix the circuit and switch it on again.')}</span>` + $('mread').innerHTML;
 }
-const lab = id => { const j = jackXY(id); return j ? (j.id.startsWith('m') ? tx('المحرك ', 'Motor ') + j.lab : j.id) : id; };
+const lab = n => (/^m[RYB]$/.test(n) ? tx('المحرك ', 'Motor ') + n.slice(1) : n);
 const fmtN = v => (v == null || !isFinite(v) ? '—' : Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2));
 function renderAll() {
   $('mtabs').innerHTML = TRAINERS.map(t => `<button type="button" class="tbtn${t === T ? '' : ' ghost'}" data-tr="${t.id}">${bi(t.title[0], t.title[1])}</button>`).join('') +
@@ -335,7 +391,7 @@ document.addEventListener('DOMContentLoaded', () => {
     pick = null; draw();
   });
   $('mdel').onclick = () => { if (S.mcb) return; if (selCord >= 0) { cords.splice(selCord, 1); selCord = -1; $('mdel').hidden = true; save(); draw(); } };
-  $('mauto').onclick = () => { if (S.mcb) return; cords = E.w.map(p => p.slice()); if (E.setup) Object.assign(S, E.setup); save(); renderAll(); };
+  $('mauto').onclick = () => { if (S.mcb) return; cords = autoCords(E.w); if (E.setup) Object.assign(S, E.setup); save(); renderAll(); };
   $('mclear').onclick = () => { if (S.mcb || !cords.length || !confirm(tx('إزالة كل الأسلاك؟', 'Remove all cords?'))) return; cords = []; save(); draw(); };
   $('mrec').onclick = () => { if (!RD || !S.mcb) return; const r = T.row(RD, E); r._e = E.id; rows.push(r); save(); table(); };
   $('mrst').onclick = () => { rows = rows.filter(r => r._e !== E.id); save(); table(); };
