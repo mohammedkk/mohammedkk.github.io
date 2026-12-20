@@ -26,6 +26,7 @@
     if (!u) return {ok: false, why: "out"};
     const su = await X.siteUser;
     if (X.isAdmin(u)) return {ok: true};
+    try { const bl = await ea.firestore().collection("blocked").doc(low(u.email)).get(); if (bl.exists) return {ok: false, why: "blocked"}; } catch (e) {}
     if (!su) return {ok: false, why: "nosite"};
     if (low(su.email) !== low(u.email)) return {ok: false, why: "mismatch", site: su.email};
     if (!u.emailVerified && !isGoogle(u)) return {ok: false, why: "verify"};
@@ -34,6 +35,7 @@
     return {ok: true};
   };
   X.gateMsg = g => ({
+    blocked: bi("هذا الحساب محظور من قِبل مُعِدّ الموقع.", "This account has been banned by the site owner."),
     nosite: bi(`سجّل الدخول في التطبيق أولاً، ثم ارجع إلى هنا. <a class="btn" href="${loginHref()}">دخول التطبيق</a>`, `Sign in to the app first, then come back. <a class="btn" href="${loginHref()}">App sign-in</a>`),
     mismatch: bi(`يجب الدخول إلى الامتحانات بنفس بريدك في التطبيق: <b dir="ltr">${esc(g.site || "")}</b>`, `Use the same email as in the app: <b dir="ltr">${esc(g.site || "")}</b>`),
     verify: bi("أرسلنا رابط تأكيد إلى بريدك. افتحه واضغط الرابط، ثم أعد تحميل هذه الصفحة. <button class=\"btn ghost\" type=\"button\" data-resend>أعد الإرسال</button>", "We sent a confirmation link to your email. Open it, then reload this page. <button class=\"btn ghost\" type=\"button\" data-resend>Send again</button>"),

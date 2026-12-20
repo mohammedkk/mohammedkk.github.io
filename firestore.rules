@@ -8,6 +8,8 @@ service cloud.firestore {
       return signedIn() && (request.auth.token.email_verified == true
         || request.auth.token.firebase.sign_in_provider == 'google.com');
     }
+    function notBlocked() { return request.auth.token.email == null
+      || !exists(/databases/$(database)/documents/blocked/$(request.auth.token.email.lower())); }
     function admin() {
       return verified() && request.auth.token.email != null
         && request.auth.token.email.lower() in ['mhmdhmazahkut@gmail.com', 'mohammad.hamzah@uowasit.edu.iq'];
@@ -16,7 +18,7 @@ service cloud.firestore {
     // Student profile (name, email, last visit): the student writes it; the site owner can read it.
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || admin());
-      allow create, update: if signedIn() && request.auth.uid == uid
+      allow create, update: if signedIn() && notBlocked() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['name', 'email', 'lastSeen'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 60;
     }
@@ -29,7 +31,7 @@ service cloud.firestore {
     // Each student's own progress and notes: only that student can read or write them.
     match /users/{uid}/{col}/{lab} {
       allow read, delete: if signedIn() && request.auth.uid == uid;
-      allow create, update: if signedIn() && request.auth.uid == uid
+      allow create, update: if signedIn() && notBlocked() && request.auth.uid == uid
         && col in ['progress', 'notes'] && lab.size() <= 20
         && (col != 'notes' || (request.resource.data.text is string && request.resource.data.text.size() <= 5000));
     }
@@ -38,7 +40,7 @@ service cloud.firestore {
     // confirmed email can post; the author or the site owner can delete.
     match /comments/{id} {
       allow read: if true;
-      allow create: if verified()
+      allow create: if verified() && notBlocked()
         && request.resource.data.keys().hasOnly(['lab', 'uid', 'name', 'text', 'admin', 'created'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.lab is string && request.resource.data.lab.size() <= 20
@@ -50,65 +52,10 @@ service cloud.firestore {
       allow delete: if signedIn() && (resource.data.uid == request.auth.uid || admin());
     }
 
-    // ---------- Lab exams (/exam/) ----------
-    // Question banks WITH answers: only the teacher.
-    match /examBanks/{id} {
-      allow read, write: if admin();
-    }
-    // Marks the teacher sends to a student's own account; only that student (and the teacher) can read them.
-    match /examResults/{uid}/r/{sid} {
-      allow read: if signedIn() && (request.auth.uid == uid || admin());
+    // Accounts the owner has banned: they can no longer write anything.
+    match /blocked/{em} {
+      allow read: if admin() || (signedIn() && request.auth.token.email != null && request.auth.token.email.lower() == em);
       allow write: if admin();
-    }
-    // An exam session: any signed-in student can read its settings; only the teacher creates and controls it.
-    match /exams/{sid} {
-      function ex() { return get(/databases/$(database)/documents/exams/$(sid)).data; }
-      allow read: if signedIn();
-      allow create, update, delete: if admin();
-
-      // The key that unlocks the question pack: readable only once the teacher has pressed Start.
-      match /key/{k} {
-        allow read: if admin() || (signedIn() && ex().status in ['running', 'ended']);
-        allow write: if admin();
-      }
-
-      // Each student's attempt. The student registers and writes answers only while the exam runs
-      // (plus 10 minutes so answers saved without a connection can still arrive); only the teacher writes the mark.
-      match /att/{uid} {
-        allow read: if signedIn() && (request.auth.uid == uid || admin());
-        allow create: if signedIn() && request.auth.uid == uid && ex().status in ['open', 'running']
-          && request.resource.data.keys().hasOnly(['uid', 'name', 'stage', 'joined', 'ans', 'exits', 'done'])
-          && request.resource.data.uid == uid
-          && request.resource.data.name is string && request.resource.data.name.size() <= 80
-          && request.resource.data.stage is string && request.resource.data.stage.size() <= 20
-          && request.resource.data.done == false && request.resource.data.exits == 0
-          && request.resource.data.ans.size() == 0;
-        allow update: if admin() || (signedIn() && request.auth.uid == uid
-          && resource.data.done == false
-          && ex().status in ['running', 'ended']
-          && request.time < ex().startAt + duration.value(int(ex().dur) * 60 + 600, 's')
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ans', 'exits', 'done', 'doneAt', 'ids', 'started', 'lastExit', 'forced', 'photo'])
-          && request.resource.data.ans.size() <= 200);
-        allow delete: if admin();
-      }
-
-      // "Both" mode: a student who has internet drops their result code here instead of being scanned.
-      match /sub/{uid} {
-        allow read: if signedIn() && (request.auth.uid == uid || admin());
-        allow create, update: if signedIn() && request.auth.uid == uid && ex().status == 'hybrid'
-          && request.resource.data.keys().hasOnly(['p', 'at'])
-          && request.resource.data.p is string && request.resource.data.p.size() < 30000;
-        allow delete: if admin();
-      }
-
-      // The photo of the ammeter reading for the practical question (one per student, under 900 KB).
-      match /photo/{uid} {
-        allow read: if signedIn() && (request.auth.uid == uid || admin());
-        allow create, update: if signedIn() && request.auth.uid == uid && ex().status == 'running'
-          && request.resource.data.keys().hasOnly(['img', 'at'])
-          && request.resource.data.img is string && request.resource.data.img.size() < 900000;
-        allow delete: if admin();
-      }
     }
 
     match /{document=**} { allow read, write: if false; }

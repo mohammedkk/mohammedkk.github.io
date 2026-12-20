@@ -280,6 +280,13 @@ function hubPage() {
   });
 }
 
+/* ---------- banned accounts are signed out ---------- */
+auth.onAuthStateChanged(async u => {
+  if (!u || !db || !u.email) return;
+  try { const b = await db.collection("blocked").doc(u.email.toLowerCase()).get();
+    if (b.exists) { await auth.signOut(); alert(document.documentElement.dataset.lang === "en" ? "This account has been banned by the site owner." : "هذا الحساب محظور من قِبل مُعِدّ الموقع."); location.reload(); } } catch (e) {}
+});
+
 /* ---------- profile: name and last visit, at most once per browser session ---------- */
 auth.onAuthStateChanged(u => {
   if (!u || !db) return; let k = "mhk-seen-" + u.uid;

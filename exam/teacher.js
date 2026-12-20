@@ -37,7 +37,8 @@ function boot() {
     $("b-imp").hidden = T.role !== "owner"; $("c-staff").hidden = T.role !== "owner"; $("c-stu").hidden = T.role !== "owner"; $("ap-sync").hidden = T.role !== "owner";
     T.tname = T.role === "owner" ? (u.displayName || em) : null;
     if (T.role === "teacher") { try { const d = await T.db.collection("teachers").doc(em).get(); const x = d.data() || {}; T.tname = ((x.title || "") + " " + (x.name || em)).trim(); } catch (e) { T.tname = em; } }
-    $("c-mine").hidden = false; $("c-bed").hidden = false;
+    $("c-mine").hidden = false; $("c-bed").hidden = false; $("c-users").hidden = T.role !== "owner";
+    if (T.role === "owner") usersUI();
     ready(); staffUI(); mineUI();
   });
 }
@@ -155,6 +156,48 @@ function staffUI() {
     } catch (e) { say("st-msg", esc(e.code || String(e))); }
   };
   drawStaff();
+}
+
+// ---------- every subscriber and their role (owner only) ----------
+function usersUI() {
+  const say = (h, ok) => { const m = $("us-msg"); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
+  let rows = [];
+  const ROLE = {sub: ["مشترك", "Subscriber"], stu: ["طالب", "Student"], tch: ["أستاذ", "Teacher"], ban: ["محظور", "Banned"]};
+  const load = async () => {
+    const su = await X.siteUser;
+    if (!su || !X.isAdmin(su)) { $("us-rows").innerHTML = `<tr><td colspan="4">${bi("سجّل الدخول في التطبيق بحساب المُعِدّ ليظهر المشتركون.", "Sign in to the app with the owner account to list subscribers.")}</td></tr>`; return; }
+    try {
+      const [us, ap, tc, bl, sbl] = await Promise.all([firebase.firestore().collection("users").get(), T.db.collection("approved").get(), T.db.collection("teachers").get(), T.db.collection("blocked").get(), firebase.firestore().collection("blocked").get().catch(() => ({docs: []}))]);
+      const A = new Set(ap.docs.map(d => d.id)), Tc = new Set(tc.docs.map(d => d.id)), Bl = new Set([...bl.docs.map(d => d.id), ...sbl.docs.map(d => d.id)]);
+      rows = us.docs.map(d => { const x = d.data(), em = lowE(x.email); return {em, name: x.name || "", seen: x.lastSeen ? x.lastSeen.toMillis() : 0,
+        role: X.ADMINS.includes(em) ? "own" : Bl.has(em) ? "ban" : Tc.has(em) ? "tch" : A.has(em) ? "stu" : "sub"}; }).filter(r => r.em).sort((a, b) => b.seen - a.seen);
+      $("us-n").textContent = rows.length; draw();
+    } catch (e) { $("us-rows").innerHTML = `<tr><td colspan="4">${esc(e.code || String(e))}</td></tr>`; }
+  };
+  const draw = () => {
+    const q = lowE($("us-q").value), f = $("us-f").value;
+    const list = rows.filter(r => (!f || r.role === f) && (!q || r.em.includes(q) || r.name.toLowerCase().includes(q))).slice(0, 300);
+    $("us-rows").innerHTML = list.map(r => `<tr><td>${esc(r.name)}</td><td dir="ltr">${esc(r.em)}</td><td>${r.seen ? fmtDate(r.seen) : ""}</td><td>${r.role === "own" ? bi("المالك", "Owner")
+      : `<select data-em="${esc(r.em)}">${Object.keys(ROLE).map(k => `<option value="${k}"${k === r.role ? " selected" : ""}>${bi(...ROLE[k])}</option>`).join("")}</select>`}</td></tr>`).join("")
+      || `<tr><td colspan="4">${bi("لا نتائج.", "No results.")}</td></tr>`;
+    $("us-rows").querySelectorAll("select[data-em]").forEach(s => s.onchange = () => setRole(s.dataset.em, s.value, s));
+  };
+  const setRole = async (em, role, sel) => {
+    const r = rows.find(x => x.em === em), prev = r.role;
+    if (role === "ban" && !confirm((ar() ? "حظر الحساب " : "Ban ") + em + (ar() ? "؟ لن يستطيع الكتابة في التطبيق ولا دخول الامتحانات." : "?"))) { sel.value = prev; return; }
+    const db = T.db, TSv = firebase.firestore.FieldValue.serverTimestamp(), by = lowE(T.user.email);
+    try {
+      if (role !== "stu") await db.collection("approved").doc(em).delete().catch(() => {});
+      if (role !== "tch") await db.collection("teachers").doc(em).delete().catch(() => {});
+      if (role !== "ban") { await db.collection("blocked").doc(em).delete().catch(() => {}); await firebase.firestore().collection("blocked").doc(em).delete().catch(() => {}); }
+      if (role === "stu") { const old = await db.collection("approved").doc(em).get(); if (!old.exists) await db.collection("approved").doc(em).set({name: r.name, by, at: TSv}); }
+      if (role === "tch") { const old = await db.collection("teachers").doc(em).get(); if (!old.exists) await db.collection("teachers").doc(em).set({name: r.name, banks: [], by, at: TSv}); }
+      if (role === "ban") { await db.collection("blocked").doc(em).set({by, at: TSv}); await firebase.firestore().collection("blocked").doc(em).set({by, at: TSv}); }
+      r.role = role; say(bi(`صار ${esc(em)}: ${ROLE[role][0]}.`, `${esc(em)} is now: ${ROLE[role][1]}.`) + (role === "tch" ? bi(" اختر بنوك مواده من «الأساتذة وصلاحياتهم».", " Choose their banks under Teachers.") : ""), true);
+    } catch (e) { sel.value = prev; say(esc(e.code || String(e))); }
+  };
+  $("us-q").oninput = draw; $("us-f").onchange = draw; $("us-load").onclick = load;
+  load();
 }
 
 // ---------- my subjects, classes and question banks (owner and approved teachers) ----------
