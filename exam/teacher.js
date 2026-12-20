@@ -86,7 +86,7 @@ $("f-new").onsubmit = async e => {
   const filter = on.length ? on : null;
   const pool = b.questions.filter(q => !filter || filter.includes(q.x)).length;
   const n = Math.min(+$("f-n").value || 10, pool);
-  const cfg = {bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, stage: $("f-stage").value, prac: pCfg(), pr: +$("f-pr").value, filter, exps: (filter || []).map(k => ({k: String(k), ar: ((b.experiments || {})[k] || [""])[0], en: ((b.experiments || {})[k] || ["", ""])[1]}))};
+  const cfg = {bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, nb: $("f-nb").checked ? 1 : 0, stage: $("f-stage").value, prac: pCfg(), pr: +$("f-pr").value, filter, exps: (filter || []).map(k => ({k: String(k), ar: ((b.experiments || {})[k] || [""])[0], en: ((b.experiments || {})[k] || ["", ""])[1]}))};
   const mode = document.querySelector("input[name=mode]:checked").value;
   if (mode === "on") {
     if (!T.db || !T.user || !navigator.onLine) { $("f-err").hidden = false; $("f-err").innerHTML = bi("لا يوجد إنترنت. اختر «بدون إنترنت».", "No internet. Choose offline."); return; }
@@ -103,7 +103,15 @@ $("f-new").onsubmit = async e => {
     }
     location.hash = "s=" + ref.id; openOnline(ref.id);
   } else {
-    const sid = "OFF" + Math.random().toString(36).slice(2, 7).toUpperCase();
+    const hyb = mode === "both", sid = (hyb ? "HYB" : "OFF") + Math.random().toString(36).slice(2, 7).toUpperCase();
+    if (hyb) {
+      cfg.hyb = true;
+      // the online channel: students who have internet drop their result code into exams/{sid}/sub/{uid}
+      try {
+        if (!T.db || !T.user || !navigator.onLine) throw {code: "offline"};
+        await T.db.collection("exams").doc(sid).set({title: cfg.title, type: cfg.type, n: cfg.n, dur: cfg.dur, weight: cfg.weight, status: "hybrid", owner: T.user.uid, created: firebase.firestore.FieldValue.serverTimestamp()});
+      } catch (err) { cfg.hybOff = true; alert(ar() ? "لا يوجد إنترنت عندك الآن، لذلك سيعمل هذا الامتحان بالباركود فقط." : "No internet right now, so this exam will use result codes only."); }
+    }
     const s = {sid, cfg, created: Date.now(), results: {}};
     LS.set("exam-offsess-" + sid, s); const list = LS.get("exam-offlist") || []; list.unshift(sid); LS.set("exam-offlist", list.slice(0, 60));
     location.hash = "off=" + sid; openOffline(sid);
@@ -223,19 +231,19 @@ function openOffline(sid) {
   const s = LS.get("exam-offsess-" + sid); if (!s) return;
   const b = T.banks[s.cfg.bank];
   T.sess = {mode: "off", code: sid, cfg: s.cfg};
-  const cfgQR = {v: 1, s: sid, b: s.cfg.bank, k: b ? b.key : "", n: s.cfg.n, m: s.cfg.dur, ty: s.cfg.type, w: s.cfg.weight, x: s.cfg.maxExits, r: s.cfg.pr, f: s.cfg.filter, p: s.cfg.prac ? [s.cfg.prac.k, s.cfg.prac.v, s.cfg.prac.r1, s.cfg.prac.r2, s.cfg.prac.tol, s.cfg.prac.photo ? 1 : 0, s.cfg.prac.rand ? 1 : 0] : null};
+  const hyb = !!(s.cfg.hyb && !s.cfg.hybOff);
+  const cfgQR = {v: 1, h: hyb ? 1 : 0, s: sid, b: s.cfg.bank, k: b ? b.key : "", n: s.cfg.n, m: s.cfg.dur, ty: s.cfg.type, w: s.cfg.weight, x: s.cfg.maxExits, nb: s.cfg.nb ? 1 : 0, r: s.cfg.pr, f: s.cfg.filter, p: s.cfg.prac ? [s.cfg.prac.k, s.cfg.prac.v, s.cfg.prac.r1, s.cfg.prac.r2, s.cfg.prac.tol, s.cfg.prac.photo ? 1 : 0, s.cfg.prac.rand ? 1 : 0] : null};
   const joinUrl = X.BASE + "/exam/#o=" + X.packObj(cfgQR);
-  sessHeader(s.cfg, sid, joinUrl, bi("📴 بدون إنترنت · كل طالب يبدأ وقته حين يضغط «ادخل الامتحان»، وبعد التسليم يعرض لك باركود نتيجته.", "📴 Offline · each student's time starts when they press Enter, and after submitting they show you a result code."));
+  sessHeader(s.cfg, sid, joinUrl, hyb ? bi("🔀 كلاهما · من عنده إنترنت تصل نتيجته إلى الجدول تلقائياً، ومن ليس عنده يعرض لك باركود نتيجته فتمسحه هنا.", "🔀 Both · results from students with internet arrive in the table by themselves; the others show you a code to scan here.") : bi("📴 بدون إنترنت · كل طالب يبدأ وقته حين يضغط «ادخل الامتحان»، وبعد التسليم يعرض لك باركود نتيجته.", "📴 Offline · each student's time starts when they press Enter, and after submitting they show you a result code."));
   $("s-ctl").innerHTML = ""; $("s-scan-card").hidden = false; $("m-left").textContent = "—";
   const cur0 = () => LS.get("exam-offsess-" + sid);
   T.sess.regradeOff = (rkey, ok) => { const cur = cur0(), r = cur.results[rkey]; if (!r) return; r.photoOk = ok; const bank = T.banks[s.cfg.bank]; const ans = r.ans || {};
     const km2 = {...keyMap(bank), ...X.pracKey(s.cfg.prac, r.seed, ok)}, g = X.grade(km2, r.ids || [], ans); Object.assign(r, X.gradeSplit(km2, r.ids || [], ans)); r.score = g.ok; r.total = g.n; r.mark = markOf(g.ok, g.n, s.cfg.weight); LS.set("exam-offsess-" + sid, cur); draw(); };
   const draw = () => { const cur = cur0(); drawRows(Object.values(cur.results).sort((a, c) => (a.name || "").localeCompare(c.name || "", "ar")), cur.cfg.weight); };
   draw();
-  $("r-scan").onclick = async () => {
-    try { $("r-box").hidden = false; $("r-scan").hidden = true; $("r-stop").hidden = false;
-      stopScan = await X.scanner($("r-cam"), txt => {
-        const m = $("r-last"); m.hidden = false;
+  // one result code, from the camera or from the online channel
+  const ingest = (txt, quiet) => {
+        const m = $("r-last"); if (!quiet) m.hidden = false;
         if (!txt.startsWith("EXR1:")) { m.className = "msg err"; m.innerHTML = bi("هذا ليس باركود نتيجة.", "That is not a result code."); return; }
         let r; try { r = X.unpackObj(txt.slice(5)); } catch (e) { return; }
         if (r.s !== sid) { m.className = "msg err"; m.innerHTML = bi("هذه النتيجة من امتحان آخر.", "This result belongs to another exam."); return; }
@@ -246,8 +254,21 @@ function openOffline(sid) {
         const cur = cur0();
         cur.results[r.nm + "|" + r.d] = {...spo, ans, seed, photoOk: pOk, rkey: r.nm + "|" + r.d, uid: r.u || "", name: r.nm, stage: r.st, exits: r.x, forced: r.f, done: true, ids: r.i, answered: Object.values(ans).filter(v => v !== null && v !== "").length, n: (r.i || []).length, score: g.ok, total: g.n, mark: g.ok == null ? null : markOf(g.ok, g.n, s.cfg.weight)};
         LS.set("exam-offsess-" + sid, cur); draw();
-        m.className = "msg ok"; m.innerHTML = bi(`✅ ${esc(r.nm)}: ${g.ok}/${g.n}`, `✅ ${esc(r.nm)}: ${g.ok}/${g.n}`); try { navigator.vibrate && navigator.vibrate(80); } catch (e) {}
-      });
+        m.className = "msg ok"; m.innerHTML = bi(`✅ ${esc(r.nm)}: ${g.ok}/${g.n}`, `✅ ${esc(r.nm)}: ${g.ok}/${g.n}`); try { navigator.vibrate && (!quiet && navigator.vibrate(80)); } catch (e) {}
+  };
+  if (hyb && T.db) {
+    T.unsub.push(T.db.collection("exams").doc(sid).collection("sub").onSnapshot(q => q.docChanges().forEach(ch => {
+      const d = ch.doc.data(); if (!d || !d.p) return;
+      const seen = (cur0().seenSub || {}); if (seen[ch.doc.id] === d.p.length) return;
+      ingest(d.p, true); const c = cur0(); c.seenSub = {...(c.seenSub || {}), [ch.doc.id]: d.p.length}; LS.set("exam-offsess-" + sid, c);
+    }), () => {}));
+    $("s-ctl").innerHTML = `<button class="btn ghost" type="button" id="h-stop">${bi("⏹️ إيقاف استلام الإجابات عبر الإنترنت", "⏹️ Stop receiving answers online")}</button>`;
+    $("h-stop").onclick = () => { if (!confirm(ar() ? "بعد الإيقاف لن تُقبل إجابات جديدة عبر الإنترنت (يبقى المسح بالباركود). متأكد؟" : "After this, no new answers are accepted online (scanning still works). Sure?")) return;
+      T.db.collection("exams").doc(sid).update({status: "ended"}).then(() => { $("h-stop").disabled = true; $("h-stop").innerHTML = bi("الاستلام عبر الإنترنت متوقف", "Online receiving stopped"); }).catch(e => alert(e.code || e)); };
+  }
+  $("r-scan").onclick = async () => {
+    try { $("r-box").hidden = false; $("r-scan").hidden = true; $("r-stop").hidden = false;
+      stopScan = await X.scanner($("r-cam"), txt => ingest(txt));
     } catch (e) { $("r-box").hidden = true; $("r-stop").hidden = true; $("r-scan").hidden = false; alert(ar() ? "تعذّر فتح الكاميرا." : "Could not open the camera."); }
   };
   $("r-stop").onclick = () => { stopScan(); stopScan = () => {}; $("r-box").hidden = true; $("r-stop").hidden = true; $("r-scan").hidden = false; };

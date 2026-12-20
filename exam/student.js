@@ -111,11 +111,13 @@ const setEnd = () => { if (S.mode === "on" && S.ex.startAt) S.end = S.ex.startAt
 async function startOffline(cfg) {
   S.mode = "off"; S.cfg = cfg; S.sid = cfg.s;
   try { const pk = await X.loadPack(cfg.b); cfg.t = cfg.t || pk.title; S.expNames = (cfg.f || []).map(k => [k, ...((pk.experiments || {})[k] || ["", ""])]); } catch (e) { cfg.t = cfg.t || {ar: "الامتحان", en: "Exam"}; }
-  S.ex = {title: cfg.t, type: cfg.ty, n: cfg.n, dur: cfg.m, maxExits: cfg.x, weight: cfg.w};
+  S.ex = {title: cfg.t, type: cfg.ty, n: cfg.n, dur: cfg.m, maxExits: cfg.x, weight: cfg.w, nb: cfg.nb ? 1 : 0};
   S.prac = cfg.p ? {k: cfg.p[0], v: cfg.p[1], r1: cfg.p[2], r2: cfg.p[3], tol: cfg.p[4] || 5, photo: !!cfg.p[5], rand: !!cfg.p[6]} : null;
   const prev = LS.get("exam-off-" + cfg.s);
   if (prev && prev.done) return offlineResult(prev);
   show("join");
+  if (cfg.h && typeof firebase !== "undefined") firebase.auth().onAuthStateChanged(u => { if (u) { $("j-signin").hidden = true; return; }
+    $("j-signin").hidden = false; X.authBox($("j-signin"), bi("اختياري: سجّل الدخول لتصل إجاباتك إلى الأستاذ تلقائياً عبر الإنترنت. بدونه تعرض له باركود النتيجة.", "Optional: sign in so your answers reach the teacher automatically. Without it, you show a result code.")); });
   $("j-title").innerHTML = bi(esc(cfg.t.ar) + " · " + X.typeName(cfg.ty)[0], esc(cfg.t.en) + " · " + X.typeName(cfg.ty)[1]);
   $("j-meta").innerHTML = metaHTML(cfg.t, cfg.ty, cfg.n, cfg.m, cfg.x, cfg.w);
   const saved = LS.get("exam-me") || {};
@@ -230,6 +232,8 @@ async function openCam() {
   start();
 }
 function render() {
+  const nb = !!(S.ex && S.ex.nb), curKey = "exam-cur-" + S.sid;
+  if (nb) { S.cur = Math.max(S.cur, LS.get(curKey) || 0); LS.set(curKey, S.cur); }
   const q = S.paper[S.cur], n = S.paper.length, v = S.ans[q.id];
   let body = `<div class="qn">${bi(`السؤال ${S.cur + 1} من ${n}`, `Question ${S.cur + 1} of ${n}`)}</div><p class="qt" dir="${tdir(q.t)}">${X.rtlHTML(q.t)}</p>${q.te ? `<p class="qte">${esc(q.te)}</p>` : ""}`;
   if (q.rc) body += X.resistorSVG(q.rc);
@@ -238,13 +242,16 @@ function render() {
   if (q.ty === "mcq") body += `<div class="opts">${q.ord.map(i => `<label class="opt${+v === i && v !== undefined ? " sel" : ""}"><input type="radio" name="o" value="${i}"${+v === i && v !== undefined ? " checked" : ""}><span dir="${tdir(q.o[i])}"${q.orc ? ' style="flex:1"' : ""}>${q.orc ? X.resistorSVG(q.orc[i]).replace("max-width:440px", "max-width:260px").replace("margin:8px auto", "margin:0") : X.rtlHTML(q.o[i])}${q.oe && q.oe[i] && q.oe[i] !== q.o[i] ? `<small>${esc(q.oe[i])}</small>` : ""}</span></label>`).join("")}</div>`;
   else if (q.ty === "tf") body += `<div class="opts">${[[true, "صح", "True"], [false, "خطأ", "False"]].map(([val, a, e]) => `<label class="opt${v === val ? " sel" : ""}"><input type="radio" name="o" value="${val}"${v === val ? " checked" : ""}><span>${bi(a, e)}</span></label>`).join("")}</div>`;
   else if (q.ty === "num") body += `<div class="numin"><input type="text" inputmode="decimal" id="numv" value="${v ?? ""}" autocomplete="off" placeholder="0.0">${q.u ? `<span>${esc(q.u)}</span>` : ""}</div><p class="lead" style="margin-top:8px">${bi("اكتب الرقم فقط.", "Type the number only.")}</p>`;
+  if (nb) body = `<p class="msg" style="margin-top:0">${bi("⚠️ في هذا الامتحان لا يمكنك الرجوع إلى سؤال سابق. إذا لم تعرف الجواب اضغط «تجاوز» وانتقل إلى السؤال التالي.", "⚠️ In this exam you cannot go back. If you do not know an answer, press Skip.")}</p>` + body;
   $("x-body").innerHTML = body; $("x-body").scrollTop = 0;
   $("x-body").querySelectorAll("input[type=radio]").forEach(r => r.onchange = () => { setAns(q, q.ty === "tf" ? r.value === "true" : +r.value); render(); });
   const nv = $("numv"); if (nv) nv.oninput = () => setAns(q, nv.value.trim());
   const pb = $("ph-btn"); if (pb) pb.onclick = openCam;
-  $("x-prev").disabled = S.cur === 0; $("x-next").hidden = S.cur === n - 1;
+  $("x-prev").disabled = S.cur === 0; $("x-next").hidden = S.cur === n - 1; $("x-prev").hidden = nb;
+  const answered = v !== undefined && v !== null && v !== "";
+  $("x-next").innerHTML = nb && !answered ? bi("تجاوز ←", "Skip →") : bi("التالي ←", "Next →");
   $("x-dots").innerHTML = S.paper.map((p, i) => `<button type="button" class="${S.ans[p.id] !== undefined && S.ans[p.id] !== "" ? "ans" : ""}${i === S.cur ? " cur" : ""}" data-i="${i}">${i + 1}</button>`).join("");
-  $("x-dots").querySelectorAll("button").forEach(b => b.onclick = () => { S.cur = +b.dataset.i; render(); });
+  $("x-dots").querySelectorAll("button").forEach(b => { if (nb) b.disabled = +b.dataset.i !== S.cur; else b.onclick = () => { S.cur = +b.dataset.i; render(); }; });
 }
 let pushT = null;
 function setAns(q, v) {
@@ -253,8 +260,16 @@ function setAns(q, v) {
   LS.set("exam-on-" + S.sid, S.ans);
   clearTimeout(pushT); pushT = setTimeout(() => S.ref.update({["ans." + q.id]: v}).catch(() => {}), q.ty === "num" ? 700 : 0);
 }
-$("x-prev").onclick = () => { if (S.cur > 0) { S.cur--; render(); } };
-$("x-next").onclick = () => { if (S.cur < S.paper.length - 1) { S.cur++; render(); } };
+$("x-prev").onclick = () => { if (S.ex && S.ex.nb) return; if (S.cur > 0) { S.cur--; render(); } };
+$("x-next").onclick = () => {
+  if (S.cur >= S.paper.length - 1) return;
+  if (S.ex && S.ex.nb) {
+    const q = S.paper[S.cur], v = S.ans[q.id];
+    if ($("ph-btn") && S.prac && S.prac.photo && !S.photo) { alert(ar() ? "التقط صورة الدائرة أولاً: لن تستطيع الرجوع إلى هذا السؤال." : "Take the circuit photo first: you cannot come back to this question."); return; }
+    if ((v === undefined || v === null || v === "") && !confirm(ar() ? "تتجاوز هذا السؤال؟ لن تستطيع الرجوع إليه." : "Skip this question? You cannot come back to it.")) return;
+  }
+  S.cur++; render();
+};
 $("x-submit").onclick = () => {
   const left = S.paper.filter(q => S.ans[q.id] === undefined || S.ans[q.id] === "").length;
   if (S.prac && S.prac.photo && !S.photo) { alert(ar() ? "صورة الأميتر مطلوبة. ارجع إلى السؤال العملي والتقطها قبل التسليم." : "The ammeter photo is required. Go back to the practical question and take it first."); S.cur = 1; render(); return; }
@@ -324,10 +339,21 @@ function finishedView(a) {
   if (S.mode === "on" && S.db) S.unsub.push(S.db.collection("exams").doc(S.sid).collection("att").doc(S.user.uid).onSnapshot(d => paint(d.data())));
 }
 function uidNow() { try { const u = firebase.auth().currentUser; return u ? u.uid : ""; } catch (e) { return ""; } }
+// "both" mode: also drop the result code into the exam's online channel; Firestore keeps it and sends it when the connection returns
+function hybSend(payload) {
+  const box = document.createElement("p"); box.className = "msg"; $("d-qr").prepend(box);
+  const uid = uidNow();
+  if (!uid) { box.className = "msg err"; box.innerHTML = bi("لم تسجّل الدخول، لذلك لم تُرسل إجاباتك عبر الإنترنت. اعرض الباركود على الأستاذ.", "You are not signed in, so your answers were not sent online. Show the code to the teacher."); return; }
+  box.innerHTML = bi("⏳ جارٍ إرسال إجاباتك إلى الأستاذ… إن لم يكن عندك إنترنت فستُرسل حين يعود، أو اعرض الباركود على الأستاذ.", "⏳ Sending your answers to the teacher… without internet they are sent when it returns, or show the code to the teacher.");
+  firebase.firestore().collection("exams").doc(S.sid).collection("sub").doc(uid).set({p: payload, at: firebase.firestore.FieldValue.serverTimestamp()})
+    .then(() => { box.className = "msg ok"; box.innerHTML = bi("✅ وصلت إجاباتك إلى الأستاذ. لا حاجة لمسح الباركود.", "✅ Your answers reached the teacher. No need to scan the code."); })
+    .catch(e => { box.className = "msg err"; box.innerHTML = bi("تعذّر الإرسال عبر الإنترنت (", "Could not send online (") + esc((e && e.code) || "") + bi("). اعرض الباركود على الأستاذ.", "). Show the code to the teacher."); });
+}
 function offlineResult(r) {
   show("done"); whyMsg(r.forced); $("d-score").hidden = true; $("d-qr").hidden = false;
   const payload = "EXR1:" + X.packObj({s: S.sid || (S.cfg && S.cfg.s), nm: r.name, st: r.stage, d: devId, i: r.ids, a: (r.ids || []).map(id => r.ans[id] ?? null), x: r.exits || 0, f: r.forced || "", u: uidNow()});
   $("d-qrimg").innerHTML = X.qr(payload, 5);
+  if (S.cfg && S.cfg.h) hybSend(payload);
   $("d-qrinfo").textContent = r.name + " · " + r.stage;
   $("d-qrinfo").insertAdjacentHTML("afterend", uidNow() ? `<p class="msg ok">${bi("📲 ستصلك نتيجتك في التطبيق (صفحة الامتحان ← نتائجي) بعد أن يصحّحها الأستاذ.", "📲 Your result will reach you in the app (Exam → My results) after the teacher marks it.")}</p>` : `<p class="msg err">${bi("لم تسجّل الدخول في التطبيق، لذلك لن تصلك النتيجة فيه. اطلبها من الأستاذ.", "You are not signed in, so the result cannot reach you in the app. Ask the teacher.")}</p>`);
   if (r.photo) $("d-qrinfo").insertAdjacentHTML("afterend", `<p><b>${bi("صورة الأميتر:", "Ammeter photo:")}</b></p><img src="${r.photo}" alt="" style="max-width:260px;border-radius:10px">`);
