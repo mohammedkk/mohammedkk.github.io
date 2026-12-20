@@ -72,6 +72,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <label><span lang="ar">الوقت (دقيقة)</span><span lang="en">Time (min)</span><input type="number" id="f-dur" value="10" min="1" max="180"></label>
 <label><span lang="ar">نسبة الأسئلة العملية</span><span lang="en">Practical share</span><select id="f-pr"><option value="0.5">50% عملي · 50% نظري</option><option value="0.6" selected>60% عملي · 40% نظري</option><option value="0.7">70% عملي · 30% نظري</option><option value="0.8">80% عملي · 20% نظري</option><option value="1">عملي فقط</option><option value="0">نظري فقط</option></select></label>
 <label><span lang="ar">مرات الخروج المسموحة</span><span lang="en">Exits allowed</span><select id="f-x"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label>
+<label class="chk" style="align-self:end"><input type="checkbox" id="f-nb"> <span lang="ar">منع الرجوع إلى السؤال السابق (يستطيع الطالب تجاوز السؤال فقط)</span><span lang="en">No going back to earlier questions (students can only skip)</span></label>
 <label><span lang="ar">المرحلة</span><span lang="en">Stage</span><select id="f-stage"><option value="">—</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
 </div>
 <div class="card" style="margin:14px 0 0;padding:14px;border-color:var(--cu,#d9692e)"><b style="font-size:16px"><span lang="ar">① حدّد التجارب الداخلة في الامتحان</span><span lang="en">① Choose the experiments in this exam</span></b>
@@ -90,7 +91,8 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <label style="flex-direction:row;align-items:center;gap:8px;flex:1 1 100%"><input type="checkbox" id="p-photo" checked style="width:20px;height:20px"> <span lang="ar">صورة الدائرة كاملةً مع قراءة الجهاز (إلزامية، من الكاميرا داخل الامتحان فقط)</span><span lang="en">Photo of the whole circuit with the reading (required, in-exam camera only)</span></label>
 </div><p class="lead" id="p-exp" style="margin:8px 0 0"></p></div>
 <div style="margin-top:14px"><b style="font-size:14.5px"><span lang="ar">طريقة الاتصال</span><span lang="en">Connection</span></b>
-<div class="chk" style="margin-top:8px"><label><input type="radio" name="mode" value="on" checked> <span lang="ar">🌐 بالإنترنت: متابعة مباشرة وتصحيح فوري</span><span lang="en">🌐 Online: live tracking and instant marking</span></label>
+<div class="chk" style="margin-top:8px"><label><input type="radio" name="mode" value="both" checked> <span lang="ar">🔀 كلاهما (يُنصح به): من عنده إنترنت تصلك إجاباته تلقائياً، ومن ليس عنده يعرض لك باركود نتيجته</span><span lang="en">🔀 Both (recommended): students with internet are sent automatically, others show you a result code</span></label>
+<label><input type="radio" name="mode" value="on"> <span lang="ar">🌐 بالإنترنت: متابعة مباشرة وتصحيح فوري</span><span lang="en">🌐 Online: live tracking and instant marking</span></label>
 <label><input type="radio" name="mode" value="off"> <span lang="ar">📴 بدون إنترنت: النتيجة تُنقل بباركود من هاتف الطالب</span><span lang="en">📴 Offline: results come back as a code from each phone</span></label></div></div>
 <p class="msg err" id="f-err" hidden></p>
 <button class="btn big" type="submit" style="margin-top:14px"><span lang="ar">إنشاء الامتحان</span><span lang="en">Create the exam</span></button>

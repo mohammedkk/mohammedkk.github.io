@@ -92,6 +92,15 @@ service cloud.firestore {
         allow delete: if admin();
       }
 
+      // "Both" mode: a student who has internet drops their result code here instead of being scanned.
+      match /sub/{uid} {
+        allow read: if signedIn() && (request.auth.uid == uid || admin());
+        allow create, update: if signedIn() && request.auth.uid == uid && ex().status == 'hybrid'
+          && request.resource.data.keys().hasOnly(['p', 'at'])
+          && request.resource.data.p is string && request.resource.data.p.size() < 30000;
+        allow delete: if admin();
+      }
+
       // The photo of the ammeter reading for the practical question (one per student, under 900 KB).
       match /photo/{uid} {
         allow read: if signedIn() && (request.auth.uid == uid || admin());
