@@ -153,6 +153,8 @@ function drawExps() {
   const cnt = {}, cp = {}; ((b && b.questions) || []).forEach(q => { cnt[q.x] = (cnt[q.x] || 0) + 1; if ((q.c || "p") === "p") cp[q.x] = (cp[q.x] || 0) + 1; });
   $("f-exps").innerHTML = Object.keys(ex).map(k => `<label><input type="checkbox" value="${esc(k)}"> <b>${esc(k)}.</b> ${bi(esc(ex[k][0]), esc(ex[k][1]))} <span class="tag" title="عملي / نظري">${cp[k] || 0} ع · ${(cnt[k] || 0) - (cp[k] || 0)} ن</span></label>`).join("") || `<small>${bi("هذا البنك غير مقسّم على تجارب: ستشمل كل أسئلته.", "This bank is not split by experiment: all its questions are used.")}</small>`;
   $("f-exps").querySelectorAll("input").forEach(i => i.onchange = poolInfo); poolInfo();
+  // the fixed resistor/ammeter question belongs to the measurements labs only
+  if (b && b.lab === "digital" && $("p-on").checked) { $("p-on").checked = false; try { pExp(); } catch (e) {} }
 }
 function poolInfo() {
   $("f-err").hidden = true;

@@ -14,7 +14,7 @@ const key = bank.key || b64u(C.getRandomValues(new Uint8Array(32)));
 let n = 0;
 const qs = bank.questions.map(q => ({...q, id: q.id || `${bank.id}-${String(++n).padStart(4, "0")}`}));
 const ids = new Set(); for (const q of qs) { if (ids.has(q.id)) throw new Error("duplicate id " + q.id); ids.add(q.id);
-  if (!["mcq", "tf", "num"].includes(q.ty)) throw new Error("bad type " + q.id); if (q.ty === "mcq" && !(q.o && q.o.length >= 2 && q.a >= 0 && q.a < q.o.length)) throw new Error("bad mcq " + q.id); }
+  if (!["mcq", "tf", "num", "txt"].includes(q.ty)) throw new Error("bad type " + q.id); if (q.ty === "mcq" && !(q.o && q.o.length >= 2 && q.a >= 0 && q.a < q.o.length)) throw new Error("bad mcq " + q.id); }
 // options shown as drawn resistors (orc) travel without their colour names
 const pub = qs.map(({a, tol, why, ...rest}) => rest.orc ? {...rest, o: rest.o.map((_, i) => String(i + 1))} : rest);
 const iv = C.getRandomValues(new Uint8Array(12));

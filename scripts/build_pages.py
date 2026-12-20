@@ -487,7 +487,15 @@ def app_page():
     body = f"""<div id="app-root">
 <h1>{bi('تطبيق بوابة الهندسة الكهربائية', 'The Electrical Engineering Hub app')}</h1>
 <p class="sub">{bi('ثبّت الموقع كتطبيق على جوالك أو حاسوبك. بعد التثبيت تفتح المختبرات والمحاكيات والحاسبات والاختبارات والبحث حتى دون إنترنت، وتُحفظ علامات «أنجزت» وملاحظاتك على الجهاز ثم تُرفع إلى حسابك عندما يعود الاتصال.', 'Install the site as an app on your phone or computer. Labs, simulators, calculators, quizzes and search then open without the internet, and your ticks and notes are kept on the device and synced when you reconnect.')}</p>
-<div class="card qrc" style="margin-top:16px"><div class="qrs">
+<div class="card" id="inst-hero" hidden style="margin-top:16px;text-align:center;border:2px solid var(--cu);padding:22px 16px">
+<div style="font-size:52px;line-height:1">📲</div>
+<h2 style="margin:8px 0 6px">{bi('ثبّت التطبيق على جوالك', 'Install the app on your phone')}</h2>
+<p id="hero-msg" style="margin:0 0 14px;line-height:1.9"></p>
+<button id="hero-btn" class="tbtn" type="button" style="font-size:20px;padding:16px 26px;min-height:60px;width:100%;max-width:420px">📲 {bi('ثبّت التطبيق الآن', 'Install the app now')}</button>
+<a id="hero-chrome" class="tbtn" hidden style="font-size:18px;padding:14px 22px;width:100%;max-width:420px;display:inline-block;margin-top:10px">🌐 {bi('افتح في Chrome لإكمال التثبيت', 'Open in Chrome to finish installing')}</a>
+<div id="hero-help" hidden style="text-align:start;margin-top:14px;line-height:2"></div>
+</div>
+<div class="card qrc" id="qr-card" style="margin-top:16px"><div class="qrs">
 <figure><img src="/icons/qr-android.svg" alt="QR Android" width="170" height="170" loading="lazy"><figcaption>🤖 <span lang="ar">أندرويد</span><span lang="en">Android</span> <a href="/icons/qr-android.png" download="ee-hub-android-qr.png" title="PNG">⬇️</a></figcaption></figure>
 <figure><img src="/icons/qr-ios.svg" alt="QR iPhone" width="170" height="170" loading="lazy"><figcaption> <span lang="ar">آيفون وآيباد</span><span lang="en">iPhone &amp; iPad</span> <a href="/icons/qr-ios.png" download="ee-hub-iphone-qr.png" title="PNG">⬇️</a></figcaption></figure>
 </div>
@@ -768,7 +776,7 @@ def write_sw(teach):
               f"/assets/search-index.json?v={ver('assets/search-index.json')}", "/manifest.webmanifest",
               "/icons/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/icons/qr-android.svg", "/icons/qr-ios.svg", FONT_CSS] + FB_SDK
     # pictures the simulators and their cards draw, so the simulators look the same with no connection
-    imgs = sorted("/" + str(q.relative_to(ROOT)).replace("\\", "/") for d in ("vlab/img", "images/sims") for q in (ROOT / d).rglob("*") if q.suffix.lower() in (".webp", ".png", ".jpg", ".svg"))
+    imgs = sorted("/" + str(q.relative_to(ROOT)).replace("\\", "/") for d in ("vlab/img", "images/sims", "exam/img") for q in (ROOT / d).rglob("*") if q.suffix.lower() in (".webp", ".png", ".jpg", ".svg"))
     imgs += [u for u in ("/icons/favicon-48.png",) if (ROOT / u.lstrip("/")).exists()]
     assets += imgs
     # exam system: scripts, QR libraries and the encrypted question packs (questions only, no answers)

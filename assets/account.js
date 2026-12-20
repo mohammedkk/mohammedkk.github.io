@@ -20,7 +20,7 @@ const nameOf = u => u.displayName || (u.email || "").split("@")[0];
 const NAG_FIRST = 10, NAG_EVERY = 10, NAG_HOLD = 3;
 const PATH = location.pathname;
 const SIM = /^\/(vlab|sim)\//.test(PATH);
-const NO_NAG = /^\/(login|account|admin)\.html$|^\/exam\//.test(PATH);
+const NO_NAG = /^\/(login|account|admin|app)\.html$|^\/exam\//.test(PATH);
 const loginHref0 = () => "/login.html?next=" + encodeURIComponent(location.pathname + location.search + location.hash);
 function gateCss() {
   if (document.getElementById("mhk-gate-css")) return;
