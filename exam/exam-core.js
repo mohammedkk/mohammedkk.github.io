@@ -88,7 +88,20 @@ X.grade = (keyMap, ids, ans) => { let ok = 0; const per = ids.map(id => { const 
 // ---------- AES-GCM ----------
 X.importKey = async k => crypto.subtle.importKey("raw", X.unb64u(k), "AES-GCM", false, ["decrypt", "encrypt"]);
 X.decryptPack = async (pack, k) => { const key = await X.importKey(k); const pt = await crypto.subtle.decrypt({name: "AES-GCM", iv: X.unb64u(pack.iv)}, key, X.unb64u(pack.ct)); return JSON.parse(dec.decode(pt)); };
-X.loadPack = async id => { const r = await fetch(`/exam/banks/${encodeURIComponent(id)}.pack.json`); if (!r.ok) throw new Error("pack " + r.status); return r.json(); };
+// a pack is a file on the site (banks built by Mohammad) or, for banks a teacher builds in the dashboard, a document in examPacks
+X.loadPack = async id => {
+  try { const r = await fetch(`/exam/banks/${encodeURIComponent(id)}.pack.json`); if (r.ok) return r.json(); } catch (e) {}
+  if (typeof EXA !== "undefined") { const d = await EXA.firestore().collection("examPacks").doc(id).get(); if (d.exists) return d.data(); }
+  throw new Error("pack not found");
+};
+// the same packing as scripts/build_exam_pack.mjs, in the browser: questions without answers, AES-GCM encrypted
+X.makePack = async bank => {
+  const key = bank.key || X.b64u(crypto.getRandomValues(new Uint8Array(32)));
+  const pub = bank.questions.map(({a, tol, why, ...rest}) => rest.orc ? {...rest, o: rest.o.map((_, i) => String(i + 1))} : rest);
+  const iv = crypto.getRandomValues(new Uint8Array(12)), k = await X.importKey(key);
+  const ct = await crypto.subtle.encrypt({name: "AES-GCM", iv}, k, enc.encode(JSON.stringify(pub)));
+  return {key, pack: {id: bank.id, lab: bank.lab || "", title: bank.title, experiments: bank.experiments, count: bank.questions.length, iv: X.b64u(iv), ct: X.b64u(ct)}};
+};
 
 // ---------- UI helpers ----------
 X.esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));

@@ -38,8 +38,28 @@
         <p>${esc([p.univ, p.college, p.dept].filter(Boolean).join(" · "))}</p>
         <p>${bi("المرحلة:", "Year:")} <b>${esc(p.stage || "")}</b>${p.sno ? ` · ${bi("الرقم الجامعي:", "No.:")} <b dir="ltr">${esc(p.sno)}</b>` : ""}</p>
         <p style="opacity:.75" dir="ltr">${esc(u.email || "")}</p>`)
+      + card(`<h2 style="margin-top:0">🏫 ${bi("كلاساتي", "My classes")}</h2><div id="me-cls">…</div>
+        <div class="row" style="margin-top:8px"><label>${bi("رمز الانضمام من أستاذك", "Join code from your teacher")}<input type="text" id="me-code" dir="ltr" maxlength="8" style="text-transform:uppercase"></label><button class="btn" type="button" id="me-join">${bi("طلب الانضمام", "Ask to join")}</button></div><p class="msg" id="me-cm" hidden></p>`)
       + card(`<h2 style="margin-top:0">📬 ${bi("رسائل الدرجات من أساتذتك", "Mark messages from your teachers")}</h2><div id="me-sum"></div><div id="me-msgs">${bi("جارٍ التحميل…", "Loading…")}</div>`)
       + `<p><a class="btn blue" href="/exam/">📷 ${bi("دخول امتحان", "Enter an exam")}</a></p>`;
+    const drawCls = async () => {
+      try { const q = await db.collectionGroup("members").where("uid", "==", u.uid).get();
+        if (q.empty) { $("me-cls").innerHTML = `<p style="opacity:.75;margin:0">${bi("لم تنضم إلى كلاس بعد. اطلب رمز الانضمام من أستاذك.", "No classes yet. Ask your teacher for the join code.")}</p>`; return; }
+        const rows = await Promise.all(q.docs.map(async d => { const c = await d.ref.parent.parent.get().catch(() => null), x = c && c.exists ? c.data() : {};
+          return `<div style="margin:6px 0">${d.data().status === "approved" ? "✅" : "⏳"} <b>${esc(x.name || "")}</b> · ${esc(x.subjectName || "")} · ${esc(x.teacher || "")} ${d.data().status === "approved" ? "" : `<small>${bi("(بانتظار موافقة الأستاذ)", "(waiting for the teacher)")}</small>`}</div>`; }));
+        $("me-cls").innerHTML = rows.join("");
+      } catch (e) { $("me-cls").innerHTML = esc(e.code || String(e)); }
+    };
+    drawCls();
+    $("me-join").onclick = async () => {
+      const code = $("me-code").value.trim().toUpperCase(), m = $("me-cm"); m.hidden = false;
+      if (code.length < 4) { m.className = "msg err"; m.innerHTML = bi("اكتب رمز الانضمام.", "Type the join code."); return; }
+      try { const q = await db.collection("classes").where("code", "==", code).limit(1).get();
+        if (q.empty) { m.className = "msg err"; m.innerHTML = bi("لا يوجد كلاس بهذا الرمز.", "No class with this code."); return; }
+        await q.docs[0].ref.collection("members").doc(u.uid).set({uid: u.uid, email: low(u.email), name: p.name || "", status: "pending", at: firebase.firestore.FieldValue.serverTimestamp()});
+        m.className = "msg ok"; m.innerHTML = bi("✅ أُرسل طلب الانضمام. تدخل الكلاس حين يوافق أستاذك.", "✅ Request sent. You are in once your teacher accepts."); $("me-code").value = ""; drawCls();
+      } catch (e) { m.className = "msg err"; m.innerHTML = esc(e.code || String(e)); }
+    };
     const seen = (() => { try { return JSON.parse(localStorage.getItem("exam-seen-msgs") || "{}"); } catch (e) { return {}; } })();
     db.collection("examResults").doc(u.uid).collection("r").orderBy("at", "desc").limit(100).onSnapshot(q => {
       if (q.empty) { $("me-msgs").innerHTML = `<p style="opacity:.75">${bi("لا توجد درجات بعد. ستصلك هنا رسالة بعد كل امتحان يصحّحه أستاذك.", "No marks yet. A message arrives here after each exam your teacher marks.")}</p>`; $("me-sum").innerHTML = ""; return; }

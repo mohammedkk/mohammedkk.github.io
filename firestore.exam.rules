@@ -42,10 +42,46 @@ service cloud.firestore {
       allow read: if staff() || (verified() && email() == em);
       allow write: if owner();
     }
-    // Question banks WITH answers: the owner, and a teacher for the banks given to them.
+    // Question banks WITH answers: the owner; a teacher for the banks given to them and the ones they built.
     match /examBanks/{id} {
-      allow read: if owner() || (teacher() && id in tbanks());
-      allow write: if owner();
+      allow read: if owner() || (teacher() && (id in tbanks() || resource.data.ownerEmail == email()));
+      allow create: if owner() || (teacher() && request.resource.data.ownerEmail == email());
+      allow update: if owner() || (teacher() && resource.data.ownerEmail == email() && request.resource.data.ownerEmail == email());
+      allow delete: if owner() || (teacher() && resource.data.ownerEmail == email());
+    }
+    // Encrypted question packs (no answers) of banks built in the dashboard; students fetch them like the site's pack files.
+    match /examPacks/{id} {
+      allow read: if signedIn();
+      allow create: if owner() || (teacher() && request.resource.data.ownerEmail == email());
+      allow update: if owner() || (teacher() && resource.data.ownerEmail == email() && request.resource.data.ownerEmail == email());
+      allow delete: if owner() || (teacher() && resource.data.ownerEmail == email());
+    }
+    // A teacher's subjects.
+    match /subjects/{id} {
+      allow read: if signedIn();
+      allow create: if staff() && request.resource.data.ownerEmail == email();
+      allow update: if owner() || (teacher() && resource.data.ownerEmail == email() && request.resource.data.ownerEmail == email());
+      allow delete: if owner() || (teacher() && resource.data.ownerEmail == email());
+    }
+    // A teacher's classes; approved students ask to join with the class code, the teacher accepts.
+    match /classes/{cid} {
+      function cl() { return get(/databases/$(database)/documents/classes/$(cid)).data; }
+      allow read: if signedIn();
+      allow create: if staff() && request.resource.data.ownerEmail == email();
+      allow update: if owner() || (teacher() && resource.data.ownerEmail == email() && request.resource.data.ownerEmail == email());
+      allow delete: if owner() || (teacher() && resource.data.ownerEmail == email());
+      match /members/{uid} {
+        allow read: if signedIn() && (request.auth.uid == uid || owner() || cl().ownerEmail == email());
+        allow create: if student() && request.auth.uid == uid && request.resource.data.status == 'pending'
+          && request.resource.data.uid == uid && request.resource.data.email == email()
+          && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'status', 'at']);
+        allow update: if owner() || (staff() && cl().ownerEmail == email());
+        allow delete: if request.auth.uid == uid || owner() || (staff() && cl().ownerEmail == email());
+      }
+    }
+    // A student lists the classes they belong to.
+    match /{path=**}/members/{mid} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
     }
     // A student's own copy of their marks; written by the teacher of that exam.
     match /examResults/{uid}/r/{sid} {
@@ -56,8 +92,12 @@ service cloud.firestore {
     match /exams/{sid} {
       function ex() { return get(/databases/$(database)/documents/exams/$(sid)).data; }
       function mine() { return owner() || (teacher() && ex().ownerEmail == email()); }
+      // an exam tied to a class admits only its accepted members
+      function classOk() { return !('classId' in ex()) || ex().classId == ''
+        || get(/databases/$(database)/documents/classes/$(ex().classId)/members/$(request.auth.uid)).data.status == 'approved'; }
       allow read: if signedIn();
-      allow create: if owner() || (teacher() && request.resource.data.ownerEmail == email() && request.resource.data.bank in tbanks());
+      allow create: if owner() || (teacher() && request.resource.data.ownerEmail == email()
+        && (request.resource.data.bank in tbanks() || get(/databases/$(database)/documents/examBanks/$(request.resource.data.bank)).data.ownerEmail == email()));
       allow update: if owner() || (teacher() && resource.data.ownerEmail == email() && request.resource.data.ownerEmail == email());
       allow delete: if owner() || (teacher() && resource.data.ownerEmail == email());
 
@@ -70,7 +110,7 @@ service cloud.firestore {
       // Each student's attempt (online mode).
       match /att/{uid} {
         allow read: if signedIn() && (request.auth.uid == uid || mine());
-        allow create: if student() && request.auth.uid == uid && ex().status in ['open', 'running']
+        allow create: if student() && classOk() && request.auth.uid == uid && ex().status in ['open', 'running']
           && request.resource.data.keys().hasOnly(['uid', 'name', 'stage', 'joined', 'ans', 'exits', 'done'])
           && request.resource.data.uid == uid
           && request.resource.data.name is string && request.resource.data.name.size() <= 80
@@ -89,7 +129,7 @@ service cloud.firestore {
       // "Both" mode: a student who has internet drops their own result code here.
       match /sub/{uid} {
         allow read: if signedIn() && (request.auth.uid == uid || mine());
-        allow create, update: if student() && request.auth.uid == uid && ex().status == 'hybrid'
+        allow create, update: if student() && classOk() && request.auth.uid == uid && ex().status == 'hybrid'
           && request.resource.data.keys().hasOnly(['p', 'at'])
           && request.resource.data.p is string && request.resource.data.p.size() < 30000;
         allow delete: if mine();
