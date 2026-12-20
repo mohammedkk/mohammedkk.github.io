@@ -40,8 +40,8 @@ function drawBanks() {
 }
 function drawExps() {
   const b = T.banks[$("f-bank").value]; const ex = (b && b.experiments) || {};
-  const cnt = {}; ((b && b.questions) || []).forEach(q => cnt[q.x] = (cnt[q.x] || 0) + 1);
-  $("f-exps").innerHTML = Object.keys(ex).map(k => `<label><input type="checkbox" value="${esc(k)}"> <b>${esc(k)}.</b> ${bi(esc(ex[k][0]), esc(ex[k][1]))} <span class="tag">${cnt[k] || 0}</span></label>`).join("") || `<small>${bi("هذا البنك غير مقسّم على تجارب: ستشمل كل أسئلته.", "This bank is not split by experiment: all its questions are used.")}</small>`;
+  const cnt = {}, cp = {}; ((b && b.questions) || []).forEach(q => { cnt[q.x] = (cnt[q.x] || 0) + 1; if ((q.c || "p") === "p") cp[q.x] = (cp[q.x] || 0) + 1; });
+  $("f-exps").innerHTML = Object.keys(ex).map(k => `<label><input type="checkbox" value="${esc(k)}"> <b>${esc(k)}.</b> ${bi(esc(ex[k][0]), esc(ex[k][1]))} <span class="tag" title="عملي / نظري">${cp[k] || 0} ع · ${(cnt[k] || 0) - (cp[k] || 0)} ن</span></label>`).join("") || `<small>${bi("هذا البنك غير مقسّم على تجارب: ستشمل كل أسئلته.", "This bank is not split by experiment: all its questions are used.")}</small>`;
   $("f-exps").querySelectorAll("input").forEach(i => i.onchange = poolInfo); poolInfo();
 }
 function poolInfo() {
@@ -85,7 +85,7 @@ $("f-new").onsubmit = async e => {
   const filter = on.length ? on : null;
   const pool = b.questions.filter(q => !filter || filter.includes(q.x)).length;
   const n = Math.min(+$("f-n").value || 10, pool);
-  const cfg = {bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, stage: $("f-stage").value, prac: pCfg(), filter, exps: (filter || []).map(k => ({k: String(k), ar: ((b.experiments || {})[k] || [""])[0], en: ((b.experiments || {})[k] || ["", ""])[1]}))};
+  const cfg = {bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, stage: $("f-stage").value, prac: pCfg(), pr: +$("f-pr").value, filter, exps: (filter || []).map(k => ({k: String(k), ar: ((b.experiments || {})[k] || [""])[0], en: ((b.experiments || {})[k] || ["", ""])[1]}))};
   const mode = document.querySelector("input[name=mode]:checked").value;
   if (mode === "on") {
     if (!T.db || !T.user || !navigator.onLine) { $("f-err").hidden = false; $("f-err").innerHTML = bi("لا يوجد إنترنت. اختر «بدون إنترنت».", "No internet. Choose offline."); return; }
@@ -121,7 +121,7 @@ function sessHeader(cfg, code, joinUrl, sub) {
   $("s-title").innerHTML = bi(esc(cfg.title.ar) + " · " + X.typeName(cfg.type)[0], esc(cfg.title.en) + " · " + X.typeName(cfg.type)[1]);
   $("s-sub").innerHTML = sub;
   $("s-qr").innerHTML = X.qr(joinUrl, 5); $("s-code").textContent = code;
-  $("s-meta").innerHTML = `<div><span>${bi("الأسئلة", "Questions")}</span><b>${cfg.n}</b></div><div><span>${bi("الوقت", "Time")}</span><b id="m-dur">${bi(cfg.dur + " د", cfg.dur + " min")}</b></div><div><span>${bi("الخروج المسموح", "Exits allowed")}</span><b>${cfg.maxExits}</b></div><div><span>${bi("الدرجة", "Marks")}</span><b>${cfg.weight}</b></div><div><span>${bi("الوقت المتبقي", "Time left")}</span><b id="m-left">—</b></div>${expsHTML(cfg)}${cfg.prac ? `<div style="grid-column:1/-1"><span>${bi("السؤال العملي الأول", "Practical first question")}</span><b style="font-size:14.5px;font-weight:500">${bi(...X.PK[cfg.prac.k || "I"])} · ${cfg.prac.rand ? bi("قيم مختلفة لكل طالب", "values per student") : `${cfg.prac.v} V · ${X.fmtR(cfg.prac.r1)}${cfg.prac.k !== "I" ? " · " + X.fmtR(cfg.prac.r2) : ""}`} · ±${cfg.prac.tol}%${cfg.prac.photo ? " · 📷" : ""}</b></div>` : ""}`;
+  $("s-meta").innerHTML = `<div><span>${bi("الأسئلة", "Questions")}</span><b>${cfg.n}${cfg.pr != null ? ` <small style="font-weight:500">(${Math.round(cfg.pr * 100)}% ${bi("عملي", "practical")})</small>` : ""}</b></div><div><span>${bi("الوقت", "Time")}</span><b id="m-dur">${bi(cfg.dur + " د", cfg.dur + " min")}</b></div><div><span>${bi("الخروج المسموح", "Exits allowed")}</span><b>${cfg.maxExits}</b></div><div><span>${bi("الدرجة", "Marks")}</span><b>${cfg.weight}</b></div><div><span>${bi("الوقت المتبقي", "Time left")}</span><b id="m-left">—</b></div>${expsHTML(cfg)}${cfg.prac ? `<div style="grid-column:1/-1"><span>${bi("السؤال العملي الأول", "Practical first question")}</span><b style="font-size:14.5px;font-weight:500">${bi(...X.PK[cfg.prac.k || "I"])} · ${cfg.prac.rand ? bi("قيم مختلفة لكل طالب", "values per student") : `${cfg.prac.v} V · ${X.fmtR(cfg.prac.r1)}${cfg.prac.k !== "I" ? " · " + X.fmtR(cfg.prac.r2) : ""}`} · ±${cfg.prac.tol}%${cfg.prac.photo ? " · 📷" : ""}</b></div>` : ""}`;
   $("s-screen").onclick = () => { $("screen").hidden = false; $("sc-title").innerHTML = $("s-title").innerHTML; $("sc-qr").innerHTML = X.qr(joinUrl, 8);
     $("sc-sub").innerHTML = bi(`امسح الباركود من تطبيق البوابة ← الامتحان · الرمز ${code}`, `Scan with the portal app → Exam · code ${code}`); try { $("screen").requestFullscreen(); } catch (e) {} };
 }
@@ -209,7 +209,7 @@ function openOffline(sid) {
   const s = LS.get("exam-offsess-" + sid); if (!s) return;
   const b = T.banks[s.cfg.bank];
   T.sess = {mode: "off", code: sid, cfg: s.cfg};
-  const cfgQR = {v: 1, s: sid, b: s.cfg.bank, k: b ? b.key : "", n: s.cfg.n, m: s.cfg.dur, ty: s.cfg.type, w: s.cfg.weight, x: s.cfg.maxExits, f: s.cfg.filter, p: s.cfg.prac ? [s.cfg.prac.k, s.cfg.prac.v, s.cfg.prac.r1, s.cfg.prac.r2, s.cfg.prac.tol, s.cfg.prac.photo ? 1 : 0, s.cfg.prac.rand ? 1 : 0] : null};
+  const cfgQR = {v: 1, s: sid, b: s.cfg.bank, k: b ? b.key : "", n: s.cfg.n, m: s.cfg.dur, ty: s.cfg.type, w: s.cfg.weight, x: s.cfg.maxExits, r: s.cfg.pr, f: s.cfg.filter, p: s.cfg.prac ? [s.cfg.prac.k, s.cfg.prac.v, s.cfg.prac.r1, s.cfg.prac.r2, s.cfg.prac.tol, s.cfg.prac.photo ? 1 : 0, s.cfg.prac.rand ? 1 : 0] : null};
   const joinUrl = X.BASE + "/exam/#o=" + X.packObj(cfgQR);
   sessHeader(s.cfg, sid, joinUrl, bi("📴 بدون إنترنت · كل طالب يبدأ وقته حين يضغط «ادخل الامتحان»، وبعد التسليم يعرض لك باركود نتيجته.", "📴 Offline · each student's time starts when they press Enter, and after submitting they show you a result code."));
   $("s-ctl").innerHTML = ""; $("s-scan-card").hidden = false; $("m-left").textContent = "—";

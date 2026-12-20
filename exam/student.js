@@ -117,12 +117,12 @@ $("b-start").onclick = async () => {
     let key, bank, filter, seed;
     if (S.mode === "on") {
       key = (await S.db.collection("exams").doc(S.sid).collection("key").doc("k").get()).data().k;
-      bank = S.ex.bank; filter = S.ex.filter; seed = S.sid + ":" + S.user.uid;
-    } else { key = S.cfg.k; bank = S.cfg.b; filter = S.cfg.f; seed = S.cfg.s + ":" + S.name + ":" + devId; }
+      bank = S.ex.bank; filter = S.ex.filter; seed = S.sid + ":" + S.user.uid; S.pr = S.ex.pr;
+    } else { key = S.cfg.k; bank = S.cfg.b; filter = S.cfg.f; seed = S.cfg.s + ":" + S.name + ":" + devId; S.pr = S.cfg.r; }
     S.seed = seed; S.sp = X.pracSpec(S.prac, seed);
     const pack = await X.loadPack(bank);
     const qs = await X.decryptPack(pack, key);
-    S.paper = [...X.pracItems(S.prac), ...X.makePaper(qs, S.ex.n, seed, filter)];
+    S.paper = [...X.pracItems(S.prac), ...X.makePaper(qs, S.ex.n, seed, filter, S.pr)];
     if (S.mode === "on") {
       setEnd();
       const ref = S.db.collection("exams").doc(S.sid).collection("att").doc(S.user.uid);
