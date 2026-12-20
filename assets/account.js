@@ -66,7 +66,10 @@ function nagShow() {
   const iv = setInterval(() => { n--; if (n > 0) { b.querySelector("b").textContent = n; } else { clearInterval(iv); b.disabled = false; b.innerHTML = bi("لاحقاً", "Later"); } }, 1000);
   b.onclick = () => { clearInterval(iv); closeOverlay(); nagOn = false; nagSchedule(NAG_EVERY); };
 }
+const SEEN = "mhk-signed";
+const seen = () => { try { return localStorage.getItem(SEEN) === "1"; } catch (e) { return false; } };
 function gate(u) {
+  try { if (u) localStorage.setItem(SEEN, "1"); else if (navigator.onLine) localStorage.removeItem(SEEN); } catch (e) {}
   if (SIM) { if (u) closeOverlay(); else lockSim("out"); return; }
   if (NO_NAG) return;
   if (u) nagStop(); else if (!nagT && !nagOn) nagSchedule(NAG_FIRST);
@@ -100,9 +103,11 @@ html.mhk-fsx-on{overflow:hidden}`;
   paint();
 }
 if (SIM) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", simFull); else simFull(); }
+// offline with no answer from the sign-in library: a device that was signed in before keeps its simulators
+if (SIM) setTimeout(() => { if (!window.__mhkGateDone && seen()) closeOverlay(); }, navigator.onLine ? 6000 : 1500);
 if (SIM) { if (document.body) lockSim("wait"); else document.addEventListener("DOMContentLoaded", () => { if (!window.__mhkGateDone) lockSim("wait"); }); }
 
-if (!window.firebase) { if (SIM) { const f = () => lockSim("nofb"); if (document.body) f(); else document.addEventListener("DOMContentLoaded", f); } return; }
+if (!window.firebase) { if (SIM) { const f = () => { if (seen()) closeOverlay(); else lockSim("nofb"); }; if (document.body) f(); else document.addEventListener("DOMContentLoaded", f); } return; }
 try { firebase.app(); } catch (e) { firebase.initializeApp(CFG); }
 const auth = firebase.auth(); auth.useDeviceLanguage();
 const db = firebase.firestore ? firebase.firestore() : null;
