@@ -90,8 +90,16 @@ $("f-new").onsubmit = async e => {
   if (mode === "on") {
     if (!T.db || !T.user || !navigator.onLine) { $("f-err").hidden = false; $("f-err").innerHTML = bi("لا يوجد إنترنت. اختر «بدون إنترنت».", "No internet. Choose offline."); return; }
     const ref = T.db.collection("exams").doc(Math.random().toString(36).slice(2, 8).toUpperCase());
-    await ref.set({...cfg, status: "open", owner: T.user.uid, created: firebase.firestore.FieldValue.serverTimestamp()});
-    await ref.collection("key").doc("k").set({k: b.key});
+    try {
+      await ref.set({...cfg, status: "open", owner: T.user.uid, created: firebase.firestore.FieldValue.serverTimestamp()});
+      await ref.collection("key").doc("k").set({k: b.key});
+    } catch (err) {
+      $("f-err").hidden = false;
+      $("f-err").innerHTML = (err && err.code) === "permission-denied"
+        ? bi("رفضت قاعدة البيانات الإنشاء: قواعد Firebase الخاصة بالامتحانات لم تُنشر بعد. انسخ ملف firestore.rules من المستودع والصقه في Firebase Console ← Firestore ← Rules ثم اضغط Publish. حتى ذلك الحين اختر «بدون إنترنت».", "The database refused: the exam rules are not published in Firebase yet. Paste firestore.rules into Firebase Console → Firestore → Rules and press Publish. Until then use offline mode.")
+        : bi("تعذّر إنشاء الامتحان عبر الإنترنت: ", "Could not create the online exam: ") + esc((err && (err.code || err.message)) || String(err));
+      $("f-err").scrollIntoView({behavior: "smooth", block: "center"}); return;
+    }
     location.hash = "s=" + ref.id; openOnline(ref.id);
   } else {
     const sid = "OFF" + Math.random().toString(36).slice(2, 7).toUpperCase();
