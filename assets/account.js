@@ -154,7 +154,7 @@ const drawBar = u => {
   if (!acc) return;
   let cached = "sub"; try { if (u) cached = localStorage.getItem(roleKey(u)) || (OWNERS.includes((u.email || "").toLowerCase()) ? "own" : "sub"); } catch (e) {}
   acc.innerHTML = u
-    ? `<a href="/account.html" class="accb">👤 ${esc(nameOf(u))}</a><a href="/exam/me.html" title="${bi("صفتك الحالية", "Your current role")}">${roleBadge(cached)}</a>`
+    ? `<a href="/account.html" class="accb">👤 ${esc(nameOf(u))}</a><a href="/account.html#role" title="صفتك الحالية · Your current role">${roleBadge(cached)}</a>`
     : `<a href="${loginHref()}" class="accb">${bi("دخول / اشتراك", "Sign in / Join")}</a>`;
   if (u) roleOf(u).then(r => { try { localStorage.setItem(roleKey(u), r); } catch (e) {} const b = acc.querySelector(".rbadge"); if (b && r !== cached) b.outerHTML = roleBadge(r); }).catch(() => {});
 };
@@ -264,6 +264,8 @@ function accountPage() {
   auth.onAuthStateChanged(async u => {
     $("a-out").hidden = !!u; $("a-in").hidden = !u; if (!u) return;
     $("a-name").textContent = nameOf(u); $("a-mail").textContent = u.email || "";
+    const av = $("a-av"); if (av) { av.textContent = ""; if (u.photoURL) { const im = new Image(); im.alt = ""; im.referrerPolicy = "no-referrer"; im.src = u.photoURL; av.appendChild(im); } else av.textContent = (nameOf(u)[0] || "?").toUpperCase(); }
+    roleCard(u);
     $("a-ver").innerHTML = canWrite(u) ? `<span class="chip">${bi("البريد مؤكَّد ✓", "Email verified ✓")}</span>`
       : `<span class="chip" style="color:var(--mute);border-color:var(--line)">${bi("البريد غير مؤكَّد", "Email not verified")}</span> <button class="tbtn ghost" type="button" id="a-send">${bi("أرسل رسالة التأكيد", "Send confirmation email")}</button>`;
     const s = $("a-send"); if (s) s.onclick = async () => { try { await u.sendEmailVerification({url: location.href}); s.outerHTML = `<span class="note">${bi("أُرسلت. افتح بريدك.", "Sent. Check your inbox.")}</span>`; } catch (x) { s.insertAdjacentHTML("afterend", errMsg(x)); } };
@@ -275,9 +277,15 @@ function accountPage() {
       const withX = LABS.filter(l => l.n > 0);
       const tot = withX.reduce((a, l) => a + l.n, 0), got = withX.reduce((a, l) => a + Math.min(P[l.id] || 0, l.n), 0);
       $("a-sum").innerHTML = bi(`أنجزت ${got} من ${tot} تجربة في كل المختبرات`, `${got} of ${tot} experiments done across all labs`);
-      $("a-prog").innerHTML = withX.map(l => { const n = Math.min(P[l.id] || 0, l.n), pc = Math.round(100 * n / l.n);
+      const sb = $("a-sumbar"); if (sb) sb.style.width = (tot ? Math.round(100 * got / tot) : 0) + "%";
+      // labs you have started come first; the rest fold away behind one button
+      withX.sort((a, b) => (Math.min(P[b.id] || 0, b.n) / b.n) - (Math.min(P[a.id] || 0, a.n) / a.n));
+      const started = withX.filter(l => P[l.id] || QZ[l.id]).length, SHOW = Math.max(started, 4);
+      const more = $("a-more"); if (more && withX.length > SHOW) { more.hidden = false; more.innerHTML = bi(`عرض كل المختبرات (${withX.length})`, `Show all labs (${withX.length})`);
+        more.onclick = () => { $("a-prog").querySelectorAll(".pr[hidden]").forEach(x => x.hidden = false); more.hidden = true; }; }
+      $("a-prog").innerHTML = withX.map((l, i) => { const n = Math.min(P[l.id] || 0, l.n), pc = Math.round(100 * n / l.n);
         const qz = QZ[l.id] ? ` <span class="chip" style="font-size:12px">${bi("الاختبار", "Quiz")} ${QZ[l.id].best}/${QZ[l.id].n}</span>` : "";
-        return `<a class="pr" href="/labs/${l.id}.html"><span>${bi(esc(l.ar), esc(l.en))}${qz}</span><span class="prb"><i style="width:${pc}%"></i></span><b>${n}/${l.n}</b></a>`; }).join("");
+        return `<a class="pr" href="/labs/${l.id}.html"${i >= SHOW ? " hidden" : ""}><span>${bi(esc(l.ar), esc(l.en))}${qz}</span><span class="prb"><i style="width:${pc}%"></i></span><b>${n}/${l.n}</b></a>`; }).join("");
       const notes = []; ns.forEach(d => { const t = (d.data().text || "").trim(); if (t) notes.push([d.id, t]); });
       $("a-notes").innerHTML = notes.length ? notes.map(([id, t]) => { const l = LABS.find(x => x.id === id) || {ar: id, en: id};
         return `<div class="card" style="margin-bottom:10px"><a href="/labs/${id}.html#mynotes" style="font-weight:700;color:var(--cu);text-decoration:none">${bi(esc(l.ar), esc(l.en))}</a><p style="margin:6px 0 0;white-space:pre-wrap">${esc(t.slice(0, 600))}${t.length > 600 ? "…" : ""}</p></div>`; }).join("")
@@ -285,6 +293,27 @@ function accountPage() {
     } catch (x) { $("a-sum").innerHTML = errMsg(x); }
   });
   $("a-signout").onclick = async () => { await auth.signOut(); location.href = "/"; };
+}
+
+
+/* ---------- account page: the account's status and the way to become a student or a teacher ---------- */
+function roleCard(u) {
+  const box = $("a-rolebody"); if (!box) return;
+  const J = (href, ic, a, e, sa, se) => `<a href="${href}"><b>${ic} ${bi(a, e)}</b><small>${bi(sa, se)}</small></a>`;
+  const join = `<div class="rjoin">${J("/exam/me.html#student", "🎓", "طلب الانضمام كطالب", "Join as a student", "تملأ: الجامعة، الكلية، القسم، التخصص، المرحلة، الرقم الجامعي. بعد الموافقة تدخل امتحانات المختبر وتصلك درجاتك.", "University, college, department, specialisation, year, student number. Once approved you sit lab exams and get your marks.")}${J("/exam/teacher.html#request", "👨‍🏫", "طلب الانضمام كأستاذ", "Join as a teacher", "تملأ: المؤسسة التي تعمل بها، الكلية والقسم، اللقب العلمي، الاختصاص العام والدقيق، المادة. بعد الموافقة تُنشئ امتحاناتك وصفوفك.", "Institution, college and department, academic title, general and exact specialisation, subject. Once approved you build your own exams and classes.")}</div>
+    <p class="note" style="margin:10px 0 0">${bi("صفحة الطلب تطلب الدخول مرة واحدة بنفس حسابك (البريد نفسه)، ثم يراجع المُعِدّ طلبك.", "The request page asks you to sign in once with the same account (same email); the owner then reviews your request.")}</p>`;
+  const draw = r => {
+    const head = `<p style="margin:0 0 6px">${bi("صفتك الحالية:", "Your status:")} ${roleBadge(r)}</p>`;
+    if (r === "own") box.innerHTML = head + `<div class="rjoin">${J("/exam/teacher.html", "📝", "لوحة الامتحانات", "Exams dashboard", "البنوك، الامتحانات، طلبات الطلاب والأساتذة، والمشتركون.", "Banks, exams, student and teacher requests, subscribers.")}${J("/admin.html", "📊", "لوحة الموقع", "Site dashboard", "إحصاءات الزوار والتقدّم.", "Visitors and progress.")}</div>`;
+    else if (r === "tch") box.innerHTML = head + `<div class="rjoin">${J("/exam/teacher.html", "👨‍🏫", "لوحة الأستاذ", "Teacher dashboard", "امتحاناتك وصفوفك ودرجات طلابك.", "Your exams, classes and marks.")}${J("/exam/me.html", "🪪", "ملفي", "My profile", "معلوماتك المعتمدة.", "Your approved details.")}</div>`;
+    else if (r === "stu") box.innerHTML = head + `<div class="rjoin">${J("/exam/me.html", "🎓", "ملفي وامتحاناتي", "My profile and exams", "صفوفك ونتائج امتحاناتك ورسائل أساتذتك.", "Your classes, exam results and teachers' messages.")}${J("/exam/", "📝", "دخول امتحان", "Sit an exam", "امسح رمز الامتحان المعروض في المختبر.", "Scan the exam code shown in the lab.")}</div>`;
+    else if (r === "pst" || r === "ptc") box.innerHTML = head + `<p class="msg ok" style="margin:6px 0">⏳ ${bi("طلبك قيد المراجعة. ستتغير صفتك حين يوافق المُعِدّ.", "Your request is under review. Your status changes once the owner approves it.")}</p><a class="tbtn ghost" href="${r === "pst" ? "/exam/me.html#student" : "/exam/teacher.html#request"}">${bi("عرض الطلب أو تعديله", "View or edit the request")}</a>`;
+    else if (r === "ban") box.innerHTML = head + `<p class="msg err" style="margin:6px 0">${bi("هذا الحساب موقوف من قِبل المُعِدّ.", "This account has been suspended by the owner.")}</p>`;
+    else box.innerHTML = head + `<p style="margin:4px 0 0">${bi("أنت مشترك: تستفيد من الملازم والمحاكيات والاختبارات. لدخول امتحانات المختبر أو إنشائها، اطلب الانضمام:", "You are a subscriber: manuals, simulators and quizzes are yours. To sit or build lab exams, ask to join:")}</p>` + join;
+  };
+  let cached = "sub"; try { cached = localStorage.getItem(roleKey(u)) || (OWNERS.includes((u.email || "").toLowerCase()) ? "own" : "sub"); } catch (e) {}
+  draw(cached);
+  roleOf(u).then(r => { try { localStorage.setItem(roleKey(u), r); } catch (e) {} draw(r); }).catch(() => {});
 }
 
 /* ---------- quiz hub: best score per lab ---------- */

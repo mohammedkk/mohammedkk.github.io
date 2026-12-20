@@ -7,7 +7,7 @@
   const low = s => (s || "").trim().toLowerCase();
   const STAGES = [["الأولى", "1st"], ["الثانية", "2nd"], ["الثالثة", "3rd"], ["الرابعة", "4th"], ["الخامسة", "5th"], ["ماجستير", "MSc"], ["دكتوراه", "PhD"]];
   const SR = [["name", "الاسم الرباعي", "Full name", "text", 1], ["univ", "الجامعة", "University", "text", 1], ["college", "الكلية", "College", "text", 1],
-    ["dept", "القسم", "Department", "text", 1], ["stage", "المرحلة", "Year", "sel", 1], ["sno", "الرقم الجامعي (إن وُجد)", "Student number (if any)", "text", 0], ["phone", "رقم الهاتف (اختياري)", "Phone (optional)", "tel", 0]];
+    ["dept", "القسم", "Department", "text", 1], ["spec", "التخصص / الفرع", "Specialisation / branch", "text", 1], ["stage", "المرحلة", "Year", "sel", 1], ["sno", "الرقم الجامعي (إن وُجد)", "Student number (if any)", "text", 0], ["phone", "رقم الهاتف (اختياري)", "Phone (optional)", "tel", 0]];
   const card = h => `<div class="card">${h}</div>`;
   const fmt = ts => { try { return new Intl.DateTimeFormat(document.documentElement.dataset.lang === "en" ? "en-GB" : "ar-IQ", {dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Baghdad"}).format(ts.toDate ? ts.toDate() : new Date(ts)); } catch (e) { return ""; } };
 
@@ -92,6 +92,7 @@
         <a class="btn ghost" href="/exam/teacher.html">👨‍🏫 ${bi("أنا أستاذ", "I am a teacher")}</a>
         <a class="btn ghost" href="/">👤 ${bi("مشترك عادي", "Regular user")}</a></div><div id="me-form"></div>`);
     $("me-stu").onclick = () => { $("me-form").innerHTML = reqForm(old); bindForm(em); };
+    if (location.hash === "#student") $("me-stu").click();
   }
 
   function reqForm(old) {
