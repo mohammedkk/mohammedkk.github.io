@@ -43,8 +43,11 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <h3 style="margin-top:0"><span lang="ar">📷 امسح نتائج الطلاب</span><span lang="en">📷 Scan students' results</span></h3>
 <p class="lead"><span lang="ar">بعد التسليم يظهر على هاتف كل طالب باركود. امسحه هنا فتُصحَّح الإجابات وتُضاف الدرجة إلى الجدول.</span><span lang="en">After submitting, each student's phone shows a code. Scan it here to mark the answers and add the result to the table.</span></p>
 <div class="scanbox" id="r-box" hidden><video id="r-cam" muted></video></div>
+<button class="btn ghost" id="r-stop" type="button" hidden>⏹️ <span lang="ar">إيقاف الكاميرا</span><span lang="en">Stop the camera</span></button>
 <button class="btn blue" id="r-scan" type="button">📷 <span lang="ar">ابدأ المسح</span><span lang="en">Start scanning</span></button>
 <p class="msg ok" id="r-last" hidden></p>
+<button class="btn" id="r-send" type="button">📤 <span lang="ar">أرسل النتائج إلى تطبيقات الطلاب</span><span lang="en">Send results to students' apps</span></button>
+<p class="msg" id="r-sent" hidden></p>
 </div>
 <div class="card">
 <div class="row" style="align-items:center"><h3 style="margin:0;flex:1"><span lang="ar">الطلاب</span><span lang="en">Students</span> (<span id="s-count">0</span>)</h3>
