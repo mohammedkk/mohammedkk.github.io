@@ -37,7 +37,7 @@
     nosite: bi(`سجّل الدخول في التطبيق أولاً، ثم ارجع إلى هنا. <a class="btn" href="${loginHref()}">دخول التطبيق</a>`, `Sign in to the app first, then come back. <a class="btn" href="${loginHref()}">App sign-in</a>`),
     mismatch: bi(`يجب الدخول إلى الامتحانات بنفس بريدك في التطبيق: <b dir="ltr">${esc(g.site || "")}</b>`, `Use the same email as in the app: <b dir="ltr">${esc(g.site || "")}</b>`),
     verify: bi("أرسلنا رابط تأكيد إلى بريدك. افتحه واضغط الرابط، ثم أعد تحميل هذه الصفحة. <button class=\"btn ghost\" type=\"button\" data-resend>أعد الإرسال</button>", "We sent a confirmation link to your email. Open it, then reload this page. <button class=\"btn ghost\" type=\"button\" data-resend>Send again</button>"),
-    notapproved: bi("حسابك غير معتمد بعد لدى الأستاذ. اطلب منه إضافة بريدك إلى قائمة الطلاب المعتمدين.", "Your account is not approved yet. Ask the teacher to add your email to the approved list.")
+    notapproved: bi(`حسابك ليس حساب طالب معتمد بعد. اطلب الاعتماد من صفحة ملفي (الجامعة والقسم والمرحلة)، ثم انتظر الموافقة. <a class="btn" href="/exam/me.html">👤 ملفي</a>`, `You are not an approved student yet. Request it from your profile page. <a class="btn" href="/exam/me.html">👤 My profile</a>`)
   })[g.why] || "";
 
   const errMsg = e => {
@@ -96,7 +96,7 @@
   bar.id = "ex-acct"; bar.style.cssText = "max-width:900px;margin:6px auto 0;padding:0 16px;font-size:.85rem;opacity:.85;text-align:end";
   (document.querySelector("main") || document.body).prepend(bar);
   auth.onAuthStateChanged(u => {
-    bar.innerHTML = u ? `${bi("حساب الامتحانات:", "Exam account:")} <b dir="ltr">${esc(u.email || u.uid.slice(0, 8))}</b> · <a href="#" id="ex-out">${bi("خروج", "Sign out")}</a>` : "";
+    bar.innerHTML = u ? `<a href="/exam/me.html">👤 ${bi("ملفي", "My profile")}</a> · ${bi("حساب الامتحانات:", "Exam account:")} <b dir="ltr">${esc(u.email || u.uid.slice(0, 8))}</b> · <a href="#" id="ex-out">${bi("خروج", "Sign out")}</a>` : "";
     const o = document.getElementById("ex-out"); if (o) o.onclick = e => { e.preventDefault(); auth.signOut().then(() => location.reload()); };
   });
 })();

@@ -33,7 +33,9 @@ function boot() {
       LS.set("exam-banks", T.banks);
     } catch (e) {}
     if (T.role === "teacher") Object.keys(T.banks).forEach(id => { if (!T.allowed.includes(id)) delete T.banks[id]; });
-    $("b-imp").hidden = T.role !== "owner"; $("c-staff").hidden = T.role !== "owner"; $("c-stu").hidden = false; $("ap-sync").hidden = T.role !== "owner";
+    $("b-imp").hidden = T.role !== "owner"; $("c-staff").hidden = T.role !== "owner"; $("c-stu").hidden = T.role !== "owner"; $("ap-sync").hidden = T.role !== "owner";
+    T.tname = T.role === "owner" ? (u.displayName || em) : null;
+    if (T.role === "teacher") { try { const d = await T.db.collection("teachers").doc(em).get(); const x = d.data() || {}; T.tname = ((x.title || "") + " " + (x.name || em)).trim(); } catch (e) { T.tname = em; } }
     ready(); staffUI();
   });
 }
@@ -80,10 +82,27 @@ async function requestForm(u, ver) {
 
 const mergeBank = data => { try { const b = JSON.parse(data.json); if (!T.banks[b.id] || (T.banks[b.id].questions || []).length !== b.questions.length || T.banks[b.id].key !== b.key) T.banks[b.id] = b; } catch (e) {} };
 const lowE = s => (s || "").trim().toLowerCase();
+const SRF = [["name", "الاسم", "Name"], ["univ", "الجامعة", "University"], ["college", "الكلية", "College"], ["dept", "القسم", "Department"], ["stage", "المرحلة", "Year"], ["sno", "الرقم الجامعي", "Student no."], ["phone", "الهاتف", "Phone"]];
 function staffUI() {
+  if (T.role !== "owner") return;
   const say = (id, h, ok) => { const m = $(id); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
   const count = () => T.db.collection("approved").get().then(q => $("ap-n").textContent = q.size).catch(() => $("ap-n").textContent = "?");
   count();
+  const drawSR = async () => {
+    try { const q = await T.db.collection("studentRequests").where("status", "==", "pending").get();
+      $("sr-rows").innerHTML = q.empty ? `<p style="opacity:.7">${bi("لا توجد طلبات جديدة.", "No new requests.")}</p>` : q.docs.map(d => { const r = d.data();
+        return `<div class="card" style="margin:8px 0;padding:10px"><b>${esc(r.name || "")}</b> · ${esc([r.univ, r.college, r.dept, r.stage].filter(Boolean).join(" · "))}
+          <div style="font-size:.9em;opacity:.8">${SRF.slice(5).map(([k, a, e]) => r[k] ? `${bi(a, e)}: ${esc(r[k])}` : "").filter(Boolean).join(" · ")} <span dir="ltr">${esc(d.id)}</span></div>
+          <div class="row" style="margin-top:6px"><button class="btn" type="button" data-sacc="${esc(d.id)}">${bi("قبول", "Accept")}</button><button class="btn ghost" type="button" data-srej="${esc(d.id)}">${bi("رفض", "Reject")}</button></div></div>`; }).join("");
+      $("sr-rows").querySelectorAll("[data-sacc]").forEach(b => b.onclick = async () => { const id = b.dataset.sacc, r = q.docs.find(d => d.id === id).data(), prof = {};
+        SRF.forEach(([k]) => { if (r[k]) prof[k] = r[k]; });
+        try { await T.db.collection("approved").doc(id).set({...prof, by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()});
+          await T.db.collection("studentRequests").doc(id).update({status: "approved"}); drawSR(); count(); } catch (e) { alert(e.code || e); } });
+      $("sr-rows").querySelectorAll("[data-srej]").forEach(b => b.onclick = async () => { if (!confirm(ar() ? "رفض هذا الطلب؟" : "Reject this request?")) return;
+        await T.db.collection("studentRequests").doc(b.dataset.srej).update({status: "rejected"}); drawSR(); });
+    } catch (e) { $("sr-rows").innerHTML = esc(e.code || String(e)); }
+  };
+  drawSR();
   const approve = async list => {
     let n = 0;
     for (let i = 0; i < list.length; i += 400) { const b = T.db.batch(); list.slice(i, i + 400).forEach(e => { b.set(T.db.collection("approved").doc(e.em), {name: e.nm || "", by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()}); n++; }); await b.commit(); }
@@ -102,7 +121,6 @@ function staffUI() {
       const n = await approve(list); say("ap-msg", bi(`اعتُمد ${n} طالباً من التطبيق.`, `${n} app students approved.`), true); count();
     } catch (e) { say("ap-msg", esc(e.code || String(e))); }
   };
-  if (T.role !== "owner") return;
   const drawStaff = async () => {
     $("st-banks").innerHTML = Object.keys(T.banks).map(id => `<label><input type="checkbox" value="${esc(id)}"> ${esc(ar() ? T.banks[id].title.ar : T.banks[id].title.en)} <small dir="ltr">${esc(id)}</small></label>`).join("") || bi("لا توجد بنوك بعد.", "No banks yet.");
     try { const q = await T.db.collection("teachers").get();
@@ -361,7 +379,7 @@ function ctlOnline(ref, ex) {
 let stopScan = () => {};
 // a copy of the mark in the student's own results list (examResults/{uid}/r/{sid}); writes wait in the queue while offline
 const sendResult = (uid, sid, cfg, r) => {
-  const p = T.db.collection("examResults").doc(uid).collection("r").doc(sid).set({sid, title: cfg.title || null, type: cfg.type, weight: cfg.weight, name: r.name || "", score: r.score, total: r.total, mark: r.mark, sP: r.sP ?? null, nP: r.nP ?? null, sT: r.sT ?? null, nT: r.nT ?? null, at: firebase.firestore.FieldValue.serverTimestamp()});
+  const p = T.db.collection("examResults").doc(uid).collection("r").doc(sid).set({sid, from: T.tname || "", title: cfg.title || null, type: cfg.type, weight: cfg.weight, name: r.name || "", score: r.score, total: r.total, mark: r.mark, sP: r.sP ?? null, nP: r.nP ?? null, sT: r.sT ?? null, nT: r.nT ?? null, at: firebase.firestore.FieldValue.serverTimestamp()});
   return navigator.onLine ? p : Promise.resolve();
 };
 function openOffline(sid) {
