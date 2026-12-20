@@ -134,11 +134,29 @@ const loginHref = () => "/login.html?next=" + encodeURIComponent(location.pathna
 
 /* ---------- top bar ---------- */
 const acc = $("acc");
+// the account's current role (owner, teacher, student, pending, banned or subscriber), read from the exam project
+const OWNERS = ["mhmdhmazahkut@gmail.com", "mohammad.hamzah@uowasit.edu.iq"];
+const ROLES = {own: ["المالك", "Owner", "#7a2fb8"], tch: ["أستاذ", "Teacher", "#1f57c8"], stu: ["طالب", "Student", "#1f7a5a"], pst: ["طالب · قيد الموافقة", "Student · pending", "#8a6d1f"],
+  ptc: ["أستاذ · قيد الموافقة", "Teacher · pending", "#8a6d1f"], ban: ["محظور", "Banned", "#b3261e"], sub: ["مشترك", "Subscriber", "#5f6b73"]};
+const roleBadge = r => { const x = ROLES[r] || ROLES.sub; return `<span class="rbadge" style="display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;font-size:.78em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
+const roleKey = u => "mhk-role:" + (u.email || "").toLowerCase();
+async function roleOf(u) {
+  const em = (u.email || "").toLowerCase();
+  if (OWNERS.includes(em)) return "own";
+  let ea; try { ea = firebase.app("exam"); } catch (e) { try { ea = firebase.initializeApp({apiKey: "AIzaSyC3b99ygVIeJUlly9amj1MCodZhj5eA4iA", authDomain: "exam-test2026.firebaseapp.com", projectId: "exam-test2026", storageBucket: "exam-test2026.firebasestorage.app", messagingSenderId: "150655928165", appId: "1:150655928165:web:cfb84e17d973b42aac038c"}, "exam"); } catch (x) { return "sub"; } }
+  const eu = await new Promise(res => { const off = ea.auth().onAuthStateChanged(x => { off(); res(x); }, () => res(null)); });
+  if (!eu || (eu.email || "").toLowerCase() !== em) return "sub";   // no exam account with this email yet
+  const d = ea.firestore(), g = c => d.collection(c).doc(em).get().then(x => x.exists ? x.data() : null).catch(() => null);
+  const [bl, tc, ap, sr, tr] = await Promise.all([g("blocked"), g("teachers"), g("approved"), g("studentRequests"), g("teacherRequests")]);
+  return bl ? "ban" : tc ? "tch" : ap ? "stu" : (tr && tr.status === "pending") ? "ptc" : (sr && sr.status === "pending") ? "pst" : "sub";
+}
 const drawBar = u => {
   if (!acc) return;
+  let cached = "sub"; try { if (u) cached = localStorage.getItem(roleKey(u)) || (OWNERS.includes((u.email || "").toLowerCase()) ? "own" : "sub"); } catch (e) {}
   acc.innerHTML = u
-    ? `<a href="/account.html" class="accb">👤 ${esc(nameOf(u))}</a>`
+    ? `<a href="/account.html" class="accb">👤 ${esc(nameOf(u))}</a><a href="/exam/me.html" title="${bi("صفتك الحالية", "Your current role")}">${roleBadge(cached)}</a>`
     : `<a href="${loginHref()}" class="accb">${bi("دخول / اشتراك", "Sign in / Join")}</a>`;
+  if (u) roleOf(u).then(r => { try { localStorage.setItem(roleKey(u), r); } catch (e) {} const b = acc.querySelector(".rbadge"); if (b && r !== cached) b.outerHTML = roleBadge(r); }).catch(() => {});
 };
 
 /* ---------- login page ---------- */

@@ -97,8 +97,19 @@
   const bar = document.createElement("div");
   bar.id = "ex-acct"; bar.style.cssText = "max-width:900px;margin:6px auto 0;padding:0 16px;font-size:.85rem;opacity:.85;text-align:end";
   (document.querySelector("main") || document.body).prepend(bar);
+  const ROLES = {own: ["المالك", "Owner", "#7a2fb8"], tch: ["أستاذ", "Teacher", "#1f57c8"], stu: ["طالب", "Student", "#1f7a5a"], pst: ["طالب · قيد الموافقة", "Student · pending", "#8a6d1f"],
+    ptc: ["أستاذ · قيد الموافقة", "Teacher · pending", "#8a6d1f"], ban: ["محظور", "Banned", "#b3261e"], sub: ["مشترك", "Subscriber", "#5f6b73"]};
+  const badge = r => { const x = ROLES[r] || ROLES.sub; return `<span class="rbadge" style="display:inline-block;padding:1px 8px;border-radius:999px;font-size:.85em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
+  X.roleOf = async u => {
+    const em = low(u.email); if (X.ADMINS.includes(em)) return "own";
+    const d = ea.firestore(), g = c => d.collection(c).doc(em).get().then(x => x.exists ? x.data() : null).catch(() => null);
+    const [bl, tc, ap, sr, tr] = await Promise.all([g("blocked"), g("teachers"), g("approved"), g("studentRequests"), g("teacherRequests")]);
+    return bl ? "ban" : tc ? "tch" : ap ? "stu" : (tr && tr.status === "pending") ? "ptc" : (sr && sr.status === "pending") ? "pst" : "sub";
+  };
   auth.onAuthStateChanged(u => {
-    bar.innerHTML = u ? `<a href="/exam/me.html">👤 ${bi("ملفي", "My profile")}</a> · ${bi("حساب الامتحانات:", "Exam account:")} <b dir="ltr">${esc(u.email || u.uid.slice(0, 8))}</b> · <a href="#" id="ex-out">${bi("خروج", "Sign out")}</a>` : "";
+    let cached = "sub"; try { if (u) cached = localStorage.getItem("mhk-role:" + low(u.email)) || "sub"; } catch (e) {}
+    bar.innerHTML = u ? `<a href="/exam/me.html">👤 ${bi("ملفي", "My profile")}</a> <span id="ex-role">${badge(cached)}</span> · ${bi("حساب الامتحانات:", "Exam account:")} <b dir="ltr">${esc(u.email || u.uid.slice(0, 8))}</b> · <a href="#" id="ex-out">${bi("خروج", "Sign out")}</a>` : "";
+    if (u) X.roleOf(u).then(r => { try { localStorage.setItem("mhk-role:" + low(u.email), r); } catch (e) {} const s = document.getElementById("ex-role"); if (s) s.innerHTML = badge(r); }).catch(() => {});
     const o = document.getElementById("ex-out"); if (o) o.onclick = e => { e.preventDefault(); auth.signOut().then(() => location.reload()); };
   });
 })();
