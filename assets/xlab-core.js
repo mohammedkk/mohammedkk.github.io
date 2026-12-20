@@ -71,7 +71,7 @@ const AR = /[\u0600-\u06ff]/;
 const T = (x, y, s, o) => {
   o = o || {}; const t = tx(s), rtl = !o.ltr && AR.test(t); let a = o.a || 'middle';
   if (rtl && a !== 'middle') a = a === 'start' ? 'end' : 'start';   // keep x as the same edge under right-to-left layout
-  const body = esc(rtl ? t.replace(/[A-Za-z0-9|Δφ][A-Za-z0-9 .,:×\/°%²³+\-−~≈=·₁₂|Δφ<>]*[A-Za-z0-9°%²₁₂|φ]|[A-Za-z0-9]/g, m => '\u2066' + m + '\u2069') : t);
+  const body = esc(rtl ? t.replace(/[A-Za-z0-9|Δφ][A-Za-z0-9 .,:×\/°%²³+\-−~≈=·₁₂|Δφ<>]*[A-Za-z0-9°%²³₁₂|φ]|[A-Za-z0-9]/g, m => '\u2066' + m + '\u2069') : t);
   return `<text x="${x}" y="${y}" font-size="${o.fs || 14}" fill="${o.c || '#1b2b36'}" text-anchor="${a}" font-weight="${o.w || 600}"${o.ff ? ` font-family="${o.ff}"` : ''}${rtl ? ' direction="rtl"' : ''}>${body}</text>`;
 };
 const UI = {
@@ -348,6 +348,7 @@ function run(lab) {
   /* -------- buttons -------- */
   $('xexp').innerHTML = lab.exps.map((e, i) => `<option value="${e.id}">${i + 1}. ${esc(tx(e.t))}</option>`).join('');
   $('xexp').value = E.id;
+  if ((!saved || saved.e !== E.id) && E.setup) { try { E.setup(S, X); } catch (e) {} }
   $('xexp').onchange = () => selectExp($('xexp').value);
   $('xauto').onclick = auto;
   $('xclear').onclick = () => { S.cords = []; sel = -1; pend = null; $('xdel').hidden = true; SND.play('unplug'); changed(); };
