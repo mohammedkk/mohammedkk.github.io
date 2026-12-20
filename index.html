@@ -1235,13 +1235,13 @@ const setMode=m=>{mode=m;$('t-in').setAttribute('aria-selected',m==='in');$('t-u
 $('t-in').onclick=()=>setMode('in');$('t-up').onclick=()=>setMode('up');
 $('acct').onclick=()=>{say('');try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}};$('adx').onclick=()=>dlg.close();
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
-let auth=null;
-try{if(window.firebase){firebase.initializeApp({apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"});auth=firebase.auth();auth.useDeviceLanguage()}}catch(e){}
+let auth=null,GP=null;
+try{if(window.firebase){firebase.initializeApp({apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"});auth=firebase.auth();GP=firebase.auth.GoogleAuthProvider;auth.useDeviceLanguage()}}catch(e){}
 const need=()=>{if(!auth){say('خدمة الحسابات غير متاحة هنا. افتح الموقع على mohammedkk.github.io','Accounts are unavailable here. Open mohammedkk.github.io');return false}return true};
 $('af').addEventListener('submit',async e=>{e.preventDefault();if(!need())return;const em=$('aem').value.trim(),pw=$('apw').value;say('جارٍ التنفيذ…','Working…',true);
 try{if(mode==='up'){const c=await auth.createUserWithEmailAndPassword(em,pw);const nm=$('anm').value.trim();if(nm)await c.user.updateProfile({displayName:nm});try{await c.user.sendEmailVerification()}catch(x){}say('تم إنشاء حسابك. أرسلنا رسالة تأكيد إلى بريدك.','Account created. We sent a verification email.',true)}else{await auth.signInWithEmailAndPassword(em,pw);say('')}}catch(x){fail(x)}});
 $('afg').onclick=async()=>{if(!need())return;const em=$('aem').value.trim();if(!em){say('اكتب بريدك أولاً ثم اضغط «نسيت كلمة السر».','Type your email first.');return}try{await auth.sendPasswordResetEmail(em);say('أرسلنا رابط إعادة تعيين كلمة السر إلى بريدك.','Password reset link sent.',true)}catch(x){fail(x)}};
-$('agg').onclick=async()=>{if(!need())return;try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(x){if(x&&x.code==='auth/popup-blocked'&&!SA()){try{await auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider())}catch(y){fail(y,1)}}else fail(x,1)}};
+$('agg').onclick=async()=>{if(!need())return;try{await auth.signInWithPopup(new GP())}catch(x){if(x&&x.code==='auth/popup-blocked'&&!SA()){try{await auth.signInWithRedirect(new GP())}catch(y){fail(y,1)}}else fail(x,1)}};
 $('aout2').onclick=()=>auth&&auth.signOut();
 const draw=u=>{$('aout').hidden=!!u;$('ain').hidden=!u;const a=$('acct');a.classList.toggle('in',!!u);
 if(u){const nm=u.displayName||(u.email||'').split('@')[0];$('acctl').textContent=nm;$('anmv').textContent=nm;$('aemv').textContent=u.email||'';const av=$('aav');av.textContent='';if(u.photoURL){const im=new Image();im.alt='';im.referrerPolicy='no-referrer';im.src=u.photoURL;av.appendChild(im)}else av.textContent=(nm[0]||'?').toUpperCase()}
