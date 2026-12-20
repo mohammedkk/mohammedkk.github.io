@@ -2695,8 +2695,9 @@ function renameDev(d) {
 function portMenu(d, e) {
   const pop = $('#nlPop', UI.root); const free = d.ports;
   pop.innerHTML = `<b>${esc(d.name)}</b>` + free.map(p => `<button ${linkAt(d, p) ? 'disabled' : ''} data-p="${p}">${longIf(p)}</button>`).join('');
-  const r = UI.root.querySelector('#nlStage').getBoundingClientRect(); const t = e.touches ? e.touches[0] : e;
-  pop.style.left = Math.min(r.width - 190, Math.max(0, t.clientX - r.left)) + 'px'; pop.style.top = Math.min(r.height - 120, Math.max(0, t.clientY - r.top)) + 'px'; pop.hidden = false;
+  const st = UI.root.querySelector('#nlStage'), r = st.getBoundingClientRect(), t = e.touches ? e.touches[0] : e, k = r.width / (st.offsetWidth || r.width) || 1;
+  pop.hidden = false; const W = st.offsetWidth, H = st.offsetHeight, pw = pop.offsetWidth || 190, ph = pop.offsetHeight || 120;
+  pop.style.left = Math.max(0, Math.min(W - pw - 4, (t.clientX - r.left) / k)) + 'px'; pop.style.top = Math.max(0, Math.min(H - ph - 4, (t.clientY - r.top) / k)) + 'px';
   pop.onclick = ev => {
     const p = ev.target.dataset && ev.target.dataset.p; if (!p) return; pop.hidden = true;
     if (!UI.cableA) { UI.cableA = { d, p }; render(); $('#nlHint', UI.root).textContent = cableHint(); return; }
@@ -2989,4 +2990,4 @@ function runChecks() {
   });
 }
 window.nlabInit = nlabInit;
-if(window.NLAB_DEBUG)window.__nlab={NET,UI,compute,devByName,EXPS,runStep,runChecks,openWin,loadExp,TERMS};})();
+if(window.NLAB_DEBUG)window.__nlab={NET,UI,compute,devByName,EXPS,runStep,runChecks,openWin,loadExp,TERMS,delLink,addLink,linkAt,render};})();
