@@ -94,7 +94,7 @@ async function startOffline(cfg) {
   S.mode = "off"; S.cfg = cfg; S.sid = cfg.s;
   try { const pk = await X.loadPack(cfg.b); cfg.t = cfg.t || pk.title; S.expNames = (cfg.f || []).map(k => [k, ...((pk.experiments || {})[k] || ["", ""])]); } catch (e) { cfg.t = cfg.t || {ar: "الامتحان", en: "Exam"}; }
   S.ex = {title: cfg.t, type: cfg.ty, n: cfg.n, dur: cfg.m, maxExits: cfg.x, weight: cfg.w};
-  S.prac = cfg.p ? {v: cfg.p[0], r: cfg.p[1], photo: !!cfg.p[2], tol: cfg.p[3] || 5} : null;
+  S.prac = cfg.p ? {k: cfg.p[0], v: cfg.p[1], r1: cfg.p[2], r2: cfg.p[3], tol: cfg.p[4] || 5, photo: !!cfg.p[5], rand: !!cfg.p[6]} : null;
   const prev = LS.get("exam-off-" + cfg.s);
   if (prev && prev.done) return offlineResult(prev);
   show("join");
@@ -119,6 +119,7 @@ $("b-start").onclick = async () => {
       key = (await S.db.collection("exams").doc(S.sid).collection("key").doc("k").get()).data().k;
       bank = S.ex.bank; filter = S.ex.filter; seed = S.sid + ":" + S.user.uid;
     } else { key = S.cfg.k; bank = S.cfg.b; filter = S.cfg.f; seed = S.cfg.s + ":" + S.name + ":" + devId; }
+    S.seed = seed; S.sp = X.pracSpec(S.prac, seed);
     const pack = await X.loadPack(bank);
     const qs = await X.decryptPack(pack, key);
     S.paper = [...X.pracItems(S.prac), ...X.makePaper(qs, S.ex.n, seed, filter)];
@@ -154,34 +155,74 @@ const fsSupported = !!(document.documentElement.requestFullscreen || document.do
 
 const tdir = t => /[\u0600-\u06FF]/.test(t || "") ? "rtl" : "ltr";
 function pracBody(q, v, n) {
-  const p = S.prac, idx = S.paper.indexOf(q) + 1;
-  let h = `<div class="qn">${bi(`السؤال ${idx} من ${n} · عملي`, `Question ${idx} of ${n} · practical`)}</div>${X.circuitSVG(p.v, p.r)}`;
-  if (q.ty === "pracR") h += `<p class="qt">${bi(`الجزء الأول: قبل توصيل المصدر، قِس المقاومة R المؤشَّرة بـ ${X.fmtR(p.r)} بالأوميتر واكتب القراءة.`, `Part 1: before connecting the supply, measure the resistor marked ${X.fmtR(p.r)} with the ohmmeter and type the reading.`)}</p>
-    <p class="lead">${bi("الغرض: التأكد أن المقاومة سليمة ومطابقة لقيمتها المكتوبة.", "Purpose: to check the resistor is sound and matches its marking.")}</p>
+  const p = S.sp, idx = S.paper.indexOf(q) + 1;
+  const rName = p.k === "I" ? "R" : "R2";
+  let h = `<div class="qn">${bi(`السؤال ${idx} من ${n} · عملي`, `Question ${idx} of ${n} · practical`)}</div>${X.circuitSVG(p)}`;
+  const intro = p.k === "I" ? `الدائرة المرسومة: مصدر جهد مستمر ${p.v} V يغذي المقاومة R = ${X.fmtR(p.r1)}، وأميتر موصول على التوالي.`
+    : p.k === "V" ? `الدائرة المرسومة: مصدر جهد مستمر ${p.v} V يغذي المقاومتين R1 = ${X.fmtR(p.r1)} وR2 = ${X.fmtR(p.r2)} الموصولتين على التوالي، وفولتميتر موصول على طرفي R2.`
+    : `الدائرة المرسومة: مصدر جهد مستمر ${p.v} V يغذي المقاومتين R1 = ${X.fmtR(p.r1)} وR2 = ${X.fmtR(p.r2)} الموصولتين على التوازي، وأميتر موصول على التوالي مع فرع R2.`;
+  h += `<p class="lead" dir="rtl">${X.rtlHTML(intro)}</p>`;
+  if (q.ty === "pracR") h += `<p class="qt" dir="rtl">${X.rtlHTML(`الجزء الأول: قبل توصيل المصدر، قِس مقاومة ${rName} المؤشَّرة بالقيمة ${X.fmtR(p.rm)} باستعمال الأوميتر، واكتب القراءة بالكيلو أوم.`)}</p>
+    <p class="lead">${bi("الغرض: التحقق من سلامة المقاومة ومطابقتها لقيمتها الاسمية، والتأكد من عمل جهاز القياس.", "Purpose: check that the resistor is sound and matches its marked value, and that the meter works.")}</p>
     <div class="numin"><input type="text" inputmode="decimal" id="numv" value="${v ?? ""}" autocomplete="off" placeholder="0.000"><span>kΩ</span></div>`;
-  else { h += `<p class="qt">${bi(`الجزء الثاني: ابنِ الدائرة، واضبط المصدر على ${p.v} V، وصِل الأميتر على التوالي، ثم اكتب قراءة التيار.`, `Part 2: build the circuit, set the supply to ${p.v} V, connect the ammeter in series and type the current reading.`)}</p>
-    <div class="numin"><input type="text" inputmode="decimal" id="numv" value="${v ?? ""}" autocomplete="off" placeholder="0.00"><span>mA</span></div>`;
-    if (p.photo) h += `<p style="margin-top:14px"><b>${bi("📷 صوّر شاشة الأميتر وهي تعرض القراءة:", "📷 Photograph the ammeter display showing the reading:")}</b></p>
-    <input type="file" id="ph-file" accept="image/*" capture="environment" hidden><button class="btn blue" id="ph-btn" type="button">📷 ${S.photo ? bi("أعد التصوير", "Retake") : bi("التقط الصورة", "Take the photo")}</button>
-    ${S.photo ? `<p><img src="${S.photo}" alt="" style="max-width:240px;border-radius:10px;display:block;margin-top:10px"></p>` : ""}`; }
+  else {
+    const task = p.k === "I" ? `الجزء الثاني: ابنِ الدائرة، واضبط جهد المصدر على ${p.v} V، وصِل الأميتر على التوالي مع المقاومة، ثم اكتب قراءة التيار بالملي أمبير.`
+      : p.k === "V" ? `الجزء الثاني: ابنِ دائرة مقسِّم الجهد، واضبط جهد المصدر على ${p.v} V، وصِل الفولتميتر على طرفي R2، ثم اكتب قراءة الجهد بالفولت.`
+      : `الجزء الثاني: ابنِ دائرة التوازي، واضبط جهد المصدر على ${p.v} V، وصِل الأميتر على التوالي مع فرع R2، ثم اكتب قراءة تيار الفرع بالملي أمبير.`;
+    h += `<p class="qt" dir="rtl">${X.rtlHTML(task)}</p><div class="numin"><input type="text" inputmode="decimal" id="numv" value="${v ?? ""}" autocomplete="off" placeholder="0.00"><span>${p.unit}</span></div>`;
+    if (p.photo) h += `<div class="card" style="margin-top:14px"><b>${bi("📷 التوثيق بالصورة (إلزامي)", "📷 Photo record (required)")}</b>
+      <p class="lead" style="margin:6px 0 10px">${bi("صوِّر الدائرة كاملةً: مصدر الجهد والمقاومات والأسلاك وجهاز القياس، على أن تكون قراءة الجهاز واضحة ومقروءة في الصورة. التصوير يتم بكاميرا الجهاز من داخل الامتحان فقط.", "Photograph the whole circuit: the supply, resistors, leads and meter, with the meter reading clear. The photo is taken with the device camera from inside the exam only.")}</p>
+      <button class="btn blue" id="ph-btn" type="button">📷 ${S.photo ? bi("إعادة التصوير", "Retake") : bi("فتح الكاميرا", "Open the camera")}</button>
+      ${S.photo ? `<p class="msg ok" style="margin-top:10px">${bi("✓ قُبلت الصورة.", "✓ Photo accepted.")}</p><img src="${S.photo}" alt="" style="max-width:260px;border-radius:10px;display:block">` : ""}</div>`;
+  }
   return h;
+}
+// in-exam camera: live view, capture, quality check; no gallery and no leaving the exam
+async function openCam() {
+  const box = document.createElement("div"); box.className = "camx";
+  box.innerHTML = `<div class="camtop">${bi("اجعل الدائرة كاملةً داخل الإطار، وقراءة الجهاز واضحة", "Keep the whole circuit inside the frame and the meter reading clear")}</div>
+    <div class="camv"><video playsinline muted></video><div class="camframe"></div><img alt="" hidden></div>
+    <p class="msg err" hidden></p>
+    <div class="camb"><button class="btn ghost" data-a="x" type="button">${bi("إلغاء", "Cancel")}</button><button class="btn big" data-a="snap" type="button" style="width:auto">📸 ${bi("التقاط", "Capture")}</button>
+    <button class="btn ghost" data-a="again" type="button" hidden>${bi("إعادة", "Retake")}</button><button class="btn green" data-a="use" type="button" hidden>${bi("اعتماد الصورة", "Use this photo")}</button></div>`;
+  document.body.appendChild(box);
+  const vid = box.querySelector("video"), img = box.querySelector("img"), msg = box.querySelector(".msg"), bt = a => box.querySelector(`[data-a=${a}]`);
+  let st = null, data = null;
+  const stop = () => { if (st) st.getTracks().forEach(t => t.stop()); st = null; };
+  const close = () => { stop(); box.remove(); };
+  const start = async () => { msg.hidden = true; img.hidden = true; vid.hidden = false; bt("snap").hidden = false; bt("again").hidden = true; bt("use").hidden = true;
+    try { st = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: "environment"}, width: {ideal: 1920}, height: {ideal: 1080}}, audio: false}); vid.srcObject = st; await vid.play(); }
+    catch (e) { msg.hidden = false; msg.innerHTML = bi("تعذّر تشغيل الكاميرا. اسمح للموقع باستعمالها من إعدادات المتصفح ثم أعد المحاولة.", "Could not start the camera. Allow camera access in the browser settings and try again."); } };
+  bt("x").onclick = close;
+  bt("again").onclick = start;
+  bt("snap").onclick = () => {
+    if (!vid.videoWidth) return;
+    const c = document.createElement("canvas"), w = Math.min(1280, vid.videoWidth); c.width = w; c.height = Math.round(vid.videoHeight * w / vid.videoWidth);
+    c.getContext("2d").drawImage(vid, 0, 0, c.width, c.height); stop();
+    const qy = X.photoQuality(c);
+    const small = document.createElement("canvas"), sw = Math.min(960, c.width); small.width = sw; small.height = Math.round(c.height * sw / c.width); small.getContext("2d").drawImage(c, 0, 0, sw, small.height);
+    data = small.toDataURL("image/jpeg", .62); img.src = data; img.hidden = false; vid.hidden = true; bt("snap").hidden = true; bt("again").hidden = false;
+    if (!qy.ok) { msg.hidden = false; msg.className = "msg err"; msg.innerHTML = qy.mean <= 45 ? bi("✗ خطأ: الصورة معتمة. صوِّر في مكان أكثر إضاءة.", "✗ Wrong: the photo is too dark.") : qy.mean >= 235 ? bi("✗ خطأ: الصورة شديدة السطوع. غيّر الزاوية.", "✗ Wrong: the photo is too bright.") : bi("✗ خطأ: الصورة غير واضحة (مهتزة). ثبّت الهاتف وأعد التصوير.", "✗ Wrong: the photo is blurred. Hold still and retake."); bt("use").hidden = true; }
+    else { msg.hidden = false; msg.className = "msg ok"; msg.innerHTML = bi("الصورة واضحة. تأكد أن الدائرة كاملة وقراءة الجهاز مقروءة، ثم اعتمدها.", "The photo is clear. Check that the whole circuit and the reading are visible, then use it."); bt("use").hidden = false; }
+  };
+  bt("use").onclick = () => { S.photo = data; close();
+    if (S.mode === "on") S.db.collection("exams").doc(S.sid).collection("photo").doc(S.user.uid).set({img: data, at: firebase.firestore.FieldValue.serverTimestamp()}).then(() => push({photo: true})).catch(() => {});
+    else saveLocal({photo: data});
+    render(); };
+  start();
 }
 function render() {
   const q = S.paper[S.cur], n = S.paper.length, v = S.ans[q.id];
   let body = `<div class="qn">${bi(`السؤال ${S.cur + 1} من ${n}`, `Question ${S.cur + 1} of ${n}`)}</div><p class="qt" dir="${tdir(q.t)}">${X.rtlHTML(q.t)}</p>${q.te ? `<p class="qte">${esc(q.te)}</p>` : ""}`;
   if (q.img) body += `<p><img src="${esc(q.img)}" alt="" style="max-width:100%;border-radius:10px"></p>`;
-  if (q.ty === "pracR" || q.ty === "pracI") body = pracBody(q, v, n);
+  if (q.ty === "pracR" || q.ty === "pracX") body = pracBody(q, v, n);
   if (q.ty === "mcq") body += `<div class="opts">${q.ord.map(i => `<label class="opt${+v === i && v !== undefined ? " sel" : ""}"><input type="radio" name="o" value="${i}"${+v === i && v !== undefined ? " checked" : ""}><span dir="${tdir(q.o[i])}">${X.rtlHTML(q.o[i])}${q.oe && q.oe[i] && q.oe[i] !== q.o[i] ? `<small>${esc(q.oe[i])}</small>` : ""}</span></label>`).join("")}</div>`;
   else if (q.ty === "tf") body += `<div class="opts">${[[true, "صح", "True"], [false, "خطأ", "False"]].map(([val, a, e]) => `<label class="opt${v === val ? " sel" : ""}"><input type="radio" name="o" value="${val}"${v === val ? " checked" : ""}><span>${bi(a, e)}</span></label>`).join("")}</div>`;
   else if (q.ty === "num") body += `<div class="numin"><input type="text" inputmode="decimal" id="numv" value="${v ?? ""}" autocomplete="off" placeholder="0.0">${q.u ? `<span>${esc(q.u)}</span>` : ""}</div><p class="lead" style="margin-top:8px">${bi("اكتب الرقم فقط.", "Type the number only.")}</p>`;
   $("x-body").innerHTML = body; $("x-body").scrollTop = 0;
   $("x-body").querySelectorAll("input[type=radio]").forEach(r => r.onchange = () => { setAns(q, q.ty === "tf" ? r.value === "true" : +r.value); render(); });
   const nv = $("numv"); if (nv) nv.oninput = () => setAns(q, nv.value.trim());
-  const pb = $("ph-btn"), pf = $("ph-file");
-  if (pb) { pb.onclick = () => { S.capturing = true; ignoreUntil = Date.now() + 180000; pf.click(); };
-    pf.onchange = async () => { S.capturing = false; ignoreUntil = Date.now() + 2000; const f = pf.files[0]; if (!f) return;
-      try { const d = await X.photoToData(f); S.photo = d; if (S.mode === "on") { S.db.collection("exams").doc(S.sid).collection("photo").doc(S.user.uid).set({img: d, at: firebase.firestore.FieldValue.serverTimestamp()}).then(() => push({photo: true})).catch(() => {}); } else saveLocal({photo: d}); render(); } catch (e) {} };
-}
+  const pb = $("ph-btn"); if (pb) pb.onclick = openCam;
   $("x-prev").disabled = S.cur === 0; $("x-next").hidden = S.cur === n - 1;
   $("x-dots").innerHTML = S.paper.map((p, i) => `<button type="button" class="${S.ans[p.id] !== undefined && S.ans[p.id] !== "" ? "ans" : ""}${i === S.cur ? " cur" : ""}" data-i="${i}">${i + 1}</button>`).join("");
   $("x-dots").querySelectorAll("button").forEach(b => b.onclick = () => { S.cur = +b.dataset.i; render(); });
@@ -213,7 +254,7 @@ function tick() {
 // ---------- leaving the screen ----------
 let ignoreUntil = 0, away = 0;
 function armGuards() {
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { away = Date.now(); } else { if (S.capturing) { S.capturing = false; away = 0; ignoreUntil = Date.now() + 1500; return; } if (away) { exitEvent(); away = 0; } } });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { away = Date.now(); } else if (away) { exitEvent(); away = 0; } });
   addEventListener("pagehide", () => { if (!S.done) { S.exits++; push({exits: S.exits}); } });
   const onFs = () => { if (!S.done && fsSupported && !isFull()) exitEvent(); };
   document.addEventListener("fullscreenchange", onFs); document.addEventListener("webkitfullscreenchange", onFs);

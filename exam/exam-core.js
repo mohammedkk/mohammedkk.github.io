@@ -99,28 +99,51 @@ X.scanner = async (video, onText) => {
 };
 
 // ---------- fixed practical question (measurements labs) ----------
-// p = {v: volts, r: kΩ, photo: bool, tol: %}. Two marked items: the measured resistance and the measured current.
+// p = {k: "I"|"V"|"P", v, r1, r2, tol, photo, rand}
+//   I: one resistor R1 across the source, measure its current with the ammeter.
+//   V: R1 and R2 in series (voltage divider), measure the voltage across R2.
+//   P: R1 and R2 in parallel, measure the current in the R2 branch.
+// With rand, each student gets their own source voltage and resistors from the board values (seeded).
+// Two marked items: the ohmmeter reading of the resistor that matters, and the measured quantity.
 X.RES = [1.2, 1.8, 2, 2.2, 3.3, 4.7, 5.6, 6.8, 8.2, 10];
+X.VOLTS = [5, 6, 8, 9, 10, 12];
 X.fmtR = r => r >= 1 ? (+r.toFixed(3)) + " kΩ" : Math.round(r * 1000) + " Ω";
-X.pracItems = p => p ? [
-  {id: "prac-R", ty: "pracR", d: 1, x: 0},
-  {id: "prac-I", ty: "pracI", d: 1, x: 0}] : [];
-X.pracKey = p => p ? {"prac-R": {id: "prac-R", ty: "num", a: p.r, tol: p.tol || 5}, "prac-I": {id: "prac-I", ty: "num", a: p.v / p.r, tol: p.tol || 5}} : {};
-// circuit drawing: source, resistor and ammeter in one loop
-X.circuitSVG = (v, r) => `<svg viewBox="0 0 340 200" direction="ltr" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Circuit: ${v} V source, ${X.fmtR(r)} resistor and ammeter in series" style="width:100%;max-width:420px;display:block;margin:6px auto">
-<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-<path d="M60 40H130M210 40H280V80M280 140V170H60V122M60 98V40"/>
-<path d="M130 40l8-14 16 28 16-28 16 28 16-28 8 14"/>
-<line x1="42" y1="98" x2="78" y2="98"/><line x1="50" y1="110" x2="70" y2="110" stroke-width="6"/>
-<circle cx="280" cy="110" r="28"/></g>
-<g font-family="IBM Plex Sans,Arial,sans-serif" font-weight="700" fill="currentColor" text-anchor="middle">
-<text x="280" y="119" font-size="26">A</text><text x="170" y="82" font-size="18">R = ${X.fmtR(r)}</text>
-<text x="22" y="105" font-size="18" text-anchor="middle" direction="ltr">${v}</text><text x="22" y="125" font-size="16" text-anchor="middle">V</text>
-<text x="88" y="94" font-size="16">+</text><text x="88" y="122" font-size="18">−</text></g></svg>`;
-X.photoToData = (file, maxW = 900, q = .62) => new Promise((ok, bad) => {
-  const img = new Image(), u = URL.createObjectURL(file);
-  img.onload = () => { const w = Math.min(maxW, img.naturalWidth), h = Math.round(img.naturalHeight * w / img.naturalWidth), c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0, w, h); URL.revokeObjectURL(u); ok(c.toDataURL("image/jpeg", q)); };
-  img.onerror = bad; img.src = u; });
+X.PK = {I: ["قياس تيار مقاومة", "Current in a resistor"], V: ["قياس الجهد على مقطع (مقسِّم جهد)", "Voltage across a section (divider)"], P: ["قياس تيار فرع في دائرة توازٍ", "Branch current in a parallel circuit"]};
+X.pracSpec = (p, seed) => {
+  if (!p) return null;
+  let {k = "I", v, r1, r2} = p;
+  if (p.rand) { const r = X.rng("prac:" + seed); const pick = a => a[Math.floor(r() * a.length)];
+    v = pick(X.VOLTS); r1 = pick(X.RES); do { r2 = pick(X.RES); } while (r2 === r1); }
+  if (k === "I") r2 = null;
+  const target = k === "I" ? v / r1 : k === "V" ? v * r2 / (r1 + r2) : v / r2;
+  return {k, v, r1, r2, rm: k === "I" ? r1 : r2, target, unit: k === "V" ? "V" : "mA", tol: p.tol || 5, photo: !!p.photo};
+};
+X.pracItems = p => p ? [{id: "prac-R", ty: "pracR", d: 1, x: 0}, {id: "prac-X", ty: "pracX", d: 1, x: 0}] : [];
+X.pracKey = (p, seed, photoOk) => { const s = X.pracSpec(p, seed); if (!s) return {};
+  return {"prac-R": {id: "prac-R", ty: "num", a: s.rm, tol: s.tol}, "prac-X": {id: "prac-X", ty: "num", a: photoOk === false ? 1e12 : s.target, tol: s.tol}}; };
+// circuit drawings (left-to-right, colours follow the text colour)
+X.circuitSVG = sp => {
+  const R = (x, y, lbl, vert) => vert ? `<path d="M${x} ${y}v8l-12 6 24 12-24 12 24 12-24 12 24 12-12 6v8" fill="none"/><text x="${x - 20}" y="${y + 50}" font-size="16" text-anchor="end" stroke="none" fill="currentColor" font-weight="700">${lbl}</text>`
+    : `<path d="M${x} ${y}h8l6-12 12 24 12-24 12 24 12-24 12 24 6-12h8" fill="none"/><text x="${x + 46}" y="${y - 18}" font-size="16" text-anchor="middle" stroke="none" fill="currentColor" font-weight="700">${lbl}</text>`;
+  const meter = (x, y, ch) => `<circle cx="${x}" cy="${y}" r="20" fill="none"/><text x="${x}" y="${y + 7}" font-size="20" text-anchor="middle" stroke="none" fill="currentColor" font-weight="700">${ch}</text>`;
+  const src = `<line x1="22" y1="96" x2="58" y2="96"/><line x1="30" y1="108" x2="50" y2="108" stroke-width="6"/><text x="12" y="78" font-size="17" text-anchor="start" stroke="none" fill="currentColor" font-weight="700">${sp.v} V</text>`;
+  let body;
+  if (sp.k === "I") body = `<path d="M40 96V30H110M198 30H300V82M300 122V170H40V108" fill="none"/>${R(110, 30, "R = " + X.fmtR(sp.r1))}${meter(300, 102, "A")}`;
+  else if (sp.k === "V") body = `<path d="M40 96V30H90M178 30H240V60M240 148V170H40V108" fill="none"/>${R(90, 30, "R1 = " + X.fmtR(sp.r1))}${R(240, 60, "R2 = " + X.fmtR(sp.r2), true)}
+    <path d="M240 66H300V86M300 126V142H240" fill="none" stroke-dasharray="5 4"/>${meter(300, 106, "V")}`;
+  else body = `<path d="M40 96V30H330M330 118V126M330 166V178H40V108M170 118V178" fill="none"/>${R(170, 30, "R1 = " + X.fmtR(sp.r1), true)}${R(330, 30, "R2 = " + X.fmtR(sp.r2), true)}${meter(330, 146, "A")}`;
+  return `<svg viewBox="0 0 360 200" direction="ltr" xmlns="http://www.w3.org/2000/svg" role="img" style="width:100%;max-width:440px;display:block;margin:6px auto"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" font-family="IBM Plex Sans,Arial,sans-serif">${src}${body}<text x="60" y="92" font-size="15" stroke="none" fill="currentColor">+</text><text x="60" y="122" font-size="17" stroke="none" fill="currentColor">−</text></g></svg>`;
+};
+// photo quality: mean brightness and sharpness (variance of a Laplacian on a small grey copy)
+X.photoQuality = canvas => {
+  const w = 240, h = Math.round(canvas.height * w / canvas.width), c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d", {willReadFrequently: true}); g.drawImage(canvas, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, L = new Float32Array(w * h);
+  let sum = 0; for (let i = 0; i < w * h; i++) { L[i] = .299 * d[i * 4] + .587 * d[i * 4 + 1] + .114 * d[i * 4 + 2]; sum += L[i]; }
+  const mean = sum / (w * h); let s1 = 0, s2 = 0, n = 0;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, lap = 4 * L[i] - L[i - 1] - L[i + 1] - L[i - w] - L[i + w]; s1 += lap; s2 += lap * lap; n++; }
+  const sharp = s2 / n - (s1 / n) ** 2;
+  return {mean, sharp, ok: mean > 45 && mean < 235 && sharp > 60};
+};
 
 X.ADMINS = ["mhmdhmazahkut@gmail.com", "mohammad.hamzah@uowasit.edu.iq"];
 X.isAdmin = u => !!u && X.ADMINS.includes((u.email || "").toLowerCase());
