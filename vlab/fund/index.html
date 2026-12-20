@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مختبر القياسات الافتراضي | Virtual measurements lab – بوابة الهندسة الكهربائية</title>
+<meta name="description" content="Simulator of the Wasit measurements / electrical fundamentals bench: UTP3315TFL-II supply, UT801 and UT60B meters and the real component board, with the fifteen lab experiments.">
+<link rel="canonical" href="https://mohammedkk.github.io/vlab/fund/">
+<meta property="og:title" content="مختبر القياسات الافتراضي | Virtual measurements lab – بوابة الهندسة الكهربائية">
+<meta property="og:description" content="Simulator of the Wasit measurements / electrical fundamentals bench: UTP3315TFL-II supply, UT801 and UT60B meters and the real component board, with the fifteen lab experiments.">
+<meta property="og:url" content="https://mohammedkk.github.io/vlab/fund/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mohammedkk.github.io/og-image.png">
+<meta property="og:locale" content="ar_IQ">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b4f6c">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://mohammedkk.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Virtual lab", "item": "https://mohammedkk.github.io/vlab/"}, {"@type": "ListItem", "position": 3, "name": "Measurements"}]}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SZJRTMWGZW"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-SZJRTMWGZW');</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/sub.css?v=0052e045">
+<script>(()=>{const r=document.documentElement;let l='ar',m='auto';try{l=localStorage.getItem('mhk-lang')||'ar';m=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
+r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
+const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
+r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</script>
+</head>
+<body>
+<header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
+<div class="acts"><button class="instb accb" type="button" hidden>📲 <span lang="ar">ثبّت التطبيق</span><span lang="en">Install app</span></button><a class="srch" href="/quiz.html" aria-label="Test yourself" title="اختبر نفسك">📝</a><a class="srch" href="/search.html" aria-label="Search">🔍</a><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
+<main>
+<nav class="crumb" aria-label="breadcrumb"><a href="/"><span lang="ar">الرئيسية</span><span lang="en">Home</span></a> › <a href="/vlab/"><span lang="ar">المختبر الافتراضي</span><span lang="en">Virtual lab</span></a> › <span lang="ar">القياسات</span><span lang="en">Measurements</span></nav>
+<h1><span lang="ar">مختبر القياسات الافتراضي</span><span lang="en">Virtual measurements lab</span></h1>
+<p class="sub"><span lang="ar">منضدة مختبر القياسات (الأسس الكهربائية) في جامعة واسط بأجهزتها نفسها: مجهز القدرة UNI-T UTP3315TFL-II بقنواته الثلاث، والملتيميتر المنضدي UT801، والملتيميتر اليدوي UT60B، ولوحة القطع الحقيقية بكل مقابسها. صِل الأسلاك، اضبط الجهد وحد التيار وتدريج الملتيميتر، وسجّل القراءات ليقارنها المحاكي بالقيمة النظرية. التجارب الخمس عشرة كما في ملزمة المختبر.</span><span lang="en">The Wasit measurements (electrical fundamentals) bench with its own instruments: the UNI-T UTP3315TFL-II triple-output supply, the UT801 bench meter, the UT60B hand-held meter and the real component board with every jack live. Run the cords, set voltage, current limit and meter range, and record readings that the simulator checks against theory. The fifteen experiments follow the lab manual.</span></p>
+<p><a class="tbtn ghost" href="/labs/fund.html">📘 <span lang="ar">صفحة مختبر الأسس</span><span lang="en">Fundamentals lab page</span></a> <a class="tbtn ghost" href="/vlab/">🔧 <span lang="ar">كل المحاكيات</span><span lang="en">All simulators</span></a></p>
+<div id="fl">
+<div class="mrow">
+ <label>🧪 <span lang="ar">التجربة</span><span lang="en">Experiment</span> <select id="fexp"></select></label>
+ <button type="button" class="vb" id="fauto">⚡ <span lang="ar">توصيل تلقائي</span><span lang="en">Auto-wire</span></button>
+ <button type="button" class="vb" id="fclear">🗑️ <span lang="ar">إزالة الأسلاك</span><span lang="en">Remove cords</span></button>
+ <button type="button" class="vb" id="fdel" hidden>✕ <span lang="ar">احذف السلك المحدد</span><span lang="en">Delete selected cord</span></button>
+ <button type="button" class="vb" id="fsnd">🔊</button> <button type="button" class="vb" id="fzin">＋</button><button type="button" class="vb" id="fzout">－</button>
+</div>
+<p class="note" id="fnote"></p>
+<div class="mstage"><svg id="fpanel" viewBox="0 0 2000 1480" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<div class="mread" id="fstat"></div>
+<div class="mgrid">
+ <section class="card"><h3>✅ <span lang="ar">خطوات التوصيل والضبط</span><span lang="en">Wiring and settings</span> <b id="fprog"></b></h3><ol class="mchk" id="fchk"></ol>
+  <p class="note"><span lang="ar">اضغط على مقبس ثم على آخر لتمد سلكاً (المقبس يقبل أكثر من سلك). لتغيير الجهد أو حد التيار أو المقاومة المتغيرة: اسحب المقبض للأعلى أو للأسفل، أو استخدم ▲▼، أو اضغط على شاشة المجهز واكتب القيمة. لتغيير تدريج الملتيميتر اضغط على نقطة التدريج حول المفتاح أو على ↺ ↻. غيّر الأسلاك وOUTPUT مطفأ.</span><span lang="en">Tap a jack, then another, to run a cord (a jack takes several). To change voltage, current limit or the pot: drag the knob up or down, use ▲▼, or tap the supply display and type. To change a meter range tap its dot around the dial or ↺ ↻. Change cords with OUTPUT off.</span></p></section>
+ <section class="card"><h3>📋 <span lang="ar">جدول القراءات</span><span lang="en">Readings</span></h3>
+  <div class="ta" style="margin:0 0 8px"><button type="button" class="tbtn" id="frec">➕ <span lang="ar">سجّل القراءة</span><span lang="en">Record reading</span></button><button type="button" class="tbtn ghost" id="fcsv">⬇️ CSV</button><button type="button" class="tbtn ghost" id="frst">↺ <span lang="ar">مسح</span><span lang="en">Clear</span></button></div>
+  <div style="overflow:auto"><table class="mtab" id="ftab"></table></div><p class="note"><span lang="ar">العمود «النظري» يحسب القيمة من القانون بالقيم الاسمية: ✅ ضمن 5%، ❌ مع نسبة الخطأ. المقاومات الحقيقية تختلف قليلاً عن ترميزها، والملتيميتر له مقاومة داخلية، فالفرق الصغير طبيعي.</span><span lang="en">The “Theory” column applies the law with nominal values: ✅ within 5 %, ❌ with the error. Real resistors differ slightly from their colour code and meters load the circuit, so a small difference is normal.</span></p></section>
+</div>
+</div>
+<style>
+#fl .mrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+#fl select{font:inherit;min-height:36px;max-width:100%}
+#fl .vb{font:inherit;font-size:14px;font-weight:700;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #1f4a60;background:#0f2633;color:#cfeaf5;cursor:pointer}
+#fl .mstage{direction:ltr;border:1px solid #1f5068;border-radius:16px;overflow:auto;background:#0e1d27;padding:6px}
+#fpanel{direction:ltr;display:block;width:100%;height:auto;user-select:none;touch-action:none}
+#fpanel .fcord.sel{stroke-width:10;filter:drop-shadow(0 0 4px #38d6ff)}
+#fl .mread{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}#fl .mread .bad{background:#7a1b14;color:#fff}
+#fl .mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:12px}
+#fl .mchk{font-size:13px;padding-inline-start:20px;margin:6px 0;line-height:1.8}#fl .mchk li.ok{color:#1f9d55}
+#fl .mtab{border-collapse:collapse;width:100%;font-size:14px}#fl .mtab th,#fl .mtab td{border:1px solid var(--line);padding:4px 7px;text-align:center}
+</style>
+<script src="/assets/vlab-engine.js?v=da3308b3"></script>
+<script src="/assets/flab.js?v=c36ddc26"></script>
+
+</main>
+<footer><span lang="ar">بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، قسم الهندسة الكهربائية، جامعة واسط</span><span lang="en">Electrical Engineering Hub · by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit</span></footer>
+<script src="/assets/app.js?v=0bf0733a"></script>
+<script>(()=>{const r=document.documentElement,b=document.getElementById('lng');
+const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
+b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
+const s=document.getElementById('shr');if(s)s.addEventListener('click',async()=>{const u=location.href.split('#')[0];try{if(navigator.share)await navigator.share({title:document.title,url:u});else{await navigator.clipboard.writeText(u);s.querySelector('[lang=ar]').textContent='تم نسخ الرابط ✓';s.querySelector('[lang=en]').textContent='Link copied ✓'}}catch(e){}});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="/assets/account.js?v=ad67cb30"></script>
+</body>
+</html>
