@@ -648,11 +648,52 @@ def curriculum_page(teach):
         [("الرئيسية", "Home", "/"), ("منهج القسم", "Curriculum", None)]), encoding="utf-8")
 
 
+# ---------------- advanced engineering labs (shared engine assets/xlab-core.js) ----------------
+# (slug, js file or None when not built yet, icon, Arabic title, English title, Arabic summary, English summary, status)
+XLABS = [
+    ("plc", None, "🏭", "الأتمتة الصناعية: PLC وSCADA ومصنع افتراضي", "Industrial automation: PLC, SCADA and a virtual plant", "برمجة Ladder تتحكم بمصنع افتراضي مع شاشات تشغيل وإنذارات.", "Ladder programs driving a virtual plant with HMI screens and alarms.", "later"),
+    ("motor", "xl-motor", "⚙️", "مختبر لوحات تشغيل المحركات", "Motor control panels lab", "كونتاكترات ومرحّل حمل زائد ومؤقتات وأزرار ومحركان: إمساك ذاتي، DOL، عكس الاتجاه، مفاتيح النهاية، تتابع، ستار-دلتا، ومضخة آلية.", "Contactors, overload relay, timers, buttons and two motors: self-holding, DOL, reversing, limit switches, sequencing, star-delta and an automatic pump.", "ready"),
+    ("solar", None, "☀️", "مختبر منظومات الطاقة الشمسية والخزن", "Solar PV and storage lab", "ألواح وانفرتر وبطاريات وأحمال بيت ويوم كامل من الشمس.", "Panels, inverter, batteries, house loads and a full day of sun.", "build"),
+    ("gen", None, "🔌", "مختبر المولدات والتحويل والتزامن", "Generators, changeover and synchronising lab", "مولدة ومفتاح تحويل ATS ومزامنة مولدين.", "Generator, ATS changeover and paralleling two generators.", "build"),
+    ("scope", None, "📈", "مختبر راسم الإشارة ومولد الإشارات", "Oscilloscope and signal generator lab", "أوسيلوسكوب ومولد دوال بواجهات حقيقية.", "Oscilloscope and function generator with real controls.", "build"),
+    ("power", None, "🗼", "مختبر منظومات القدرة والحماية", "Power systems and protection lab", "خطوط نقل وانسياب أحمال وأعطال قصر وتنسيق ريليات.", "Transmission lines, load flow, faults and relay coordination.", "build"),
+    ("drive", None, "🎛️", "مختبر القيادة الإلكترونية وإلكترونيات القدرة", "Drives and power electronics lab", "مقوّمات وثايرستور وانفرتر ومغيّر سرعة VFD.", "Rectifiers, thyristors, inverters and a VFD.", "build"),
+    ("xfmr", None, "🔁", "مختبر فحص المحولات والمكائن", "Transformer and machine testing lab", "فحوص الدارة المفتوحة والقصر والكفاءة والتنظيم.", "Open-circuit, short-circuit, efficiency and regulation tests.", "build"),
+    ("earth", None, "⏚", "مختبر التأريض وفحص المنظومات", "Earthing and installation testing lab", "مقاومة الأرضي وRCD وفحص العزل.", "Earth resistance, RCDs and insulation testing.", "build"),
+    ("modbus", None, "🔗", "مختبر الشبكات الصناعية Modbus وRS-485", "Industrial networks lab: Modbus and RS-485", "أجهزة على ناقل RS-485 وأطر Modbus وعدادات ذكية.", "Devices on an RS-485 bus, Modbus frames and smart meters.", "build"),
+]
+
+
+def xlab_hub():
+    st = {"ready": ("✅", "جاهز", "Ready"), "build": ("🛠️", "قيد البناء", "In progress"), "later": ("⏸️", "مؤجل", "Deferred")}
+    cards = ""
+    for i, (slug, js, ic, ar, en, da, de, s) in enumerate(XLABS):
+        e, sa, se = st[s]
+        inner = f"<b>{i + 1}. {ic} {bi(ar, en)}</b><br><small>{bi(da, de)}</small><br><small>{e} {bi(sa, se)}</small>"
+        cards += (f'<a class="card" style="display:block;text-decoration:none" href="/vlab/{slug}/">{inner}</a>' if s == "ready" and js else f'<div class="card" style="opacity:.75">{inner}</div>')
+    return (f"<h2>{bi('المختبرات الهندسية المتقدمة', 'Advanced engineering labs')}</h2>"
+            f"<p class=\"sub\">{bi('مختبرات متكاملة لأجهزة يصعب توفيرها في القسم: لكل مختبر محاكاة وخمس عشرة تجربة، ثم ملزمة وفيديو شرح لكل تجربة.', 'Complete labs for equipment the department cannot easily provide: each has a simulator and fifteen experiments, followed by a manual and a video for every experiment.')}</p>"
+            f'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin:0 0 18px">{cards}</div>')
+
+
+def xlab_pages():
+    for slug, js, ic, ar, en, da, de, s in XLABS:
+        if not js:
+            continue
+        body = f"""<h1>{ic} {bi(ar, en)}</h1>
+<p class="sub">{bi(da, de)}</p>
+<p><a class="tbtn ghost" href="/vlab/">🔧 {bi('كل المحاكيات', 'All simulators')}</a></p>
+""" + (ROOT / "scripts" / "xlab.html").read_text(encoding="utf-8").replace('/assets/xlab-core.js"', f'/assets/xlab-core.js?v={ver("assets/xlab-core.js")}"').replace('/assets/__LAB__.js"', f'/assets/{js}.js?v={ver(f"assets/{js}.js")}"')
+        (ROOT / "vlab" / slug).mkdir(parents=True, exist_ok=True)
+        (ROOT / "vlab" / slug / "index.html").write_text(page(f"vlab/{slug}/", f"{ar} | {en} – بوابة الهندسة الكهربائية", de, body, None,
+            [("الرئيسية", "Home", "/"), ("المختبر الافتراضي", "Virtual lab", "/vlab/"), (ar, en, None)]), encoding="utf-8")
+
+
 def vlab_page():
     body = f"""<h1>{bi('المختبر الافتراضي', 'Virtual lab')}</h1>
 <p class="sub">{bi('ابنِ الدائرة بقطع وأجهزة كما في المختبر، وصِلها بالأسلاك، ثم شغّلها: الجهود والتيارات تُحسب فعلاً، والـ LED يحترق إذا زاد تياره، والمصدر يحذّرك من القصر. نسخة تجريبية تبدأ بقطع مختبر الأسس.', 'Build circuits with lab parts and meters, wire them up and run them: voltages and currents are really calculated, an LED burns on overcurrent and the supply warns of a short. A first version, starting with the fundamentals lab parts.')}</p>
 <p><a class="tbtn ghost" href="/vlab/machines/">⚙️ {bi('مختبر المكائن الافتراضي (تجريبي)', 'Virtual machines lab (experimental)')}</a> <a class="tbtn ghost" href="/vlab/comm/">📡 {bi('مختبر الاتصالات الافتراضي (تجريبي)', 'Virtual communications lab (experimental)')}</a> <a class="tbtn ghost" href="/vlab/del003/">🔢 {bi('محاكي لوحة DEL 003', 'DEL 003 trainer simulator')}</a> <a class="tbtn ghost" href="/vlab/net/">🖧 {bi('مختبر الشبكات الافتراضي (تجريبي)', 'Virtual networks lab (experimental)')}</a> <a class="tbtn ghost" href="/vlab/fund/">📏 {bi('مختبر القياسات الافتراضي', 'Virtual measurements lab')}</a></p>
-""" + (ROOT / "scripts" / "vlab.html").read_text(encoding="utf-8").replace('/assets/vlab-engine.js"', f'/assets/vlab-engine.js?v={ver("assets/vlab-engine.js")}"').replace('/assets/vlab-logic.js"', f'/assets/vlab-logic.js?v={ver("assets/vlab-logic.js")}"').replace('/assets/vlab-engine.js"', f'/assets/vlab-engine.js?v={ver("assets/vlab-engine.js")}"')
+""" + xlab_hub() + (ROOT / "scripts" / "vlab.html").read_text(encoding="utf-8").replace('/assets/vlab-engine.js"', f'/assets/vlab-engine.js?v={ver("assets/vlab-engine.js")}"').replace('/assets/vlab-logic.js"', f'/assets/vlab-logic.js?v={ver("assets/vlab-logic.js")}"').replace('/assets/vlab-engine.js"', f'/assets/vlab-engine.js?v={ver("assets/vlab-engine.js")}"')
     ld = {"@context": "https://schema.org", "@type": "WebApplication", "name": "Virtual electrical lab", "alternateName": "المختبر الافتراضي",
           "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "isAccessibleForFree": True, "url": f"{SITE}/vlab/",
           "author": {"@type": "Person", "name": "Mohammed Hamzah Khudhur"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}
@@ -722,8 +763,8 @@ def del003_page():
 
 def write_sw(teach):
     arts = load_articles()
-    pages = ["/", "/exam/", "/exam/teacher.html", "/vlab/", "/vlab/machines/", "/vlab/comm/", "/vlab/del003/", "/vlab/net/", "/vlab/fund/", "/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
-    assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", f"/assets/vlab-engine.js?v={ver('assets/vlab-engine.js')}", f"/assets/vlab-logic.js?v={ver('assets/vlab-logic.js')}", f"/assets/mlab.js?v={ver('assets/mlab.js')}", f"/assets/clab.js?v={ver('assets/clab.js')}", f"/assets/dlab.js?v={ver('assets/dlab.js')}", f"/assets/flab.js?v={ver('assets/flab.js')}", f"/assets/nlab.js?v={ver('assets/nlab.js')}",
+    pages = ["/", "/exam/", "/exam/teacher.html", "/vlab/", "/vlab/machines/", "/vlab/comm/", "/vlab/del003/", "/vlab/net/", "/vlab/fund/"] + [f"/vlab/{x[0]}/" for x in XLABS if x[1]] + ["/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
+    assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", f"/assets/vlab-engine.js?v={ver('assets/vlab-engine.js')}", f"/assets/vlab-logic.js?v={ver('assets/vlab-logic.js')}", f"/assets/mlab.js?v={ver('assets/mlab.js')}", f"/assets/clab.js?v={ver('assets/clab.js')}", f"/assets/dlab.js?v={ver('assets/dlab.js')}", f"/assets/flab.js?v={ver('assets/flab.js')}", f"/assets/nlab.js?v={ver('assets/nlab.js')}", f"/assets/xlab-core.js?v={ver('assets/xlab-core.js')}"] + [f"/assets/{x[1]}.js?v={ver('assets/' + x[1] + '.js')}" for x in XLABS if x[1]] + [
               f"/assets/search-index.json?v={ver('assets/search-index.json')}", "/manifest.webmanifest",
               "/icons/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/icons/qr-android.svg", "/icons/qr-ios.svg", FONT_CSS] + FB_SDK
     # pictures the simulators and their cards draw, so the simulators look the same with no connection
@@ -796,7 +837,7 @@ def main():
                      '<script type="application/ld+json">\n' + json.dumps(ld, ensure_ascii=False) + '\n</script>', idx, count=1, flags=re.S)
     assert n == 1, "Course list block not found in index.html"
     (ROOT / "index.html").write_text(idx, encoding="utf-8")
-    urls = [("", "1.0", "weekly")] + [(f"labs/{t['id']}.html", "0.8", "monthly") for t in teach] + [(f"sim/{k}.html", "0.7", "monthly") for k in SIMS] + [("course/guide.html", "0.8", "monthly"), ("articles/", "0.8", "weekly"), ("library.html", "0.7", "monthly"), ("curriculum.html", "0.8", "yearly"), ("vlab/", "0.9", "monthly"), ("vlab/machines/", "0.8", "monthly"), ("vlab/comm/", "0.8", "monthly"), ("vlab/del003/", "0.8", "monthly"), ("vlab/net/", "0.8", "monthly"), ("vlab/fund/", "0.8", "monthly")] + [(f"articles/{a['slug']}.html", "0.7", "monthly") for a in load_articles()] + [("search.html", "0.5", "monthly"), ("quiz.html", "0.7", "monthly"), ("app.html", "0.6", "monthly")]
+    urls = [("", "1.0", "weekly")] + [(f"labs/{t['id']}.html", "0.8", "monthly") for t in teach] + [(f"sim/{k}.html", "0.7", "monthly") for k in SIMS] + [("course/guide.html", "0.8", "monthly"), ("articles/", "0.8", "weekly"), ("library.html", "0.7", "monthly"), ("curriculum.html", "0.8", "yearly"), ("vlab/", "0.9", "monthly"), ("vlab/machines/", "0.8", "monthly"), ("vlab/comm/", "0.8", "monthly"), ("vlab/del003/", "0.8", "monthly"), ("vlab/net/", "0.8", "monthly"), ("vlab/fund/", "0.8", "monthly")] + [(f"vlab/{x[0]}/", "0.8", "monthly") for x in XLABS if x[1]] + [(f"articles/{a['slug']}.html", "0.7", "monthly") for a in load_articles()] + [("search.html", "0.5", "monthly"), ("quiz.html", "0.7", "monthly"), ("app.html", "0.6", "monthly")]
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
         f"  <url><loc>{SITE}/{u}</loc><lastmod>{TODAY}</lastmod><changefreq>{f}</changefreq><priority>{p}</priority></url>\n" for u, p, f in urls) + "</urlset>\n"
     (ROOT / "sitemap.xml").write_text(sm, encoding="utf-8")
@@ -809,6 +850,7 @@ def main():
     comm_page()
     del003_page()
     fund_page()
+    xlab_pages()
     net_page()
     n_off = write_sw(teach)
     print(f"offline: {n_off} files")
