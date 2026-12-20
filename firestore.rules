@@ -50,6 +50,44 @@ service cloud.firestore {
       allow delete: if signedIn() && (resource.data.uid == request.auth.uid || admin());
     }
 
+    // ---------- Lab exams (/exam/) ----------
+    // Question banks WITH answers: only the teacher.
+    match /examBanks/{id} {
+      allow read, write: if admin();
+    }
+    // An exam session: any signed-in student can read its settings; only the teacher creates and controls it.
+    match /exams/{sid} {
+      function ex() { return get(/databases/$(database)/documents/exams/$(sid)).data; }
+      allow read: if signedIn();
+      allow create, update, delete: if admin();
+
+      // The key that unlocks the question pack: readable only once the teacher has pressed Start.
+      match /key/{k} {
+        allow read: if admin() || (signedIn() && ex().status in ['running', 'ended']);
+        allow write: if admin();
+      }
+
+      // Each student's attempt. The student registers and writes answers only while the exam runs
+      // (plus 10 minutes so answers saved without a connection can still arrive); only the teacher writes the mark.
+      match /att/{uid} {
+        allow read: if signedIn() && (request.auth.uid == uid || admin());
+        allow create: if signedIn() && request.auth.uid == uid && ex().status in ['open', 'running']
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'stage', 'joined', 'ans', 'exits', 'done'])
+          && request.resource.data.uid == uid
+          && request.resource.data.name is string && request.resource.data.name.size() <= 80
+          && request.resource.data.stage is string && request.resource.data.stage.size() <= 20
+          && request.resource.data.done == false && request.resource.data.exits == 0
+          && request.resource.data.ans.size() == 0;
+        allow update: if admin() || (signedIn() && request.auth.uid == uid
+          && resource.data.done == false
+          && ex().status in ['running', 'ended']
+          && request.time < ex().startAt + duration.value(int(ex().dur) * 60 + 600, 's')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ans', 'exits', 'done', 'doneAt', 'ids', 'started', 'lastExit', 'forced'])
+          && request.resource.data.ans.size() <= 200);
+        allow delete: if admin();
+      }
+    }
+
     match /{document=**} { allow read, write: if false; }
   }
 }

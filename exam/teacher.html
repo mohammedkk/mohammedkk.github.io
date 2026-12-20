@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة الامتحانات | Exam dashboard – بوابة الهندسة الكهربائية</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b4f6c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/assets/sub.css">
+<link rel="stylesheet" href="/exam/exam.css">
+<script>(()=>{const r=document.documentElement;let l='ar',m='auto';try{l=localStorage.getItem('mhk-lang')||'ar';m=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
+r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
+const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
+r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</script>
+</head>
+<body>
+<header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
+<div class="acts"><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
+<main class="ex" style="max-width:1100px">
+<h1><span lang="ar">📊 لوحة الامتحانات</span><span lang="en">📊 Exam dashboard</span></h1>
+<p class="lead"><span lang="ar">أنشئ امتحاناً، اعرض باركوده على شاشة المختبر، وتابع الطلاب والدرجات مباشرة.</span><span lang="en">Create an exam, show its code on the lab screen, and follow students and marks live.</span></p>
+<p class="msg err" id="no-admin" hidden><span lang="ar">هذه الصفحة للأستاذ فقط. سجّل الدخول بحساب الأستاذ.</span><span lang="en">This page is for the teacher only. Sign in with the teacher account.</span> <a href="/login.html?next=/exam/teacher.html"><span lang="ar">تسجيل الدخول</span><span lang="en">Sign in</span></a></p>
+
+<div id="t-app" hidden>
+<!-- session view -->
+<section id="v-sess" hidden>
+<div class="card">
+<div class="row" style="align-items:center"><div style="flex:1"><h2 style="margin:0" id="s-title"></h2><p class="lead" style="margin:4px 0 0" id="s-sub"></p></div>
+<button class="btn ghost" id="s-close" type="button"><span lang="ar">← كل الامتحانات</span><span lang="en">← All exams</span></button></div>
+<div class="row" style="margin-top:14px;align-items:flex-start">
+<div style="flex:0 1 300px" class="center"><div class="qrbig" id="s-qr"></div><p style="margin:4px 0"><span lang="ar">الرمز:</span><span lang="en">Code:</span> <b dir="ltr" id="s-code"></b></p>
+<button class="btn blue" id="s-screen" type="button">🖥️ <span lang="ar">اعرض على شاشة المختبر</span><span lang="en">Show on the lab screen</span></button></div>
+<div style="flex:1 1 360px">
+<div class="meta" id="s-meta"></div>
+<div class="row" id="s-ctl"></div>
+<p class="msg" id="s-msg" hidden></p>
+</div></div>
+</div>
+<div class="card" id="s-scan-card" hidden>
+<h3 style="margin-top:0"><span lang="ar">📷 امسح نتائج الطلاب</span><span lang="en">📷 Scan students' results</span></h3>
+<p class="lead"><span lang="ar">بعد التسليم يظهر على هاتف كل طالب باركود. امسحه هنا فتُصحَّح الإجابات وتُضاف الدرجة إلى الجدول.</span><span lang="en">After submitting, each student's phone shows a code. Scan it here to mark the answers and add the result to the table.</span></p>
+<div class="scanbox" id="r-box" hidden><video id="r-cam" muted></video></div>
+<button class="btn blue" id="r-scan" type="button">📷 <span lang="ar">ابدأ المسح</span><span lang="en">Start scanning</span></button>
+<p class="msg ok" id="r-last" hidden></p>
+</div>
+<div class="card">
+<div class="row" style="align-items:center"><h3 style="margin:0;flex:1"><span lang="ar">الطلاب</span><span lang="en">Students</span> (<span id="s-count">0</span>)</h3>
+<button class="btn ghost" id="s-csv" type="button">⬇️ <span lang="ar">تصدير إلى Excel</span><span lang="en">Export to Excel</span></button></div>
+<div class="tblw"><table class="tbl"><thead><tr><th>#</th><th><span lang="ar">الاسم</span><span lang="en">Name</span></th><th><span lang="ar">المرحلة</span><span lang="en">Stage</span></th><th><span lang="ar">الحالة</span><span lang="en">Status</span></th><th><span lang="ar">أجاب</span><span lang="en">Answered</span></th><th><span lang="ar">الخروج</span><span lang="en">Exits</span></th><th><span lang="ar">الصحيح</span><span lang="en">Correct</span></th><th><span lang="ar">الدرجة</span><span lang="en">Mark</span></th></tr></thead><tbody id="s-rows"></tbody></table></div>
+</div>
+</section>
+
+<!-- home view -->
+<section id="v-home">
+<div class="card">
+<h2 style="margin-top:0"><span lang="ar">امتحان جديد</span><span lang="en">New exam</span></h2>
+<form id="f-new">
+<div class="row">
+<label><span lang="ar">بنك الأسئلة</span><span lang="en">Question bank</span><select id="f-bank" required></select></label>
+<label><span lang="ar">نوع الامتحان</span><span lang="en">Exam type</span><select id="f-type"><option value="quiz">كويز · Quiz</option><option value="monthly">شهري · Monthly</option><option value="final">نهائي · Final</option><option value="practice">تجريبي · Practice</option></select></label>
+<label><span lang="ar">الدرجة (الوزن)</span><span lang="en">Marks (weight)</span><input type="number" id="f-weight" value="5" min="0" max="100" step="0.5"></label>
+</div>
+<div class="row" style="margin-top:12px">
+<label><span lang="ar">عدد الأسئلة</span><span lang="en">Questions</span><input type="number" id="f-n" value="10" min="1" max="100"></label>
+<label><span lang="ar">الوقت (دقيقة)</span><span lang="en">Time (min)</span><input type="number" id="f-dur" value="10" min="1" max="180"></label>
+<label><span lang="ar">مرات الخروج المسموحة</span><span lang="en">Exits allowed</span><select id="f-x"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label>
+<label><span lang="ar">المرحلة</span><span lang="en">Stage</span><select id="f-stage"><option value="">—</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+</div>
+<div style="margin-top:12px"><b style="font-size:14.5px"><span lang="ar">التجارب المشمولة (اتركها كلها لتشمل الجميع)</span><span lang="en">Experiments included (leave all for everything)</span></b><div class="chk" id="f-exps" style="margin-top:8px"></div></div>
+<div style="margin-top:14px"><b style="font-size:14.5px"><span lang="ar">طريقة الاتصال</span><span lang="en">Connection</span></b>
+<div class="chk" style="margin-top:8px"><label><input type="radio" name="mode" value="on" checked> <span lang="ar">🌐 بالإنترنت: متابعة مباشرة وتصحيح فوري</span><span lang="en">🌐 Online: live tracking and instant marking</span></label>
+<label><input type="radio" name="mode" value="off"> <span lang="ar">📴 بدون إنترنت: النتيجة تُنقل بباركود من هاتف الطالب</span><span lang="en">📴 Offline: results come back as a code from each phone</span></label></div></div>
+<p class="msg err" id="f-err" hidden></p>
+<button class="btn big" type="submit" style="margin-top:14px"><span lang="ar">إنشاء الامتحان</span><span lang="en">Create the exam</span></button>
+</form>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0"><span lang="ar">الامتحانات السابقة</span><span lang="en">Past exams</span></h2>
+<div class="tblw"><table class="tbl"><thead><tr><th><span lang="ar">التاريخ</span><span lang="en">Date</span></th><th><span lang="ar">المختبر</span><span lang="en">Lab</span></th><th><span lang="ar">النوع</span><span lang="en">Type</span></th><th><span lang="ar">الطريقة</span><span lang="en">Mode</span></th><th><span lang="ar">الحالة</span><span lang="en">Status</span></th><th></th></tr></thead><tbody id="h-rows"></tbody></table></div>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0"><span lang="ar">بنوك الأسئلة</span><span lang="en">Question banks</span></h2>
+<p class="lead"><span lang="ar">بنك الأسئلة ملف خاص فيه الإجابات (ينتهي بـ teacher.json). يُحفظ في حسابك وعلى هذا الجهاز فقط، ولا يصل إلى الطلاب.</span><span lang="en">A bank is a private file with the answers (ending in teacher.json). It is kept in your account and on this device only, never sent to students.</span></p>
+<div class="tblw"><table class="tbl"><thead><tr><th><span lang="ar">البنك</span><span lang="en">Bank</span></th><th><span lang="ar">الأسئلة</span><span lang="en">Questions</span></th><th></th></tr></thead><tbody id="b-rows"></tbody></table></div>
+<label class="btn ghost" style="margin-top:12px;flex-direction:row;display:inline-flex">⬆️ <span lang="ar">استيراد بنك أسئلة</span><span lang="en">Import a bank</span><input type="file" id="b-file" accept=".json,application/json" hidden></label>
+<p class="msg" id="b-msg" hidden></p>
+</div>
+</section>
+</div>
+</main>
+<div class="screen" id="screen" hidden><button class="btn ghost x" id="sc-x" type="button" style="color:#fff;border-color:rgba(255,255,255,.5)">✕</button>
+<h2 id="sc-title"></h2><div class="qrbig" id="sc-qr"></div><p id="sc-sub"></p></div>
+
+<script src="/exam/lib/qrcode.min.js"></script>
+<script src="/exam/lib/jsQR.min.js"></script>
+<script src="/exam/exam-core.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="/assets/account.js"></script>
+<script src="/exam/teacher.js"></script>
+<script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
+b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>
+</body>
+</html>
