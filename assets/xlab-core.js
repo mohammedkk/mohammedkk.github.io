@@ -71,7 +71,7 @@ const AR = /[\u0600-\u06ff]/;
 const T = (x, y, s, o) => {
   o = o || {}; const t = tx(s), rtl = AR.test(t); let a = o.a || 'middle';
   if (rtl && a !== 'middle') a = a === 'start' ? 'end' : 'start';   // keep x as the same edge under right-to-left layout
-  const body = rtl ? esc(t).replace(/[A-Za-z0-9][A-Za-z0-9 .,:×\/°%²³+\-−~≈=()·₁₂]*[A-Za-z0-9°%²)₁₂]|[A-Za-z0-9]/g, m => '\u2066' + m + '\u2069') : esc(t);
+  const body = esc(rtl ? t.replace(/[A-Za-z0-9|Δφ][A-Za-z0-9 .,:×\/°%²³+\-−~≈=·₁₂|Δφ<>]*[A-Za-z0-9°%²₁₂|φ]|[A-Za-z0-9]/g, m => '\u2066' + m + '\u2069') : t);
   return `<text x="${x}" y="${y}" font-size="${o.fs || 14}" fill="${o.c || '#1b2b36'}" text-anchor="${a}" font-weight="${o.w || 600}"${o.ff ? ` font-family="${o.ff}"` : ''}${rtl ? ' direction="rtl"' : ''}>${body}</text>`;
 };
 const UI = {
@@ -115,7 +115,7 @@ const UI = {
     return `<g data-c="tog:${key}" style="cursor:pointer"><rect x="${x - 34}" y="${y - 34}" width="68" height="68" rx="10" fill="#2a2f34" stroke="#111"/>`
       + T(x - 22, y - 18, o.l0 || '0', {fs: 11, c: '#ddd'}) + T(x + 22, y - 18, o.l1 || '1', {fs: 11, c: '#ddd'})
       + `<circle cx="${x}" cy="${y + 4}" r="20" fill="#555b61"/><line x1="${x}" y1="${y + 4}" x2="${x + Math.cos(rad) * 24}" y2="${y + 4 + Math.sin(rad) * 24}" stroke="${o.col || '#e7b416'}" stroke-width="9" stroke-linecap="round"/></g>`
-      + (label ? T(x, y + 56, label, {fs: o.fs || 12, w: 700}) : '');
+      + (label ? T(x, y + 56, label, {fs: o.fs || 12, w: 700, c: o.lc}) : '');
   },
   breaker(x, y, w, h, key, on, label, o) {   // MCB/MCCB with handle
     o = o || {};
@@ -299,16 +299,18 @@ function run(lab) {
 
   /* -------- pointer handling -------- */
   let drag = null;
+  const gv = k => k.split('.').reduce((o, q) => (o == null ? o : o[q]), S);
+  const sv = (k, v) => { const ps = k.split('.'), last = ps.pop(); const o = ps.reduce((a, q) => (a[q] == null ? (a[q] = {}) : a[q]), S); o[last] = v; };
   function lim(k) { return (lab.lims && lab.lims[k]) || {min: 0, max: 100, step: 1}; }
-  function setVal(k, v) { const l = lim(k); v = clamp(Math.round(v / l.step) * l.step, l.min, l.max); v = +v.toFixed(6); if (v !== S[k]) { S[k] = v; SND.play('knob'); if (lab.onSet) lab.onSet(S, k, X); changed(); } }
+  function setVal(k, v) { const l = lim(k); v = clamp(Math.round(v / l.step) * l.step, l.min, l.max); v = +v.toFixed(6); if (v !== gv(k)) { sv(k, v); SND.play('knob'); if (lab.onSet) lab.onSet(S, k, X); changed(); } }
   function control(cmd, down) {
     const [kind, key, val] = cmd.split(':');
-    if (kind === 'push') { if (down) { S[key] = true; SND.play('btn'); } else S[key] = false; changed(); return; }
+    if (kind === 'push') { if (down) { sv(key, true); SND.play('btn'); } else sv(key, false); changed(); return; }
     if (!down) return;
-    if (kind === 'tog') { S[key] = !S[key]; SND.play(lab.togSnd ? lab.togSnd(key, S[key]) : 'tog'); if (lab.onSet) lab.onSet(S, key, X); changed(); }
-    else if (kind === 'set') { S[key] = isNaN(+val) ? val : +val; SND.play('tog'); if (lab.onSet) lab.onSet(S, key, X); changed(); }
-    else if (kind === 'cyc') { const vs = val.split(','), i = vs.indexOf(String(S[key])), nv = vs[(i + 1) % vs.length]; S[key] = isNaN(+nv) ? nv : +nv; SND.play('tog'); if (lab.onSet) lab.onSet(S, key, X); changed(); }
-    else if (kind === 'inc' || kind === 'dec') setVal(key, (S[key] || 0) + (kind === 'inc' ? 1 : -1) * lim(key).step);
+    if (kind === 'tog') { sv(key, !gv(key)); SND.play(lab.togSnd ? lab.togSnd(key, gv(key)) : 'tog'); if (lab.onSet) lab.onSet(S, key, X); changed(); }
+    else if (kind === 'set') { sv(key, isNaN(+val) ? val : +val); SND.play('tog'); if (lab.onSet) lab.onSet(S, key, X); changed(); }
+    else if (kind === 'cyc') { const vs = val.split(','), i = vs.indexOf(String(gv(key))), nv = vs[(i + 1) % vs.length]; sv(key, isNaN(+nv) ? nv : +nv); SND.play('tog'); if (lab.onSet) lab.onSet(S, key, X); changed(); }
+    else if (kind === 'inc' || kind === 'dec') setVal(key, (gv(key) || 0) + (kind === 'inc' ? 1 : -1) * lim(key).step);
     else if (kind === 'act' && lab.act) { lab.act(key, S, X, val); changed(); }
   }
   svg.addEventListener('pointerdown', ev => {
@@ -331,7 +333,7 @@ function run(lab) {
     if (cd) { sel = +cd.dataset.i; $('xdel').hidden = false; dirty = true; SND.play('click'); return; }
     if (cc) {
       ev.preventDefault(); const cmd = cc.dataset.c;
-      if (cmd.startsWith('knob:')) { const k = cmd.slice(5); drag = {k, y: ev.clientY, v: S[k] || 0, sc: (lim(k).max - lim(k).min) / 220}; try { svg.setPointerCapture(ev.pointerId); } catch (e) {} return; }
+      if (cmd.startsWith('knob:')) { const k = cmd.slice(5); drag = {k, y: ev.clientY, v: gv(k) || 0, sc: (lim(k).max - lim(k).min) / 220}; try { svg.setPointerCapture(ev.pointerId); } catch (e) {} return; }
       control(cmd, true); if (cmd.startsWith('push:')) { drag = {push: cmd}; try { svg.setPointerCapture(ev.pointerId); } catch (e) {} }
       return;
     }
@@ -340,7 +342,7 @@ function run(lab) {
   svg.addEventListener('pointermove', ev => { if (drag && drag.k) { const r = svg.getBoundingClientRect(), k = lab.vb[1] / r.height; setVal(drag.k, drag.v + (drag.y - ev.clientY) * k * drag.sc); } });
   const up = () => { if (drag && drag.push) control(drag.push, false); drag = null; };
   svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
-  svg.addEventListener('wheel', ev => { const cc = ev.target.closest('[data-c^="knob:"]'); if (!cc) return; ev.preventDefault(); const k = cc.dataset.c.slice(5); setVal(k, (S[k] || 0) + (ev.deltaY < 0 ? 1 : -1) * lim(k).step); }, {passive: false});
+  svg.addEventListener('wheel', ev => { const cc = ev.target.closest('[data-c^="knob:"]'); if (!cc) return; ev.preventDefault(); const k = cc.dataset.c.slice(5); setVal(k, (gv(k) || 0) + (ev.deltaY < 0 ? 1 : -1) * lim(k).step); }, {passive: false});
   svg.addEventListener('dblclick', ev => { const cd = ev.target.closest('.xcord'); if (cd) { S.cords.splice(+cd.dataset.i, 1); sel = -1; $('xdel').hidden = true; SND.play('unplug'); changed(); } });
 
   /* -------- buttons -------- */

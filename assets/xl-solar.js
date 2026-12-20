@@ -441,7 +441,6 @@ window.XLAB.run({
   lims: {G: {min: 0, max: 1100, step: 50}, Ta: {min: -10, max: 50, step: 1}, hour: {min: 0, max: 23.9, step: 0.5}, month: {min: 1, max: 12, step: 1}, tilt: {min: 0, max: 90, step: 5}, azi: {min: -90, max: 90, step: 15}, shade: {min: 0, max: 100, step: 10}, dust: {min: 0, max: 40, step: 5}, ichg: {min: 10, max: 100, step: 10}, cut: {min: 10, max: 60, step: 5}},
   stat, dyn, chips,
   togSnd: k => (['QD', 'QB'].includes(k) ? 'breaker' : 'tog'),
-  onSet: (S, k) => { if (k.startsWith('L.')) { const n = k.slice(2); S.L = Object.assign({}, S.L); S.L[n] = S.L[n] ? 0 : 1; delete S[k]; } },
   act: (k, S) => { if (k === 'reset') { S.ovl = false; S.inv = true; window.XLAB.SND.play('on'); } if (k === 'ezero') S.E = {pv: 0, load: 0, grid: 0, bin: 0, bout: 0, insol: 0}; },
   tick: (S, R, dt, X) => { R = tick(S, R, dt, X); observe(S, R, X); return R; },
   onReset: (S, X) => { const R = X.R; if (R) Object.keys(R).forEach(k => delete R[k]); cache.k = ''; }
