@@ -72,6 +72,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <label><span lang="ar">الوقت (دقيقة)</span><span lang="en">Time (min)</span><input type="number" id="f-dur" value="10" min="1" max="180"></label>
 <label><span lang="ar">نسبة الأسئلة العملية</span><span lang="en">Practical share</span><select id="f-pr"><option value="0.5">50% عملي · 50% نظري</option><option value="0.6" selected>60% عملي · 40% نظري</option><option value="0.7">70% عملي · 30% نظري</option><option value="0.8">80% عملي · 20% نظري</option><option value="1">عملي فقط</option><option value="0">نظري فقط</option></select></label>
 <label><span lang="ar">مرات الخروج المسموحة</span><span lang="en">Exits allowed</span><select id="f-x"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label>
+<label><span lang="ar">الكلاس (اختياري)</span><span lang="en">Class (optional)</span><select id="f-class"><option value="">كل الطلاب المعتمدين</option></select></label>
 <label class="chk" style="align-self:end"><input type="checkbox" id="f-nb"> <span lang="ar">منع الرجوع إلى السؤال السابق (يستطيع الطالب تجاوز السؤال فقط)</span><span lang="en">No going back to earlier questions (students can only skip)</span></label>
 <label><span lang="ar">المرحلة</span><span lang="en">Stage</span><select id="f-stage"><option value="">—</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
 </div>
@@ -110,6 +111,41 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div class="tblw"><table class="tbl"><thead><tr><th><span lang="ar">البنك</span><span lang="en">Bank</span></th><th><span lang="ar">الأسئلة</span><span lang="en">Questions</span></th><th></th></tr></thead><tbody id="b-rows"></tbody></table></div>
 <label class="btn ghost" id="b-imp" style="margin-top:12px;flex-direction:row;display:inline-flex">⬆️ <span lang="ar">استيراد بنك أسئلة</span><span lang="en">Import a bank</span><input type="file" id="b-file" accept=".json,application/json" hidden></label>
 <p class="msg" id="b-msg" hidden></p>
+</div>
+<div class="card" id="c-mine" hidden>
+<h2 style="margin-top:0">📚 <span lang="ar">موادي وكلاساتي</span><span lang="en">My subjects and classes</span></h2>
+<h3><span lang="ar">موادي</span><span lang="en">My subjects</span></h3>
+<div id="sj-rows"></div>
+<div class="row" style="flex-wrap:wrap"><label><span lang="ar">اسم المادة</span><span lang="en">Subject name</span><input type="text" id="sj-name"></label><label><span lang="ar">المرحلة</span><span lang="en">Year</span><input type="text" id="sj-stage"></label><label><span lang="ar">القسم</span><span lang="en">Department</span><input type="text" id="sj-dept"></label></div>
+<button class="btn" id="sj-add" type="button" style="margin-top:8px"><span lang="ar">تسجيل المادة</span><span lang="en">Register subject</span></button>
+<h3><span lang="ar">كلاساتي</span><span lang="en">My classes</span></h3>
+<p class="lead"><span lang="ar">لكل كلاس رمز انضمام تعطيه لطلابك. يطلب الطالب المعتمد الانضمام من «ملفي»، ويدخل بعد موافقتك.</span><span lang="en">Each class has a join code for your students. An approved student asks to join from their profile and is in after you accept.</span></p>
+<div id="cl-rows"></div>
+<div class="row" style="flex-wrap:wrap"><label><span lang="ar">اسم الكلاس</span><span lang="en">Class name</span><input type="text" id="cl-name" placeholder="شعبة A"></label><label><span lang="ar">المادة</span><span lang="en">Subject</span><select id="cl-subj"></select></label></div>
+<button class="btn" id="cl-add" type="button" style="margin-top:8px"><span lang="ar">إنشاء كلاس</span><span lang="en">Create class</span></button>
+<p class="msg" id="mine-msg" hidden></p>
+</div>
+<div class="card" id="c-bed" hidden>
+<h2 style="margin-top:0">🛠️ <span lang="ar">بنوك أسئلتي</span><span lang="en">My question banks</span></h2>
+<p class="lead"><span lang="ar">ابنِ بنك أسئلة لمادتك: الفصول أو التجارب، ثم الأسئلة مع إجاباتها. الإجابات تبقى عندك فقط، والطلاب يستلمون الأسئلة مشفّرة.</span><span lang="en">Build a question bank for your subject: chapters or experiments, then questions with answers. Answers stay with you; students get the questions encrypted.</span></p>
+<div class="row" style="flex-wrap:wrap"><label><span lang="ar">البنك</span><span lang="en">Bank</span><select id="be-pick"></select></label></div>
+<div id="be-new" class="row" style="flex-wrap:wrap;margin-top:8px"><label><span lang="ar">عنوان البنك</span><span lang="en">Bank title</span><input type="text" id="be-title"></label><label><span lang="ar">المادة</span><span lang="en">Subject</span><select id="be-subj"></select></label>
+<label style="flex:1 1 100%"><span lang="ar">الفصول أو التجارب (كل واحد في سطر)</span><span lang="en">Chapters or experiments (one per line)</span><textarea id="be-ch" rows="4"></textarea></label></div>
+<div id="be-q" hidden>
+<h3><span lang="ar">سؤال جديد</span><span lang="en">New question</span></h3>
+<div class="row" style="flex-wrap:wrap"><label><span lang="ar">الفصل</span><span lang="en">Chapter</span><select id="q-x"></select></label>
+<label><span lang="ar">النوع</span><span lang="en">Type</span><select id="q-ty"><option value="mcq">اختيار من متعدد</option><option value="tf">صح وخطأ</option><option value="num">حسابي (رقم)</option></select></label>
+<label><span lang="ar">التصنيف</span><span lang="en">Category</span><select id="q-c"><option value="p">عملي</option><option value="t">نظري</option></select></label>
+<label><span lang="ar">المستوى</span><span lang="en">Level</span><select id="q-d"><option value="1">سهل</option><option value="2" selected>متوسط</option><option value="3">صعب</option></select></label></div>
+<label style="display:block;margin-top:8px"><span lang="ar">نص السؤال</span><span lang="en">Question</span><textarea id="q-t" rows="2" style="width:100%"></textarea></label>
+<div id="q-mcq" class="row" style="flex-wrap:wrap"><label><span lang="ar">الخيار الصحيح</span><span lang="en">Correct option</span><input type="text" id="q-o0"></label><label><span lang="ar">خيار خاطئ</span><span lang="en">Wrong option</span><input type="text" id="q-o1"></label><label><span lang="ar">خيار خاطئ</span><span lang="en">Wrong option</span><input type="text" id="q-o2"></label><label><span lang="ar">خيار خاطئ</span><span lang="en">Wrong option</span><input type="text" id="q-o3"></label></div>
+<div id="q-tf" hidden><label><span lang="ar">الإجابة</span><span lang="en">Answer</span><select id="q-tfa"><option value="true">صح</option><option value="false">خطأ</option></select></label></div>
+<div id="q-num" class="row" hidden><label><span lang="ar">الإجابة (رقم)</span><span lang="en">Answer (number)</span><input type="text" id="q-na" dir="ltr" inputmode="decimal"></label><label><span lang="ar">الوحدة</span><span lang="en">Unit</span><input type="text" id="q-u" dir="ltr" placeholder="mA"></label><label><span lang="ar">السماحية %</span><span lang="en">Tolerance %</span><input type="number" id="q-tol" value="2" min="0" step="0.5"></label></div>
+<button class="btn" id="q-add" type="button" style="margin-top:8px"><span lang="ar">إضافة السؤال</span><span lang="en">Add question</span></button>
+<div id="be-list" style="margin-top:10px"></div>
+</div>
+<div class="row" style="margin-top:10px"><button class="btn blue" id="be-save" type="button"><span lang="ar">حفظ البنك ونشره لطلابي</span><span lang="en">Save and publish the bank</span></button></div>
+<p class="msg" id="be-msg" hidden></p>
 </div>
 <div class="card" id="c-stu" hidden>
 <h2 style="margin-top:0">🎓 <span lang="ar">الطلاب المعتمدون</span><span lang="en">Approved students</span> (<span id="ap-n">…</span>)</h2>

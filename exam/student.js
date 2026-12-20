@@ -76,6 +76,8 @@ function startOnline(sid) {
     if (!u) { showSignin(); return; }
     const g = await X.examGate(u);
     if (!g.ok) { $("j-signin").hidden = false; $("j-signin").innerHTML = `<div class="card"><p class="msg err" style="margin:0">${X.gateMsg(g)}</p></div>`; $("j-form").hidden = true; return; }
+    if (S.ex.classId && !X.isAdmin(u)) { const mem = await S.db.collection("classes").doc(S.ex.classId).collection("members").doc(u.uid).get().catch(() => null);
+      if (!mem || !mem.exists || mem.data().status !== "approved") { $("j-signin").hidden = false; $("j-signin").innerHTML = `<div class="card"><p class="msg err" style="margin:0">${bi("هذا الامتحان لطلاب كلاس معيّن، ولست عضواً معتمداً فيه. انضم إليه من «ملفي» برمز الانضمام من أستاذك.", "This exam is for one class and you are not an approved member. Join it from your profile with the code from your teacher.")} <a class="btn" href="/exam/me.html">👤 ${bi("ملفي", "My profile")}</a></p></div>`; $("j-form").hidden = true; return; } }
     $("j-signin").hidden = true; $("j-form").hidden = false;
     const att = await S.db.collection("exams").doc(sid).collection("att").doc(u.uid).get().catch(() => null);
     if (att && att.exists) { const a = att.data(); if (a.done) return finishedView(a); S.name = a.name; S.stage = a.stage; S.ans = a.ans || {}; S.exits = a.exits || 0; return waitRoom(); }
