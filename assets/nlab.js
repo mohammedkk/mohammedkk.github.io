@@ -96,7 +96,7 @@ function mkDevice(type, name, x, y) {
   if (type === 'sw') {
     d.model = '2960-24TT';
     for (let i = 1; i <= 24; i++) d.ports.push('Fa0/' + i); d.ports.push('Gi0/1', 'Gi0/2');
-    d.cfg = Object.assign(baseCfg(name), { vlans: { 1: { name: 'default' } }, ifs: {}, svis: { Vlan1: { ip: null, mask: null, shutdown: true } }, defGw: null, stp: { mode: 'pvst', prio: {} }, pcs: {} });
+    d.cfg = Object.assign(baseCfg(name), { vlans: { 1: { name: 'default' } }, ifs: {}, svis: { Vlan1: { ip: null, mask: null, shutdown: true } }, defGw: null, stp: { mode: 'pvst', prio: {} }, pcs: {}, acls: {} });
     for (const p of d.ports) d.cfg.ifs[p] = mkSwPort(p);
     d.pmac = {}; d.ports.forEach((p, i) => d.pmac[p] = d.mac.slice(0, 10) + ((parseInt(d.mac.slice(10), 16) + i + 1) & 0xffff).toString(16).padStart(4, '0'));
   } else if (type === 'rt') {
@@ -133,6 +133,7 @@ let S = null, SVER = -1;   // computed state, rebuilt whenever NET.ver changes
 
 const isSw = d => d && d.type === 'sw', isRt = d => d && d.type === 'rt', isHost = d => d && (d.type === 'pc' || d.type === 'server');
 function adminUp(d, p) {
+  if (!d || d.off) return false;
   if (isSw(d)) { const c = d.cfg.ifs[p]; return c && !c.shutdown && !c.errdis; }
   if (isRt(d)) { const c = d.cfg.ifs[p]; return c && !c.shutdown; }
   return true;
@@ -222,26 +223,32 @@ function compute() {
       if (ta && tb && (ta[0] === tb[0] || (ta[0] === 'u' || tb[0] === 'u'))) edges.push(L);
     }
     const B = {}; nodes.forEach(d => B[d.id] = bid(d, v));
-    let root = nodes[0]; nodes.forEach(d => { if (bidCmp(B[d.id], B[root.id]) < 0) root = d; });
-    const cost = {}; nodes.forEach(d => cost[d.id] = Infinity); if (root) cost[root.id] = 0;
-    // Dijkstra
-    const done = new Set();
-    while (root) {
-      let u = null; for (const d of nodes) if (!done.has(d.id) && cost[d.id] < Infinity && (!u || cost[d.id] < cost[u.id] || (cost[d.id] === cost[u.id] && bidCmp(B[d.id], B[u.id]) < 0))) u = d;
-      if (!u) break; done.add(u.id);
-      for (const L of edges) { const me = L.a.d === u ? L.a : L.b.d === u ? L.b : null; if (!me) continue; const ot = me === L.a ? L.b : L.a; const c = cost[u.id] + pcCost(ot.p); if (c < cost[ot.d.id]) cost[ot.d.id] = c; }
+    const cost = {}, res = {}, rootOf = {}; nodes.forEach(d => { cost[d.id] = Infinity; res[d.id] = {}; });
+    // spanning tree runs separately in every connected group of switches
+    const comp = {}; const find = x => comp[x] === x ? x : (comp[x] = find(comp[x])); nodes.forEach(d => comp[d.id] = d.id);
+    for (const L of edges) comp[find(L.a.d.id)] = find(L.b.d.id);
+    let gRoot = null;
+    for (const cid of new Set(nodes.map(d => find(d.id)))) {
+      const cn = nodes.filter(d => find(d.id) === cid);
+      let root = cn[0]; cn.forEach(d => { if (bidCmp(B[d.id], B[root.id]) < 0) root = d; });
+      if (!gRoot || cn.length > nodes.filter(d => find(d.id) === find(gRoot.id)).length || (cn.length === nodes.filter(d => find(d.id) === find(gRoot.id)).length && bidCmp(B[root.id], B[gRoot.id]) < 0)) gRoot = root;
+      cn.forEach(d => rootOf[d.id] = root.id); cost[root.id] = 0;
+      const done = new Set();
+      for (;;) {
+        let u = null; for (const d of cn) if (!done.has(d.id) && cost[d.id] < Infinity && (!u || cost[d.id] < cost[u.id] || (cost[d.id] === cost[u.id] && bidCmp(B[d.id], B[u.id]) < 0))) u = d;
+        if (!u) break; done.add(u.id);
+        for (const L of edges) { const me = L.a.d === u ? L.a : L.b.d === u ? L.b : null; if (!me) continue; const ot = me === L.a ? L.b : L.a; const c = cost[u.id] + pcCost(ot.p); if (c < cost[ot.d.id]) cost[ot.d.id] = c; }
+      }
+      for (const d of cn) {
+        if (d === root || cost[d.id] === Infinity) continue;
+        let best = null;
+        for (const L of edges) { const me = L.a.d === d ? L.a : L.b.d === d ? L.b : null; if (!me) continue; const ot = me === L.a ? L.b : L.a; if (cost[ot.d.id] === Infinity) continue;
+          const cand = { c: cost[ot.d.id] + pcCost(me.p), b: B[ot.d.id], op: portId(ot.p), lp: portId(me.p), p: me.p };
+          if (!best || cand.c < best.c || (cand.c === best.c && (bidCmp(cand.b, best.b) < 0 || (bidCmp(cand.b, best.b) === 0 && (cand.op < best.op || (cand.op === best.op && cand.lp < best.lp)))))) best = cand; }
+        if (best) res[d.id][best.p] = { role: 'Root', state: 'FWD', cost: pcCost(best.p) };
+      }
     }
-    const res = {}; nodes.forEach(d => res[d.id] = {});
-    // root port per bridge
-    for (const d of nodes) {
-      if (d === root || cost[d.id] === Infinity) continue;
-      let best = null;
-      for (const L of edges) { const me = L.a.d === d ? L.a : L.b.d === d ? L.b : null; if (!me) continue; const ot = me === L.a ? L.b : L.a; if (cost[ot.d.id] === Infinity) continue;
-        const cand = { c: cost[ot.d.id] + pcCost(me.p), b: B[ot.d.id], op: portId(ot.p), lp: portId(me.p), p: me.p };
-        if (!best || cand.c < best.c || (cand.c === best.c && (bidCmp(cand.b, best.b) < 0 || (bidCmp(cand.b, best.b) === 0 && (cand.op < best.op || (cand.op === best.op && cand.lp < best.lp)))))) best = cand; }
-      if (best) res[d.id][best.p] = { role: 'Root', state: 'FWD', cost: pcCost(best.p) };
-    }
-    // designated / alternate per segment
+    const root = gRoot;
     for (const L of edges) {
       const a = L.a, b = L.b; if (res[a.d.id][a.p] && res[a.d.id][a.p].role === 'Root' && res[b.d.id][b.p] && res[b.d.id][b.p].role === 'Root') continue;
       const ka = [cost[a.d.id], B[a.d.id], portId(a.p)], kb = [cost[b.d.id], B[b.d.id], portId(b.p)];
@@ -250,7 +257,7 @@ function compute() {
       res[W.d.id][W.p] = { role: 'Desg', state: 'FWD', cost: pcCost(W.p) };
       if (!res[Lo.d.id][Lo.p]) res[Lo.d.id][Lo.p] = { role: 'Altn', state: 'BLK', cost: pcCost(Lo.p) };
     }
-    st.stp[v] = { root: root && root.id, cost, bid: B, ports: res, nodes: nodes.map(d => d.id) };
+    st.stp[v] = { root: root && root.id, rootOf, cost, bid: B, ports: res, nodes: nodes.map(d => d.id) };
   }
   const stpFwd = (d, p, v) => { if (!isSw(d)) return true; const s = st.stp[v]; if (!s || !s.ports[d.id]) return true; const r = s.ports[d.id][p]; return !r || r.state === 'FWD'; };
 
@@ -510,7 +517,7 @@ function walkL2(st, from, to, pkt, ev, label) {
 function portOk(op, ports, p) { if (!op) return true; if (p == null) return false; switch (op) { case 'eq': return ports.includes(p); case 'neq': return !ports.includes(p); case 'gt': return p > ports[0]; case 'lt': return p < ports[0]; case 'range': return p >= ports[0] && p <= ports[1]; } return false; }
 function addrOk(a, ip) { if (!a || a.any) return true; if (ip == null) return false; return a.host ? ip === a.host : wildMatch(ip, a.ip, a.wild); }
 function aclCheck(d, name, pkt, count = true) {
-  const acl = d.cfg.acls[name]; if (!acl || !acl.entries.length) return true;
+  const acl = (d.cfg.acls || {})[name]; if (!acl || !acl.entries.length) return true;
   for (const e of acl.entries) {
     if (e.remark) continue;
     let m = addrOk(e.src, pkt.src);
@@ -888,6 +895,7 @@ class Term {
     if (!l.trim()) { this.print(this.prompt()); return; }
     if (!l.trim().startsWith('!')) this.hist.push(l.trim());
     if (/\?$/.test(l)) { this.help(l.slice(0, -1)); this.print(this.prompt()); this.prefill = l.slice(0, -1); return; }
+    this.hint = null;
     try { this.exec(l.trim()); } catch (e) { console.error(e); this.print('% Internal simulator error: ' + e.message + '\n'); }
     if (!this.ask && !this.closed && !this.sub) this.print(this.prompt());
     afterCommand(this.d);
@@ -911,6 +919,7 @@ class Term {
     this.err(first, toks, line);
   }
   err(r, toks, line) {
+    this.hint = cmdHint(this, toks, r);
     if (r.err === 'incomplete') { this.print('% Incomplete command.\n\n'); return; }
     if (r.err === 'ambiguous') { this.print(`% Ambiguous command:  "${line}"\n`); return; }
     if ((this.mode === 'user' || this.mode === 'priv') && r.pos === 0 && toks.length === 1) {
@@ -941,6 +950,19 @@ class Term {
 }
 
 Term.prototype.afterSub = function () { this.print(this.prompt()); };
+const MODE_AR = { user: ['وضع المستخدم', 'user EXEC', '>'], priv: ['الوضع المميّز', 'privileged EXEC', '#'], config: ['وضع الإعداد العام', 'global configuration', '(config)#'], if: ['وضع إعداد الواجهة', 'interface configuration', '(config-if)#'], line: ['وضع إعداد الخط', 'line configuration', '(config-line)#'], vlan: ['وضع الـVLAN', 'VLAN configuration', '(config-vlan)#'], ospf: ['وضع إعداد OSPF', 'router configuration', '(config-router)#'], rip: ['وضع إعداد RIP', 'router configuration', '(config-router)#'], dhcp: ['وضع مجمع DHCP', 'DHCP pool', '(dhcp-config)#'] };
+const MODE_HOW = { priv: ['اكتب enable', 'type enable'], config: ['اكتب configure terminal', 'type configure terminal'], if: ['اكتب interface ثم اسم المنفذ', 'type interface <name>'], line: ['اكتب line console 0 أو line vty 0 15', 'type line console 0 or line vty 0 15'], vlan: ['اكتب vlan ورقمها', 'type vlan <id>'], ospf: ['اكتب router ospf 1', 'type router ospf 1'], rip: ['اكتب router rip', 'type router rip'], dhcp: ['اكتب ip dhcp pool ثم الاسم', 'type ip dhcp pool <name>'] };
+function cmdHint(t, toks, r) {
+  if (r.err !== 'invalid' || !toks.length) return null;
+  const sfx = isSw(t.d) ? '_sw' : '_rt';
+  for (const m of ['priv', 'config', 'if', 'line', 'vlan', 'ospf', 'rip', 'dhcp']) {
+    if (m === t.mode) continue; const T = TABLES[m + sfx] || TABLES[m]; if (!T) continue;
+    const x = matchTrie(T, toks);
+    if (x.ok || x.err === 'incomplete') { const a = MODE_AR[m], h = MODE_HOW[m]; return L(`هذا الأمر يُكتب في ${a[0]} ${a[2]} — أنت الآن في ${MODE_AR[t.mode] ? MODE_AR[t.mode][0] + ' ' + MODE_AR[t.mode][2] : t.mode}. للانتقال: ${h[0]}.`, `This command belongs to ${a[1]} mode ${a[2]} — you are in ${MODE_AR[t.mode] ? MODE_AR[t.mode][1] : t.mode} mode. To get there: ${h[1]}.`); }
+  }
+  if (t.mode === 'user' && /^(conf|configure|copy|write|reload|erase|clear|debug)/i.test(toks[0])) return L('هذا الأمر يحتاج الوضع المميّز #. اكتب enable أولاً.', 'This command needs privileged mode #. Type enable first.');
+  return L('تحقّق من الإملاء، أو اكتب ? لعرض الأوامر المتاحة في هذا الوضع.', 'Check the spelling, or type ? to list the commands available in this mode.');
+}
 function bootText(d) {
   if (isRt(d)) return `System Bootstrap, Version 15.1(4)M4, RELEASE SOFTWARE (fc1)\nCopyright (c) 2010 by cisco Systems, Inc.\nCisco CISCO2911/K9 (revision 1.0) with 491520K/32768K bytes of memory.\nProcessor board ID FTX152400KS\n3 Gigabit Ethernet interfaces\nDRAM configuration is 64 bits wide with parity disabled.\n255K bytes of non-volatile configuration memory.\n249856K bytes of ATA System CompactFlash 0 (Read/Write)\n`;
   return `C2960 Boot Loader (C2960-HBOOT-M) Version 12.2(25r)FX, RELEASE SOFTWARE (fc4)\nCisco WS-C2960-24TT-L (PowerPC405) processor (revision B0) with 65536K bytes of memory.\n24 FastEthernet interfaces\n2 Gigabit Ethernet interfaces\n64K bytes of flash-simulated non-volatile configuration memory.\nBase ethernet MAC Address       : ${macColon(d.mac)}\n`;
@@ -1189,6 +1211,7 @@ function ifEnter(t, name, neg) {
   }
 }
 
+const CFG_SW_ACL = () => CFG_RT.filter(([p]) => /^(access-list|ip access-list standard)/.test(p));
 const CFG_SW = [
   ['vlan NUMS', (t, a, n) => {
     const vs = parseVlanList(a[1]); if (!vs || vs.some(v => v < 1 || v > 4094)) { t.print('Command rejected: Bad VLAN list\n'); return; }
@@ -1470,7 +1493,7 @@ function mkCfg(list) {
   return main;
 }
 // fix arg offsets: under "no", args[0] is "no" → slice(1) above restores original indexes
-TABLES.config_sw = mkCfg([...CFG_COMMON, ...CFG_SW]);
+TABLES.config_sw = mkCfg([...CFG_COMMON, ...CFG_SW, ...CFG_SW_ACL()]);
 TABLES.config_rt = mkCfg([...CFG_COMMON, ...CFG_RT]);
 TABLES.if_sw = mkCfg(IF_SW); TABLES.range_sw = TABLES.if_sw;
 TABLES.if_rt = mkCfg(IF_RT); TABLES.subif_rt = TABLES.if_rt; TABLES.range_rt = TABLES.if_rt;
@@ -1656,11 +1679,11 @@ function showSTP(d, vf) {
       const mode = st.mode[d.id + p] || swMode(d, p), c = d.cfg.ifs[p];
       if (mode === 'access' ? c.access === v : allowedHas(c, v)) ports.push(p);
     }
-    if (!ports.length && !(S.root === d.id)) continue;
-    const me = S.bid[d.id], rt = S.bid[S.root], rp = Object.entries(S.ports[d.id] || {}).find(([p, x]) => x.role === 'Root');
+    if (!ports.length && !((S.rootOf && S.rootOf[d.id]) === d.id)) continue;
+    const myRoot = (S.rootOf && S.rootOf[d.id]) || S.root; const me = S.bid[d.id], rt = S.bid[myRoot], rp = Object.entries(S.ports[d.id] || {}).find(([p, x]) => x.role === 'Root');
     o.push('VLAN' + String(v).padStart(4, '0'), '  Spanning tree enabled protocol ' + (d.cfg.stp.mode === 'rapid-pvst' ? 'rstp' : 'ieee'));
     o.push(`  Root ID    Priority    ${rt.prio}`, `             Address     ${rt.mac.toUpperCase()}`);
-    if (S.root === d.id) o.push('             This bridge is the root'); else o.push(`             Cost        ${S.cost[d.id]}`, `             Port        ${portNum(d, rp[0])}(${longIf(rp[0])})`);
+    if (myRoot === d.id || !rp) o.push('             This bridge is the root'); else o.push(`             Cost        ${S.cost[d.id]}`, `             Port        ${portNum(d, rp[0])}(${longIf(rp[0])})`);
     o.push('             Hello Time  2 sec  Max Age 20 sec  Forward Delay 15 sec', '');
     o.push(`  Bridge ID  Priority    ${me.prio}  (priority ${me.prio - v} sys-id-ext ${v})`, `             Address     ${d.mac.toUpperCase()}`, '             Hello Time  2 sec  Max Age 20 sec  Forward Delay 15 sec', '             Aging Time  20', '');
     o.push('Interface        Role Sts Cost      Prio.Nbr Type', '---------------- ---- --- --------- -------- --------------------------------');
@@ -1874,7 +1897,7 @@ function showNatStats(d) {
 }
 function showAcl(d, only) {
   const o = [];
-  for (const [k, a] of Object.entries(d.cfg.acls)) {
+  for (const [k, a] of Object.entries(d.cfg.acls || {})) {
     if (only && k !== only) continue;
     o.push(`${a.type === 'ext' ? 'Extended' : 'Standard'} IP access list ${k}`);
     for (const e of a.entries) if (!e.remark) o.push(`    ${e.seq} ${aceText(e, a.type === 'ext')}${e.hits ? ` (${e.hits} match(es))` : ''}`);
@@ -1938,7 +1961,7 @@ const SHOW = buildTrie([
   ['mac address-table interface IFACE', (t, a) => isSw(t.d) ? showMac(t.d, null, a[3]) : null],
   ['spanning-tree', t => isSw(t.d) ? showSTP(t.d) : null],
   ['spanning-tree vlan NUM', (t, a) => isSw(t.d) ? showSTP(t.d, +a[2]) : null],
-  ['spanning-tree summary', t => isSw(t.d) ? `Switch is in ${t.d.cfg.stp.mode} mode\nRoot bridge for: ${Object.entries(compute().stp).filter(([v, s]) => s.root === t.d.id).map(([v]) => 'VLAN' + String(v).padStart(4, '0')).join(', ') || 'none'}\nExtended system ID           is enabled\nPortfast Default             is ${t.d.cfg.stp.pfDefault ? 'enabled' : 'disabled'}\nPortFast BPDU Guard Default  is ${t.d.cfg.stp.bgDefault ? 'enabled' : 'disabled'}\nPortfast BPDU Filter Default is disabled\nLoopguard Default            is disabled\nEtherChannel misconfig guard is disabled\nUplinkFast                   is disabled\nBackboneFast                 is disabled\nConfigured Pathcost method used is short` : null],
+  ['spanning-tree summary', t => isSw(t.d) ? `Switch is in ${t.d.cfg.stp.mode} mode\nRoot bridge for: ${Object.entries(compute().stp).filter(([v, s]) => (s.rootOf ? s.rootOf[t.d.id] : s.root) === t.d.id).map(([v]) => 'VLAN' + String(v).padStart(4, '0')).join(', ') || 'none'}\nExtended system ID           is enabled\nPortfast Default             is ${t.d.cfg.stp.pfDefault ? 'enabled' : 'disabled'}\nPortFast BPDU Guard Default  is ${t.d.cfg.stp.bgDefault ? 'enabled' : 'disabled'}\nPortfast BPDU Filter Default is disabled\nLoopguard Default            is disabled\nEtherChannel misconfig guard is disabled\nUplinkFast                   is disabled\nBackboneFast                 is disabled\nConfigured Pathcost method used is short` : null],
   ['etherchannel summary', t => isSw(t.d) ? showEC(t.d) : null],
   ['etherchannel port-channel', t => isSw(t.d) ? showEC(t.d) : null],
   ['port-security', t => isSw(t.d) ? showPS(t.d) : null],
@@ -2541,6 +2564,7 @@ function nlabInit(root) {
         <button class="nl-pb" data-tool="add:server" title="Server"><svg viewBox="-34 -26 68 50">${icon('server')}</svg><small>${L('خادم', 'Server')}</small></button>
         <button class="nl-pb" data-tool="cable" title="${L('كابل نحاسي (اختيار تلقائي للنوع)', 'Copper cable (automatic type)')}">〰<small>${L('كابل', 'Cable')}</small></button>
         <button class="nl-pb" data-tool="delete" title="${L('حذف جهاز أو كابل', 'Delete a device or cable')}">✖<small>${L('حذف', 'Delete')}</small></button>
+        <span class="nl-zoom"><button class="nl-pb sm" id="nlZin" title="${L('تكبير', 'Zoom in')}">＋</button><button class="nl-pb sm" id="nlZout" title="${L('تصغير', 'Zoom out')}">－</button><button class="nl-pb sm" id="nlZfit" title="${L('ملاءمة الطوبولوجيا', 'Fit topology')}">⤢</button></span>
         <label class="nl-chk"><input type="checkbox" id="nlLbl" checked> ${L('أسماء المنافذ', 'Port labels')}</label>
         <span class="nl-hint" id="nlHint"></span>
       </div>
@@ -2578,6 +2602,9 @@ function nlabInit(root) {
   $('#nlFilt', root).innerHTML = Object.keys(UI.filt).map(k => `<label style="color:${PCOL[k]}"><input type="checkbox" data-f="${k}" checked>${k}</label>`).join(' ');
   $('#nlFilt', root).onchange = e => { const k = e.target.dataset.f; if (k) UI.filt[k] = e.target.checked ? 1 : 0; };
   stageEvents();
+  $('#nlZin', root).onclick = () => zoomBy(0.8); $('#nlZout', root).onclick = () => zoomBy(1.25); $('#nlZfit', root).onclick = () => fitView();
+  UI.svg.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); const p = svgPt(e); zoomBy(e.deltaY > 0 ? 1.12 : 0.89, p); }, { passive: false });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && UI.root.contains(document.activeElement) === false) { if (UI.tool !== 'select') setTool('select'); $('#nlPop', root).hidden = true; } });
   UIREFRESH = () => { render(); refreshWins(); };
   UIFLOW = res => flow(res);
   const q = new URLSearchParams(location.search).get('e');
@@ -2586,6 +2613,10 @@ function nlabInit(root) {
   setInterval(() => { const v = NET.ver; if (v !== UI.lastVer) { UI.lastVer = v; render(); } }, 600);
 }
 let UIREFRESH = null, UIFLOW = null;
+UI.vb = { x: 0, y: 0, w: 1000, h: 560 };
+function applyVB() { const v = UI.vb; UI.svg.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`); }
+function zoomBy(k, p) { const v = UI.vb; const cx = p ? p.x : v.x + v.w / 2, cy = p ? p.y : v.y + v.h / 2; const w = Math.max(300, Math.min(3000, v.w * k)), h = w * 0.56; UI.vb = { x: cx - (cx - v.x) * w / v.w, y: cy - (cy - v.y) * h / v.h, w, h }; applyVB(); }
+function fitView() { const ds = Object.values(NET.devs); if (!ds.length) { UI.vb = { x: 0, y: 0, w: 1000, h: 560 }; applyVB(); return; } const xs = ds.map(d => d.x), ys = ds.map(d => d.y); let x0 = Math.min(...xs) - 80, x1 = Math.max(...xs) + 80, y0 = Math.min(...ys) - 60, y1 = Math.max(...ys) + 70; let w = Math.max(x1 - x0, (y1 - y0) / 0.56, 600), h = w * 0.56; const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; UI.vb = { x: cx - w / 2, y: cy - h / 2, w, h }; applyVB(); }
 function flash(s) { const n = $('#nlHint', UI.root); n.textContent = s; n.classList.add('show'); clearTimeout(flash.t); flash.t = setTimeout(() => { n.textContent = UI.tool === 'cable' ? cableHint() : ''; n.classList.remove('show'); }, 2600); }
 function setTool(t) { UI.tool = t; UI.cableA = null; UI.root.querySelectorAll('.nl-pb').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); $('#nlPop', UI.root).hidden = true; $('#nlHint', UI.root).textContent = t === 'cable' ? cableHint() : t.startsWith('add:') ? L('انقر في مساحة العمل لإضافة الجهاز', 'Click in the workspace to place the device') : t === 'delete' ? L('انقر على جهاز أو كابل لحذفه', 'Click a device or cable to delete it') : ''; UI.svg.classList.toggle('cable', t === 'cable'); render(); }
 const cableHint = () => UI.cableA ? L('اختر الجهاز الثاني', 'Pick the second device') : L('اختر الجهاز الأول ثم المنفذ', 'Pick the first device, then its port');
@@ -2625,7 +2656,7 @@ function render() {
   let sD = '';
   for (const d of Object.values(NET.devs)) {
     const sel = UI.cableA && UI.cableA.d === d;
-    sD += `<g class="nl-dev${sel ? ' sel' : ''}" data-d="${d.id}" transform="translate(${d.x},${d.y})"><rect x="-36" y="-30" width="72" height="56" rx="8" class="bx"/>${icon(d.type)}<text y="${isHost(d) ? 34 : 30}" class="dn">${esc(d.name)}</text><text y="${isHost(d) ? 46 : 42}" class="dm">${MODEL[d.type]}</text></g>`;
+    sD += `<g class="nl-dev${sel ? ' sel' : ''}${d.off ? ' off' : ''}" data-d="${d.id}" transform="translate(${d.x},${d.y})"><rect x="-36" y="-30" width="72" height="56" rx="8" class="bx"/>${icon(d.type)}<text y="${isHost(d) ? 34 : 30}" class="dn">${esc(d.name)}</text><text y="${isHost(d) ? 46 : 42}" class="dm">${MODEL[d.type]}</text></g>`;
   }
   gD.innerHTML = sD;
 }
@@ -2639,9 +2670,23 @@ function stageEvents() {
     if (UI.tool === 'delete') { if (g) { const d = NET.devs[g.dataset.d]; closeWin(d.id); delDevice(d); } else if (lk) delLink(NET.links.find(l => l.id === lk.dataset.l)); render(); return; }
     if (UI.tool === 'cable') { if (g) portMenu(NET.devs[g.dataset.d], e); return; }
     if (g) { const d = NET.devs[g.dataset.d]; drag = { d, dx: pt.x - d.x, dy: pt.y - d.y, moved: false }; svg.setPointerCapture(e.pointerId); }
+    else if (!lk) { drag = { pan: true, sx: e.clientX, sy: e.clientY, vb: Object.assign({}, UI.vb), moved: false }; svg.setPointerCapture(e.pointerId); }
   });
-  svg.addEventListener('pointermove', e => { if (!drag) return; const pt = svgPt(e); const nx = Math.max(40, Math.min(960, pt.x - drag.dx)), ny = Math.max(36, Math.min(520, pt.y - drag.dy)); if (Math.abs(nx - drag.d.x) + Math.abs(ny - drag.d.y) > 2) drag.moved = true; drag.d.x = Math.round(nx); drag.d.y = Math.round(ny); render(); });
-  svg.addEventListener('pointerup', () => { if (drag && !drag.moved) openWin(drag.d); drag = null; });
+  svg.addEventListener('dblclick', e => { const g = e.target.closest('.nl-dev'); if (!g || UI.tool !== 'select') return; renameDev(NET.devs[g.dataset.d]); });
+  svg.addEventListener('pointermove', e => { if (!drag) return;
+    if (drag.pan) { const r = svg.getBoundingClientRect(), k = UI.vb.w / r.width; UI.vb.x = drag.vb.x - (e.clientX - drag.sx) * k; UI.vb.y = drag.vb.y - (e.clientY - drag.sy) * k; if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 3) drag.moved = true; applyVB(); return; }
+    const pt = svgPt(e); const nx = pt.x - drag.dx, ny = pt.y - drag.dy; if (Math.abs(nx - drag.d.x) + Math.abs(ny - drag.d.y) > 2) drag.moved = true; drag.d.x = Math.round(nx); drag.d.y = Math.round(ny); render(); });
+  svg.addEventListener('pointerup', () => { if (drag && !drag.pan && !drag.moved) { const d = drag.d; clearTimeout(UI.ot); UI.ot = setTimeout(() => { if (!UI.renaming) openWin(d); }, 230); } drag = null; });
+}
+function renameDev(d) {
+  clearTimeout(UI.ot); UI.renaming = true;
+  const r = UI.svg.getBoundingClientRect(), st = $('#nlStage', UI.root).getBoundingClientRect(), k = r.width / UI.vb.w;
+  const inp = h('input', { class: 'nl-ren', value: d.name, dir: 'ltr' });
+  inp.style.left = (r.left - st.left + (d.x - UI.vb.x) * k - 60) + 'px'; inp.style.top = (r.top - st.top + (d.y - UI.vb.y + 26) * k) + 'px';
+  $('#nlStage', UI.root).appendChild(inp); inp.focus(); inp.select();
+  const done = ok => { if (ok && inp.value.trim()) { d.name = inp.value.trim().slice(0, 24); if (isHost(d)) d.cfg && (d.cfg.hostname = d.name); render(); refreshWins(); } inp.remove(); UI.renaming = false; };
+  inp.onkeydown = e => { if (e.key === 'Enter') done(true); else if (e.key === 'Escape') done(false); };
+  inp.onblur = () => done(true);
 }
 function portMenu(d, e) {
   const pop = $('#nlPop', UI.root); const free = d.ports;
@@ -2694,7 +2739,10 @@ function termView(body, sess, bufKey, holder) {
   const paint = () => { const b = holder[bufKey] || ''; out.textContent = b; out.scrollTop = out.scrollHeight; };
   holder.paint = paint; paint();
   let hi = -1;
-  const send = line => { sess.input(line); if (sess.prefill != null) { inp.value = sess.prefill; sess.prefill = null; } };
+  const hb = h('div', { class: 'nl-hintbar', hidden: '' }); wrap.insertBefore(hb, inp);
+  const tools = h('div', { class: 'nl-fs' }, `<button data-k="-1" title="${L('تصغير الخط', 'Smaller text')}">A−</button><button data-k="1" title="${L('تكبير الخط', 'Larger text')}">A+</button><button data-k="c" title="${L('نسخ نص الشاشة', 'Copy screen text')}">📋</button>`); wrap.prepend(tools);
+  tools.onclick = e => { const k = e.target.dataset.k; if (!k) return; if (k === 'c') { try { navigator.clipboard.writeText(out.textContent); } catch (x) {} return; } UI.tfs = Math.max(10, Math.min(24, (UI.tfs || 13) + +k)); UI.root.style.setProperty('--tfs', UI.tfs + 'px'); };
+  const send = line => { sess.input(line); if (sess.prefill != null) { inp.value = sess.prefill; sess.prefill = null; } if (sess.hint) { hb.textContent = '💡 ' + sess.hint; hb.hidden = false; } else hb.hidden = true; };
   inp.addEventListener('keydown', e => {
     if (e.key === 'Enter') { const v = inp.value; inp.value = ''; hi = -1; send(v); e.preventDefault(); }
     else if (e.key === 'Tab') { e.preventDefault(); if (sess.complete) inp.value = sess.complete(inp.value); }
@@ -2716,11 +2764,16 @@ function devConsole(d) {
   }
   return d.con;
 }
-function cliView(d, body) { const t = devConsole(d); body.appendChild(h('div', { class: 'nl-note' }, L('واجهة IOS — اكتب الأوامر كما في الجهاز الحقيقي (تدعم الاختصارات، ? للمساعدة، Tab للإكمال، ↑ للسجل، Ctrl+Z للخروج إلى #).', 'IOS command line — type commands as on the real device (abbreviations, ? help, Tab completion, ↑ history, Ctrl+Z to exit to #).'))); d.term = termView(body, t, 'cbuf', d); }
+function cliView(d, body) { if (d.off) { body.innerHTML = `<p class="nl-note">${L('الجهاز مطفأ. شغّله من تبويب المنافذ.', 'The device is off. Power it on from the Ports tab.')}</p>`; return; } const t = devConsole(d); body.appendChild(h('div', { class: 'nl-note' }, L('واجهة IOS — اكتب الأوامر كما في الجهاز الحقيقي (تدعم الاختصارات، ? للمساعدة، Tab للإكمال، ↑ للسجل، Ctrl+Z للخروج إلى #).', 'IOS command line — type commands as on the real device (abbreviations, ? help, Tab completion, ↑ history, Ctrl+Z to exit to #).'))); d.term = termView(body, t, 'cbuf', d); }
 function portsView(d, body) {
-  const st = compute();
+  const st = compute(); setTimeout(() => { const b = $('#nlPow', body); if (b) b.onclick = () => { powerToggle(d); portsView(d, body); }; });
   const rows = d.ports.map(p => { const pr = peerOf(d, p); const col = linkAt(d, p) ? portLight(d, p) : '#999'; return `<tr><td><span class="dot" style="background:${col}"></span>${longIf(p)}</td><td>${st.portStatus[d.id + p]}</td><td>${pr ? esc(pr.dev.name) + ' ' + pr.port : '—'}</td><td dir="ltr">${d.pmac[p] || ''}</td></tr>`; }).join('');
-  body.innerHTML = `<div class="nl-tbl"><table><thead><tr><th>${L('المنفذ', 'Port')}</th><th>${L('الحالة', 'Status')}</th><th>${L('موصول بـ', 'Connected to')}</th><th>MAC</th></tr></thead><tbody>${rows}</tbody></table></div><p class="nl-note">${L('الأخضر: يمرر · البرتقالي: محجوب بـ STP أو غير منضم للحزمة · الأحمر: مطفأ أو غير موصول', 'Green: forwarding · Amber: STP-blocked or not bundled · Red: down or unplugged')}</p>`;
+  body.innerHTML = `<div class="nl-pw"><button class="nl-b${d.off ? '' : ' on'}" id="nlPow">⏻ ${d.off ? L('الجهاز مطفأ — تشغيل', 'Device is off — power on') : L('الجهاز يعمل — إطفاء', 'Device is on — power off')}</button><small>${L('عند الإطفاء تضيع الإعدادات غير المحفوظة (running-config) ويعود الجهاز إلى startup-config.', 'Powering off loses the unsaved running-config; the device restarts from startup-config.')}</small></div><div class="nl-tbl"><table><thead><tr><th>${L('المنفذ', 'Port')}</th><th>${L('الحالة', 'Status')}</th><th>${L('موصول بـ', 'Connected to')}</th><th>MAC</th></tr></thead><tbody>${rows}</tbody></table></div><p class="nl-note" style="margin-top:6px">${L('الأخضر: يمرر · البرتقالي: محجوب بـ STP أو غير منضم للحزمة · الأحمر: مطفأ أو غير موصول', 'Green: forwarding · Amber: STP-blocked or not bundled · Red: down or unplugged')}</p>`;
+}
+function powerToggle(d) {
+  if (!d.off) { d.off = true; if (d.con) d.con.print('\n'); }
+  else { d.off = false; d.cfg = d.saved ? clone(d.saved) : freshCfg(d); d.rt = { arp: {}, mac: {}, nat: [], nd: {}, leases: {}, history: [], cnt: {} }; d.booted = false; if (d.con) { TERMS.delete(d.con); d.con = null; d.cbuf = ''; } }
+  NET.ver++; render(); refreshWins();
 }
 function deskView(d, body, w) {
   body.innerHTML = `<div class="nl-desk"><button data-a="ipcfg">🌐<span>${L('إعداد IP', 'IP Configuration')}</span></button><button data-a="cmd">⌨<span>${L('موجّه الأوامر', 'Command Prompt')}</span></button><button data-a="web">🧭<span>${L('متصفح الويب', 'Web Browser')}</span></button></div>`;
@@ -2826,7 +2879,7 @@ function deserialize(s) {
   TERMS.clear();
   NET.devs = {}; NET.links = o.links; NET.seq = o.seq;
   for (const x of o.devs) { const d = Object.assign({}, x); d.rt = { arp: {}, mac: {}, nat: [], nd: {}, leases: (x.rt && x.rt.leases) || {}, history: [], cnt: {} }; d.booted = true; NET.devs[d.id] = d; }
-  NET.ver++; render();
+  NET.ver++; render(); fitView();
 }
 
 /* ---------- experiments ---------- */
@@ -2841,7 +2894,7 @@ function loadExp(id) {
     if (e.init) e.init();
     for (const st of e.steps) st.done = false;
   }
-  render(); sideView(); try { history.replaceState(null, '', '?e=' + id); } catch (x) {}
+  render(); fitView(); sideView(); try { history.replaceState(null, '', '?e=' + id); } catch (x) {}
 }
 function sideView() {
   const s = $('#nlSide', UI.root); const e = UI.exp;
@@ -2851,11 +2904,12 @@ function sideView() {
   <details class="nl-th"><summary>${L('الفكرة النظرية باختصار', 'Theory in brief')}</summary><p>${L(e.thAr, e.thEn || e.thAr)}</p></details>
   <details class="nl-th" open><summary>${L('جدول العناوين', 'Addressing table')}</summary>${tbl}</details>
   <div class="nl-acts"><button class="nl-b" id="nlAll">⚡ ${L('تطبيق كل الخطوات', 'Apply all steps')}</button><button class="nl-b" id="nlChk">✔ ${L('تحقّق من النتائج', 'Check results')}</button></div>
-  <ol class="nl-steps">${e.steps.map((st, i) => `<li data-i="${i}" class="${st.done ? 'done' : ''}"><div class="st"><b>${L(st.ar, st.en || st.ar)}</b>${st.cli ? `<code dir="ltr">${esc(st.dev)}: ${esc(st.cli.filter(c => c !== '').slice(0, 3).join(' · '))}${st.cli.length > 3 ? ' …' : ''}</code>` : ''}${st.nAr ? `<small>${L(st.nAr, st.nEn || st.nAr)}</small>` : ''}</div><button class="nl-go">▶ ${L('تطبيق', 'Apply')}</button></li>`).join('')}</ol>
+  <ol class="nl-steps">${e.steps.map((st, i) => `<li data-i="${i}" class="${st.done ? 'done' : ''}"><div class="st"><b>${L(st.ar, st.en || st.ar)}</b>${st.cli || st.cmd ? `<details class="nl-cmds"><summary dir="ltr">${esc(st.dev)}: ${esc([].concat(st.cli || st.cmd).filter(c => c !== '').slice(0, 3).join(' · '))}${[].concat(st.cli || st.cmd).length > 3 ? ' …' : ''}</summary><pre dir="ltr">${esc([].concat(st.cli || st.cmd).map(c => c === '' ? '(Enter)' : c).join('\n'))}</pre><button class="nl-cp" data-i="${i}">📋 ${L('نسخ الأوامر', 'Copy commands')}</button><small>${L('اكتبها بنفسك في نافذة الجهاز، أو الصقها كلها مرة واحدة.', 'Type them yourself in the device window, or paste them all at once.')}</small></details>` : ''}${st.nAr ? `<small>${L(st.nAr, st.nEn || st.nAr)}</small>` : ''}</div><button class="nl-go">▶ ${L('تطبيق', 'Apply')}</button></li>`).join('')}</ol>
   <h4>${L('التحقق', 'Verification')}</h4><ul class="nl-ver">${(e.checks || []).map((c, i) => `<li data-c="${i}"><span class="mk">○</span> ${L(c.ar, c.en || c.ar)}</li>`).join('')}</ul>
   ${e.qAr ? `<details class="nl-th"><summary>${L('أسئلة المناقشة', 'Discussion questions')}</summary><ol>${e.qAr.map(q => `<li>${q}</li>`).join('')}</ol></details>` : ''}`;
   s.querySelectorAll('.nl-steps li').forEach(li => $('.nl-go', li).onclick = () => runStep(+li.dataset.i));
-  $('#nlAll', s).onclick = async () => { for (let i = 0; i < e.steps.length; i++) { if (e.steps[i].done) continue; if (e.steps[i].manualOnly) continue; await runStep(i); } };
+  s.querySelectorAll('.nl-cp').forEach(b => b.onclick = () => { const st = e.steps[+b.dataset.i]; try { navigator.clipboard.writeText([].concat(st.cli || st.cmd).join('\n')); flash(L('نُسخت الأوامر', 'Commands copied')); } catch (x) {} if (st.dev) openWin(devByName(st.dev), st.cli ? 'cli' : 'cmd'); });
+  $('#nlAll', s).onclick = async () => { for (let i = 0; i < e.steps.length; i++) { if (e.steps[i].done) continue; if (e.steps[i].manualOnly) continue; await runStep(i); } runChecks(); };
   $('#nlChk', s).onclick = () => runChecks();
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
