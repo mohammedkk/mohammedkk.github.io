@@ -9,7 +9,7 @@ service cloud.firestore {
         || request.auth.token.firebase.sign_in_provider == 'google.com');
     }
     function admin() {
-      return signedIn() && request.auth.token.email != null
+      return verified() && request.auth.token.email != null
         && request.auth.token.email.lower() in ['mhmdhmazahkut@gmail.com', 'mohammad.hamzah@uowasit.edu.iq'];
     }
 

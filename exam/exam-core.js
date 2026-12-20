@@ -171,7 +171,7 @@ X.photoQuality = canvas => {
 };
 
 X.ADMINS = ["mhmdhmazahkut@gmail.com", "mohammad.hamzah@uowasit.edu.iq"];
-X.isAdmin = u => !!u && X.ADMINS.includes((u.email || "").toLowerCase());
+X.isAdmin = u => !!u && X.ADMINS.includes((u.email || "").toLowerCase()) && (u.emailVerified || (u.providerData || []).some(p => p.providerId === "google.com"));
 X.BASE = location.origin;
 window.EXAM = X;
 })();

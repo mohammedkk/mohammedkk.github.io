@@ -23,9 +23,10 @@ function myResults() {
   if (typeof firebase === "undefined") return;
   try { firebase.app(); } catch (e) { return setTimeout(myResults, 300); }
   firebase.auth().onAuthStateChanged(u => {
-    if (!u) return;
+    if (!u) { $("my-res").hidden = false; X.authBox($("my-rows"), bi("سجّل الدخول ليصلك كل امتحان تقدّمه ونتيجته هنا.", "Sign in so every exam you take and its result reach you here.")); return; }
+    $("my-rows").innerHTML = "";
     firebase.firestore().collection("examResults").doc(u.uid).collection("r").orderBy("at", "desc").limit(30).onSnapshot(q => {
-      if (q.empty) return; $("my-res").hidden = false;
+      if (q.empty) { $("my-res").hidden = true; return; } $("my-res").hidden = false;
       $("my-rows").innerHTML = q.docs.map(d => { const r = d.data(), ty = X.typeName(r.type), t = r.title || {};
         return `<div class="meta" style="margin:8px 0;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;display:block">
           <b>${bi(esc(t.ar || ""), esc(t.en || ""))}</b> · ${bi(esc(ty[0]), esc(ty[1]))}<br>
@@ -57,6 +58,7 @@ const metaHTML = (title, type, n, dur, maxX, weight) => `
 ${weight ? `<div><span>${bi("الدرجة", "Marks")}</span><b>${weight}</b></div>` : ""}${S.expNames && S.expNames.length ? `<div style="grid-column:1/-1"><span>${bi("التجارب الداخلة في الامتحان", "Experiments in this exam")}</span><b style="font-size:14.5px;font-weight:500">${S.expNames.map(e => bi(esc(e[0]) + ". " + esc(e[1]), esc(e[0]) + ". " + esc(e[2]))).join("<br>")}</b></div>` : ""}`;
 
 // ---------- online ----------
+function showSignin() { $("j-signin").hidden = false; X.authBox($("j-signin"), bi("سجّل الدخول بحساب الامتحانات قبل الدخول. أول مرة؟ اكتب بريدك وكلمة سر واضغط «حساب جديد».", "Sign in to your exam account first. First time? Type your email and a password and press New account.")); }
 function startOnline(sid) {
   S.mode = "on"; S.sid = sid; show("join");
   if (typeof firebase === "undefined") return err("j-err", "لا يوجد اتصال بالإنترنت. اطلب من الأستاذ تشغيل الامتحان بوضع «بدون إنترنت».", "No internet connection. Ask the teacher to run the exam in offline mode.");
@@ -64,15 +66,14 @@ function startOnline(sid) {
   S.db = firebase.firestore();
   firebase.auth().onAuthStateChanged(async u => {
     S.user = u;
-    $("j-login").href = "/login.html?next=" + encodeURIComponent("/exam/#j=" + sid);
     let ex;
-    try { ex = await S.db.collection("exams").doc(sid).get(); } catch (e) { if (!u) { $("j-signin").hidden = false; return; } return err("j-err", "تعذّر قراءة الامتحان. تأكد من الإنترنت.", "Could not load the exam. Check the connection."); }
+    try { ex = await S.db.collection("exams").doc(sid).get(); } catch (e) { if (!u) { showSignin(); return; } return err("j-err", "تعذّر قراءة الامتحان. تأكد من الإنترنت.", "Could not load the exam. Check the connection."); }
     if (!ex.exists) return err("j-err", "لا يوجد امتحان بهذا الرمز.", "No exam with this code.");
     S.ex = ex.data();
     S.expNames = (S.ex.exps || []).map(e => [e.k, e.ar, e.en]); S.prac = S.ex.prac || null;
     $("j-title").innerHTML = bi(esc(S.ex.title.ar) + " · " + X.typeName(S.ex.type)[0], esc(S.ex.title.en) + " · " + X.typeName(S.ex.type)[1]);
     $("j-meta").innerHTML = metaHTML(S.ex.title, S.ex.type, S.ex.n, S.ex.dur, S.ex.maxExits, S.ex.weight);
-    if (!u) { $("j-signin").hidden = false; return; }
+    if (!u) { showSignin(); return; }
     $("j-signin").hidden = true;
     const att = await S.db.collection("exams").doc(sid).collection("att").doc(u.uid).get().catch(() => null);
     if (att && att.exists) { const a = att.data(); if (a.done) return finishedView(a); S.name = a.name; S.stage = a.stage; S.ans = a.ans || {}; S.exits = a.exits || 0; return waitRoom(); }
