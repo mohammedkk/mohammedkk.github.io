@@ -129,7 +129,8 @@ X.scanner = async (video, onText) => {
 //   P: R1 and R2 in parallel, measure the current in the R2 branch.
 // With rand, each student gets their own source voltage and resistors from the board values (seeded).
 // Two marked items: the ohmmeter reading of the resistor that matters, and the measured quantity.
-X.RES = [1.2, 1.8, 2, 2.2, 3.3, 4.7, 5.6, 6.8, 8.2, 10];
+// only values that exist on the lab's main board (1 kΩ left out on purpose)
+X.RES = [1.2, 1.8, 2, 3.3, 4, 5, 6.8, 8, 10, 12, 15, 18];
 X.VOLTS = [5, 6, 8, 9, 10, 12];
 X.fmtR = r => r >= 1 ? (+r.toFixed(3)) + " kΩ" : Math.round(r * 1000) + " Ω";
 X.PK = {I: ["قياس تيار مقاومة", "Current in a resistor"], V: ["قياس الجهد على مقطع (مقسِّم جهد)", "Voltage across a section (divider)"], P: ["قياس تيار فرع في دائرة توازٍ", "Branch current in a parallel circuit"]};
