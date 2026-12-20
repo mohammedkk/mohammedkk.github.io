@@ -82,8 +82,17 @@ service cloud.firestore {
           && resource.data.done == false
           && ex().status in ['running', 'ended']
           && request.time < ex().startAt + duration.value(int(ex().dur) * 60 + 600, 's')
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ans', 'exits', 'done', 'doneAt', 'ids', 'started', 'lastExit', 'forced'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ans', 'exits', 'done', 'doneAt', 'ids', 'started', 'lastExit', 'forced', 'photo'])
           && request.resource.data.ans.size() <= 200);
+        allow delete: if admin();
+      }
+
+      // The photo of the ammeter reading for the practical question (one per student, under 900 KB).
+      match /photo/{uid} {
+        allow read: if signedIn() && (request.auth.uid == uid || admin());
+        allow create, update: if signedIn() && request.auth.uid == uid && ex().status == 'running'
+          && request.resource.data.keys().hasOnly(['img', 'at'])
+          && request.resource.data.img is string && request.resource.data.img.size() < 900000;
         allow delete: if admin();
       }
     }

@@ -63,6 +63,20 @@ X.loadPack = async id => { const r = await fetch(`/exam/banks/${encodeURICompone
 
 // ---------- UI helpers ----------
 X.esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+// Arabic text with Latin symbols, numbers and units: each such run becomes a left-to-right island,
+// so "20 mA", "R1 = 1 kΩ" and "Vs·Rx/(R3 + Rx)" keep their order inside a right-to-left sentence.
+X.rtlHTML = t => {
+  t = String(t ?? "");
+  if (!/[\u0600-\u06FF]/.test(t)) return X.esc(t);
+  let out = "", last = 0; const re = /[^\u0600-\u06FF\u060C\u061B\u061F]+/g; let m;
+  while ((m = re.exec(t))) {
+    const seg = m[0]; if (!/[A-Za-z0-9ΩµΔτ]/.test(seg)) continue;
+    const lead = seg.match(/^[\s.,:;!?]*/)[0], trail = seg.match(/[\s.,:;!?]*$/)[0], core = seg.slice(lead.length, seg.length - trail.length);
+    if (!core) continue;
+    out += X.esc(t.slice(last, m.index)) + X.esc(lead) + `<bdi dir="ltr">${X.esc(core)}</bdi>` + X.esc(trail); last = m.index + seg.length;
+  }
+  return out + X.esc(t.slice(last));
+};
 X.bi = (a, e) => `<span lang="ar">${a}</span><span lang="en">${e ?? a}</span>`;
 X.TYPES = {quiz: ["كويز", "Quiz"], monthly: ["امتحان شهري", "Monthly exam"], final: ["امتحان نهائي", "Final exam"], practice: ["تجريبي", "Practice"]};
 X.typeName = t => X.TYPES[t] || [t, t];
@@ -83,6 +97,30 @@ X.scanner = async (video, onText) => {
   tick();
   return () => { on = false; st.getTracks().forEach(t => t.stop()); video.srcObject = null; };
 };
+
+// ---------- fixed practical question (measurements labs) ----------
+// p = {v: volts, r: kΩ, photo: bool, tol: %}. Two marked items: the measured resistance and the measured current.
+X.RES = [1.2, 1.8, 2, 2.2, 3.3, 4.7, 5.6, 6.8, 8.2, 10];
+X.fmtR = r => r >= 1 ? (+r.toFixed(3)) + " kΩ" : Math.round(r * 1000) + " Ω";
+X.pracItems = p => p ? [
+  {id: "prac-R", ty: "pracR", d: 1, x: 0},
+  {id: "prac-I", ty: "pracI", d: 1, x: 0}] : [];
+X.pracKey = p => p ? {"prac-R": {id: "prac-R", ty: "num", a: p.r, tol: p.tol || 5}, "prac-I": {id: "prac-I", ty: "num", a: p.v / p.r, tol: p.tol || 5}} : {};
+// circuit drawing: source, resistor and ammeter in one loop
+X.circuitSVG = (v, r) => `<svg viewBox="0 0 340 200" direction="ltr" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Circuit: ${v} V source, ${X.fmtR(r)} resistor and ammeter in series" style="width:100%;max-width:420px;display:block;margin:6px auto">
+<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M60 40H130M210 40H280V80M280 140V170H60V122M60 98V40"/>
+<path d="M130 40l8-14 16 28 16-28 16 28 16-28 8 14"/>
+<line x1="42" y1="98" x2="78" y2="98"/><line x1="50" y1="110" x2="70" y2="110" stroke-width="6"/>
+<circle cx="280" cy="110" r="28"/></g>
+<g font-family="IBM Plex Sans,Arial,sans-serif" font-weight="700" fill="currentColor" text-anchor="middle">
+<text x="280" y="119" font-size="26">A</text><text x="170" y="82" font-size="18">R = ${X.fmtR(r)}</text>
+<text x="22" y="105" font-size="18" text-anchor="middle" direction="ltr">${v}</text><text x="22" y="125" font-size="16" text-anchor="middle">V</text>
+<text x="88" y="94" font-size="16">+</text><text x="88" y="122" font-size="18">−</text></g></svg>`;
+X.photoToData = (file, maxW = 900, q = .62) => new Promise((ok, bad) => {
+  const img = new Image(), u = URL.createObjectURL(file);
+  img.onload = () => { const w = Math.min(maxW, img.naturalWidth), h = Math.round(img.naturalHeight * w / img.naturalWidth), c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0, w, h); URL.revokeObjectURL(u); ok(c.toDataURL("image/jpeg", q)); };
+  img.onerror = bad; img.src = u; });
 
 X.ADMINS = ["mhmdhmazahkut@gmail.com", "mohammad.hamzah@uowasit.edu.iq"];
 X.isAdmin = u => !!u && X.ADMINS.includes((u.email || "").toLowerCase());
