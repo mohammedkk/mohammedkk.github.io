@@ -21,6 +21,14 @@ service cloud.firestore {
       allow read: if owner() || (verified() && email() == em);
       allow write: if owner();
     }
+    // A teacher's request for access, with their profile; the owner reviews it.
+    match /teacherRequests/{em} {
+      allow read: if owner() || (verified() && email() == em);
+      allow create, update: if (verified() && email() == em && request.resource.data.status == 'pending'
+          && request.resource.data.email == em && request.resource.data.size() <= 20)
+        || owner();
+      allow delete: if owner();
+    }
     // Students allowed to sit exams (by email).
     match /approved/{em} {
       allow read: if staff() || (verified() && email() == em);

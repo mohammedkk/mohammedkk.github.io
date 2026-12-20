@@ -22,7 +22,7 @@ function boot() {
     if (!T.role) {
       if (!u && offlineTeacher && !navigator.onLine) return ready();
       $("no-admin").hidden = false; $("t-app").hidden = true;
-      if (u) $("t-auth").innerHTML = `<div class="card"><p class="msg err" style="margin-top:0">${bi("هذا الحساب ليس حساب أستاذ.", "This account is not a teacher account.")}</p>${contactHTML()}</div>`;
+      if (u) requestForm(u, ver);
       else { X.authBox($("t-auth")); $("t-auth").insertAdjacentHTML("beforeend", `<div class="card">${contactHTML()}</div>`); }
       return;
     }
@@ -47,6 +47,37 @@ function ready() {
 const OWNER_EMAIL = "mhmdhmazahkut@gmail.com", OWNER_WA = "";   // WhatsApp number (international form, digits only) when Mohammad provides it
 const contactHTML = () => `<p style="margin:0">${bi("لوحة الأستاذ تجريبية حالياً ومتاحة بإذن فقط. للحصول على صلاحية الأستاذ لموادّك تواصل مع:", "The teacher dashboard is in trial and available by permission. To get teacher access for your subjects, contact:")}
   <a href="mailto:${OWNER_EMAIL}?subject=${encodeURIComponent("طلب صلاحية أستاذ - الامتحانات")}" dir="ltr">${OWNER_EMAIL}</a>${OWNER_WA ? ` · <a href="https://wa.me/${OWNER_WA}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</p>`;
+// ---------- teacher access requests ----------
+const RQ = [["name", "الاسم الكامل", "Full name", "text", 1], ["title", "اللقب العلمي", "Academic title", "sel", 1], ["inst", "الجامعة / المؤسسة", "University / institution", "text", 1],
+  ["college", "الكلية", "College", "text", 1], ["dept", "القسم", "Department", "text", 1], ["gen", "التخصص العام", "General specialisation", "text", 1], ["spec", "التخصص الدقيق", "Specific specialisation", "text", 1],
+  ["subjects", "المواد التي تدرّسها (كل مادة في سطر)", "Subjects you teach (one per line)", "area", 1], ["examSubj", "المادة أو المختبر الذي تريد إجراء امتحاناته هنا", "Subject or lab you want to examine here", "text", 1],
+  ["stage", "المرحلة الدراسية", "Study year", "text", 1], ["phone", "رقم الهاتف أو واتساب", "Phone or WhatsApp", "tel", 1], ["note", "ملاحظات (اختياري)", "Notes (optional)", "area", 0]];
+const TITLES = [["مهندس", "Engineer"], ["مدرس مساعد", "Assistant Lecturer"], ["مدرس", "Lecturer"], ["أستاذ مساعد", "Assistant Professor"], ["أستاذ", "Professor"], ["أخرى", "Other"]];
+async function requestForm(u, ver) {
+  const box = $("t-auth"), em = (u.email || "").toLowerCase();
+  if (!ver) { box.innerHTML = `<div class="card"><p class="msg err" style="margin:0">${bi("أكّد بريدك أولاً من الرابط الذي وصلك، ثم أعد تحميل الصفحة.", "Confirm your email first, then reload.")}</p></div>`; return; }
+  let old = null; try { const d = await T.db.collection("teacherRequests").doc(em).get(); if (d.exists) old = d.data(); } catch (e) {}
+  const status = old ? ({pending: bi("⏳ طلبك قيد المراجعة. سيُفعَّل حسابك حين يوافق المُعِدّ.", "⏳ Your request is under review."), rejected: bi("لم تتم الموافقة على طلبك. تستطيع تعديله وإعادة إرساله.", "Your request was not approved. You can edit and send it again."), approved: bi("✅ وافق المُعِدّ على طلبك. أعد تحميل الصفحة.", "✅ Approved. Reload the page.")}[old.status] || "") : "";
+  box.innerHTML = `<div class="card"><h2 style="margin-top:0">${bi("طلب صلاحية أستاذ", "Request teacher access")}</h2>
+    ${status ? `<p class="msg ${old.status === "rejected" ? "err" : "ok"}">${status}</p>` : `<p class="lead">${bi("لوحة الأستاذ تجريبية ومتاحة بإذن. املأ معلوماتك كاملة ليراجعها المُعِدّ؛ ستكون امتحاناتك ومادتك خاصة بك.", "The dashboard is in trial and needs permission. Fill in your details for review; your exams and subject stay yours.")}</p>`}
+    <form id="rq-f"><div class="row" style="flex-wrap:wrap">${RQ.map(([k, a, e, t, req]) => `<label style="min-width:240px;flex:1 1 240px"><span>${bi(a, e)}${req ? " *" : ""}</span>${
+      t === "sel" ? `<select data-k="${k}">${TITLES.map(([x, y]) => `<option value="${esc(x)}">${bi(x, y)}</option>`).join("")}</select>`
+      : t === "area" ? `<textarea data-k="${k}" rows="3"${req ? " required" : ""}></textarea>`
+      : `<input type="${t}" data-k="${k}"${req ? " required" : ""}${t === "tel" ? ' dir="ltr"' : ""}>`}</label>`).join("")}</div>
+    <p>${bi("البريد:", "Email:")} <b dir="ltr">${esc(em)}</b></p>
+    <button class="btn" type="submit">${bi(old ? "تحديث الطلب" : "إرسال الطلب", old ? "Update request" : "Send request")}</button></form>
+    <p class="msg" id="rq-m" hidden></p>${contactHTML()}</div>`;
+  const f = $("rq-f");
+  if (old) f.querySelectorAll("[data-k]").forEach(i => { if (old[i.dataset.k] != null) i.value = old[i.dataset.k]; });
+  else if (u.displayName) f.querySelector('[data-k="name"]').value = u.displayName;
+  f.onsubmit = async e => { e.preventDefault();
+    const o = {email: em, status: "pending", at: firebase.firestore.FieldValue.serverTimestamp()};
+    f.querySelectorAll("[data-k]").forEach(i => o[i.dataset.k] = i.value.trim().slice(0, i.tagName === "TEXTAREA" ? 1000 : 120));
+    const m = $("rq-m"); m.hidden = false;
+    try { await T.db.collection("teacherRequests").doc(em).set(o); m.className = "msg ok"; m.innerHTML = bi("✅ أُرسل طلبك. سيُراجعه المُعِدّ ويتواصل معك.", "✅ Sent. The owner will review it and contact you."); }
+    catch (x) { m.className = "msg err"; m.innerHTML = esc(x.code || String(x)); } };
+}
+
 const mergeBank = data => { try { const b = JSON.parse(data.json); if (!T.banks[b.id] || (T.banks[b.id].questions || []).length !== b.questions.length || T.banks[b.id].key !== b.key) T.banks[b.id] = b; } catch (e) {} };
 const lowE = s => (s || "").trim().toLowerCase();
 function staffUI() {
@@ -76,16 +107,30 @@ function staffUI() {
     $("st-banks").innerHTML = Object.keys(T.banks).map(id => `<label><input type="checkbox" value="${esc(id)}"> ${esc(ar() ? T.banks[id].title.ar : T.banks[id].title.en)} <small dir="ltr">${esc(id)}</small></label>`).join("") || bi("لا توجد بنوك بعد.", "No banks yet.");
     try { const q = await T.db.collection("teachers").get();
       $("st-rows").innerHTML = q.empty ? `<tr><td>${bi("لا يوجد أساتذة غيرك بعد.", "No other teachers yet.")}</td></tr>` : q.docs.map(d => { const t = d.data();
-        return `<tr><td><b>${esc(t.name || "")}</b><br><small dir="ltr">${esc(d.id)}</small></td><td>${(t.banks || []).map(esc).join("، ")}</td><td><button class="btn ghost" type="button" data-ed="${esc(d.id)}" style="min-height:32px;padding:4px 10px">✏️</button> <button class="btn ghost" type="button" data-rm="${esc(d.id)}" style="min-height:32px;padding:4px 10px">🗑️</button></td></tr>`; }).join("");
+        return `<tr><td><b>${esc(t.title || "")} ${esc(t.name || "")}</b><br><small>${esc([t.inst, t.dept, t.spec].filter(Boolean).join(" · "))}</small><br><small dir="ltr">${esc(d.id)}</small></td><td>${(t.banks || []).map(esc).join("، ")}</td><td><button class="btn ghost" type="button" data-ed="${esc(d.id)}" style="min-height:32px;padding:4px 10px">✏️</button> <button class="btn ghost" type="button" data-rm="${esc(d.id)}" style="min-height:32px;padding:4px 10px">🗑️</button></td></tr>`; }).join("");
       $("st-rows").querySelectorAll("[data-ed]").forEach(b => b.onclick = () => { const t = q.docs.find(d => d.id === b.dataset.ed).data(); $("st-em").value = b.dataset.ed; $("st-nm").value = t.name || ""; $("st-banks").querySelectorAll("input").forEach(i => i.checked = (t.banks || []).includes(i.value)); });
       $("st-rows").querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => { if (!confirm((ar() ? "إزالة صلاحية الأستاذ عن " : "Remove teacher access for ") + b.dataset.rm + "?")) return; await T.db.collection("teachers").doc(b.dataset.rm).delete(); drawStaff(); });
     } catch (e) { $("st-rows").innerHTML = `<tr><td>${esc(e.code || String(e))}</td></tr>`; }
   };
+  const drawReq = async () => {
+    try { const q = await T.db.collection("teacherRequests").get(); const pend = q.docs.filter(d => d.data().status !== "approved");
+      $("rq-rows").innerHTML = pend.length ? pend.map(d => { const r = d.data();
+        return `<details class="card" style="margin:8px 0;padding:10px"><summary><b>${esc(r.title || "")} ${esc(r.name || "")}</b> · ${esc(r.inst || "")} · ${esc(r.examSubj || "")} ${r.status === "rejected" ? bi("(مرفوض)", "(rejected)") : ""}</summary>
+          <div style="margin-top:8px">${RQ.map(([k, a, e]) => r[k] ? `<div><span style="opacity:.7">${bi(a, e)}:</span> ${esc(r[k]).replace(/\n/g, "<br>")}</div>` : "").join("")}<div dir="ltr">${esc(d.id)}</div></div>
+          <div class="row" style="margin-top:8px"><button class="btn" type="button" data-acc="${esc(d.id)}">${bi("قبول ← اختر بنوكه", "Accept → choose banks")}</button><button class="btn ghost" type="button" data-rej="${esc(d.id)}">${bi("رفض", "Reject")}</button></div></details>`; }).join("")
+        : `<p style="opacity:.7">${bi("لا توجد طلبات جديدة.", "No new requests.")}</p>`;
+      $("rq-rows").querySelectorAll("[data-acc]").forEach(b => b.onclick = () => { const r = q.docs.find(d => d.id === b.dataset.acc).data(); $("st-em").value = b.dataset.acc; $("st-nm").value = r.name || ""; $("st-em").scrollIntoView({behavior: "smooth", block: "center"}); say("st-msg", bi("اختر بنوك مواده ثم اضغط «إضافة أو تحديث الأستاذ».", "Choose the banks, then press Add or update."), true); });
+      $("rq-rows").querySelectorAll("[data-rej]").forEach(b => b.onclick = async () => { if (!confirm(ar() ? "رفض هذا الطلب؟" : "Reject this request?")) return; await T.db.collection("teacherRequests").doc(b.dataset.rej).update({status: "rejected"}); drawReq(); });
+    } catch (e) { $("rq-rows").innerHTML = esc(e.code || String(e)); }
+  };
+  drawReq();
   $("st-add").onclick = async () => {
     const em = lowE($("st-em").value), banks = [...$("st-banks").querySelectorAll("input:checked")].map(i => i.value);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return say("st-msg", bi("اكتب بريد الأستاذ.", "Type the teacher's email."));
     if (!banks.length) return say("st-msg", bi("اختر بنكاً واحداً على الأقل.", "Choose at least one bank."));
-    try { await T.db.collection("teachers").doc(em).set({name: $("st-nm").value.trim().slice(0, 60), banks, by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()});
+    try { let prof = {}; try { const r = await T.db.collection("teacherRequests").doc(em).get(); if (r.exists) { const x = r.data(); RQ.forEach(([k]) => { if (x[k]) prof[k] = x[k]; }); } } catch (e) {}
+      await T.db.collection("teachers").doc(em).set({...prof, name: $("st-nm").value.trim().slice(0, 60) || prof.name || "", banks, by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()});
+      T.db.collection("teacherRequests").doc(em).update({status: "approved"}).catch(() => {}); drawReq();
       say("st-msg", bi(`صار ${esc(em)} أستاذاً لهذه البنوك. يدخل لوحة الأستاذ بهذا البريد.`, `${esc(em)} is now a teacher for these banks.`), true); $("st-em").value = ""; $("st-nm").value = ""; drawStaff();
     } catch (e) { say("st-msg", esc(e.code || String(e))); }
   };
