@@ -1592,6 +1592,7 @@ function sfx(kind) {
 /* ----- oscilloscope: automatic mode ----- */
 const probeKey = () => JSON.stringify(UI.probes);
 function autoV(c) {
+  if (SC.xy) { if (c === 0) autoXY(); return; }
   const ch = SC.ch[c]; if (!ch.auto || !ch.on || !UI.probes[c]) return;
   const s = probeSig(c); if (!s) return;
   // peak-to-peak over at least 10 ms, so a slow signal seen on a fast time base keeps a steady scale
@@ -1607,6 +1608,19 @@ function autoV(c) {
   const mid = ch.cpl === 'AC' ? 0 : (m.vmax + m.vmin) / 2, ctr = SC.xy || !both ? 0 : (c ? -2 : 2);
   const pos = +(ctr - mid / v).toFixed(1);
   if (v !== ch.v || Math.abs(pos - ch.pos) > 0.6) { ch.v = v; ch.pos = pos; }
+}
+// X-Y: each axis fits its own signal (trapezoid), but an axis carrying almost nothing
+// (the Q axis of a BPSK constellation) keeps the other axis' scale instead of blowing up its noise
+function autoXY() {
+  if (!(SC.ch[0].auto || SC.ch[1].auto)) return;
+  const win = Math.max(SC.tdiv * 10, 0.01); G.frame++; G.tA = 3; G.tB = 3 + win + 0.006;
+  const pk = [0, 0];
+  for (let c = 0; c < 2; c++) { const s = UI.probes[c] && probeSig(c); if (!s) continue;
+    for (let i = 0; i < 2000; i++) { const v = Math.abs(s(3 + win * (i + Math.random()) / 2000)); if (v > pk[c]) pk[c] = v; } }
+  const big = Math.max(pk[0], pk[1]); if (!big || !isFinite(big)) return;
+  const need = p => VDIV.find(x => 2 * p / x <= 7.2) || 10;
+  const v = pk.map(p => need(p < 0.15 * big ? big : p));
+  [0, 1].forEach(c => { const ch = SC.ch[c]; if (ch.auto && (ch.v !== v[c] || ch.pos)) { ch.v = v[c]; ch.pos = 0; } });
 }
 function renderSauto() {
   const b = $('#clSauto'); if (!b) return;
