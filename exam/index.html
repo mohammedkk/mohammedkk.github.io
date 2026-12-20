@@ -45,7 +45,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div class="card">
 <h2 style="margin-top:0" id="j-title"></h2>
 <div class="meta" id="j-meta"></div>
-<div id="j-signin" class="msg" hidden><span lang="ar">يجب تسجيل الدخول بحسابك في البوابة قبل دخول الامتحان.</span><span lang="en">Sign in to your portal account before entering the exam.</span><br><br><a class="btn" id="j-login" href="/login.html"><span lang="ar">تسجيل الدخول</span><span lang="en">Sign in</span></a></div>
+<div id="j-signin" hidden></div>
 <form id="j-form" hidden>
 <div class="row">
 <label><span lang="ar">الاسم الثلاثي</span><span lang="en">Full name</span><input type="text" id="j-name" required maxlength="80" autocomplete="name"></label>
@@ -96,7 +96,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="/assets/account.js"></script>
+<script src="/exam/exam-fb.js"></script>
 <script src="/exam/student.js"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
 b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});

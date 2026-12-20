@@ -16,8 +16,9 @@ function boot() {
   T.db = firebase.firestore();
   firebase.auth().onAuthStateChanged(async u => {
     T.user = u;
-    if (!X.isAdmin(u)) { if (!u && offlineTeacher && !navigator.onLine) return ready(); $("no-admin").hidden = false; $("t-app").hidden = true; return; }
-    LS.set("exam-teacher", 1); $("no-admin").hidden = true;
+    if (!X.isAdmin(u)) { if (!u && offlineTeacher && !navigator.onLine) return ready(); $("no-admin").hidden = false; $("t-app").hidden = true;
+      if (u) $("t-auth").innerHTML = `<p class="msg err">${bi("هذا الحساب ليس حساب الأستاذ. اضغط «خروج» في أعلى الصفحة وادخل بحساب الأستاذ.", "This is not the teacher account. Sign out at the top and use the teacher account.")}</p>`; else X.authBox($("t-auth")); return; }
+    LS.set("exam-teacher", 1); $("no-admin").hidden = true; $("t-auth").innerHTML = "";
     try { const s = await T.db.collection("examBanks").get(); s.forEach(d => { try { const b = JSON.parse(d.data().json); if (!T.banks[b.id] || (T.banks[b.id].questions || []).length !== b.questions.length || T.banks[b.id].key !== b.key) T.banks[b.id] = b; } catch (e) {} }); LS.set("exam-banks", T.banks); } catch (e) {}
     ready();
   });
