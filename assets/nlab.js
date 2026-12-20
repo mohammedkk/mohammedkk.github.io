@@ -2541,6 +2541,7 @@ const MODEL = { rt: '2911', sw: '2960-24TT', pc: 'PC-PT', server: 'Server-PT' };
 function nlabInit(root) {
   root.innerHTML = `
   <div class="nl-top">
+    <button class="nl-b" id="nlSeries">📚 ${L('سلسلة التجارب', 'Experiments')}</button>
     <label class="nl-exp">${L('التجربة', 'Experiment')}: <select id="nlExp"></select></label>
     <button class="nl-b" id="nlReset" title="${L('إعادة التجربة من البداية', 'Restart the experiment')}">↺ ${L('من جديد', 'Restart')}</button>
     <span class="nl-sep"></span>
@@ -2581,12 +2582,14 @@ function nlabInit(root) {
     </div>
   </div>
   <div id="nlWins"></div>
+  <div class="nl-series" id="nlSer" hidden></div>
   <input type="file" id="nlFile" accept=".json,.nlab" hidden>`;
   UI.root = root; UI.svg = $('#nlSvg', root);
   const sel = $('#nlExp', root);
   sel.innerHTML = `<option value="free">${L('مساحة عمل حرّة', 'Free workspace')}</option>` + EXPS.map(e => `<option value="${e.id}">${e.id === 'P' ? L('المشروع النهائي', 'Final project') : L('التجربة', 'Exp') + ' ' + e.id} · ${L(e.ar, e.en)}</option>`).join('');
-  sel.onchange = () => loadExp(sel.value);
-  $('#nlReset', root).onclick = () => loadExp(sel.value);
+  sel.onchange = () => loadExp(sel.value, UI.build);
+  $('#nlReset', root).onclick = () => loadExp(sel.value, UI.build);
+  $('#nlSeries', root).onclick = () => seriesView(true);
   $('#nlRT', root).onclick = () => setSim(false); $('#nlSIM', root).onclick = () => setSim(true);
   $('#nlSave', root).onclick = () => { try { localStorage.setItem('nlab.save', serialize()); flash(L('حُفظت مساحة العمل في هذا المتصفح', 'Workspace saved in this browser')); } catch (e) { flash('localStorage ✗'); } };
   $('#nlLoad', root).onclick = () => { try { const s = localStorage.getItem('nlab.save'); if (s) { deserialize(s); flash(L('استُرجعت مساحة العمل', 'Workspace restored')); } else flash(L('لا يوجد حفظ سابق', 'Nothing saved yet')); } catch (e) { flash('✗'); } };
@@ -2607,10 +2610,11 @@ function nlabInit(root) {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && UI.root.contains(document.activeElement) === false) { if (UI.tool !== 'select') setTool('select'); $('#nlPop', root).hidden = true; } });
   UIREFRESH = () => { render(); refreshWins(); };
   UIFLOW = res => flow(res);
-  const q = new URLSearchParams(location.search).get('e');
+  const qs = new URLSearchParams(location.search), q = qs.get('e');
   const start = q && (EXPS.find(e => e.id === q) || q === 'free') ? q : EXPS[0].id;
-  sel.value = start; loadExp(start);
-  setInterval(() => { const v = NET.ver; if (v !== UI.lastVer) { UI.lastVer = v; render(); } }, 600);
+  sel.value = start; loadExp(start, qs.get('b') === '1');
+  if (!q) seriesView(true);
+  setInterval(() => { const v = NET.ver; if (v !== UI.lastVer) { UI.lastVer = v; render(); } if (UI.build && UI.exp) { const b = $('#nlBuild', root), k = JSON.stringify(topoState(UI.exp)); if (b && k !== UI.lastTopo) { UI.lastTopo = k; const n = document.createElement('div'); n.innerHTML = buildBlock(UI.exp); b.replaceWith(n.firstChild); const ab = $('#nlAutoBuild', root); if (ab) ab.onclick = () => { buildTopo(UI.exp); render(); fitView(); sideView(); }; } } }, 600);
 }
 let UIREFRESH = null, UIFLOW = null;
 UI.vb = { x: 0, y: 0, w: 1000, h: 560 };
@@ -2666,7 +2670,7 @@ function stageEvents() {
   svg.addEventListener('pointerdown', e => {
     const g = e.target.closest('.nl-dev'), lk = e.target.closest('.nl-link');
     const pt = svgPt(e);
-    if (UI.tool.startsWith('add:')) { const ty = UI.tool.slice(4); const cnt = Object.values(NET.devs).filter(d => d.type === ty).length; const nm = { rt: 'Router', sw: 'Switch', pc: 'PC', server: 'Server' }[ty] + cnt; const d = mkDevice(ty, nm, Math.round(pt.x), Math.round(pt.y)); d.cfg && (d.cfg.hostname = ty === 'rt' ? 'Router' : ty === 'sw' ? 'Switch' : nm); render(); setTool('select'); return; }
+    if (UI.tool.startsWith('add:')) { const ty = UI.tool.slice(4); const cnt = Object.values(NET.devs).filter(d => d.type === ty).length; const want = UI.exp && UI.build ? UI.exp.devs.find(([n, t]) => t === ty && !devByName(n)) : null; const nm = want ? want[0] : { rt: 'Router', sw: 'Switch', pc: 'PC', server: 'Server' }[ty] + cnt; const d = mkDevice(ty, nm, Math.round(pt.x), Math.round(pt.y)); d.cfg && (d.cfg.hostname = ty === 'rt' ? 'Router' : ty === 'sw' ? 'Switch' : nm); render(); setTool('select'); return; }
     if (UI.tool === 'delete') { if (g) { const d = NET.devs[g.dataset.d]; closeWin(d.id); delDevice(d); } else if (lk) delLink(NET.links.find(l => l.id === lk.dataset.l)); render(); return; }
     if (UI.tool === 'cable') { if (g) portMenu(NET.devs[g.dataset.d], e); return; }
     if (g) { const d = NET.devs[g.dataset.d]; drag = { d, dx: pt.x - d.x, dy: pt.y - d.y, moved: false }; svg.setPointerCapture(e.pointerId); }
@@ -2884,23 +2888,52 @@ function deserialize(s) {
 
 /* ---------- experiments ---------- */
 function clearNet() { for (const id of Object.keys(UI.wins)) closeWin(id); TERMS.clear(); NET.devs = {}; NET.links = []; NET.seq = 1; NET.ver++; UI.queue = []; for (const k in SNAP) delete SNAP[k]; }
-function loadExp(id) {
+function buildTopo(e) {
+  for (const [n, t, x, y] of e.devs) if (!devByName(n)) { const d = mkDevice(t, n, x, y); if (d.cfg) d.cfg.hostname = t === 'rt' ? 'Router' : 'Switch'; if (d.type === 'server') d.svc.http.on = false; }
+  for (const [a, ap, b, bp] of e.links) { const A = devByName(a), B = devByName(b); if (!linkAt(A, ap) && !linkAt(B, bp)) addLink(A, ap, B, bp); }
+}
+function topoState(e) {
+  const devs = e.devs.map(([n, t]) => { const d = devByName(n); return [n, !!d && d.type === t]; });
+  const links = e.links.map(([a, ap, b, bp]) => { const A = devByName(a), B = devByName(b); const p = A && B && peerOf(A, ap); return [a + ' ' + ap + ' ↔ ' + b + ' ' + bp, !!(p && p.dev === B && p.port === bp)]; });
+  return { devs, links, ok: devs.every(x => x[1]) && links.every(x => x[1]) };
+}
+function loadExp(id, build) {
   clearNet();
-  const e = EXPS.find(x => x.id === id); UI.exp = e || null;
+  const e = EXPS.find(x => x.id === id); UI.exp = e || null; UI.build = !!(e && build);
   if (e) {
-    for (const [n, t, x, y] of e.devs) { const d = mkDevice(t, n, x, y); if (d.cfg) d.cfg.hostname = t === 'rt' ? 'Router' : 'Switch'; }
-    for (const [a, ap, b, bp] of e.links) addLink(devByName(a), ap, devByName(b), bp);
-    for (const d of Object.values(NET.devs)) if (d.type === 'server') d.svc.http.on = false;
-    if (e.init) e.init();
+    if (!UI.build) { buildTopo(e); if (e.init) e.init(); }
     for (const st of e.steps) st.done = false;
   }
-  render(); fitView(); sideView(); try { history.replaceState(null, '', '?e=' + id); } catch (x) {}
+  render(); if (UI.build) { UI.vb = { x: 0, y: 0, w: 1000, h: 560 }; applyVB(); } else fitView(); sideView(); try { history.replaceState(null, '', '?e=' + id + (UI.build ? '&b=1' : '')); } catch (x) {}
+  const se = $('#nlExp', UI.root); if (se) se.value = id;
+}
+function seriesView(show) {
+  const o = $('#nlSer', UI.root); if (!show) { o.hidden = true; return; }
+  o.innerHTML = `<div class="nl-sbox"><div class="nl-sh"><h3>📚 ${L('سلسلة تجارب مختبر شبكات الحاسوب', 'Computer networks lab experiments')}</h3><button class="nl-wx" id="nlSerX">✕</button></div>
+  <p class="nl-note">${L('اختر التجربة. «ابنِ بنفسك» تبدأ بمساحة عمل فارغة تضع فيها الأجهزة وتوصل الكابلات، و«شبكة جاهزة» تفتح الطوبولوجيا مبنية.', 'Pick an experiment. “Build it” starts with an empty workspace where you place devices and cables; “Ready topology” opens it pre-built.')}</p>
+  <div class="nl-sgrid">${EXPS.map(e => `<div class="nl-sc" data-id="${e.id}"><span class="nl-en">${e.id === 'P' ? L('المشروع', 'Project') : e.id}</span><b>${L(e.ar, e.en)}</b><small>${L(e.goalAr, e.goalEn || e.goalAr)}</small><div class="nl-sca"><button class="nl-go" data-b="1">🧱 ${L('ابنِ بنفسك', 'Build it')}</button><button class="nl-b" data-b="0">⚡ ${L('شبكة جاهزة', 'Ready topology')}</button></div></div>`).join('')}</div></div>`;
+  o.hidden = false;
+  $('#nlSerX', o).onclick = () => seriesView(false);
+  o.onclick = ev => { if (ev.target === o) { seriesView(false); return; } const b = ev.target.closest('button[data-b]'); if (!b) return; const id = b.closest('.nl-sc').dataset.id; seriesView(false); loadExp(id, b.dataset.b === '1'); };
+}
+function miniTopo(e) {
+  const xs = e.devs.map(d => d[2]), ys = e.devs.map(d => d[3]); const x0 = Math.min(...xs) - 60, y0 = Math.min(...ys) - 45, w = Math.max(...xs) - x0 + 60, hh = Math.max(...ys) - y0 + 50;
+  const P = n => e.devs.find(d => d[0] === n);
+  return `<svg class="nl-mini" viewBox="${x0} ${y0} ${w} ${hh}" dir="ltr">${e.links.map(([a, ap, b, bp]) => { const A = P(a), B = P(b); return `<line x1="${A[2]}" y1="${A[3]}" x2="${B[2]}" y2="${B[3]}" stroke="#345" stroke-width="3"/><text x="${A[2] + (B[2] - A[2]) * .28}" y="${A[3] + (B[3] - A[3]) * .28 - 6}" class="mp">${ap}</text><text x="${A[2] + (B[2] - A[2]) * .72}" y="${A[3] + (B[3] - A[3]) * .72 - 6}" class="mp">${bp}</text>`; }).join('')}${e.devs.map(([n, t, x, y]) => `<g transform="translate(${x},${y}) scale(.8)">${icon(t)}</g><text x="${x}" y="${y + 36}" class="mn">${esc(n)}</text>`).join('')}</svg>`;
+}
+function buildBlock(e) {
+  const t = topoState(e);
+  return `<div class="nl-build${t.ok ? ' ok' : ''}" id="nlBuild"><b>🧱 ${L('ابنِ الطوبولوجيا', 'Build the topology')}</b>${miniTopo(e)}
+  <ol class="nl-bl"><li>${L('اختر الجهاز من الشريط ثم انقر في مساحة العمل (يأخذ الاسم المطلوب تلقائياً):', 'Pick a device in the bar, then click the workspace (it gets the required name):')}<ul>${t.devs.map(([n, ok]) => `<li class="${ok ? 'ok' : ''}">${ok ? '✔' : '○'} <span dir="ltr">${esc(n)}</span> · ${MODEL[e.devs.find(d => d[0] === n)[1]]}</li>`).join('')}</ul></li>
+  <li>${L('اختر «كابل» ثم الجهاز فالمنفذ، ثم الجهاز الآخر فالمنفذ:', 'Pick Cable, then a device and its port, then the other device and its port:')}<ul>${t.links.map(([n, ok]) => `<li class="${ok ? 'ok' : ''}">${ok ? '✔' : '○'} <span dir="ltr">${esc(n)}</span></li>`).join('')}</ul></li></ol>
+  ${t.ok ? `<p class="nl-okm">✔ ${L('الطوبولوجيا مطابقة — انتقل إلى الخطوات.', 'Topology matches — go on to the steps.')}</p>` : `<button class="nl-b" id="nlAutoBuild">⚡ ${L('ابنِها تلقائياً', 'Build it for me')}</button>`}</div>`;
 }
 function sideView() {
   const s = $('#nlSide', UI.root); const e = UI.exp;
   if (!e) { s.innerHTML = `<h3>${L('مساحة عمل حرّة', 'Free workspace')}</h3><p>${L('أضف الأجهزة من الشريط، صِلها بالكابل، ثم افتح أي جهاز بالنقر عليه لإعداده بواجهة الأوامر أو سطح المكتب.', 'Add devices from the bar, connect them with the cable tool, then click any device to configure it through its CLI or desktop.')}</p>`; return; }
   const tbl = e.addr ? `<div class="nl-tbl"><table><thead><tr><th>${L('الجهاز', 'Device')}</th><th>${L('المنفذ', 'Interface')}</th><th>IP / Prefix</th><th>${L('البوابة', 'Gateway')}</th></tr></thead><tbody>${e.addr.map(r => `<tr>${r.map(c => `<td dir="ltr">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
   s.innerHTML = `<div class="nl-eh"><span class="nl-en">${e.id === 'P' ? L('المشروع النهائي', 'Final project') : L('التجربة', 'Experiment') + ' ' + e.id}</span><h3>${L(e.ar, e.en)}</h3><p class="nl-goal">${L(e.goalAr, e.goalEn || e.goalAr)}</p></div>
+  ${UI.build ? buildBlock(e) : `<p class="nl-mode">⚡ ${L('الشبكة مبنية جاهزة.', 'The topology is pre-built.')} <a href="#" id="nlToBuild">🧱 ${L('أريد بناءها بنفسي', 'I want to build it myself')}</a></p>`}
   <details class="nl-th"><summary>${L('الفكرة النظرية باختصار', 'Theory in brief')}</summary><p>${L(e.thAr, e.thEn || e.thAr)}</p></details>
   <details class="nl-th" open><summary>${L('جدول العناوين', 'Addressing table')}</summary>${tbl}</details>
   <div class="nl-acts"><button class="nl-b" id="nlAll">⚡ ${L('تطبيق كل الخطوات', 'Apply all steps')}</button><button class="nl-b" id="nlChk">✔ ${L('تحقّق من النتائج', 'Check results')}</button></div>
@@ -2908,14 +2941,18 @@ function sideView() {
   <h4>${L('التحقق', 'Verification')}</h4><ul class="nl-ver">${(e.checks || []).map((c, i) => `<li data-c="${i}"><span class="mk">○</span> ${L(c.ar, c.en || c.ar)}</li>`).join('')}</ul>
   ${e.qAr ? `<details class="nl-th"><summary>${L('أسئلة المناقشة', 'Discussion questions')}</summary><ol>${e.qAr.map(q => `<li>${q}</li>`).join('')}</ol></details>` : ''}`;
   s.querySelectorAll('.nl-steps li').forEach(li => $('.nl-go', li).onclick = () => runStep(+li.dataset.i));
+  const tb = $('#nlToBuild', s); if (tb) tb.onclick = ev => { ev.preventDefault(); loadExp(e.id, true); };
+  const ab = $('#nlAutoBuild', s); if (ab) ab.onclick = () => { buildTopo(e); render(); fitView(); sideView(); };
   s.querySelectorAll('.nl-cp').forEach(b => b.onclick = () => { const st = e.steps[+b.dataset.i]; try { navigator.clipboard.writeText([].concat(st.cli || st.cmd).join('\n')); flash(L('نُسخت الأوامر', 'Commands copied')); } catch (x) {} if (st.dev) openWin(devByName(st.dev), st.cli ? 'cli' : 'cmd'); });
-  $('#nlAll', s).onclick = async () => { for (let i = 0; i < e.steps.length; i++) { if (e.steps[i].done) continue; if (e.steps[i].manualOnly) continue; await runStep(i); } runChecks(); };
+  $('#nlAll', s).onclick = async () => { if (UI.build && !topoState(e).ok) { buildTopo(e); render(); fitView(); sideView(); } for (let i = 0; i < e.steps.length; i++) { if (e.steps[i].done) continue; if (e.steps[i].manualOnly) continue; await runStep(i); } runChecks(); };
   $('#nlChk', s).onclick = () => runChecks();
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function typeInto(inp, text, cps) { inp.value = ''; for (const ch of text) { inp.value += ch; await sleep(1000 / cps); } }
 async function runStep(i) {
-  if (UI.busy) return; UI.busy = true;
+  if (UI.busy) return;
+  if (UI.build && UI.exp && !topoState(UI.exp).ok) { flash(L('ابنِ الطوبولوجيا أولاً، أو اضغط «ابنِها تلقائياً».', 'Build the topology first, or press “Build it for me”.')); return; }
+  UI.busy = true;
   const e = UI.exp, st = e.steps[i]; const li = UI.root.querySelector(`.nl-steps li[data-i="${i}"]`); li && li.classList.add('cur');
   try {
     const d = st.dev ? devByName(st.dev) : null;
