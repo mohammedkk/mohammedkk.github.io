@@ -322,7 +322,7 @@ function supplySvg() {
 function m1Svg() {
   const k = M1G.k, g = (a, b) => [M1G.x + a * k, M1G.y + b * k], r = meter('M1'), d = VL.DIALS[S.M1];
   const [cx, cy] = g(K801[0], K801[1]), [px, py] = g(...D801[S.M1]), ang = Math.atan2(px - cx, -(py - cy));
-  let s = `<image href="/vlab/img/dmm.webp" x="${M1G.x}" y="${M1G.y}" width="${1200 * k}" height="${461 * k}" preserveAspectRatio="none"/>`;
+  let s = '';
   // LCD
   const [lx, ly] = g(130, 112), txt = r ? (S.f1 && (d.m === 'dca' || d.m === 'aca') && d.jack === 1 ? 'FUSE' : VL.dmmText(r)) : '';
   s += `<rect x="${lx}" y="${ly}" width="${600 * k}" height="${180 * k}" fill="#b9c3ab" opacity=".55"/>`;
@@ -357,7 +357,7 @@ function m2Svg() {
   return s;
 }
 function boardSvg() {
-  let s = `<image href="/vlab/img/board.webp" x="${BRD.x}" y="${BRD.y}" width="1200" height="971" preserveAspectRatio="none"/>`;
+  let s = '';
   ['P10', 'P500'].forEach(k => {
     const b = BMAP[k], x = BRD.x + b.knob[0], y = BRD.y + b.knob[1], ang = (S[k] / 100) * 5 - 2.5;
     s += knob(x, y, 20, ang, 'pknob', k) + arrows(x + 30, y, k) + T(x, y + 44, `${S[k].toFixed(1)}%`, 13, 'middle', 800, '#173a6a');
@@ -385,12 +385,14 @@ function infoSvg() {
 const CC = ['#d62f2f', '#1b1b1b', '#e6b400', '#2563eb', '#16a37a', '#8e44ad', '#e67e22'];
 function cordPath(a, b) { const A = JX[a], B = JX[b]; const sag = 50 + Math.hypot(A.x - B.x, A.y - B.y) * .2; return `M${A.x} ${A.y} C ${A.x} ${A.y + sag}, ${B.x} ${B.y + sag}, ${B.x} ${B.y}`; }
 function draw() {
-  let s = `<rect x="0" y="0" width="2000" height="1480" fill="#0e1d27"/>` + boardSvg() + supplySvg() + m1Svg() + m2Svg() + stopwatchSvg() + infoSvg();
+  // the two photos are static layers: drawn once, never recreated (re-creating <image> every frame stops it from ever painting)
+  if (!$('fdyn')) $('fpanel').innerHTML = `<rect x="0" y="0" width="2000" height="1480" fill="#0e1d27"/><image href="/vlab/img/board.webp" x="${BRD.x}" y="${BRD.y}" width="1200" height="971" preserveAspectRatio="none"/><image href="/vlab/img/dmm.webp" x="${M1G.x}" y="${M1G.y}" width="${1200 * M1G.k}" height="${461 * M1G.k}" preserveAspectRatio="none"/><g id="fdyn"></g>`;
+  let s = boardSvg() + supplySvg() + m1Svg() + m2Svg() + stopwatchSvg() + infoSvg();
   s += cords.map(([a, b], k) => { const d = cordPath(a, b); return `<path d="${d}" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="10" stroke-linecap="round"/><path class="fcord${k === selCord ? ' sel' : ''}" data-k="${k}" d="${d}" fill="none" stroke="${CC[k % CC.length]}" stroke-width="6" stroke-linecap="round"/>`; }).join('');
   s += J.map(j => jackG(j, pick === j.id)).join('');
   s += cords.map(([a, b], k) => [a, b].map(id => { const q = JX[id]; return `<circle cx="${q.x}" cy="${q.y}" r="9" fill="${CC[k % CC.length]}" stroke="#000" stroke-width="2" pointer-events="none"/>`; }).join('')).join('');
   s += T(1000, 1468, 'Designed by Mohammed Hamzah Khudhur', 26, 'middle', 700, '#cfe9ff');
-  $('fpanel').innerHTML = s;
+  $('fdyn').innerHTML = s;
   status(); checklist();
 }
 
@@ -504,13 +506,13 @@ function setVal(k, v) { const [a, b] = LIM[k]; const nv = Math.min(b, Math.max(a
 const save = () => store.set('mhk-flab', {cords, e: E.id, rows, S: Object.assign({}, S, {pwr: 0, out: 0, sw: {run: 0, t: 0, v0: 0}})});
 function capV() { const b = BOARD.find(x => x.pol && cords.some(c => c.some(id => id.startsWith(x.id + '.')))) || BMAP[C32]; return TS.vc ? (TS.vc[b.id] || 0) : 0; }
 function swStart() { S.sw = {run: 1, t: 0, v0: capV()}; }
-let capSig = '';
+let capSig = '', lastDraw = 0;
 function tick(now) {
   const dt = Math.min(0.1, (now - (lastT || now)) / 1000); lastT = now;
   if (S.sw.run) S.sw.t += dt;
   // capacitor experiments: the stopwatch restarts by itself whenever the RC loop changes (switching on, or closing the discharge loop)
   if (E.cap) { const sig = JSON.stringify([cords, S.pwr && S.out]); if (sig !== capSig) { if (capSig) swStart(); capSig = sig; } }
-  solveNow(dt); draw(); requestAnimationFrame(tick);
+  solveNow(dt); if (now - lastDraw > 50) { lastDraw = now; draw(); } requestAnimationFrame(tick);
 }
 function renderAll() {
   $('fexp').innerHTML = EXPS.map(x => `<option value="${x.id}"${x === E ? ' selected' : ''}>${xesc(tx(x.t[0], x.t[1]))}</option>`).join('');
