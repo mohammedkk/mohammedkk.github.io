@@ -243,6 +243,8 @@ def lab_page(t, teach):
         acts += f'<a class="tbtn tpl" href="https://www.youtube.com/playlist?list={esc(t["pl"])}" target="_blank" rel="noopener">▶ {bi("قائمة التشغيل كاملة", "Full playlist")}</a>'
     if t["id"] == "comm":
         acts += f'<a class="tbtn" href="/vlab/comm/">📡 {bi("مختبر الاتصالات الافتراضي (تجريبي)", "Virtual communications lab (experimental)")}</a>'
+    if t["id"] == "net":
+        acts += f'<a class="tbtn" href="/vlab/net/">🖧 {bi("مختبر الشبكات الافتراضي (تجريبي)", "Virtual networks lab (experimental)")}</a>'
     if t["id"] in ("mach2", "mach3"):
         acts += f'<a class="tbtn" href="/vlab/machines/">⚙️ {bi("مختبر المكائن الافتراضي (تجريبي)", "Virtual machines lab (experimental)")}</a>'
     if t["id"] == "dig":
@@ -636,7 +638,7 @@ def curriculum_page(teach):
 def vlab_page():
     body = f"""<h1>{bi('المختبر الافتراضي', 'Virtual lab')}</h1>
 <p class="sub">{bi('ابنِ الدائرة بقطع وأجهزة كما في المختبر، وصِلها بالأسلاك، ثم شغّلها: الجهود والتيارات تُحسب فعلاً، والـ LED يحترق إذا زاد تياره، والمصدر يحذّرك من القصر. نسخة تجريبية تبدأ بقطع مختبر الأسس.', 'Build circuits with lab parts and meters, wire them up and run them: voltages and currents are really calculated, an LED burns on overcurrent and the supply warns of a short. A first version, starting with the fundamentals lab parts.')}</p>
-<p><a class="tbtn ghost" href="/vlab/machines/">⚙️ {bi('مختبر المكائن الافتراضي (تجريبي)', 'Virtual machines lab (experimental)')}</a> <a class="tbtn ghost" href="/vlab/comm/">📡 {bi('مختبر الاتصالات الافتراضي (تجريبي)', 'Virtual communications lab (experimental)')}</a> <a class="tbtn ghost" href="/vlab/del003/">🔢 {bi('محاكي لوحة DEL 003', 'DEL 003 trainer simulator')}</a></p>
+<p><a class="tbtn ghost" href="/vlab/machines/">⚙️ {bi('مختبر المكائن الافتراضي (تجريبي)', 'Virtual machines lab (experimental)')}</a> <a class="tbtn ghost" href="/vlab/comm/">📡 {bi('مختبر الاتصالات الافتراضي (تجريبي)', 'Virtual communications lab (experimental)')}</a> <a class="tbtn ghost" href="/vlab/del003/">🔢 {bi('محاكي لوحة DEL 003', 'DEL 003 trainer simulator')}</a> <a class="tbtn ghost" href="/vlab/net/">🖧 {bi('مختبر الشبكات الافتراضي (تجريبي)', 'Virtual networks lab (experimental)')}</a></p>
 """ + (ROOT / "scripts" / "vlab.html").read_text(encoding="utf-8").replace('/assets/vlab-engine.js"', f'/assets/vlab-engine.js?v={ver("assets/vlab-engine.js")}"').replace('/assets/vlab-logic.js"', f'/assets/vlab-logic.js?v={ver("assets/vlab-logic.js")}"').replace('/assets/vlab-engine.js"', f'/assets/vlab-engine.js?v={ver("assets/vlab-engine.js")}"')
     ld = {"@context": "https://schema.org", "@type": "WebApplication", "name": "Virtual electrical lab", "alternateName": "المختبر الافتراضي",
           "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "isAccessibleForFree": True, "url": f"{SITE}/vlab/",
@@ -671,6 +673,18 @@ def comm_page():
         [("الرئيسية", "Home", "/"), ("المختبر الافتراضي", "Virtual lab", "/vlab/"), ("مختبر الاتصالات", "Communications lab", None)]), encoding="utf-8")
 
 
+def net_page():
+    body = f"""<h1>{bi('مختبر الشبكات الافتراضي', 'Virtual networks lab')}</h1>
+<p class="sub">{bi('محاكي شبكات على طريقة Packet Tracer يعمل في المتصفح: موجّهات Cisco 2911 ومبدّلات Catalyst 2960 وحواسيب وخوادم، واجهة أوامر IOS حقيقية الشكل (اختصارات، ? للمساعدة، Tab، show)، وسطح مكتب للحاسوب فيه إعداد IP وموجّه الأوامر والمتصفح. يدعم VLAN وtrunk وSTP وEtherChannel وأمن المنافذ وSSH والتوجيه الساكن وRIP وOSPF وDHCP وDNS وNAT/PAT وقوائم ACL وIPv6، مع وضع المحاكاة لمشاهدة الحزم. التجارب الثماني عشرة والمشروع النهائي مأخوذة من ملزمة مختبر شبكات الحاسوب.', 'A Packet Tracer-style network simulator in the browser: Cisco 2911 routers, Catalyst 2960 switches, PCs and servers, an IOS-like command line (abbreviations, ? help, Tab, show commands), and a PC desktop with IP configuration, command prompt and web browser. It covers VLANs, trunks, STP, EtherChannel, port security, SSH, static routing, RIP, OSPF, DHCP, DNS, NAT/PAT, ACLs and IPv6, with a simulation mode to watch packets. The eighteen experiments and the final project follow the Computer Networks lab manual.')}</p>
+<p><a class="tbtn ghost" href="/labs/net.html">📘 {bi('صفحة مختبر الشبكات', 'Networks lab page')}</a> <a class="tbtn ghost" href="/vlab/">🔧 {bi('كل المحاكيات', 'All simulators')}</a></p>
+<div class="note" style="border:2px solid #d97706;background:#fff7e6;color:#5a3a00;border-radius:12px;padding:10px 14px;margin:10px 0">⚠️ <b>{bi('نسخة تجريبية', 'Experimental version')}</b> · {bi('المحاكي يغطي أوامر التجارب ومخرجاتها الأساسية بصيغة IOS، لكنه ليس نسخة كاملة من Cisco IOS؛ بعض الأوامر النادرة غير مدعومة والتوقيتات مبسّطة.', 'The simulator covers the commands of the experiments and their main IOS-style output, but it is not a full Cisco IOS; some rare commands are missing and timings are simplified.')}</div>
+""" + (ROOT / "scripts" / "nlab.html").read_text(encoding="utf-8").replace('/assets/nlab.js"', f'/assets/nlab.js?v={ver("assets/nlab.js")}"')
+    (ROOT / "vlab" / "net").mkdir(parents=True, exist_ok=True)
+    (ROOT / "vlab" / "net" / "index.html").write_text(page("vlab/net/", "مختبر الشبكات الافتراضي | Virtual networks lab – بوابة الهندسة الكهربائية",
+        "Packet Tracer-style simulator with Cisco IOS command line, VLANs, STP, EtherChannel, routing, DHCP, NAT, ACLs, IPv6 and the 18 networks lab experiments.", body, None,
+        [("الرئيسية", "Home", "/"), ("المختبر الافتراضي", "Virtual lab", "/vlab/"), ("مختبر الشبكات", "Networks lab", None)]), encoding="utf-8")
+
+
 def del003_page():
     body = f"""<h1>{bi('محاكي لوحة التقنيات الرقمية DEL 003', 'DEL 003 digital trainer simulator')}</h1>
 <p class="sub">{bi('لوحة DEL 003 كما في المختبر: كل شريحة في مقطعها وأطرافها على مقابس، مع المفاتيح المنطقية ومؤشرات LED والشاشتين السباعيتين ومولّد النبضات وأزرار النبضة والفاحص المنطقي. اختر التجربة، صِل حسب الخطوات أو بالتوصيل التلقائي، شغّل القدرة، وسجّل جدول الحقيقة ليقارنه المحاكي بالنظري.', 'The DEL 003 board as in the lab: every chip in its block with each pin on a jack, plus logic switches, LEDs, two 7-segment displays, the clock generator, pulse buttons and the logic tester. Pick an experiment, wire it by the steps or with auto-wire, switch the power on and record the truth table; the simulator checks it against theory.')}</p>
@@ -684,8 +698,8 @@ def del003_page():
 
 def write_sw(teach):
     arts = load_articles()
-    pages = ["/", "/vlab/", "/vlab/machines/", "/vlab/comm/", "/vlab/del003/", "/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
-    assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", f"/assets/vlab-engine.js?v={ver('assets/vlab-engine.js')}", f"/assets/vlab-logic.js?v={ver('assets/vlab-logic.js')}", f"/assets/mlab.js?v={ver('assets/mlab.js')}", f"/assets/clab.js?v={ver('assets/clab.js')}", f"/assets/dlab.js?v={ver('assets/dlab.js')}",
+    pages = ["/", "/vlab/", "/vlab/machines/", "/vlab/comm/", "/vlab/del003/", "/vlab/net/", "/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
+    assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", f"/assets/vlab-engine.js?v={ver('assets/vlab-engine.js')}", f"/assets/vlab-logic.js?v={ver('assets/vlab-logic.js')}", f"/assets/mlab.js?v={ver('assets/mlab.js')}", f"/assets/clab.js?v={ver('assets/clab.js')}", f"/assets/dlab.js?v={ver('assets/dlab.js')}", f"/assets/nlab.js?v={ver('assets/nlab.js')}",
               f"/assets/search-index.json?v={ver('assets/search-index.json')}", "/manifest.webmanifest",
               "/icons/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/icons/qr-android.svg", "/icons/qr-ios.svg", FONT_CSS] + FB_SDK
     urls = pages + assets
@@ -748,7 +762,7 @@ def main():
                      '<script type="application/ld+json">\n' + json.dumps(ld, ensure_ascii=False) + '\n</script>', idx, count=1, flags=re.S)
     assert n == 1, "Course list block not found in index.html"
     (ROOT / "index.html").write_text(idx, encoding="utf-8")
-    urls = [("", "1.0", "weekly")] + [(f"labs/{t['id']}.html", "0.8", "monthly") for t in teach] + [(f"sim/{k}.html", "0.7", "monthly") for k in SIMS] + [("course/guide.html", "0.8", "monthly"), ("articles/", "0.8", "weekly"), ("library.html", "0.7", "monthly"), ("curriculum.html", "0.8", "yearly"), ("vlab/", "0.9", "monthly"), ("vlab/machines/", "0.8", "monthly"), ("vlab/comm/", "0.8", "monthly"), ("vlab/del003/", "0.8", "monthly")] + [(f"articles/{a['slug']}.html", "0.7", "monthly") for a in load_articles()] + [("search.html", "0.5", "monthly"), ("quiz.html", "0.7", "monthly"), ("app.html", "0.6", "monthly")]
+    urls = [("", "1.0", "weekly")] + [(f"labs/{t['id']}.html", "0.8", "monthly") for t in teach] + [(f"sim/{k}.html", "0.7", "monthly") for k in SIMS] + [("course/guide.html", "0.8", "monthly"), ("articles/", "0.8", "weekly"), ("library.html", "0.7", "monthly"), ("curriculum.html", "0.8", "yearly"), ("vlab/", "0.9", "monthly"), ("vlab/machines/", "0.8", "monthly"), ("vlab/comm/", "0.8", "monthly"), ("vlab/del003/", "0.8", "monthly"), ("vlab/net/", "0.8", "monthly")] + [(f"articles/{a['slug']}.html", "0.7", "monthly") for a in load_articles()] + [("search.html", "0.5", "monthly"), ("quiz.html", "0.7", "monthly"), ("app.html", "0.6", "monthly")]
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
         f"  <url><loc>{SITE}/{u}</loc><lastmod>{TODAY}</lastmod><changefreq>{f}</changefreq><priority>{p}</priority></url>\n" for u, p, f in urls) + "</urlset>\n"
     (ROOT / "sitemap.xml").write_text(sm, encoding="utf-8")
@@ -760,6 +774,7 @@ def main():
     machines_page()
     comm_page()
     del003_page()
+    net_page()
     n_off = write_sw(teach)
     print(f"offline: {n_off} files")
     print(f"{len(teach)} lab pages, {len(SIMS)} simulators, {len(urls)} sitemap URLs")
