@@ -85,7 +85,7 @@ async function requestForm(u, ver) {
 
 const mergeBank = data => { try { const b = JSON.parse(data.json); if (!T.banks[b.id] || (T.banks[b.id].questions || []).length !== b.questions.length || T.banks[b.id].key !== b.key) T.banks[b.id] = b; } catch (e) {} };
 const lowE = s => (s || "").trim().toLowerCase();
-const SRF = [["name", "الاسم", "Name"], ["univ", "الجامعة", "University"], ["college", "الكلية", "College"], ["dept", "القسم", "Department"], ["stage", "المرحلة", "Year"], ["sno", "الرقم الجامعي", "Student no."], ["phone", "الهاتف", "Phone"]];
+const SRF = [["name", "الاسم", "Name"], ["univ", "الجامعة", "University"], ["college", "الكلية", "College"], ["dept", "القسم", "Department"], ["spec", "التخصص", "Specialisation"], ["stage", "المرحلة", "Year"], ["sno", "الرقم الجامعي", "Student no."], ["phone", "الهاتف", "Phone"]];
 function staffUI() {
   if (T.role !== "owner") return;
   const say = (id, h, ok) => { const m = $(id); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };

@@ -452,10 +452,11 @@ def account_page(teach):
     body = f"""<div id="acct-root">
 <div id="a-out"><h1>{bi('صفحتي', 'My page')}</h1><p>{bi('سجّل دخولك لترى تقدّمك وملاحظاتك.', 'Sign in to see your progress and notes.')}</p><a class="tbtn" href="/login.html?next=/account.html">{bi('دخول / اشتراك', 'Sign in / Join')}</a></div>
 <div id="a-in" hidden>
-<h1 id="a-name"></h1><p class="sub" id="a-mail" dir="ltr" style="text-align:start"></p><div id="a-ver" style="margin:8px 0 4px"></div>
-<h2>{bi('تقدّمي في المختبرات', 'My lab progress')}</h2><p id="a-sum" style="font-weight:700"></p><div id="a-prog" class="prl"></div>
-<h2>{bi('ملاحظاتي', 'My notes')}</h2><div id="a-notes"></div>
-<p style="margin-top:28px"><button class="tbtn ghost" type="button" id="a-signout">{bi('تسجيل الخروج', 'Sign out')}</button></p>
+<div class="card ahead"><div class="aav" id="a-av"></div><div class="ahm"><h1 id="a-name"></h1><p id="a-mail" dir="ltr"></p><div id="a-ver"></div></div>
+<button class="tbtn ghost aout" type="button" id="a-signout">{bi('تسجيل الخروج', 'Sign out')}</button></div>
+<div class="card" id="a-role" style="margin-top:14px"><h2 style="margin-top:0">{bi('صفتي في البوابة', 'My status')}</h2><div id="a-rolebody" class="note">…</div></div>
+<div class="card" style="margin-top:14px"><h2 style="margin-top:0">{bi('تقدّمي في المختبرات', 'My lab progress')}</h2><p id="a-sum" style="font-weight:700;margin:0 0 6px"></p><div class="prb" style="height:12px;margin-bottom:14px"><i id="a-sumbar" style="width:0"></i></div><div id="a-prog" class="prl"></div><button class="tbtn ghost" type="button" id="a-more" hidden style="margin-top:10px"></button></div>
+<div class="card" style="margin-top:14px"><h2 style="margin-top:0">{bi('ملاحظاتي', 'My notes')}</h2><div id="a-notes"></div></div>
 </div></div>
 <script>window.LABS={json.dumps(labs, ensure_ascii=False)};</script>"""
     return page("account.html", "صفحتي | My page – بوابة الهندسة الكهربائية", "Your lab progress and notes.", body, None,
