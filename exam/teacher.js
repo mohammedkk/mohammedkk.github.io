@@ -180,7 +180,7 @@ function openOnline(sid) {
     const ended = ex.status === "ended" || (ex.startAt && Date.now() > ex.startAt.toMillis() + ex.dur * 60000 + 20000);
     const list = atts.map(a => { const r = {...a, answered: Object.values(a.ans || {}).filter(v => v !== "" && v !== null).length, n: (a.ids || []).length || ex.n};
       if (b && a.ids && (a.done || ended)) { const km = {...keyMap(b), ...X.pracKey(ex.prac, sid + ":" + a.uid, a.photoOk)}, g = X.grade(km, a.ids, a.ans || {}), sp = X.gradeSplit(km, a.ids, a.ans || {}); Object.assign(r, sp); r.score = g.ok; r.total = g.n; r.mark = markOf(g.ok, g.n, ex.weight);
-        if ((a.score !== g.ok || a.total !== g.n || a.mark !== r.mark) && !T.gradeQ.has(a.uid + g.ok + ":" + a.photoOk)) { T.gradeQ.add(a.uid + g.ok + ":" + a.photoOk); ref.collection("att").doc(a.uid).update({score: g.ok, total: g.n, mark: r.mark, ...sp}).catch(() => T.gradeQ.delete(a.uid + g.ok + ":" + a.photoOk)); } }
+        if ((a.score !== g.ok || a.total !== g.n || a.mark !== r.mark) && !T.gradeQ.has(a.uid + g.ok + ":" + a.photoOk)) { T.gradeQ.add(a.uid + g.ok + ":" + a.photoOk); ref.collection("att").doc(a.uid).update({score: g.ok, total: g.n, mark: r.mark, ...sp}).then(() => sendResult(a.uid, sid, ex, {...r, ...sp}).catch(() => {})).catch(() => T.gradeQ.delete(a.uid + g.ok + ":" + a.photoOk)); } }
       r.ans = a.ans; r.seed = sid + ":" + a.uid; return r; }).sort((a, b2) => (a.name || "").localeCompare(b2.name || "", "ar"));
     drawRows(list, ex.weight);
     if (!b) { $("s-msg").hidden = false; $("s-msg").className = "msg err"; $("s-msg").innerHTML = bi("بنك الأسئلة غير موجود على هذا الجهاز، فلا يمكن التصحيح. استورده أولاً.", "The question bank is not on this device, so marking is not possible. Import it first."); }
@@ -212,6 +212,11 @@ function ctlOnline(ref, ex) {
 
 // ---------- offline session ----------
 let stopScan = () => {};
+// a copy of the mark in the student's own results list (examResults/{uid}/r/{sid}); writes wait in the queue while offline
+const sendResult = (uid, sid, cfg, r) => {
+  const p = T.db.collection("examResults").doc(uid).collection("r").doc(sid).set({sid, title: cfg.title || null, type: cfg.type, weight: cfg.weight, name: r.name || "", score: r.score, total: r.total, mark: r.mark, sP: r.sP ?? null, nP: r.nP ?? null, sT: r.sT ?? null, nT: r.nT ?? null, at: firebase.firestore.FieldValue.serverTimestamp()});
+  return navigator.onLine ? p : Promise.resolve();
+};
 function openOffline(sid) {
   T.unsub.forEach(f => f()); T.unsub = []; stopScan();
   const s = LS.get("exam-offsess-" + sid); if (!s) return;
@@ -227,7 +232,7 @@ function openOffline(sid) {
   const draw = () => { const cur = cur0(); drawRows(Object.values(cur.results).sort((a, c) => (a.name || "").localeCompare(c.name || "", "ar")), cur.cfg.weight); };
   draw();
   $("r-scan").onclick = async () => {
-    try { $("r-box").hidden = false; $("r-scan").hidden = true;
+    try { $("r-box").hidden = false; $("r-scan").hidden = true; $("r-stop").hidden = false;
       stopScan = await X.scanner($("r-cam"), txt => {
         const m = $("r-last"); m.hidden = false;
         if (!txt.startsWith("EXR1:")) { m.className = "msg err"; m.innerHTML = bi("هذا ليس باركود نتيجة.", "That is not a result code."); return; }
@@ -238,13 +243,26 @@ function openOffline(sid) {
         const kmo = bank ? {...keyMap(bank), ...X.pracKey(s.cfg.prac, seed, pOk)} : null, spo = kmo ? X.gradeSplit(kmo, r.i || [], ans) : {};
         const g = bank ? X.grade(kmo, r.i || [], ans) : {ok: null, n: (r.i || []).length};
         const cur = cur0();
-        cur.results[r.nm + "|" + r.d] = {...spo, ans, seed, photoOk: pOk, rkey: r.nm + "|" + r.d, name: r.nm, stage: r.st, exits: r.x, forced: r.f, done: true, ids: r.i, answered: Object.values(ans).filter(v => v !== null && v !== "").length, n: (r.i || []).length, score: g.ok, total: g.n, mark: g.ok == null ? null : markOf(g.ok, g.n, s.cfg.weight)};
+        cur.results[r.nm + "|" + r.d] = {...spo, ans, seed, photoOk: pOk, rkey: r.nm + "|" + r.d, uid: r.u || "", name: r.nm, stage: r.st, exits: r.x, forced: r.f, done: true, ids: r.i, answered: Object.values(ans).filter(v => v !== null && v !== "").length, n: (r.i || []).length, score: g.ok, total: g.n, mark: g.ok == null ? null : markOf(g.ok, g.n, s.cfg.weight)};
         LS.set("exam-offsess-" + sid, cur); draw();
         m.className = "msg ok"; m.innerHTML = bi(`✅ ${esc(r.nm)}: ${g.ok}/${g.n}`, `✅ ${esc(r.nm)}: ${g.ok}/${g.n}`); try { navigator.vibrate && navigator.vibrate(80); } catch (e) {}
       });
-    } catch (e) { $("r-box").hidden = true; $("r-scan").hidden = false; alert(ar() ? "تعذّر فتح الكاميرا." : "Could not open the camera."); }
+    } catch (e) { $("r-box").hidden = true; $("r-stop").hidden = true; $("r-scan").hidden = false; alert(ar() ? "تعذّر فتح الكاميرا." : "Could not open the camera."); }
   };
-  T.unsub.push(() => { stopScan(); $("r-box").hidden = true; $("r-scan").hidden = false; });
+  $("r-stop").onclick = () => { stopScan(); stopScan = () => {}; $("r-box").hidden = true; $("r-stop").hidden = true; $("r-scan").hidden = false; };
+  $("r-send").onclick = async () => {
+    const m = $("r-sent"); m.hidden = false; m.className = "msg";
+    if (!T.db || !T.user) { m.className = "msg err"; m.innerHTML = bi("سجّل الدخول بحساب الأستاذ أولاً.", "Sign in with the teacher account first."); return; }
+    const cur = cur0(), all = Object.values(cur.results), withU = all.filter(r => r.uid && r.score != null);
+    let ok = 0, fail = "";
+    for (const r of withU) { try { await sendResult(r.uid, sid, cur.cfg, r); r.sent = true; ok++; } catch (e) { fail = (e && e.code) || String(e); } }
+    LS.set("exam-offsess-" + sid, cur); draw();
+    const noAcc = all.length - withU.length;
+    m.className = fail ? "msg err" : "msg ok";
+    m.innerHTML = bi(`أُرسلت ${ok} نتيجة.` + (noAcc ? ` ${noAcc} طالب بلا حساب في التطبيق لم تُرسل لهم.` : "") + (fail === "permission-denied" ? " بعض الإرسال رُفض: انشر قواعد firestore.rules الجديدة." : fail ? " خطأ: " + esc(fail) : "") + (navigator.onLine ? "" : " لا يوجد إنترنت الآن: ستُرسل تلقائياً عند الاتصال."),
+      `Sent ${ok}.` + (noAcc ? ` ${noAcc} without an app account.` : "") + (fail ? " Error: " + esc(fail) : ""));
+  };
+  T.unsub.push(() => { stopScan(); $("r-box").hidden = true; $("r-stop").hidden = true; $("r-scan").hidden = false; });
 }
 
 boot();

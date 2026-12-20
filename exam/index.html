@@ -28,10 +28,15 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <p class="lead"><span lang="ar">امسح باركود الامتحان المعروض على شاشة المختبر.</span><span lang="en">Scan the exam QR code shown on the lab screen.</span></p>
 <div class="card center">
 <div class="scanbox" id="scanbox" hidden><video id="cam" muted></video></div>
+<button class="btn ghost" id="b-stop" type="button" hidden>⏹️ <span lang="ar">إيقاف الكاميرا</span><span lang="en">Stop the camera</span></button>
 <button class="btn big blue" id="b-scan" type="button">📷 <span lang="ar">افتح الكاميرا وامسح الباركود</span><span lang="en">Open the camera and scan</span></button>
 <p class="msg err" id="scan-err" hidden></p>
 <details style="margin-top:14px;text-align:start"><summary><span lang="ar">أو اكتب رمز الامتحان</span><span lang="en">Or type the exam code</span></summary>
 <div class="row" style="margin-top:10px"><label><span lang="ar">رمز الامتحان</span><span lang="en">Exam code</span><input type="text" id="code" autocomplete="off" dir="ltr"></label><button class="btn" id="b-code" type="button"><span lang="ar">دخول</span><span lang="en">Enter</span></button></div></details>
+</div>
+<div class="card" id="my-res" hidden>
+<h3 style="margin-top:0">📋 <span lang="ar">نتائجي</span><span lang="en">My results</span></h3>
+<div id="my-rows"></div>
 </div>
 </section>
 

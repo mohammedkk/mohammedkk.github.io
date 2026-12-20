@@ -55,6 +55,11 @@ service cloud.firestore {
     match /examBanks/{id} {
       allow read, write: if admin();
     }
+    // Marks the teacher sends to a student's own account; only that student (and the teacher) can read them.
+    match /examResults/{uid}/r/{sid} {
+      allow read: if signedIn() && (request.auth.uid == uid || admin());
+      allow write: if admin();
+    }
     // An exam session: any signed-in student can read its settings; only the teacher creates and controls it.
     match /exams/{sid} {
       function ex() { return get(/databases/$(database)/documents/exams/$(sid)).data; }

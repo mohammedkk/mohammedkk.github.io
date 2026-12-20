@@ -16,7 +16,23 @@ function route() {
   const h = new URLSearchParams(location.hash.slice(1));
   if (h.get("j")) return startOnline(h.get("j"));
   if (h.get("o")) { try { return startOffline(X.unpackObj(h.get("o"))); } catch (e) { show("scan"); return err("scan-err", "الباركود غير صالح.", "This code is not valid."); } }
-  show("scan");
+  show("scan"); myResults();
+}
+// results the teacher sent to this student's account (online and offline exams)
+function myResults() {
+  if (typeof firebase === "undefined") return;
+  try { firebase.app(); } catch (e) { return setTimeout(myResults, 300); }
+  firebase.auth().onAuthStateChanged(u => {
+    if (!u) return;
+    firebase.firestore().collection("examResults").doc(u.uid).collection("r").orderBy("at", "desc").limit(30).onSnapshot(q => {
+      if (q.empty) return; $("my-res").hidden = false;
+      $("my-rows").innerHTML = q.docs.map(d => { const r = d.data(), ty = X.typeName(r.type), t = r.title || {};
+        return `<div class="meta" style="margin:8px 0;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;display:block">
+          <b>${bi(esc(t.ar || ""), esc(t.en || ""))}</b> · ${bi(esc(ty[0]), esc(ty[1]))}<br>
+          ${bi("الدرجة", "Mark")}: <b>${r.mark ?? "—"}</b> ${bi("من", "of")} ${r.weight ?? "—"} · ${r.score}/${r.total}
+          ${r.nP != null ? `<br><small>${bi("العملي", "Practical")} ${r.sP}/${r.nP} · ${bi("النظري", "Theory")} ${r.sT}/${r.nT}</small>` : ""}</div>`; }).join("");
+    }, () => {});
+  });
 }
 function handleText(t) {
   try { const u = new URL(t, location.origin); if (u.origin === location.origin && u.pathname.startsWith("/exam")) { stopScan(); location.hash = u.hash; return; } } catch (e) {}
@@ -25,9 +41,10 @@ function handleText(t) {
 let stopScan = () => {};
 $("b-scan").onclick = async () => {
   $("scan-err").hidden = true;
-  try { $("scanbox").hidden = false; stopScan = await X.scanner($("cam"), handleText); $("b-scan").hidden = true; }
+  try { $("scanbox").hidden = false; stopScan = await X.scanner($("cam"), handleText); $("b-scan").hidden = true; $("b-stop").hidden = false; }
   catch (e) { $("scanbox").hidden = true; err("scan-err", "تعذّر فتح الكاميرا. اسمح للموقع باستعمالها، أو اكتب رمز الامتحان.", "Could not open the camera. Allow camera access, or type the exam code."); }
 };
+$("b-stop").onclick = () => { stopScan(); stopScan = () => {}; $("scanbox").hidden = true; $("b-stop").hidden = true; $("b-scan").hidden = false; };
 $("b-code").onclick = () => { const c = $("code").value.trim(); if (c) location.hash = "j=" + encodeURIComponent(c); };
 addEventListener("hashchange", () => { if (!S.paper) location.reload(); });
 
@@ -217,7 +234,7 @@ function render() {
   if (q.rc) body += X.resistorSVG(q.rc);
   if (q.img) body += `<p><img src="${esc(q.img)}" alt="" style="max-width:100%;border-radius:10px"></p>`;
   if (q.ty === "pracR" || q.ty === "pracX") body = pracBody(q, v, n);
-  if (q.ty === "mcq") body += `<div class="opts">${q.ord.map(i => `<label class="opt${+v === i && v !== undefined ? " sel" : ""}"><input type="radio" name="o" value="${i}"${+v === i && v !== undefined ? " checked" : ""}><span dir="${tdir(q.o[i])}">${X.rtlHTML(q.o[i])}${q.oe && q.oe[i] && q.oe[i] !== q.o[i] ? `<small>${esc(q.oe[i])}</small>` : ""}</span></label>`).join("")}</div>`;
+  if (q.ty === "mcq") body += `<div class="opts">${q.ord.map(i => `<label class="opt${+v === i && v !== undefined ? " sel" : ""}"><input type="radio" name="o" value="${i}"${+v === i && v !== undefined ? " checked" : ""}><span dir="${tdir(q.o[i])}"${q.orc ? ' style="flex:1"' : ""}>${q.orc ? X.resistorSVG(q.orc[i]).replace("max-width:440px", "max-width:260px").replace("margin:8px auto", "margin:0") : X.rtlHTML(q.o[i])}${q.oe && q.oe[i] && q.oe[i] !== q.o[i] ? `<small>${esc(q.oe[i])}</small>` : ""}</span></label>`).join("")}</div>`;
   else if (q.ty === "tf") body += `<div class="opts">${[[true, "صح", "True"], [false, "خطأ", "False"]].map(([val, a, e]) => `<label class="opt${v === val ? " sel" : ""}"><input type="radio" name="o" value="${val}"${v === val ? " checked" : ""}><span>${bi(a, e)}</span></label>`).join("")}</div>`;
   else if (q.ty === "num") body += `<div class="numin"><input type="text" inputmode="decimal" id="numv" value="${v ?? ""}" autocomplete="off" placeholder="0.0">${q.u ? `<span>${esc(q.u)}</span>` : ""}</div><p class="lead" style="margin-top:8px">${bi("اكتب الرقم فقط.", "Type the number only.")}</p>`;
   $("x-body").innerHTML = body; $("x-body").scrollTop = 0;
@@ -305,11 +322,13 @@ function finishedView(a) {
   paint(a);
   if (S.mode === "on" && S.db) S.unsub.push(S.db.collection("exams").doc(S.sid).collection("att").doc(S.user.uid).onSnapshot(d => paint(d.data())));
 }
+function uidNow() { try { const u = firebase.auth().currentUser; return u ? u.uid : ""; } catch (e) { return ""; } }
 function offlineResult(r) {
   show("done"); whyMsg(r.forced); $("d-score").hidden = true; $("d-qr").hidden = false;
-  const payload = "EXR1:" + X.packObj({s: S.sid || (S.cfg && S.cfg.s), nm: r.name, st: r.stage, d: devId, i: r.ids, a: (r.ids || []).map(id => r.ans[id] ?? null), x: r.exits || 0, f: r.forced || ""});
+  const payload = "EXR1:" + X.packObj({s: S.sid || (S.cfg && S.cfg.s), nm: r.name, st: r.stage, d: devId, i: r.ids, a: (r.ids || []).map(id => r.ans[id] ?? null), x: r.exits || 0, f: r.forced || "", u: uidNow()});
   $("d-qrimg").innerHTML = X.qr(payload, 5);
   $("d-qrinfo").textContent = r.name + " · " + r.stage;
+  $("d-qrinfo").insertAdjacentHTML("afterend", uidNow() ? `<p class="msg ok">${bi("📲 ستصلك نتيجتك في التطبيق (صفحة الامتحان ← نتائجي) بعد أن يصحّحها الأستاذ.", "📲 Your result will reach you in the app (Exam → My results) after the teacher marks it.")}</p>` : `<p class="msg err">${bi("لم تسجّل الدخول في التطبيق، لذلك لن تصلك النتيجة فيه. اطلبها من الأستاذ.", "You are not signed in, so the result cannot reach you in the app. Ask the teacher.")}</p>`);
   if (r.photo) $("d-qrinfo").insertAdjacentHTML("afterend", `<p><b>${bi("صورة الأميتر:", "Ammeter photo:")}</b></p><img src="${r.photo}" alt="" style="max-width:260px;border-radius:10px">`);
 }
 
