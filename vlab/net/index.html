@@ -146,8 +146,24 @@ html[lang^=en] #nlab .nl-hintbar{direction:ltr;text-align:left}
 #nlab .nl-cmds summary{font:11px ui-monospace,monospace;opacity:.85;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 #nlab .nl-cmds pre{font:11.5px/1.4 ui-monospace,monospace;background:#0f1a22;color:#d8e6ee;border-radius:6px;padding:6px 8px;margin:4px 0;max-height:220px;overflow:auto;text-align:left}
 #nlab .nl-cp{font:inherit;font-size:11.5px;border:1px solid #9fb6c9;background:#fff;border-radius:6px;padding:1px 8px;cursor:pointer;margin-inline-end:6px}
+#nlab .nl-series{position:fixed;inset:0;z-index:2147483000;background:rgba(5,15,22,.55);display:grid;place-items:center;padding:12px}
+#nlab .nl-series[hidden]{display:none}
+#nlab .nl-sbox{background:var(--bg,#fff);color:inherit;border-radius:18px;max-width:1180px;width:100%;max-height:92vh;overflow:auto;padding:14px 18px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+#nlab .nl-sh{display:flex;justify-content:space-between;align-items:center}#nlab .nl-sh h3{margin:4px 0}
+#nlab .nl-sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+#nlab .nl-sc{border:1px solid var(--line,#ccd);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:5px}
+#nlab .nl-sc b{font-size:14.5px}#nlab .nl-sc small{font-size:12px;opacity:.8;flex:1}
+#nlab .nl-sca{display:flex;gap:6px;flex-wrap:wrap}
+#nlab .nl-build{border:2px dashed #d29a22;border-radius:12px;padding:8px;margin:8px 0;font-size:13px}
+#nlab .nl-build.ok{border-style:solid;border-color:#1e8449}
+#nlab .nl-mini{width:100%;height:auto;max-height:170px;background:#f4f7fa;border-radius:8px;margin:6px 0}
+#nlab .nl-mini .mn{font:700 26px system-ui;text-anchor:middle;fill:#102a3a}#nlab .nl-mini .mp{font:19px system-ui;text-anchor:middle;fill:#34495e}
+#nlab .nl-bl{padding-inline-start:18px;margin:4px 0}#nlab .nl-bl ul{list-style:none;padding:0;margin:2px 0 6px}
+#nlab .nl-bl li.ok{color:#1e8449;font-weight:700}
+#nlab .nl-okm{color:#1e8449;font-weight:700;margin:4px 0}
+#nlab .nl-mode{font-size:12.5px;margin:6px 0}
 </style>
-<script src="/assets/nlab.js?v=9e2338b1"></script>
+<script src="/assets/nlab.js?v=3da97814"></script>
 <script>nlabInit(document.getElementById('nlab'));</script>
 
 </main>
