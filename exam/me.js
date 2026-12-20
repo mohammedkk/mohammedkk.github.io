@@ -1,0 +1,90 @@
+// "ملفي": the profile of an approved student or teacher, and the request to become one.
+// A normal app user (subscriber) has no profile; a student asks for student status (university, college,
+// department, year) and stays pending until the owner approves. Approved students get their exams and
+// the mark messages their teachers send.
+(() => {
+  const X = window.EXAM, $ = id => document.getElementById(id), bi = X.bi, esc = X.esc;
+  const low = s => (s || "").trim().toLowerCase();
+  const STAGES = [["الأولى", "1st"], ["الثانية", "2nd"], ["الثالثة", "3rd"], ["الرابعة", "4th"], ["الخامسة", "5th"], ["ماجستير", "MSc"], ["دكتوراه", "PhD"]];
+  const SR = [["name", "الاسم الرباعي", "Full name", "text", 1], ["univ", "الجامعة", "University", "text", 1], ["college", "الكلية", "College", "text", 1],
+    ["dept", "القسم", "Department", "text", 1], ["stage", "المرحلة", "Year", "sel", 1], ["sno", "الرقم الجامعي (إن وُجد)", "Student number (if any)", "text", 0], ["phone", "رقم الهاتف (اختياري)", "Phone (optional)", "tel", 0]];
+  const card = h => `<div class="card">${h}</div>`;
+  const fmt = ts => { try { return new Intl.DateTimeFormat(document.documentElement.dataset.lang === "en" ? "en-GB" : "ar-IQ", {dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Baghdad"}).format(ts.toDate ? ts.toDate() : new Date(ts)); } catch (e) { return ""; } };
+
+  if (typeof EXA === "undefined") { $("me-body").innerHTML = card(`<p class="msg err" style="margin:0">${bi("يحتاج ملفك إلى اتصال بالإنترنت.", "Your profile needs an internet connection.")}</p>`); return; }
+  const db = EXA.firestore();
+
+  EXA.auth().onAuthStateChanged(async u => {
+    if (!u) { $("me-body").innerHTML = ""; X.authBox($("me-auth"), bi("سجّل الدخول بنفس بريدك في التطبيق لترى ملفك.", "Sign in with the same email as in the app to see your profile.")); return; }
+    $("me-auth").innerHTML = "";
+    const em = low(u.email), ver = u.emailVerified || (u.providerData || []).some(p => p.providerId === "google.com");
+    if (!ver) { $("me-body").innerHTML = card(`<p class="msg err" style="margin:0">${X.gateMsg({why: "verify"})}</p>`); return; }
+    if (X.isAdmin(u)) { $("me-body").innerHTML = card(`<h2 style="margin-top:0">🛡️ ${bi("المُعِدّ (المالك)", "Owner")}</h2><p>${bi("لديك كل الصلاحيات: اعتماد الطلاب والأساتذة، والبنوك، والامتحانات.", "You have every permission.")}</p><a class="btn" href="/exam/teacher.html">${bi("لوحة الامتحانات", "Exam dashboard")}</a>`); return; }
+    const [t, a] = await Promise.all([db.collection("teachers").doc(em).get().catch(() => null), db.collection("approved").doc(em).get().catch(() => null)]);
+    if (t && t.exists) return teacherView(t.data());
+    if (a && a.exists) return studentView(u, a.data());
+    return chooseView(u, em);
+  });
+
+  function teacherView(p) {
+    $("me-body").innerHTML = card(`<h2 style="margin-top:0">👨‍🏫 ${esc(p.title || "")} ${esc(p.name || "")} <span class="tag">${bi("أستاذ معتمد", "Approved teacher")}</span></h2>
+      <p>${esc([p.inst, p.college, p.dept].filter(Boolean).join(" · "))}</p><p>${esc([p.gen, p.spec].filter(Boolean).join(" · "))}</p>
+      ${p.examSubj ? `<p>${bi("المادة:", "Subject:")} <b>${esc(p.examSubj)}</b></p>` : ""}
+      <a class="btn" href="/exam/teacher.html">${bi("لوحة الأستاذ", "Teacher dashboard")}</a>`);
+  }
+
+  function studentView(u, p) {
+    $("me-body").innerHTML = card(`<h2 style="margin-top:0">🎓 ${esc(p.name || "")} <span class="tag">${bi("طالب معتمد", "Approved student")}</span></h2>
+        <p>${esc([p.univ, p.college, p.dept].filter(Boolean).join(" · "))}</p>
+        <p>${bi("المرحلة:", "Year:")} <b>${esc(p.stage || "")}</b>${p.sno ? ` · ${bi("الرقم الجامعي:", "No.:")} <b dir="ltr">${esc(p.sno)}</b>` : ""}</p>
+        <p style="opacity:.75" dir="ltr">${esc(u.email || "")}</p>`)
+      + card(`<h2 style="margin-top:0">📬 ${bi("رسائل الدرجات من أساتذتك", "Mark messages from your teachers")}</h2><div id="me-sum"></div><div id="me-msgs">${bi("جارٍ التحميل…", "Loading…")}</div>`)
+      + `<p><a class="btn blue" href="/exam/">📷 ${bi("دخول امتحان", "Enter an exam")}</a></p>`;
+    const seen = (() => { try { return JSON.parse(localStorage.getItem("exam-seen-msgs") || "{}"); } catch (e) { return {}; } })();
+    db.collection("examResults").doc(u.uid).collection("r").orderBy("at", "desc").limit(100).onSnapshot(q => {
+      if (q.empty) { $("me-msgs").innerHTML = `<p style="opacity:.75">${bi("لا توجد درجات بعد. ستصلك هنا رسالة بعد كل امتحان يصحّحه أستاذك.", "No marks yet. A message arrives here after each exam your teacher marks.")}</p>`; $("me-sum").innerHTML = ""; return; }
+      let sumPct = 0, n = 0;
+      $("me-msgs").innerHTML = q.docs.map(d => { const r = d.data(), ty = X.typeName(r.type), t = r.title || {}, isNew = !seen[d.id];
+        if (r.total) { sumPct += r.score / r.total; n++; }
+        return `<div style="margin:10px 0;padding:12px;border:1px solid rgba(127,127,127,.3);border-radius:12px${isNew ? ";border-color:#d9692e" : ""}">
+          ${isNew ? `<span class="tag" style="background:#d9692e;color:#fff">${bi("جديد", "New")}</span> ` : ""}<b>${bi(esc(t.ar || ""), esc(t.en || ""))}</b> · ${bi(esc(ty[0]), esc(ty[1]))}
+          <div style="opacity:.75;font-size:.9em">${bi("من:", "From:")} ${esc(r.from || bi("أستاذ المادة", "Your teacher"))}${r.at ? " · " + fmt(r.at) : ""}</div>
+          <div style="margin-top:6px">${bi("الدرجة", "Mark")}: <b>${r.mark ?? "—"}</b> ${bi("من", "of")} ${r.weight ?? "—"} · ${r.score}/${r.total}
+          ${r.nP != null ? ` · ${bi("العملي", "Practical")} ${r.sP}/${r.nP} · ${bi("النظري", "Theory")} ${r.sT}/${r.nT}` : ""}</div></div>`; }).join("");
+      $("me-sum").innerHTML = `<p>${bi(`عدد الامتحانات: <b>${q.size}</b> · معدّل الإجابات الصحيحة: <b>${n ? Math.round(sumPct / n * 100) : 0}%</b>`, `Exams: <b>${q.size}</b> · average correct: <b>${n ? Math.round(sumPct / n * 100) : 0}%</b>`)}</p>`;
+      q.docs.forEach(d => seen[d.id] = 1); try { localStorage.setItem("exam-seen-msgs", JSON.stringify(seen)); } catch (e) {}
+    }, e => { $("me-msgs").innerHTML = esc(e.code || String(e)); });
+  }
+
+  async function chooseView(u, em) {
+    const r = await db.collection("studentRequests").doc(em).get().catch(() => null), old = r && r.exists ? r.data() : null;
+    if (old && old.status === "pending") {
+      $("me-body").innerHTML = card(`<p class="msg ok" style="margin-top:0">⏳ ${bi("طلب اعتمادك طالباً قيد المراجعة. سيصبح لك ملف كامل حين يوافق المُعِدّ.", "Your student request is under review.")}</p>${reqForm(old)}`);
+      return bindForm(em);
+    }
+    $("me-body").innerHTML = card(`<h2 style="margin-top:0">${bi("من أنت؟", "Who are you?")}</h2>
+      ${old && old.status === "rejected" ? `<p class="msg err">${bi("لم تتم الموافقة على طلبك السابق. تستطيع تعديله وإرساله من جديد.", "Your previous request was not approved. You can edit and send it again.")}</p>` : ""}
+      <p class="lead">${bi("كل مستخدم للتطبيق يستفيد من محتواه. أما الملف الكامل (الامتحانات، والدرجات، والصفوف) فهو للطالب أو الأستاذ المعتمد فقط.", "Every app user can use its content. The full profile (exams, marks, classes) is for approved students and teachers only.")}</p>
+      <div class="row" style="flex-wrap:wrap">
+        <button class="btn" type="button" id="me-stu">🎓 ${bi("أنا طالب", "I am a student")}</button>
+        <a class="btn ghost" href="/exam/teacher.html">👨‍🏫 ${bi("أنا أستاذ", "I am a teacher")}</a>
+        <a class="btn ghost" href="/">👤 ${bi("مشترك عادي", "Regular user")}</a></div><div id="me-form"></div>`);
+    $("me-stu").onclick = () => { $("me-form").innerHTML = reqForm(old); bindForm(em); };
+  }
+
+  function reqForm(old) {
+    return `<form id="sr-f" style="margin-top:12px"><h3>${bi("طلب اعتماد طالب", "Student status request")}</h3><div class="row" style="flex-wrap:wrap">${SR.map(([k, a, e, t, req]) => `<label style="min-width:220px;flex:1 1 220px"><span>${bi(a, e)}${req ? " *" : ""}</span>${
+      t === "sel" ? `<select data-k="${k}">${STAGES.map(([x, y]) => `<option value="${esc(x)}"${old && old[k] === x ? " selected" : ""}>${bi(x, y)}</option>`).join("")}</select>`
+      : `<input type="${t}" data-k="${k}" value="${esc((old && old[k]) || "")}"${req ? " required" : ""}${t === "tel" ? ' dir="ltr"' : ""}>`}</label>`).join("")}</div>
+      <button class="btn" type="submit">${bi(old ? "تحديث الطلب" : "إرسال الطلب", old ? "Update request" : "Send request")}</button><p class="msg" id="sr-m" hidden></p></form>`;
+  }
+  function bindForm(em) {
+    const f = $("sr-f"); if (!f) return;
+    f.onsubmit = async e => { e.preventDefault();
+      const o = {email: em, status: "pending", at: firebase.firestore.FieldValue.serverTimestamp()};
+      f.querySelectorAll("[data-k]").forEach(i => o[i.dataset.k] = i.value.trim().slice(0, 120));
+      const m = $("sr-m"); m.hidden = false;
+      try { await db.collection("studentRequests").doc(em).set(o); m.className = "msg ok"; m.innerHTML = bi("✅ أُرسل طلبك. يبقى معلّقاً حتى يوافق المُعِدّ.", "✅ Sent. It stays pending until the owner approves."); }
+      catch (x) { m.className = "msg err"; m.innerHTML = esc(x.code || String(x)); } };
+  }
+})();
