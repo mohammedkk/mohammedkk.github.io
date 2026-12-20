@@ -108,8 +108,25 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <h2 style="margin-top:0"><span lang="ar">بنوك الأسئلة</span><span lang="en">Question banks</span></h2>
 <p class="lead"><span lang="ar">بنك الأسئلة ملف خاص فيه الإجابات (ينتهي بـ teacher.json). يُحفظ في حسابك وعلى هذا الجهاز فقط، ولا يصل إلى الطلاب.</span><span lang="en">A bank is a private file with the answers (ending in teacher.json). It is kept in your account and on this device only, never sent to students.</span></p>
 <div class="tblw"><table class="tbl"><thead><tr><th><span lang="ar">البنك</span><span lang="en">Bank</span></th><th><span lang="ar">الأسئلة</span><span lang="en">Questions</span></th><th></th></tr></thead><tbody id="b-rows"></tbody></table></div>
-<label class="btn ghost" style="margin-top:12px;flex-direction:row;display:inline-flex">⬆️ <span lang="ar">استيراد بنك أسئلة</span><span lang="en">Import a bank</span><input type="file" id="b-file" accept=".json,application/json" hidden></label>
+<label class="btn ghost" id="b-imp" style="margin-top:12px;flex-direction:row;display:inline-flex">⬆️ <span lang="ar">استيراد بنك أسئلة</span><span lang="en">Import a bank</span><input type="file" id="b-file" accept=".json,application/json" hidden></label>
 <p class="msg" id="b-msg" hidden></p>
+</div>
+<div class="card" id="c-stu" hidden>
+<h2 style="margin-top:0">🎓 <span lang="ar">الطلاب المعتمدون</span><span lang="en">Approved students</span> (<span id="ap-n">…</span>)</h2>
+<p class="lead"><span lang="ar">لا يدخل الامتحان إلا طالب بريده في هذه القائمة، وبنفس بريده الذي يستعمله في التطبيق. الصق البريدات (كل بريد في سطر).</span><span lang="en">Only students whose email is on this list can sit exams, with the same email they use in the app. Paste emails, one per line.</span></p>
+<textarea id="ap-list" rows="4" dir="ltr" style="width:100%" placeholder="student1@gmail.com&#10;student2@uowasit.edu.iq"></textarea>
+<div class="row" style="margin-top:8px"><button class="btn" id="ap-add" type="button"><span lang="ar">اعتماد هذه البريدات</span><span lang="en">Approve these emails</span></button>
+<button class="btn ghost" id="ap-sync" type="button" hidden><span lang="ar">اعتماد كل طلاب التطبيق</span><span lang="en">Approve every app student</span></button></div>
+<p class="msg" id="ap-msg" hidden></p>
+</div>
+<div class="card" id="c-staff" hidden>
+<h2 style="margin-top:0">👥 <span lang="ar">الأساتذة وصلاحياتهم</span><span lang="en">Teachers and their subjects</span></h2>
+<p class="lead"><span lang="ar">أضف بريد الأستاذ (حساب Google أو بريد مؤكَّد) واختر بنوك مواده. يرى الأستاذ لوحته وامتحاناته وبنوك مواده فقط.</span><span lang="en">Add a teacher's email and choose the banks of their subjects. A teacher sees only their own dashboard, exams and banks.</span></p>
+<div class="row"><label><span lang="ar">بريد الأستاذ</span><span lang="en">Teacher email</span><input type="email" id="st-em" dir="ltr"></label><label><span lang="ar">الاسم</span><span lang="en">Name</span><input type="text" id="st-nm"></label></div>
+<div class="chk" id="st-banks" style="margin-top:8px"></div>
+<button class="btn" id="st-add" type="button" style="margin-top:8px"><span lang="ar">إضافة أو تحديث الأستاذ</span><span lang="en">Add or update teacher</span></button>
+<div class="tblw" style="margin-top:10px"><table class="tbl"><tbody id="st-rows"></tbody></table></div>
+<p class="msg" id="st-msg" hidden></p>
 </div>
 </section>
 </div>

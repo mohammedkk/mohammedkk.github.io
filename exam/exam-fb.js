@@ -1,13 +1,44 @@
-// Firebase for the lab exams: its own project (exam-test2026), separate from the portal's accounts.
-// Loaded on /exam/ pages instead of /assets/account.js, so firebase.auth() and firebase.firestore() here
-// always mean the exam project.
+// Firebase for the lab exams.
+// Two projects are open side by side on /exam/ pages:
+//   [DEFAULT] = the portal (ee-hub-59690): the account the student already uses in the app, read only for who they are;
+//   "exam"    = the exam project (exam-test2026): exams, answers and marks, reached through window.EXA.
+// The student signs in to the exam project with the SAME email as the app, and that email must be on the
+// teacher's approved list (approved/{email}); the security rules check both.
 (() => {
-  const CFG = {apiKey: "AIzaSyC3b99ygVIeJUlly9amj1MCodZhj5eA4iA", authDomain: "exam-test2026.firebaseapp.com", projectId: "exam-test2026", storageBucket: "exam-test2026.firebasestorage.app", messagingSenderId: "150655928165", appId: "1:150655928165:web:cfb84e17d973b42aac038c"};
+  const SITE = {apiKey: "AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU", authDomain: "ee-hub-59690.firebaseapp.com", projectId: "ee-hub-59690", storageBucket: "ee-hub-59690.firebasestorage.app", messagingSenderId: "363977167979", appId: "1:363977167979:web:00cfb423c93b0efcdd8d2e"};
+  const EXAMCFG = {apiKey: "AIzaSyC3b99ygVIeJUlly9amj1MCodZhj5eA4iA", authDomain: "exam-test2026.firebaseapp.com", projectId: "exam-test2026", storageBucket: "exam-test2026.firebasestorage.app", messagingSenderId: "150655928165", appId: "1:150655928165:web:cfb84e17d973b42aac038c"};
   if (typeof firebase === "undefined") return;
-  try { firebase.app(); } catch (e) { firebase.initializeApp(CFG); }
-  try { firebase.firestore().enablePersistence({synchronizeTabs: true}).catch(() => {}); } catch (e) {}
-  const X = window.EXAM, bi = X.bi, esc = X.esc, ar = () => document.documentElement.dataset.lang !== "en";
-  const auth = firebase.auth();
+  try { firebase.app(); } catch (e) { firebase.initializeApp(SITE); }
+  let ea; try { ea = firebase.app("exam"); } catch (e) { ea = firebase.initializeApp(EXAMCFG, "exam"); }
+  window.EXA = ea;
+  try { ea.firestore().enablePersistence({synchronizeTabs: true}).catch(() => {}); } catch (e) {}
+  const X = window.EXAM, bi = X.bi, esc = X.esc;
+  const auth = ea.auth(), siteAuth = firebase.app().auth();
+  const low = s => (s || "").trim().toLowerCase();
+  const isGoogle = u => (u.providerData || []).some(p => p.providerId === "google.com");
+
+  // the app account (portal), once Firebase has read it from this device
+  X.siteUser = new Promise(res => { const off = siteAuth.onAuthStateChanged(u => { off(); res(u); }, () => res(null)); });
+  const loginHref = () => "/login.html?next=" + encodeURIComponent(location.pathname + location.hash);
+
+  // is this exam account allowed to sit exams? same email as the app, verified, and on the teacher's list
+  X.examGate = async u => {
+    if (!u) return {ok: false, why: "out"};
+    const su = await X.siteUser;
+    if (X.isAdmin(u)) return {ok: true};
+    if (!su) return {ok: false, why: "nosite"};
+    if (low(su.email) !== low(u.email)) return {ok: false, why: "mismatch", site: su.email};
+    if (!u.emailVerified && !isGoogle(u)) return {ok: false, why: "verify"};
+    try { const d = await ea.firestore().collection("approved").doc(low(u.email)).get(); if (!d.exists) return {ok: false, why: "notapproved"}; }
+    catch (e) { if (navigator.onLine) return {ok: false, why: "notapproved"}; }
+    return {ok: true};
+  };
+  X.gateMsg = g => ({
+    nosite: bi(`سجّل الدخول في التطبيق أولاً، ثم ارجع إلى هنا. <a class="btn" href="${loginHref()}">دخول التطبيق</a>`, `Sign in to the app first, then come back. <a class="btn" href="${loginHref()}">App sign-in</a>`),
+    mismatch: bi(`يجب الدخول إلى الامتحانات بنفس بريدك في التطبيق: <b dir="ltr">${esc(g.site || "")}</b>`, `Use the same email as in the app: <b dir="ltr">${esc(g.site || "")}</b>`),
+    verify: bi("أرسلنا رابط تأكيد إلى بريدك. افتحه واضغط الرابط، ثم أعد تحميل هذه الصفحة. <button class=\"btn ghost\" type=\"button\" data-resend>أعد الإرسال</button>", "We sent a confirmation link to your email. Open it, then reload this page. <button class=\"btn ghost\" type=\"button\" data-resend>Send again</button>"),
+    notapproved: bi("حسابك غير معتمد بعد لدى الأستاذ. اطلب منه إضافة بريدك إلى قائمة الطلاب المعتمدين.", "Your account is not approved yet. Ask the teacher to add your email to the approved list.")
+  })[g.why] || "";
 
   const errMsg = e => {
     const c = (e && e.code) || "";
@@ -15,8 +46,8 @@
       "auth/invalid-email": ["البريد غير صحيح.", "Invalid email."],
       "auth/invalid-credential": ["البريد أو كلمة السر غير صحيحة.", "Wrong email or password."],
       "auth/wrong-password": ["كلمة السر غير صحيحة.", "Wrong password."],
-      "auth/user-not-found": ["لا يوجد حساب بهذا البريد. اضغط «حساب جديد».", "No account with this email. Press New account."],
-      "auth/email-already-in-use": ["هذا البريد مسجّل مسبقاً. اضغط «دخول».", "This email already has an account. Press Sign in."],
+      "auth/user-not-found": ["لا يوجد حساب امتحانات بهذا البريد. اضغط «أول مرة».", "No exam account with this email. Press First time."],
+      "auth/email-already-in-use": ["لديك حساب امتحانات بهذا البريد. اضغط «دخول».", "You already have an exam account. Press Sign in."],
       "auth/weak-password": ["كلمة السر قصيرة: 6 أحرف على الأقل.", "Password too short: at least 6 characters."],
       "auth/network-request-failed": ["لا يوجد اتصال بالإنترنت.", "No internet connection."],
       "auth/popup-closed-by-user": ["أُغلقت نافذة Google قبل الإكمال.", "The Google window was closed."],
@@ -25,34 +56,45 @@
     return m ? bi(m[0], m[1]) : bi("تعذّر تسجيل الدخول: ", "Sign-in failed: ") + esc(c || String(e));
   };
 
-  // a sign-in box (Google, or email + password) for the exam account
-  X.authBox = (el, note) => {
+  // sign-in box for the exam account, locked to the app's email
+  X.authBox = async (el, note) => {
     if (!el) return;
+    const su = await X.siteUser;
+    if (!su) { el.innerHTML = `<div class="card"><p class="msg err" style="margin:0">${X.gateMsg({why: "nosite"})}</p></div>`; return; }
+    const em = su.email || "", g = isGoogle(su);
     el.innerHTML = `<div class="card" style="text-align:start">
       ${note ? `<p class="lead" style="margin-top:0">${note}</p>` : ""}
-      <button class="btn blue" type="button" data-a="g" style="width:100%">G&nbsp; ${bi("الدخول بحساب Google", "Sign in with Google")}</button>
-      <p style="text-align:center;opacity:.7;margin:10px 0">${bi("أو بالبريد وكلمة السر", "or with email and password")}</p>
-      <div class="row"><label>${bi("البريد", "Email")}<input type="email" data-a="em" dir="ltr" autocomplete="email"></label>
-      <label>${bi("كلمة السر", "Password")}<input type="password" data-a="pw" dir="ltr" autocomplete="current-password"></label></div>
+      <p>${bi("حسابك في التطبيق:", "Your app account:")} <b dir="ltr">${esc(em)}</b></p>
+      ${g ? `<button class="btn blue" type="button" data-a="g" style="width:100%">G&nbsp; ${bi("الدخول بحساب Google نفسه", "Sign in with the same Google account")}</button>`
+          : `<p class="lead" style="margin:6px 0">${bi("اختر كلمة سر لحساب الامتحانات (أول مرة) أو اكتبها للدخول.", "Choose a password for your exam account (first time) or type it to sign in.")}</p>
+      <div class="row"><label>${bi("كلمة السر", "Password")}<input type="password" data-a="pw" dir="ltr" autocomplete="current-password"></label></div>
       <div class="row" style="margin-top:8px"><button class="btn" type="button" data-a="in">${bi("دخول", "Sign in")}</button>
-      <button class="btn ghost" type="button" data-a="up">${bi("حساب جديد", "New account")}</button>
-      <button class="btn ghost" type="button" data-a="fp">${bi("نسيت كلمة السر", "Forgot password")}</button></div>
+      <button class="btn ghost" type="button" data-a="up">${bi("أول مرة", "First time")}</button>
+      <button class="btn ghost" type="button" data-a="fp">${bi("نسيت كلمة السر", "Forgot password")}</button></div>`}
       <p class="msg err" data-a="m" hidden></p></div>`;
     const q = a => el.querySelector(`[data-a="${a}"]`), say = (h, ok) => { const m = q("m"); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
-    const creds = () => [q("em").value.trim(), q("pw").value];
-    q("g").onclick = async () => { const p = new firebase.auth.GoogleAuthProvider();
-      try { await auth.signInWithPopup(p); }
+    const back = location.origin + location.pathname + location.hash;
+    if (g) q("g").onclick = async () => { const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({login_hint: em, prompt: "select_account"});
+      try { const r = await auth.signInWithPopup(p); if (low(r.user.email) !== low(em)) { await auth.signOut(); say(X.gateMsg({why: "mismatch", site: em})); } }
       catch (e) { if (e && (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment")) { try { await auth.signInWithRedirect(p); } catch (y) { say(errMsg(y)); } } else say(errMsg(e)); } };
-    q("in").onclick = async () => { const [em, pw] = creds(); try { await auth.signInWithEmailAndPassword(em, pw); } catch (e) { say(errMsg(e)); } };
-    q("up").onclick = async () => { const [em, pw] = creds(); try { await auth.createUserWithEmailAndPassword(em, pw); } catch (e) { say(errMsg(e)); } };
-    q("fp").onclick = async () => { const [em] = creds(); if (!em) return say(bi("اكتب بريدك أولاً.", "Type your email first."));
-      try { await auth.sendPasswordResetEmail(em); say(bi("أُرسل رابط تغيير كلمة السر إلى بريدك.", "A reset link was sent to your email."), true); } catch (e) { say(errMsg(e)); } };
+    else {
+      q("in").onclick = async () => { try { await auth.signInWithEmailAndPassword(em, q("pw").value); } catch (e) { say(errMsg(e)); } };
+      q("up").onclick = async () => { try { const c = await auth.createUserWithEmailAndPassword(em, q("pw").value); await c.user.sendEmailVerification({url: back}); } catch (e) { say(errMsg(e)); } };
+      q("fp").onclick = async () => { try { await auth.sendPasswordResetEmail(em); say(bi("أُرسل رابط تغيير كلمة السر إلى بريدك.", "A reset link was sent to your email."), true); } catch (e) { say(errMsg(e)); } };
+    }
   };
+  // after sign-in: a wrong email is signed straight out; unverified gets the resend button
+  auth.onAuthStateChanged(async u => {
+    if (!u || X.isAdmin(u)) return;
+    const su = await X.siteUser;
+    if (su && low(su.email) !== low(u.email)) { await auth.signOut(); alert((document.documentElement.dataset.lang === "en" ? "Use the same email as in the app: " : "ادخل بنفس بريدك في التطبيق: ") + su.email); }
+  });
+  document.addEventListener("click", e => { if (e.target.closest("[data-resend]") && auth.currentUser) auth.currentUser.sendEmailVerification({url: location.href}).then(() => alert("✓")).catch(x => alert(x.code || x)); });
 
-  // small "signed in as … · sign out" line at the top of the page
+  // "signed in as … · sign out" line at the top of the page
   const bar = document.createElement("div");
   bar.id = "ex-acct"; bar.style.cssText = "max-width:900px;margin:6px auto 0;padding:0 16px;font-size:.85rem;opacity:.85;text-align:end";
-  const host = document.querySelector("main") || document.body; host.prepend(bar);
+  (document.querySelector("main") || document.body).prepend(bar);
   auth.onAuthStateChanged(u => {
     bar.innerHTML = u ? `${bi("حساب الامتحانات:", "Exam account:")} <b dir="ltr">${esc(u.email || u.uid.slice(0, 8))}</b> · <a href="#" id="ex-out">${bi("خروج", "Sign out")}</a>` : "";
     const o = document.getElementById("ex-out"); if (o) o.onclick = e => { e.preventDefault(); auth.signOut().then(() => location.reload()); };

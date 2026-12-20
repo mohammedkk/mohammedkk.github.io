@@ -22,10 +22,10 @@ function route() {
 function myResults() {
   if (typeof firebase === "undefined") return;
   try { firebase.app(); } catch (e) { return setTimeout(myResults, 300); }
-  firebase.auth().onAuthStateChanged(u => {
+  EXA.auth().onAuthStateChanged(u => {
     if (!u) { $("my-res").hidden = false; X.authBox($("my-rows"), bi("سجّل الدخول ليصلك كل امتحان تقدّمه ونتيجته هنا.", "Sign in so every exam you take and its result reach you here.")); return; }
     $("my-rows").innerHTML = "";
-    firebase.firestore().collection("examResults").doc(u.uid).collection("r").orderBy("at", "desc").limit(30).onSnapshot(q => {
+    EXA.firestore().collection("examResults").doc(u.uid).collection("r").orderBy("at", "desc").limit(30).onSnapshot(q => {
       if (q.empty) { $("my-res").hidden = true; return; } $("my-res").hidden = false;
       $("my-rows").innerHTML = q.docs.map(d => { const r = d.data(), ty = X.typeName(r.type), t = r.title || {};
         return `<div class="meta" style="margin:8px 0;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;display:block">
@@ -63,8 +63,8 @@ function startOnline(sid) {
   S.mode = "on"; S.sid = sid; show("join");
   if (typeof firebase === "undefined") return err("j-err", "لا يوجد اتصال بالإنترنت. اطلب من الأستاذ تشغيل الامتحان بوضع «بدون إنترنت».", "No internet connection. Ask the teacher to run the exam in offline mode.");
   try { firebase.app(); } catch (e) { return setTimeout(() => startOnline(sid), 300); }
-  S.db = firebase.firestore();
-  firebase.auth().onAuthStateChanged(async u => {
+  S.db = EXA.firestore();
+  EXA.auth().onAuthStateChanged(async u => {
     S.user = u;
     let ex;
     try { ex = await S.db.collection("exams").doc(sid).get(); } catch (e) { if (!u) { showSignin(); return; } return err("j-err", "تعذّر قراءة الامتحان. تأكد من الإنترنت.", "Could not load the exam. Check the connection."); }
@@ -74,7 +74,9 @@ function startOnline(sid) {
     $("j-title").innerHTML = bi(esc(S.ex.title.ar) + " · " + X.typeName(S.ex.type)[0], esc(S.ex.title.en) + " · " + X.typeName(S.ex.type)[1]);
     $("j-meta").innerHTML = metaHTML(S.ex.title, S.ex.type, S.ex.n, S.ex.dur, S.ex.maxExits, S.ex.weight);
     if (!u) { showSignin(); return; }
-    $("j-signin").hidden = true;
+    const g = await X.examGate(u);
+    if (!g.ok) { $("j-signin").hidden = false; $("j-signin").innerHTML = `<div class="card"><p class="msg err" style="margin:0">${X.gateMsg(g)}</p></div>`; $("j-form").hidden = true; return; }
+    $("j-signin").hidden = true; $("j-form").hidden = false;
     const att = await S.db.collection("exams").doc(sid).collection("att").doc(u.uid).get().catch(() => null);
     if (att && att.exists) { const a = att.data(); if (a.done) return finishedView(a); S.name = a.name; S.stage = a.stage; S.ans = a.ans || {}; S.exits = a.exits || 0; return waitRoom(); }
     if (S.ex.status === "ended") return err("j-err", "انتهى هذا الامتحان.", "This exam has ended.");
@@ -116,7 +118,8 @@ async function startOffline(cfg) {
   const prev = LS.get("exam-off-" + cfg.s);
   if (prev && prev.done) return offlineResult(prev);
   show("join");
-  if (cfg.h && typeof firebase !== "undefined") firebase.auth().onAuthStateChanged(u => { if (u) { $("j-signin").hidden = true; return; }
+  if (cfg.h && typeof EXA !== "undefined") EXA.auth().onAuthStateChanged(async u => { if (u) { const g = await X.examGate(u); S.gateOk = g.ok; if (g.ok) { $("j-signin").hidden = true; return; }
+      $("j-signin").hidden = false; $("j-signin").innerHTML = `<div class="card"><p class="msg err" style="margin:0">${X.gateMsg(g)}<br>${bi("تستطيع دخول الامتحان، لكن نتيجتك ستُنقل بالباركود فقط.", "You can still sit the exam; your result will go by result code only.")}</p></div>`; return; }
     $("j-signin").hidden = false; X.authBox($("j-signin"), bi("اختياري: سجّل الدخول لتصل إجاباتك إلى الأستاذ تلقائياً عبر الإنترنت. بدونه تعرض له باركود النتيجة.", "Optional: sign in so your answers reach the teacher automatically. Without it, you show a result code.")); });
   $("j-title").innerHTML = bi(esc(cfg.t.ar) + " · " + X.typeName(cfg.ty)[0], esc(cfg.t.en) + " · " + X.typeName(cfg.ty)[1]);
   $("j-meta").innerHTML = metaHTML(cfg.t, cfg.ty, cfg.n, cfg.m, cfg.x, cfg.w);
@@ -338,14 +341,14 @@ function finishedView(a) {
   paint(a);
   if (S.mode === "on" && S.db) S.unsub.push(S.db.collection("exams").doc(S.sid).collection("att").doc(S.user.uid).onSnapshot(d => paint(d.data())));
 }
-function uidNow() { try { const u = firebase.auth().currentUser; return u ? u.uid : ""; } catch (e) { return ""; } }
+function uidNow() { try { const u = EXA.auth().currentUser; return u ? u.uid : ""; } catch (e) { return ""; } }
 // "both" mode: also drop the result code into the exam's online channel; Firestore keeps it and sends it when the connection returns
 function hybSend(payload) {
   const box = document.createElement("p"); box.className = "msg"; $("d-qr").prepend(box);
   const uid = uidNow();
   if (!uid) { box.className = "msg err"; box.innerHTML = bi("لم تسجّل الدخول، لذلك لم تُرسل إجاباتك عبر الإنترنت. اعرض الباركود على الأستاذ.", "You are not signed in, so your answers were not sent online. Show the code to the teacher."); return; }
   box.innerHTML = bi("⏳ جارٍ إرسال إجاباتك إلى الأستاذ… إن لم يكن عندك إنترنت فستُرسل حين يعود، أو اعرض الباركود على الأستاذ.", "⏳ Sending your answers to the teacher… without internet they are sent when it returns, or show the code to the teacher.");
-  firebase.firestore().collection("exams").doc(S.sid).collection("sub").doc(uid).set({p: payload, at: firebase.firestore.FieldValue.serverTimestamp()})
+  EXA.firestore().collection("exams").doc(S.sid).collection("sub").doc(uid).set({p: payload, at: firebase.firestore.FieldValue.serverTimestamp()})
     .then(() => { box.className = "msg ok"; box.innerHTML = bi("✅ وصلت إجاباتك إلى الأستاذ. لا حاجة لمسح الباركود.", "✅ Your answers reached the teacher. No need to scan the code."); })
     .catch(e => { box.className = "msg err"; box.innerHTML = bi("تعذّر الإرسال عبر الإنترنت (", "Could not send online (") + esc((e && e.code) || "") + bi("). اعرض الباركود على الأستاذ.", "). Show the code to the teacher."); });
 }
@@ -354,6 +357,11 @@ function offlineResult(r) {
   const payload = "EXR1:" + X.packObj({s: S.sid || (S.cfg && S.cfg.s), nm: r.name, st: r.stage, d: devId, i: r.ids, a: (r.ids || []).map(id => r.ans[id] ?? null), x: r.exits || 0, f: r.forced || "", u: uidNow()});
   $("d-qrimg").innerHTML = X.qr(payload, 5);
   if (S.cfg && S.cfg.h) hybSend(payload);
+  const uid0 = uidNow();
+  if (uid0 && typeof EXA !== "undefined") EXA.firestore().collection("examResults").doc(uid0).collection("r").doc(S.sid).onSnapshot(d => { if (!d.exists) return; const a = d.data();
+    $("d-score").hidden = false; $("d-score").innerHTML = `<p class="msg ok">${bi("📥 وصلت درجتك من الأستاذ", "📥 Your mark arrived from the teacher")}</p><p class="big-n">${a.score} / ${a.total}</p>
+      ${a.nP != null ? `<div class="meta"><div><span>${bi("الأسئلة العملية", "Practical")}</span><b>${a.sP} / ${a.nP}</b></div><div><span>${bi("الأسئلة النظرية", "Theory")}</span><b>${a.sT} / ${a.nT}</b></div></div>` : ""}
+      ${a.mark != null ? `<p class="lead">${bi("الدرجة", "Mark")}: <b>${a.mark}</b> ${bi("من", "of")} ${a.weight}</p>` : ""}`; }, () => {});
   $("d-qrinfo").textContent = r.name + " · " + r.stage;
   $("d-qrinfo").insertAdjacentHTML("afterend", uidNow() ? `<p class="msg ok">${bi("📲 ستصلك نتيجتك في التطبيق (صفحة الامتحان ← نتائجي) بعد أن يصحّحها الأستاذ.", "📲 Your result will reach you in the app (Exam → My results) after the teacher marks it.")}</p>` : `<p class="msg err">${bi("لم تسجّل الدخول في التطبيق، لذلك لن تصلك النتيجة فيه. اطلبها من الأستاذ.", "You are not signed in, so the result cannot reach you in the app. Ask the teacher.")}</p>`);
   if (r.photo) $("d-qrinfo").insertAdjacentHTML("afterend", `<p><b>${bi("صورة الأميتر:", "Ammeter photo:")}</b></p><img src="${r.photo}" alt="" style="max-width:260px;border-radius:10px">`);
