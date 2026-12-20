@@ -78,7 +78,7 @@ function gate(u) {
 /* ---------- full-screen button on every simulator (same idea as the networks lab ⛶ button) ---------- */
 function simFull() {
   if (!SIM || document.getElementById("nlFull") || document.getElementById("clab")) return;   // networks and comms labs have their own
-  const root = document.querySelector("#ml, #dl, #fl, #vl") || document.querySelector("main"); if (!root || root.querySelector(".mhk-fsb")) return;
+  const root = document.querySelector("#ml, #dl, #fl, #xl, #vl") || document.querySelector("main"); if (!root || root.querySelector(".mhk-fsb")) return;
   gateCss();
   const st = document.createElement("style");
   st.textContent = `.mhk-fsb{position:sticky;top:6px;z-index:50;float:inline-end;margin:0 0 6px 8px;font:inherit;font-size:14px;font-weight:700;min-height:36px;padding:0 14px;border-radius:10px;border:1px solid #1f4a60;background:#0f2633;color:#cfeaf5;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
