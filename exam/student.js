@@ -37,7 +37,7 @@ const metaHTML = (title, type, n, dur, maxX, weight) => `
 <div><span>${bi("عدد الأسئلة", "Questions")}</span><b>${n}</b></div>
 <div><span>${bi("الوقت", "Time")}</span><b>${bi(dur + " دقيقة", dur + " min")}</b></div>
 <div><span>${bi("الخروج المسموح", "Exits allowed")}</span><b>${maxX}</b></div>
-${weight ? `<div><span>${bi("الدرجة", "Marks")}</span><b>${weight}</b></div>` : ""}`;
+${weight ? `<div><span>${bi("الدرجة", "Marks")}</span><b>${weight}</b></div>` : ""}${S.expNames && S.expNames.length ? `<div style="grid-column:1/-1"><span>${bi("التجارب الداخلة في الامتحان", "Experiments in this exam")}</span><b style="font-size:14.5px;font-weight:500">${S.expNames.map(e => bi(esc(e[0]) + ". " + esc(e[1]), esc(e[0]) + ". " + esc(e[2]))).join("<br>")}</b></div>` : ""}`;
 
 // ---------- online ----------
 function startOnline(sid) {
@@ -52,6 +52,7 @@ function startOnline(sid) {
     try { ex = await S.db.collection("exams").doc(sid).get(); } catch (e) { if (!u) { $("j-signin").hidden = false; return; } return err("j-err", "تعذّر قراءة الامتحان. تأكد من الإنترنت.", "Could not load the exam. Check the connection."); }
     if (!ex.exists) return err("j-err", "لا يوجد امتحان بهذا الرمز.", "No exam with this code.");
     S.ex = ex.data();
+    S.expNames = (S.ex.exps || []).map(e => [e.k, e.ar, e.en]);
     $("j-title").innerHTML = bi(esc(S.ex.title.ar) + " · " + X.typeName(S.ex.type)[0], esc(S.ex.title.en) + " · " + X.typeName(S.ex.type)[1]);
     $("j-meta").innerHTML = metaHTML(S.ex.title, S.ex.type, S.ex.n, S.ex.dur, S.ex.maxExits, S.ex.weight);
     if (!u) { $("j-signin").hidden = false; return; }
@@ -91,7 +92,7 @@ const setEnd = () => { if (S.mode === "on" && S.ex.startAt) S.end = S.ex.startAt
 // ---------- offline ----------
 async function startOffline(cfg) {
   S.mode = "off"; S.cfg = cfg; S.sid = cfg.s;
-  if (!cfg.t) { try { cfg.t = (await X.loadPack(cfg.b)).title; } catch (e) { cfg.t = {ar: "الامتحان", en: "Exam"}; } }
+  try { const pk = await X.loadPack(cfg.b); cfg.t = cfg.t || pk.title; S.expNames = (cfg.f || []).map(k => [k, ...((pk.experiments || {})[k] || ["", ""])]); } catch (e) { cfg.t = cfg.t || {ar: "الامتحان", en: "Exam"}; }
   S.ex = {title: cfg.t, type: cfg.ty, n: cfg.n, dur: cfg.m, maxExits: cfg.x, weight: cfg.w};
   const prev = LS.get("exam-off-" + cfg.s);
   if (prev && prev.done) return offlineResult(prev);
