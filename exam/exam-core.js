@@ -52,9 +52,14 @@ X.makePaper = (questions, n, seed, filter, pr) => {
 
 // ---------- grading (teacher side: needs the key) ----------
 // ans: {questionId: value}; value is the ORIGINAL option index for mcq, true/false for tf, a number for num.
+// Arabic-Indic and Persian digits typed on phone keyboards count as ordinary digits
+X.digits = s => String(s ?? "").replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660).replace(/[\u06F0-\u06F9]/g, d => d.charCodeAt(0) - 0x6F0).replace(/\u066B/g, ".");
+// typed text answers (bits, segment letters): spaces and separators ignored, case ignored; q.any = order does not matter
+X.normTxt = (s, any) => { let t = X.digits(s).replace(/[\s,\u060C;\-_.]/g, "").toUpperCase(); if (any) t = [...t].sort().join(""); return t; };
 X.gradeOne = (q, v) => {
   if (v === undefined || v === null || v === "") return 0;
-  if (q.ty === "num") { const x = parseFloat(String(v).replace(",", ".")); if (!isFinite(x)) return 0;
+  if (q.ty === "txt") return X.normTxt(v, q.any) === X.normTxt(q.a, q.any) ? 1 : 0;
+  if (q.ty === "num") { const x = parseFloat(X.digits(v).replace(",", ".")); if (!isFinite(x)) return 0;
     const tol = q.tol != null ? q.tol : 2; const a = +q.a; return Math.abs(x - a) <= Math.abs(a) * tol / 100 + 1e-9 ? 1 : 0; }
   if (q.ty === "tf") return (v === true || v === "true") === (q.a === true || q.a === "true") ? 1 : 0;
   return +v === +q.a ? 1 : 0;
