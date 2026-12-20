@@ -71,7 +71,8 @@ const AR = /[\u0600-\u06ff]/;
 const T = (x, y, s, o) => {
   o = o || {}; const t = tx(s), rtl = AR.test(t); let a = o.a || 'middle';
   if (rtl && a !== 'middle') a = a === 'start' ? 'end' : 'start';   // keep x as the same edge under right-to-left layout
-  return `<text x="${x}" y="${y}" font-size="${o.fs || 14}" fill="${o.c || '#1b2b36'}" text-anchor="${a}" font-weight="${o.w || 600}"${o.ff ? ` font-family="${o.ff}"` : ''}${rtl ? ' direction="rtl"' : ''}>${esc(t)}</text>`;
+  const body = rtl ? esc(t).replace(/[A-Za-z0-9][A-Za-z0-9 .,:×\/°%²³+\-−~≈=()·₁₂]*[A-Za-z0-9°%²)₁₂]|[A-Za-z0-9]/g, m => '\u2066' + m + '\u2069') : esc(t);
+  return `<text x="${x}" y="${y}" font-size="${o.fs || 14}" fill="${o.c || '#1b2b36'}" text-anchor="${a}" font-weight="${o.w || 600}"${o.ff ? ` font-family="${o.ff}"` : ''}${rtl ? ' direction="rtl"' : ''}>${body}</text>`;
 };
 const UI = {
   T,
@@ -190,6 +191,7 @@ function run(lab) {
     reset() { const keep = {}; (lab.keep || []).forEach(k => { keep[k] = S[k]; }); S = Object.assign(fresh(), keep); if (lab.onReset) lab.onReset(S, X); if (E.setup) E.setup(S, X); },
     connected(a, b) { return allNet().same(a, b); },
     changed: () => changed(),
+    rows: () => rows[E.id] || [],
     say: (t) => { $('xnote2').textContent = tx(t); }
   };
   function allNet() { return nets(S.cords.concat(lab.fixed ? lab.fixed(S, R) : [])); }
