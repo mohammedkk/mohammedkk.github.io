@@ -71,6 +71,35 @@ function gate(u) {
   if (NO_NAG) return;
   if (u) nagStop(); else if (!nagT && !nagOn) nagSchedule(NAG_FIRST);
 }
+
+/* ---------- full-screen button on every simulator (same idea as the networks lab ⛶ button) ---------- */
+function simFull() {
+  if (!SIM || document.getElementById("nlFull") || document.getElementById("clab")) return;   // networks and comms labs have their own
+  const root = document.querySelector("#ml, #dl, #vl") || document.querySelector("main"); if (!root || root.querySelector(".mhk-fsb")) return;
+  gateCss();
+  const st = document.createElement("style");
+  st.textContent = `.mhk-fsb{position:sticky;top:6px;z-index:50;float:inline-end;margin:0 0 6px 8px;font:inherit;font-size:14px;font-weight:700;min-height:36px;padding:0 14px;border-radius:10px;border:1px solid #1f4a60;background:#0f2633;color:#cfeaf5;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.mhk-fsb:hover{background:#174055}
+.mhk-fs{background:var(--bg,#fff);overflow:auto;padding:10px 12px;width:100vw;max-width:none!important;margin:0!important;box-sizing:border-box}
+.mhk-fsx{position:fixed!important;inset:0;z-index:9990;height:100vh;height:100dvh}
+.mhk-fs #mpanel,.mhk-fs #dpanel,.mhk-fs .mstage>svg{max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);width:100%;}
+html.mhk-fsx-on{overflow:hidden}`;
+  document.head.appendChild(st);
+  const b = document.createElement("button"); b.type = "button"; b.className = "mhk-fsb"; root.insertBefore(b, root.firstChild);
+  const isFs = () => document.fullscreenElement === root || document.webkitFullscreenElement === root || root.classList.contains("mhk-fsx");
+  const paint = () => { const on = isFs(); root.classList.toggle("mhk-fs", on); b.innerHTML = on ? "✕ " + bi("خروج من ملء الشاشة", "Exit full screen") : "⛶ " + bi("ملء الشاشة", "Full screen"); };
+  b.onclick = () => {
+    if (isFs()) { if (root.classList.contains("mhk-fsx")) { root.classList.remove("mhk-fsx"); document.documentElement.classList.remove("mhk-fsx-on"); } else (document.exitFullscreen || document.webkitExitFullscreen).call(document); paint(); return; }
+    const req = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (req) Promise.resolve(req.call(root)).then(() => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(() => {}); } catch (e) {} }).catch(() => { root.classList.add("mhk-fsx"); document.documentElement.classList.add("mhk-fsx-on"); paint(); });
+    else { root.classList.add("mhk-fsx"); document.documentElement.classList.add("mhk-fsx-on"); }   // iPhone: no Fullscreen API on page elements
+    paint();
+  };
+  document.addEventListener("fullscreenchange", paint); document.addEventListener("webkitfullscreenchange", paint);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && root.classList.contains("mhk-fsx")) b.click(); });
+  paint();
+}
+if (SIM) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", simFull); else simFull(); }
 if (SIM) { if (document.body) lockSim("wait"); else document.addEventListener("DOMContentLoaded", () => { if (!window.__mhkGateDone) lockSim("wait"); }); }
 
 if (!window.firebase) { if (SIM) { const f = () => lockSim("nofb"); if (document.body) f(); else document.addEventListener("DOMContentLoaded", f); } return; }
