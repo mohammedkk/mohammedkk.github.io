@@ -298,6 +298,17 @@ function hubPage() {
   });
 }
 
+/* ---------- the home page's own account button gets the role badge beside it ---------- */
+auth.onAuthStateChanged(u => {
+  const host = $("acct"); if (!host) return;
+  let s = $("acctr");
+  if (!u) { if (s) s.remove(); return; }
+  if (!s) { s = document.createElement("a"); s.id = "acctr"; s.href = "/exam/me.html"; s.style.cssText = "align-self:center;text-decoration:none"; host.after(s); }
+  let cached = "sub"; try { cached = localStorage.getItem(roleKey(u)) || (OWNERS.includes((u.email || "").toLowerCase()) ? "own" : "sub"); } catch (e) {}
+  s.innerHTML = roleBadge(cached);
+  roleOf(u).then(r => { try { localStorage.setItem(roleKey(u), r); } catch (e) {} s.innerHTML = roleBadge(r); }).catch(() => {});
+});
+
 /* ---------- banned accounts are signed out ---------- */
 auth.onAuthStateChanged(async u => {
   if (!u || !db || !u.email) return;
