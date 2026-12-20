@@ -40,8 +40,21 @@ function drawBanks() {
 }
 function drawExps() {
   const b = T.banks[$("f-bank").value]; const ex = (b && b.experiments) || {};
-  $("f-exps").innerHTML = Object.keys(ex).map(k => `<label><input type="checkbox" value="${esc(k)}" checked> ${esc(k)}. ${bi(esc(ex[k][0]), esc(ex[k][1]))}</label>`).join("") || `<small>${bi("كل الأسئلة", "All questions")}</small>`;
+  const cnt = {}; ((b && b.questions) || []).forEach(q => cnt[q.x] = (cnt[q.x] || 0) + 1);
+  $("f-exps").innerHTML = Object.keys(ex).map(k => `<label><input type="checkbox" value="${esc(k)}"> <b>${esc(k)}.</b> ${bi(esc(ex[k][0]), esc(ex[k][1]))} <span class="tag">${cnt[k] || 0}</span></label>`).join("") || `<small>${bi("هذا البنك غير مقسّم على تجارب: ستشمل كل أسئلته.", "This bank is not split by experiment: all its questions are used.")}</small>`;
+  $("f-exps").querySelectorAll("input").forEach(i => i.onchange = poolInfo); poolInfo();
 }
+function poolInfo() {
+  $("f-err").hidden = true;
+  const b = T.banks[$("f-bank").value]; if (!b) return;
+  const on = [...$("f-exps").querySelectorAll("input:checked")].map(i => +i.value);
+  const n = b.questions.filter(q => !on.length || on.includes(q.x)).length;
+  $("f-pool").innerHTML = on.length ? bi(`${on.length} تجارب · ${n} سؤالاً متاحاً`, `${on.length} experiments · ${n} questions available`) : bi("لم تحدد أي تجربة بعد", "No experiment chosen yet");
+  const want = +$("f-n").value || 0; if (on.length && want > n) $("f-pool").innerHTML += " · " + bi(`⚠️ طلبت ${want} سؤالاً والمتاح ${n} فقط`, `⚠️ you asked for ${want} but only ${n} exist`);
+}
+$("f-n").oninput = poolInfo;
+$("f-all").onclick = () => { $("f-exps").querySelectorAll("input").forEach(i => i.checked = true); poolInfo(); };
+$("f-none").onclick = () => { $("f-exps").querySelectorAll("input").forEach(i => i.checked = false); poolInfo(); };
 $("f-bank").onchange = drawExps;
 $("b-file").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
@@ -60,10 +73,11 @@ $("f-new").onsubmit = async e => {
   e.preventDefault(); $("f-err").hidden = true;
   const b = T.banks[$("f-bank").value]; if (!b) return;
   const all = [...$("f-exps").querySelectorAll("input")], on = all.filter(i => i.checked).map(i => +i.value);
-  const filter = on.length && on.length < all.length ? on : null;
+  if (all.length && !on.length) { $("f-err").hidden = false; $("f-err").innerHTML = bi("حدّد التجارب الداخلة في الامتحان أولاً.", "Choose the experiments in the exam first."); $("f-exps").scrollIntoView({behavior: "smooth", block: "center"}); return; }
+  const filter = on.length ? on : null;
   const pool = b.questions.filter(q => !filter || filter.includes(q.x)).length;
   const n = Math.min(+$("f-n").value || 10, pool);
-  const cfg = {bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, stage: $("f-stage").value, filter};
+  const cfg = {bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, stage: $("f-stage").value, filter, exps: (filter || []).map(k => ({k: String(k), ar: ((b.experiments || {})[k] || [""])[0], en: ((b.experiments || {})[k] || ["", ""])[1]}))};
   const mode = document.querySelector("input[name=mode]:checked").value;
   if (mode === "on") {
     if (!T.db || !T.user || !navigator.onLine) { $("f-err").hidden = false; $("f-err").innerHTML = bi("لا يوجد إنترنت. اختر «بدون إنترنت».", "No internet. Choose offline."); return; }
@@ -99,7 +113,7 @@ function sessHeader(cfg, code, joinUrl, sub) {
   $("s-title").innerHTML = bi(esc(cfg.title.ar) + " · " + X.typeName(cfg.type)[0], esc(cfg.title.en) + " · " + X.typeName(cfg.type)[1]);
   $("s-sub").innerHTML = sub;
   $("s-qr").innerHTML = X.qr(joinUrl, 5); $("s-code").textContent = code;
-  $("s-meta").innerHTML = `<div><span>${bi("الأسئلة", "Questions")}</span><b>${cfg.n}</b></div><div><span>${bi("الوقت", "Time")}</span><b id="m-dur">${bi(cfg.dur + " د", cfg.dur + " min")}</b></div><div><span>${bi("الخروج المسموح", "Exits allowed")}</span><b>${cfg.maxExits}</b></div><div><span>${bi("الدرجة", "Marks")}</span><b>${cfg.weight}</b></div><div><span>${bi("الوقت المتبقي", "Time left")}</span><b id="m-left">—</b></div>`;
+  $("s-meta").innerHTML = `<div><span>${bi("الأسئلة", "Questions")}</span><b>${cfg.n}</b></div><div><span>${bi("الوقت", "Time")}</span><b id="m-dur">${bi(cfg.dur + " د", cfg.dur + " min")}</b></div><div><span>${bi("الخروج المسموح", "Exits allowed")}</span><b>${cfg.maxExits}</b></div><div><span>${bi("الدرجة", "Marks")}</span><b>${cfg.weight}</b></div><div><span>${bi("الوقت المتبقي", "Time left")}</span><b id="m-left">—</b></div>${expsHTML(cfg)}`;
   $("s-screen").onclick = () => { $("screen").hidden = false; $("sc-title").innerHTML = $("s-title").innerHTML; $("sc-qr").innerHTML = X.qr(joinUrl, 8);
     $("sc-sub").innerHTML = bi(`امسح الباركود من تطبيق البوابة ← الامتحان · الرمز ${code}`, `Scan with the portal app → Exam · code ${code}`); try { $("screen").requestFullscreen(); } catch (e) {} };
 }
@@ -112,6 +126,11 @@ function drawRows(list, weight) {
     || `<tr><td colspan="8">${bi("لم يدخل أي طالب بعد.", "No students yet.")}</td></tr>`;
   $("s-csv").onclick = () => X.csv([[ar() ? "الاسم" : "Name", ar() ? "المرحلة" : "Stage", ar() ? "الصحيح" : "Correct", ar() ? "من" : "Of", ar() ? "الدرجة" : "Mark", ar() ? "من" : "Out of", ar() ? "مرات الخروج" : "Exits", ar() ? "ملاحظة" : "Note"],
     ...list.map(r => [r.name, r.stage, r.score ?? "", r.total ?? "", r.mark ?? "", weight, r.exits || 0, r.forced === "exits" ? (ar() ? "سُلّم تلقائياً بسبب الخروج" : "auto-submitted: exits") : r.forced === "time" ? (ar() ? "انتهى الوقت" : "time up") : ""])], `exam-${T.sess.code}.csv`);
+}
+function expsHTML(cfg) {
+  const b = T.banks[cfg.bank], ex = (b && b.experiments) || {};
+  if (!cfg.filter || !cfg.filter.length) return "";
+  return `<div style="grid-column:1/-1"><span>${bi("التجارب الداخلة", "Experiments included")}</span><b style="font-size:14.5px;font-weight:500">${cfg.filter.map(k => esc(k) + ". " + (ex[k] ? bi(esc(ex[k][0]), esc(ex[k][1])) : "")).join("<br>")}</b></div>`;
 }
 const markOf = (ok, n, w) => n ? Math.round(ok / n * w * 100) / 100 : 0;
 
