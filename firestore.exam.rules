@@ -1,76 +1,91 @@
 rules_version = '2';
 // Security rules for the lab exam system (project exam-test2026).
-// Paste into Firebase console → Firestore Database → Rules, then Publish.
+// Roles: the owner (Mohammad's two emails), teachers he adds (teachers/{email} with their banks),
+// and students whose email is on the approved list (approved/{email}). Every role needs a verified email.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function verified() {
-      return signedIn() && (request.auth.token.email_verified == true
+      return signedIn() && request.auth.token.email != null && (request.auth.token.email_verified == true
         || request.auth.token.firebase.sign_in_provider == 'google.com');
     }
-    function admin() {
-      return verified() && request.auth.token.email != null
-        && request.auth.token.email.lower() in ['mhmdhmazahkut@gmail.com', 'mohammad.hamzah@uowasit.edu.iq'];
-    }
+    function email() { return request.auth.token.email.lower(); }
+    function owner() { return verified() && email() in ['mhmdhmazahkut@gmail.com', 'mohammad.hamzah@uowasit.edu.iq']; }
+    function teacher() { return verified() && exists(/databases/$(database)/documents/teachers/$(email())); }
+    function tbanks() { return get(/databases/$(database)/documents/teachers/$(email())).data.banks; }
+    function staff() { return owner() || teacher(); }
+    function student() { return verified() && (staff() || exists(/databases/$(database)/documents/approved/$(email()))); }
 
-    // ---------- Lab exams (/exam/) ----------
-    // Question banks WITH answers: only the teacher.
+    // Teachers and the banks (subjects) each may use: only the owner grants them.
+    match /teachers/{em} {
+      allow read: if owner() || (verified() && email() == em);
+      allow write: if owner();
+    }
+    // Students allowed to sit exams (by email).
+    match /approved/{em} {
+      allow read: if staff() || (verified() && email() == em);
+      allow write: if staff();
+    }
+    // Question banks WITH answers: the owner, and a teacher for the banks given to them.
     match /examBanks/{id} {
-      allow read, write: if admin();
+      allow read: if owner() || (teacher() && id in tbanks());
+      allow write: if owner();
     }
-    // Marks the teacher sends to a student's own account; only that student (and the teacher) can read them.
+    // A student's own copy of their marks; written by the teacher of that exam.
     match /examResults/{uid}/r/{sid} {
-      allow read: if signedIn() && (request.auth.uid == uid || admin());
-      allow write: if admin();
+      allow read: if signedIn() && (request.auth.uid == uid || owner());
+      allow write: if owner() || (teacher() && get(/databases/$(database)/documents/exams/$(sid)).data.ownerEmail == email());
     }
-    // An exam session: any signed-in student can read its settings; only the teacher creates and controls it.
+    // An exam session: students read its settings; only its teacher (or the owner) controls it.
     match /exams/{sid} {
       function ex() { return get(/databases/$(database)/documents/exams/$(sid)).data; }
+      function mine() { return owner() || (teacher() && ex().ownerEmail == email()); }
       allow read: if signedIn();
-      allow create, update, delete: if admin();
+      allow create: if owner() || (teacher() && request.resource.data.ownerEmail == email() && request.resource.data.bank in tbanks());
+      allow update: if owner() || (teacher() && resource.data.ownerEmail == email() && request.resource.data.ownerEmail == email());
+      allow delete: if owner() || (teacher() && resource.data.ownerEmail == email());
 
       // The key that unlocks the question pack: readable only once the teacher has pressed Start.
       match /key/{k} {
-        allow read: if admin() || (signedIn() && ex().status in ['running', 'ended']);
-        allow write: if admin();
+        allow read: if mine() || (student() && ex().status in ['running', 'ended']);
+        allow write: if mine();
       }
 
-      // Each student's attempt. The student registers and writes answers only while the exam runs
-      // (plus 10 minutes so answers saved without a connection can still arrive); only the teacher writes the mark.
+      // Each student's attempt (online mode).
       match /att/{uid} {
-        allow read: if signedIn() && (request.auth.uid == uid || admin());
-        allow create: if signedIn() && request.auth.uid == uid && ex().status in ['open', 'running']
+        allow read: if signedIn() && (request.auth.uid == uid || mine());
+        allow create: if student() && request.auth.uid == uid && ex().status in ['open', 'running']
           && request.resource.data.keys().hasOnly(['uid', 'name', 'stage', 'joined', 'ans', 'exits', 'done'])
           && request.resource.data.uid == uid
           && request.resource.data.name is string && request.resource.data.name.size() <= 80
           && request.resource.data.stage is string && request.resource.data.stage.size() <= 20
           && request.resource.data.done == false && request.resource.data.exits == 0
           && request.resource.data.ans.size() == 0;
-        allow update: if admin() || (signedIn() && request.auth.uid == uid
+        allow update: if mine() || (student() && request.auth.uid == uid
           && resource.data.done == false
           && ex().status in ['running', 'ended']
           && request.time < ex().startAt + duration.value(int(ex().dur) * 60 + 600, 's')
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ans', 'exits', 'done', 'doneAt', 'ids', 'started', 'lastExit', 'forced', 'photo'])
           && request.resource.data.ans.size() <= 200);
-        allow delete: if admin();
+        allow delete: if mine();
       }
 
-      // "Both" mode: a student who has internet drops their result code here instead of being scanned.
+      // "Both" mode: a student who has internet drops their own result code here.
       match /sub/{uid} {
-        allow read: if signedIn() && (request.auth.uid == uid || admin());
-        allow create, update: if signedIn() && request.auth.uid == uid && ex().status == 'hybrid'
+        allow read: if signedIn() && (request.auth.uid == uid || mine());
+        allow create, update: if student() && request.auth.uid == uid && ex().status == 'hybrid'
           && request.resource.data.keys().hasOnly(['p', 'at'])
           && request.resource.data.p is string && request.resource.data.p.size() < 30000;
-        allow delete: if admin();
+        allow delete: if mine();
       }
 
-      // The photo of the ammeter reading for the practical question (one per student, under 900 KB).
+      // The photo of the circuit for the practical question (one per student, under 900 KB).
       match /photo/{uid} {
-        allow read: if signedIn() && (request.auth.uid == uid || admin());
-        allow create, update: if signedIn() && request.auth.uid == uid && ex().status == 'running'
+        allow read: if signedIn() && (request.auth.uid == uid || mine());
+        allow create, update: if student() && request.auth.uid == uid && ex().status == 'running'
           && request.resource.data.keys().hasOnly(['img', 'at'])
           && request.resource.data.img is string && request.resource.data.img.size() < 900000;
-        allow delete: if admin();
+        allow delete: if mine();
       }
     }
 

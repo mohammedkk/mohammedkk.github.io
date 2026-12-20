@@ -13,14 +13,28 @@ function boot() {
   const offlineTeacher = LS.get("exam-teacher");
   if (typeof firebase === "undefined") { if (offlineTeacher) return ready(); $("no-admin").hidden = false; return; }
   try { firebase.app(); } catch (e) { return setTimeout(boot, 300); }
-  T.db = firebase.firestore();
-  firebase.auth().onAuthStateChanged(async u => {
-    T.user = u;
-    if (!X.isAdmin(u)) { if (!u && offlineTeacher && !navigator.onLine) return ready(); $("no-admin").hidden = false; $("t-app").hidden = true;
-      if (u) $("t-auth").innerHTML = `<p class="msg err">${bi("هذا الحساب ليس حساب الأستاذ. اضغط «خروج» في أعلى الصفحة وادخل بحساب الأستاذ.", "This is not the teacher account. Sign out at the top and use the teacher account.")}</p>`; else X.authBox($("t-auth")); return; }
+  T.db = EXA.firestore();
+  EXA.auth().onAuthStateChanged(async u => {
+    T.user = u; T.role = null; T.allowed = null;
+    const em = u ? (u.email || "").toLowerCase() : "", ver = u && (u.emailVerified || (u.providerData || []).some(p => p.providerId === "google.com"));
+    if (u && X.isAdmin(u)) T.role = "owner";
+    else if (u && ver) { try { const d = await T.db.collection("teachers").doc(em).get(); if (d.exists) { T.role = "teacher"; T.allowed = d.data().banks || []; } } catch (e) {} }
+    if (!T.role) {
+      if (!u && offlineTeacher && !navigator.onLine) return ready();
+      $("no-admin").hidden = false; $("t-app").hidden = true;
+      if (u) $("t-auth").innerHTML = `<div class="card"><p class="msg err" style="margin-top:0">${bi("هذا الحساب ليس حساب أستاذ.", "This account is not a teacher account.")}</p>${contactHTML()}</div>`;
+      else { X.authBox($("t-auth")); $("t-auth").insertAdjacentHTML("beforeend", `<div class="card">${contactHTML()}</div>`); }
+      return;
+    }
     LS.set("exam-teacher", 1); $("no-admin").hidden = true; $("t-auth").innerHTML = "";
-    try { const s = await T.db.collection("examBanks").get(); s.forEach(d => { try { const b = JSON.parse(d.data().json); if (!T.banks[b.id] || (T.banks[b.id].questions || []).length !== b.questions.length || T.banks[b.id].key !== b.key) T.banks[b.id] = b; } catch (e) {} }); LS.set("exam-banks", T.banks); } catch (e) {}
-    ready();
+    try {
+      if (T.role === "owner") { const s = await T.db.collection("examBanks").get(); s.forEach(d => mergeBank(d.data())); }
+      else { for (const id of T.allowed) { const d = await T.db.collection("examBanks").doc(id).get().catch(() => null); if (d && d.exists) mergeBank(d.data()); } }
+      LS.set("exam-banks", T.banks);
+    } catch (e) {}
+    if (T.role === "teacher") Object.keys(T.banks).forEach(id => { if (!T.allowed.includes(id)) delete T.banks[id]; });
+    $("b-imp").hidden = T.role !== "owner"; $("c-staff").hidden = T.role !== "owner"; $("c-stu").hidden = false; $("ap-sync").hidden = T.role !== "owner";
+    ready(); staffUI();
   });
 }
 function ready() {
@@ -29,11 +43,61 @@ function ready() {
   if (h.get("s")) openOnline(h.get("s")); else if (h.get("off")) openOffline(h.get("off"));
 }
 
+// ---------- who may teach ----------
+const OWNER_EMAIL = "mhmdhmazahkut@gmail.com", OWNER_WA = "";   // WhatsApp number (international form, digits only) when Mohammad provides it
+const contactHTML = () => `<p style="margin:0">${bi("لوحة الأستاذ تجريبية حالياً ومتاحة بإذن فقط. للحصول على صلاحية الأستاذ لموادّك تواصل مع:", "The teacher dashboard is in trial and available by permission. To get teacher access for your subjects, contact:")}
+  <a href="mailto:${OWNER_EMAIL}?subject=${encodeURIComponent("طلب صلاحية أستاذ - الامتحانات")}" dir="ltr">${OWNER_EMAIL}</a>${OWNER_WA ? ` · <a href="https://wa.me/${OWNER_WA}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</p>`;
+const mergeBank = data => { try { const b = JSON.parse(data.json); if (!T.banks[b.id] || (T.banks[b.id].questions || []).length !== b.questions.length || T.banks[b.id].key !== b.key) T.banks[b.id] = b; } catch (e) {} };
+const lowE = s => (s || "").trim().toLowerCase();
+function staffUI() {
+  const say = (id, h, ok) => { const m = $(id); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
+  const count = () => T.db.collection("approved").get().then(q => $("ap-n").textContent = q.size).catch(() => $("ap-n").textContent = "?");
+  count();
+  const approve = async list => {
+    let n = 0;
+    for (let i = 0; i < list.length; i += 400) { const b = T.db.batch(); list.slice(i, i + 400).forEach(e => { b.set(T.db.collection("approved").doc(e.em), {name: e.nm || "", by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()}); n++; }); await b.commit(); }
+    return n;
+  };
+  $("ap-add").onclick = async () => {
+    const list = [...new Set($("ap-list").value.split(/[\s,;]+/).map(lowE).filter(e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)))].map(em => ({em}));
+    if (!list.length) return say("ap-msg", bi("لم أجد بريداً صحيحاً.", "No valid email found."));
+    try { const n = await approve(list); $("ap-list").value = ""; say("ap-msg", bi(`اعتُمد ${n} بريداً.`, `${n} approved.`), true); count(); } catch (e) { say("ap-msg", esc(e.code || String(e))); }
+  };
+  $("ap-sync").onclick = async () => {
+    const su = await X.siteUser;
+    if (!su || !X.isAdmin(su)) return say("ap-msg", bi("سجّل الدخول في التطبيق بحسابك (حساب المُعِدّ) أولاً، ثم أعد المحاولة.", "Sign in to the app with the owner account first."));
+    try { const us = await firebase.firestore().collection("users").get(); const list = [];
+      us.forEach(d => { const x = d.data(), em = lowE(x.email); if (em && !X.ADMINS.includes(em)) list.push({em, nm: x.name || ""}); });
+      const n = await approve(list); say("ap-msg", bi(`اعتُمد ${n} طالباً من التطبيق.`, `${n} app students approved.`), true); count();
+    } catch (e) { say("ap-msg", esc(e.code || String(e))); }
+  };
+  if (T.role !== "owner") return;
+  const drawStaff = async () => {
+    $("st-banks").innerHTML = Object.keys(T.banks).map(id => `<label><input type="checkbox" value="${esc(id)}"> ${esc(ar() ? T.banks[id].title.ar : T.banks[id].title.en)} <small dir="ltr">${esc(id)}</small></label>`).join("") || bi("لا توجد بنوك بعد.", "No banks yet.");
+    try { const q = await T.db.collection("teachers").get();
+      $("st-rows").innerHTML = q.empty ? `<tr><td>${bi("لا يوجد أساتذة غيرك بعد.", "No other teachers yet.")}</td></tr>` : q.docs.map(d => { const t = d.data();
+        return `<tr><td><b>${esc(t.name || "")}</b><br><small dir="ltr">${esc(d.id)}</small></td><td>${(t.banks || []).map(esc).join("، ")}</td><td><button class="btn ghost" type="button" data-ed="${esc(d.id)}" style="min-height:32px;padding:4px 10px">✏️</button> <button class="btn ghost" type="button" data-rm="${esc(d.id)}" style="min-height:32px;padding:4px 10px">🗑️</button></td></tr>`; }).join("");
+      $("st-rows").querySelectorAll("[data-ed]").forEach(b => b.onclick = () => { const t = q.docs.find(d => d.id === b.dataset.ed).data(); $("st-em").value = b.dataset.ed; $("st-nm").value = t.name || ""; $("st-banks").querySelectorAll("input").forEach(i => i.checked = (t.banks || []).includes(i.value)); });
+      $("st-rows").querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => { if (!confirm((ar() ? "إزالة صلاحية الأستاذ عن " : "Remove teacher access for ") + b.dataset.rm + "?")) return; await T.db.collection("teachers").doc(b.dataset.rm).delete(); drawStaff(); });
+    } catch (e) { $("st-rows").innerHTML = `<tr><td>${esc(e.code || String(e))}</td></tr>`; }
+  };
+  $("st-add").onclick = async () => {
+    const em = lowE($("st-em").value), banks = [...$("st-banks").querySelectorAll("input:checked")].map(i => i.value);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return say("st-msg", bi("اكتب بريد الأستاذ.", "Type the teacher's email."));
+    if (!banks.length) return say("st-msg", bi("اختر بنكاً واحداً على الأقل.", "Choose at least one bank."));
+    try { await T.db.collection("teachers").doc(em).set({name: $("st-nm").value.trim().slice(0, 60), banks, by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()});
+      say("st-msg", bi(`صار ${esc(em)} أستاذاً لهذه البنوك. يدخل لوحة الأستاذ بهذا البريد.`, `${esc(em)} is now a teacher for these banks.`), true); $("st-em").value = ""; $("st-nm").value = ""; drawStaff();
+    } catch (e) { say("st-msg", esc(e.code || String(e))); }
+  };
+  drawStaff();
+}
+
 // ---------- banks ----------
 function drawBanks() {
   const ids = Object.keys(T.banks);
   $("b-rows").innerHTML = ids.length ? ids.map(id => { const b = T.banks[id]; return `<tr><td><b>${bi(esc(b.title.ar), esc(b.title.en))}</b><br><small dir="ltr">${esc(id)}</small></td><td>${b.questions.length}</td><td><button class="btn ghost" data-del="${esc(id)}" type="button" style="min-height:36px;padding:6px 12px">🗑️</button></td></tr>`; }).join("")
     : `<tr><td colspan="3">${bi("لا توجد بنوك بعد. استورد ملف البنك.", "No banks yet. Import a bank file.")}</td></tr>`;
+  if (T.role === "teacher") $("b-rows").querySelectorAll("[data-del]").forEach(b => b.remove());
   $("b-rows").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { const id = b.dataset.del; if (!confirm(ar() ? "حذف هذا البنك من هذا الجهاز وحسابك؟" : "Delete this bank from this device and your account?")) return;
     delete T.banks[id]; LS.set("exam-banks", T.banks); if (T.db && T.user) T.db.collection("examBanks").doc(id).delete().catch(() => {}); drawBanks(); });
   $("f-bank").innerHTML = ids.map(id => `<option value="${esc(id)}">${esc(ar() ? T.banks[id].title.ar : T.banks[id].title.en)} (${T.banks[id].questions.length})</option>`).join("");
@@ -88,11 +152,12 @@ $("f-new").onsubmit = async e => {
   const n = Math.min(+$("f-n").value || 10, pool);
   const cfg = {bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, nb: $("f-nb").checked ? 1 : 0, stage: $("f-stage").value, prac: pCfg(), pr: +$("f-pr").value, filter, exps: (filter || []).map(k => ({k: String(k), ar: ((b.experiments || {})[k] || [""])[0], en: ((b.experiments || {})[k] || ["", ""])[1]}))};
   const mode = document.querySelector("input[name=mode]:checked").value;
+  if (!(await pruneBeforeNew())) return;
   if (mode === "on") {
     if (!T.db || !T.user || !navigator.onLine) { $("f-err").hidden = false; $("f-err").innerHTML = bi("لا يوجد إنترنت. اختر «بدون إنترنت».", "No internet. Choose offline."); return; }
     const ref = T.db.collection("exams").doc(Math.random().toString(36).slice(2, 8).toUpperCase());
     try {
-      await ref.set({...cfg, status: "open", owner: T.user.uid, created: firebase.firestore.FieldValue.serverTimestamp()});
+      await ref.set({...cfg, status: "open", owner: T.user.uid, ownerEmail: lowE(T.user.email), created: firebase.firestore.FieldValue.serverTimestamp()});
       await ref.collection("key").doc("k").set({k: b.key});
     } catch (err) {
       $("f-err").hidden = false;
@@ -109,7 +174,7 @@ $("f-new").onsubmit = async e => {
       // the online channel: students who have internet drop their result code into exams/{sid}/sub/{uid}
       try {
         if (!T.db || !T.user || !navigator.onLine) throw {code: "offline"};
-        await T.db.collection("exams").doc(sid).set({title: cfg.title, type: cfg.type, n: cfg.n, dur: cfg.dur, weight: cfg.weight, status: "hybrid", owner: T.user.uid, created: firebase.firestore.FieldValue.serverTimestamp()});
+        await T.db.collection("exams").doc(sid).set({title: cfg.title, type: cfg.type, n: cfg.n, dur: cfg.dur, weight: cfg.weight, status: "hybrid", bank: cfg.bank, owner: T.user.uid, ownerEmail: lowE(T.user.email), created: firebase.firestore.FieldValue.serverTimestamp()});
       } catch (err) { cfg.hybOff = true; alert(ar() ? "لا يوجد إنترنت عندك الآن، لذلك سيعمل هذا الامتحان بالباركود فقط." : "No internet right now, so this exam will use result codes only."); }
     }
     const s = {sid, cfg, created: Date.now(), results: {}};
@@ -119,12 +184,38 @@ $("f-new").onsubmit = async e => {
 };
 
 // ---------- history ----------
+// every exam of this teacher (this device's offline/"both" sessions + online ones), newest first
+async function allExams() {
+  const rows = [], seen = new Set();
+  (LS.get("exam-offlist") || []).forEach(sid => { const s = LS.get("exam-offsess-" + sid); if (s) { seen.add(sid); rows.push({sid, t: s.created, title: s.cfg.title, local: true, online: !!(s.cfg.hyb && !s.cfg.hybOff)}); } });
+  if (T.db && T.user) { try { const q = await T.db.collection("exams").where("owner", "==", T.user.uid).limit(100).get();
+    q.forEach(d => { if (seen.has(d.id)) return; const e = d.data(); rows.push({sid: d.id, t: e.created ? e.created.toMillis() : Date.now(), title: e.title, local: false, online: true}); }); } catch (e) {} }
+  return rows.sort((a, b) => b.t - a.t);
+}
+// keep only the newest 10 exams: older ones are deleted for good (answers, photos, attempts), here and online
+const KEEP = 10;
+async function removeExam(r) {
+  if (r.online && T.db) { const ref = T.db.collection("exams").doc(r.sid);
+    for (const c of ["att", "sub", "photo", "key"]) { try { const q = await ref.collection(c).get(); for (const d of q.docs) await d.ref.delete(); } catch (e) {} }
+    try { await ref.delete(); } catch (e) {} }
+  if (r.local) { try { localStorage.removeItem("exam-offsess-" + r.sid); } catch (e) {} LS.set("exam-offlist", (LS.get("exam-offlist") || []).filter(x => x !== r.sid)); }
+}
+async function pruneBeforeNew() {
+  const all = await allExams(), old = all.slice(KEEP - 1);
+  if (!old.length) return true;
+  const names = old.map(r => `• ${fmtDate(r.t)} — ${ar() ? (r.title && r.title.ar) : (r.title && r.title.en)}`).join("\n");
+  if (!confirm((ar() ? `تُحفظ آخر ${KEEP} امتحانات فقط. إنشاء هذا الامتحان سيحذف نهائياً (مع كل نتائجه وصوره):\n${names}\n\nإن أردت نتائجه فافتحه أولاً واضغط «تصدير إلى Excel». متابعة الحذف والإنشاء؟` : `Only the last ${KEEP} exams are kept. Creating this one permanently deletes:\n${names}\n\nExport its results to Excel first if you need them. Continue?`))) return false;
+  for (const r of old) await removeExam(r);
+  return true;
+}
 async function drawHistory() {
   const rows = [];
   (LS.get("exam-offlist") || []).forEach(sid => { const s = LS.get("exam-offsess-" + sid); if (s) rows.push({t: s.created, title: s.cfg.title, type: s.cfg.type, mode: "off", st: Object.keys(s.results).length + " " + (ar() ? "نتيجة" : "results"), href: "#off=" + sid}); });
   if (T.db && T.user) { try { const q = await T.db.collection("exams").where("owner", "==", T.user.uid).limit(60).get();
     q.forEach(d => { const e = d.data(); rows.push({t: e.created ? e.created.toMillis() : 0, title: e.title, type: e.type, mode: "on", st: e.status, href: "#s=" + d.id}); }); } catch (e) {} }
   rows.sort((a, b) => b.t - a.t);
+  const seenH = new Set(); for (let i = rows.length - 1; i >= 0; i--) { const id = new URLSearchParams(rows[i].href.slice(1)); const k = id.get("s") || id.get("off"); if (rows[i].mode === "on" && (LS.get("exam-offlist") || []).includes(k)) rows.splice(i, 1); }
+  rows.splice(KEEP);
   const stName = s => ({open: bi("مفتوح للتسجيل", "Open"), running: bi("جارٍ", "Running"), ended: bi("انتهى", "Ended")}[s] || esc(s));
   $("h-rows").innerHTML = rows.length ? rows.map(r => `<tr><td>${r.t ? fmtDate(r.t) : ""}</td><td>${bi(esc(r.title.ar), esc(r.title.en))}</td><td>${bi(...X.typeName(r.type))}</td><td>${r.mode === "on" ? "🌐" : "📴"}</td><td>${stName(r.st)}</td><td><a class="btn ghost" style="min-height:36px;padding:6px 12px" href="${r.href}">${bi("فتح", "Open")}</a></td></tr>`).join("")
     : `<tr><td colspan="6">${bi("لا توجد امتحانات بعد.", "No exams yet.")}</td></tr>`;
@@ -238,7 +329,9 @@ function openOffline(sid) {
   $("s-ctl").innerHTML = ""; $("s-scan-card").hidden = false; $("m-left").textContent = "—";
   const cur0 = () => LS.get("exam-offsess-" + sid);
   T.sess.regradeOff = (rkey, ok) => { const cur = cur0(), r = cur.results[rkey]; if (!r) return; r.photoOk = ok; const bank = T.banks[s.cfg.bank]; const ans = r.ans || {};
-    const km2 = {...keyMap(bank), ...X.pracKey(s.cfg.prac, r.seed, ok)}, g = X.grade(km2, r.ids || [], ans); Object.assign(r, X.gradeSplit(km2, r.ids || [], ans)); r.score = g.ok; r.total = g.n; r.mark = markOf(g.ok, g.n, s.cfg.weight); LS.set("exam-offsess-" + sid, cur); draw(); };
+    const km2 = {...keyMap(bank), ...X.pracKey(s.cfg.prac, r.seed, ok)}, g = X.grade(km2, r.ids || [], ans); Object.assign(r, X.gradeSplit(km2, r.ids || [], ans)); r.score = g.ok; r.total = g.n; r.mark = markOf(g.ok, g.n, s.cfg.weight); LS.set("exam-offsess-" + sid, cur); draw(); autoSend(rkey); };
+  const autoSend = rkey => { const cur = cur0(), r = cur.results[rkey]; if (!r || !r.uid || r.score == null || !T.db || !T.user) return;
+    sendResult(r.uid, sid, cur.cfg, r).then(() => { const c2 = cur0(); if (c2.results[rkey]) { c2.results[rkey].sent = true; LS.set("exam-offsess-" + sid, c2); } }).catch(() => {}); };
   const draw = () => { const cur = cur0(); drawRows(Object.values(cur.results).sort((a, c) => (a.name || "").localeCompare(c.name || "", "ar")), cur.cfg.weight); };
   draw();
   // one result code, from the camera or from the online channel
@@ -253,7 +346,7 @@ function openOffline(sid) {
         const g = bank ? X.grade(kmo, r.i || [], ans) : {ok: null, n: (r.i || []).length};
         const cur = cur0();
         cur.results[r.nm + "|" + r.d] = {...spo, ans, seed, photoOk: pOk, rkey: r.nm + "|" + r.d, uid: r.u || "", name: r.nm, stage: r.st, exits: r.x, forced: r.f, done: true, ids: r.i, answered: Object.values(ans).filter(v => v !== null && v !== "").length, n: (r.i || []).length, score: g.ok, total: g.n, mark: g.ok == null ? null : markOf(g.ok, g.n, s.cfg.weight)};
-        LS.set("exam-offsess-" + sid, cur); draw();
+        LS.set("exam-offsess-" + sid, cur); draw(); autoSend(r.nm + "|" + r.d);
         m.className = "msg ok"; m.innerHTML = bi(`✅ ${esc(r.nm)}: ${g.ok}/${g.n}`, `✅ ${esc(r.nm)}: ${g.ok}/${g.n}`); try { navigator.vibrate && (!quiet && navigator.vibrate(80)); } catch (e) {}
   };
   if (hyb && T.db) {
