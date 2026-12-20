@@ -44,7 +44,7 @@ function ready() {
 }
 
 // ---------- who may teach ----------
-const OWNER_EMAIL = "mhmdhmazahkut@gmail.com", OWNER_WA = "";   // WhatsApp number (international form, digits only) when Mohammad provides it
+const OWNER_EMAIL = "mhmdhmazahkut@gmail.com", OWNER_WA = "9647809908166";   // WhatsApp 07809908166 in international form
 const contactHTML = () => `<p style="margin:0">${bi("لوحة الأستاذ تجريبية حالياً ومتاحة بإذن فقط. للحصول على صلاحية الأستاذ لموادّك تواصل مع:", "The teacher dashboard is in trial and available by permission. To get teacher access for your subjects, contact:")}
   <a href="mailto:${OWNER_EMAIL}?subject=${encodeURIComponent("طلب صلاحية أستاذ - الامتحانات")}" dir="ltr">${OWNER_EMAIL}</a>${OWNER_WA ? ` · <a href="https://wa.me/${OWNER_WA}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</p>`;
 // ---------- teacher access requests ----------
