@@ -59,6 +59,25 @@ X.gradeOne = (q, v) => {
   if (q.ty === "tf") return (v === true || v === "true") === (q.a === true || q.a === "true") ? 1 : 0;
   return +v === +q.a ? 1 : 0;
 };
+// split a result into practical and theory parts (q.c: "p" practical, "t" theory; practical items count as practical)
+X.gradeSplit = (keyMap, ids, ans) => { const o = {sP: 0, nP: 0, sT: 0, nT: 0};
+  ids.forEach(id => { const q = keyMap[id]; if (!q) return; const s = X.gradeOne(q, ans[id]); if ((q.c || "p") === "t") { o.nT++; o.sT += s; } else { o.nP++; o.sP += s; } }); return o; };
+// a real-looking resistor with its colour bands; rc = [d1, d2, mult, tol] or [d1, d2, d3, mult, tol]
+X.BAND = ["#111", "#7a4a1d", "#d22", "#f07b12", "#f3d21b", "#1e9a3a", "#1f57c8", "#7a2fb8", "#8a8a8a", "#f4f4f4"];
+X.resistorSVG = rc => {
+  const n = rc.length, tolC = {gold: "#c9a227", silver: "#c0c0c0", brown: "#7a4a1d", red: "#d22"}[rc[n - 1]] || "#c9a227";
+  const mulC = m => m === -1 ? "#c9a227" : m === -2 ? "#c0c0c0" : X.BAND[m];
+  const cols = rc.slice(0, n - 2).map(d => X.BAND[d]).concat([mulC(rc[n - 2])]);
+  const xs = n === 4 ? [118, 146, 174] : [112, 136, 160, 184];
+  return `<svg viewBox="0 0 360 120" direction="ltr" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="resistor" style="width:100%;max-width:440px;display:block;margin:8px auto">
+<defs><linearGradient id="rb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dfb6"/><stop offset=".45" stop-color="#e4c48b"/><stop offset="1" stop-color="#b89660"/></linearGradient>
+<linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs>
+<rect x="6" y="57" width="348" height="6" rx="3" fill="#a9adb3"/>
+<path d="M88 34 Q88 26 100 26 H118 Q124 34 136 34 H224 Q236 34 242 26 H260 Q272 26 272 34 V86 Q272 94 260 94 H242 Q236 86 224 86 H136 Q124 86 118 94 H100 Q88 94 88 86 Z" fill="url(#rb)"/>
+${cols.map((c, i) => `<rect x="${xs[i]}" y="${i === 0 ? 27 : 34}" width="13" height="${i === 0 ? 66 : 52}" fill="${c}"/>`).join("")}
+<rect x="236" y="27" width="13" height="66" fill="${tolC}"/>
+<path d="M88 34 Q88 26 100 26 H118 Q124 34 136 34 H224 Q236 34 242 26 H260 Q272 26 272 34 V86 Q272 94 260 94 H242 Q236 86 224 86 H136 Q124 86 118 94 H100 Q88 94 88 86 Z" fill="url(#sh)"/></svg>`;
+};
 X.grade = (keyMap, ids, ans) => { let ok = 0; const per = ids.map(id => { const q = keyMap[id]; const s = q ? X.gradeOne(q, ans[id]) : 0; ok += s; return s; }); return {ok, n: ids.length, per}; };
 
 // ---------- AES-GCM ----------

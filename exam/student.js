@@ -214,6 +214,7 @@ async function openCam() {
 function render() {
   const q = S.paper[S.cur], n = S.paper.length, v = S.ans[q.id];
   let body = `<div class="qn">${bi(`السؤال ${S.cur + 1} من ${n}`, `Question ${S.cur + 1} of ${n}`)}</div><p class="qt" dir="${tdir(q.t)}">${X.rtlHTML(q.t)}</p>${q.te ? `<p class="qte">${esc(q.te)}</p>` : ""}`;
+  if (q.rc) body += X.resistorSVG(q.rc);
   if (q.img) body += `<p><img src="${esc(q.img)}" alt="" style="max-width:100%;border-radius:10px"></p>`;
   if (q.ty === "pracR" || q.ty === "pracX") body = pracBody(q, v, n);
   if (q.ty === "mcq") body += `<div class="opts">${q.ord.map(i => `<label class="opt${+v === i && v !== undefined ? " sel" : ""}"><input type="radio" name="o" value="${i}"${+v === i && v !== undefined ? " checked" : ""}><span dir="${tdir(q.o[i])}">${X.rtlHTML(q.o[i])}${q.oe && q.oe[i] && q.oe[i] !== q.o[i] ? `<small>${esc(q.oe[i])}</small>` : ""}</span></label>`).join("")}</div>`;
@@ -298,7 +299,9 @@ function leaveExam() { document.body.classList.remove("inexam"); $("exam").hidde
 function whyMsg(f) { if (!f) return; $("d-why").hidden = false; $("d-why").innerHTML = f === "time" ? bi("انتهى الوقت فسُلّم الامتحان تلقائياً.", "Time ran out, so the exam was submitted.") : bi("سُلّم الامتحان تلقائياً لأنك تجاوزت عدد مرات الخروج المسموح.", "The exam was submitted because you left the screen too many times."); }
 function finishedView(a) {
   show("done"); whyMsg(a.forced);
-  const paint = a2 => { if (a2 && a2.score != null) $("d-score").innerHTML = `<p class="big-n">${a2.score} / ${a2.total}</p>${a2.mark != null ? `<p class="lead">${bi("الدرجة", "Mark")}: <b>${a2.mark}</b> ${bi("من", "of")} ${S.ex.weight}</p>` : ""}`; };
+  const paint = a2 => { if (a2 && a2.score != null) $("d-score").innerHTML = `<p class="big-n">${a2.score} / ${a2.total}</p>
+    ${a2.nP != null ? `<div class="meta"><div><span>${bi("الأسئلة العملية", "Practical")}</span><b>${a2.sP} / ${a2.nP}</b></div><div><span>${bi("الأسئلة النظرية", "Theory")}</span><b>${a2.sT} / ${a2.nT}</b></div></div>` : ""}
+    ${a2.mark != null ? `<p class="lead">${bi("الدرجة", "Mark")}: <b>${a2.mark}</b> ${bi("من", "of")} ${S.ex.weight}</p>` : ""}`; };
   paint(a);
   if (S.mode === "on" && S.db) S.unsub.push(S.db.collection("exams").doc(S.sid).collection("att").doc(S.user.uid).onSnapshot(d => paint(d.data())));
 }
