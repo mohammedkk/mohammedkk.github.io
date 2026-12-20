@@ -1,0 +1,33 @@
+<div id="fl">
+<div class="mrow">
+ <label>🧪 <span lang="ar">التجربة</span><span lang="en">Experiment</span> <select id="fexp"></select></label>
+ <button type="button" class="vb" id="fauto">⚡ <span lang="ar">توصيل تلقائي</span><span lang="en">Auto-wire</span></button>
+ <button type="button" class="vb" id="fclear">🗑️ <span lang="ar">إزالة الأسلاك</span><span lang="en">Remove cords</span></button>
+ <button type="button" class="vb" id="fdel" hidden>✕ <span lang="ar">احذف السلك المحدد</span><span lang="en">Delete selected cord</span></button>
+ <button type="button" class="vb" id="fsnd">🔊</button> <button type="button" class="vb" id="fzin">＋</button><button type="button" class="vb" id="fzout">－</button>
+</div>
+<p class="note" id="fnote"></p>
+<div class="mstage"><svg id="fpanel" viewBox="0 0 2000 1480" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<div class="mread" id="fstat"></div>
+<div class="mgrid">
+ <section class="card"><h3>✅ <span lang="ar">خطوات التوصيل والضبط</span><span lang="en">Wiring and settings</span> <b id="fprog"></b></h3><ol class="mchk" id="fchk"></ol>
+  <p class="note"><span lang="ar">اضغط على مقبس ثم على آخر لتمد سلكاً (المقبس يقبل أكثر من سلك). لتغيير الجهد أو حد التيار أو المقاومة المتغيرة: اسحب المقبض للأعلى أو للأسفل، أو استخدم ▲▼، أو اضغط على شاشة المجهز واكتب القيمة. لتغيير تدريج الملتيميتر اضغط على نقطة التدريج حول المفتاح أو على ↺ ↻. غيّر الأسلاك وOUTPUT مطفأ.</span><span lang="en">Tap a jack, then another, to run a cord (a jack takes several). To change voltage, current limit or the pot: drag the knob up or down, use ▲▼, or tap the supply display and type. To change a meter range tap its dot around the dial or ↺ ↻. Change cords with OUTPUT off.</span></p></section>
+ <section class="card"><h3>📋 <span lang="ar">جدول القراءات</span><span lang="en">Readings</span></h3>
+  <div class="ta" style="margin:0 0 8px"><button type="button" class="tbtn" id="frec">➕ <span lang="ar">سجّل القراءة</span><span lang="en">Record reading</span></button><button type="button" class="tbtn ghost" id="fcsv">⬇️ CSV</button><button type="button" class="tbtn ghost" id="frst">↺ <span lang="ar">مسح</span><span lang="en">Clear</span></button></div>
+  <div style="overflow:auto"><table class="mtab" id="ftab"></table></div><p class="note"><span lang="ar">العمود «النظري» يحسب القيمة من القانون بالقيم الاسمية: ✅ ضمن 5%، ❌ مع نسبة الخطأ. المقاومات الحقيقية تختلف قليلاً عن ترميزها، والملتيميتر له مقاومة داخلية، فالفرق الصغير طبيعي.</span><span lang="en">The “Theory” column applies the law with nominal values: ✅ within 5 %, ❌ with the error. Real resistors differ slightly from their colour code and meters load the circuit, so a small difference is normal.</span></p></section>
+</div>
+</div>
+<style>
+#fl .mrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+#fl select{font:inherit;min-height:36px;max-width:100%}
+#fl .vb{font:inherit;font-size:14px;font-weight:700;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #1f4a60;background:#0f2633;color:#cfeaf5;cursor:pointer}
+#fl .mstage{direction:ltr;border:1px solid #1f5068;border-radius:16px;overflow:auto;background:#0e1d27;padding:6px}
+#fpanel{direction:ltr;display:block;width:100%;height:auto;user-select:none;touch-action:none}
+#fpanel .fcord.sel{stroke-width:10;filter:drop-shadow(0 0 4px #38d6ff)}
+#fl .mread{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}#fl .mread .bad{background:#7a1b14;color:#fff}
+#fl .mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:12px}
+#fl .mchk{font-size:13px;padding-inline-start:20px;margin:6px 0;line-height:1.8}#fl .mchk li.ok{color:#1f9d55}
+#fl .mtab{border-collapse:collapse;width:100%;font-size:14px}#fl .mtab th,#fl .mtab td{border:1px solid var(--line);padding:4px 7px;text-align:center}
+</style>
+<script src="/assets/vlab-engine.js"></script>
+<script src="/assets/flab.js"></script>
