@@ -53,6 +53,9 @@ function poolInfo() {
   const want = +$("f-n").value || 0; if (on.length && want > n) $("f-pool").innerHTML += " · " + bi(`⚠️ طلبت ${want} سؤالاً والمتاح ${n} فقط`, `⚠️ you asked for ${want} but only ${n} exist`);
 }
 $("f-n").oninput = poolInfo;
+$("p-r").innerHTML = X.RES.map(r => `<option value="${r}"${r === 2 ? " selected" : ""}>${X.fmtR(r)}</option>`).join("");
+const pExp = () => { const v = +$("p-v").value, r = +$("p-r").value; $("p-exp").innerHTML = bi(`التيار المتوقع: <b>${(v / r).toFixed(2)} mA</b> (${v} V ÷ ${X.fmtR(r)})`, `Expected current: <b>${(v / r).toFixed(2)} mA</b>`); $("p-box").style.opacity = $("p-on").checked ? 1 : .4; };
+["p-v", "p-r", "p-on"].forEach(id => $(id).addEventListener("input", pExp)); $("p-on").onchange = pExp; pExp();
 $("f-all").onclick = () => { $("f-exps").querySelectorAll("input").forEach(i => i.checked = true); poolInfo(); };
 $("f-none").onclick = () => { $("f-exps").querySelectorAll("input").forEach(i => i.checked = false); poolInfo(); };
 $("f-bank").onchange = drawExps;
@@ -77,7 +80,7 @@ $("f-new").onsubmit = async e => {
   const filter = on.length ? on : null;
   const pool = b.questions.filter(q => !filter || filter.includes(q.x)).length;
   const n = Math.min(+$("f-n").value || 10, pool);
-  const cfg = {bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, stage: $("f-stage").value, filter, exps: (filter || []).map(k => ({k: String(k), ar: ((b.experiments || {})[k] || [""])[0], en: ((b.experiments || {})[k] || ["", ""])[1]}))};
+  const cfg = {bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, stage: $("f-stage").value, prac: $("p-on").checked ? {v: +$("p-v").value, r: +$("p-r").value, tol: +$("p-tol").value || 5, photo: $("p-photo").checked} : null, filter, exps: (filter || []).map(k => ({k: String(k), ar: ((b.experiments || {})[k] || [""])[0], en: ((b.experiments || {})[k] || ["", ""])[1]}))};
   const mode = document.querySelector("input[name=mode]:checked").value;
   if (mode === "on") {
     if (!T.db || !T.user || !navigator.onLine) { $("f-err").hidden = false; $("f-err").innerHTML = bi("لا يوجد إنترنت. اختر «بدون إنترنت».", "No internet. Choose offline."); return; }
@@ -113,7 +116,7 @@ function sessHeader(cfg, code, joinUrl, sub) {
   $("s-title").innerHTML = bi(esc(cfg.title.ar) + " · " + X.typeName(cfg.type)[0], esc(cfg.title.en) + " · " + X.typeName(cfg.type)[1]);
   $("s-sub").innerHTML = sub;
   $("s-qr").innerHTML = X.qr(joinUrl, 5); $("s-code").textContent = code;
-  $("s-meta").innerHTML = `<div><span>${bi("الأسئلة", "Questions")}</span><b>${cfg.n}</b></div><div><span>${bi("الوقت", "Time")}</span><b id="m-dur">${bi(cfg.dur + " د", cfg.dur + " min")}</b></div><div><span>${bi("الخروج المسموح", "Exits allowed")}</span><b>${cfg.maxExits}</b></div><div><span>${bi("الدرجة", "Marks")}</span><b>${cfg.weight}</b></div><div><span>${bi("الوقت المتبقي", "Time left")}</span><b id="m-left">—</b></div>${expsHTML(cfg)}`;
+  $("s-meta").innerHTML = `<div><span>${bi("الأسئلة", "Questions")}</span><b>${cfg.n}</b></div><div><span>${bi("الوقت", "Time")}</span><b id="m-dur">${bi(cfg.dur + " د", cfg.dur + " min")}</b></div><div><span>${bi("الخروج المسموح", "Exits allowed")}</span><b>${cfg.maxExits}</b></div><div><span>${bi("الدرجة", "Marks")}</span><b>${cfg.weight}</b></div><div><span>${bi("الوقت المتبقي", "Time left")}</span><b id="m-left">—</b></div>${expsHTML(cfg)}${cfg.prac ? `<div style="grid-column:1/-1"><span>${bi("السؤال العملي الأول", "Practical first question")}</span><b style="font-size:14.5px;font-weight:500">${cfg.prac.v} V · ${X.fmtR(cfg.prac.r)} → ${(cfg.prac.v / cfg.prac.r).toFixed(2)} mA (±${cfg.prac.tol}%)${cfg.prac.photo ? " · 📷" : ""}</b></div>` : ""}`;
   $("s-screen").onclick = () => { $("screen").hidden = false; $("sc-title").innerHTML = $("s-title").innerHTML; $("sc-qr").innerHTML = X.qr(joinUrl, 8);
     $("sc-sub").innerHTML = bi(`امسح الباركود من تطبيق البوابة ← الامتحان · الرمز ${code}`, `Scan with the portal app → Exam · code ${code}`); try { $("screen").requestFullscreen(); } catch (e) {} };
 }
@@ -122,8 +125,12 @@ function drawRows(list, weight) {
   T.rows = list; $("s-count").textContent = list.length;
   const st = r => r.done ? (r.forced === "exits" ? `<span class="tag bad">${bi("سُلّم بسبب الخروج", "Auto: exits")}</span>` : r.forced === "time" ? `<span class="tag done">${bi("سُلّم بانتهاء الوقت", "Auto: time")}</span>` : `<span class="tag done">${bi("سلّم", "Submitted")}</span>`)
     : r.ids ? `<span class="tag run">${bi("يمتحن", "Writing")}</span>` : `<span class="tag wait">${bi("بانتظار البدء", "Waiting")}</span>`;
-  $("s-rows").innerHTML = list.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.stage)}</td><td>${st(r)}</td><td>${r.answered}/${r.n || "—"}</td><td>${r.exits ? `<span class="tag ${r.exits > 0 ? "bad" : ""}">${r.exits}</span>` : 0}</td><td>${r.score != null ? r.score + "/" + r.total : "—"}</td><td><b>${r.mark != null ? r.mark : "—"}</b></td></tr>`).join("")
-    || `<tr><td colspan="8">${bi("لم يدخل أي طالب بعد.", "No students yet.")}</td></tr>`;
+  $("s-rows").innerHTML = list.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.stage)}</td><td>${st(r)}</td><td>${r.answered}/${r.n || "—"}</td><td>${r.exits ? `<span class="tag ${r.exits > 0 ? "bad" : ""}">${r.exits}</span>` : 0}</td><td>${r.score != null ? r.score + "/" + r.total : "—"}</td><td><b>${r.mark != null ? r.mark : "—"}</b></td><td>${pracCell(r)}</td></tr>`).join("")
+    || `<tr><td colspan="9">${bi("لم يدخل أي طالب بعد.", "No students yet.")}</td></tr>`;
+  $("s-rows").querySelectorAll("[data-ph]").forEach(b => b.onclick = async () => {
+    const d = await T.db.collection("exams").doc(T.sess.code).collection("photo").doc(b.dataset.ph).get().catch(() => null);
+    const img = d && d.exists && d.data().img; if (!img) return alert(ar() ? "لا توجد صورة." : "No photo.");
+    $("screen").hidden = false; $("sc-title").textContent = (list.find(x => x.uid === b.dataset.ph) || {}).name || ""; $("sc-qr").innerHTML = `<img src="${img}" alt="" style="width:100%;border-radius:10px">`; $("sc-sub").textContent = ""; });
   $("s-csv").onclick = () => X.csv([[ar() ? "الاسم" : "Name", ar() ? "المرحلة" : "Stage", ar() ? "الصحيح" : "Correct", ar() ? "من" : "Of", ar() ? "الدرجة" : "Mark", ar() ? "من" : "Out of", ar() ? "مرات الخروج" : "Exits", ar() ? "ملاحظة" : "Note"],
     ...list.map(r => [r.name, r.stage, r.score ?? "", r.total ?? "", r.mark ?? "", weight, r.exits || 0, r.forced === "exits" ? (ar() ? "سُلّم تلقائياً بسبب الخروج" : "auto-submitted: exits") : r.forced === "time" ? (ar() ? "انتهى الوقت" : "time up") : ""])], `exam-${T.sess.code}.csv`);
 }
@@ -131,6 +138,13 @@ function expsHTML(cfg) {
   const b = T.banks[cfg.bank], ex = (b && b.experiments) || {};
   if (!cfg.filter || !cfg.filter.length) return "";
   return `<div style="grid-column:1/-1"><span>${bi("التجارب الداخلة", "Experiments included")}</span><b style="font-size:14.5px;font-weight:500">${cfg.filter.map(k => esc(k) + ". " + (ex[k] ? bi(esc(ex[k][0]), esc(ex[k][1])) : "")).join("<br>")}</b></div>`;
+}
+function pracCell(r) {
+  const c = T.sess && T.sess.cfg && T.sess.cfg.prac; if (!c) return "—";
+  const a = r.ans || {}, ok = (id, v) => v !== undefined && v !== null && v !== "" ? (X.gradeOne(X.pracKey(c)[id], v) ? "✅" : "❌") : "";
+  let h = `<small dir="ltr">R: ${a["prac-R"] ?? "—"} ${ok("prac-R", a["prac-R"])}<br>I: ${a["prac-I"] ?? "—"} ${ok("prac-I", a["prac-I"])}</small>`;
+  if (r.photo && T.sess.mode === "on") h += ` <button class="btn ghost" type="button" data-ph="${esc(r.uid)}" style="min-height:32px;padding:4px 10px">📷</button>`;
+  return h;
 }
 const markOf = (ok, n, w) => n ? Math.round(ok / n * w * 100) / 100 : 0;
 
@@ -143,9 +157,9 @@ function openOnline(sid) {
     if (!ex) return; const b = T.banks[ex.bank];
     const ended = ex.status === "ended" || (ex.startAt && Date.now() > ex.startAt.toMillis() + ex.dur * 60000 + 20000);
     const list = atts.map(a => { const r = {...a, answered: Object.values(a.ans || {}).filter(v => v !== "" && v !== null).length, n: (a.ids || []).length || ex.n};
-      if (b && a.ids && (a.done || ended)) { const g = X.grade(keyMap(b), a.ids, a.ans || {}); r.score = g.ok; r.total = g.n; r.mark = markOf(g.ok, g.n, ex.weight);
+      if (b && a.ids && (a.done || ended)) { const g = X.grade({...keyMap(b), ...X.pracKey(ex.prac)}, a.ids, a.ans || {}); r.score = g.ok; r.total = g.n; r.mark = markOf(g.ok, g.n, ex.weight);
         if ((a.score !== g.ok || a.total !== g.n || a.mark !== r.mark) && !T.gradeQ.has(a.uid + g.ok)) { T.gradeQ.add(a.uid + g.ok); ref.collection("att").doc(a.uid).update({score: g.ok, total: g.n, mark: r.mark}).catch(() => T.gradeQ.delete(a.uid + g.ok)); } }
-      return r; }).sort((a, b2) => (a.name || "").localeCompare(b2.name || "", "ar"));
+      r.ans = a.ans; return r; }).sort((a, b2) => (a.name || "").localeCompare(b2.name || "", "ar"));
     drawRows(list, ex.weight);
     if (!b) { $("s-msg").hidden = false; $("s-msg").className = "msg err"; $("s-msg").innerHTML = bi("بنك الأسئلة غير موجود على هذا الجهاز، فلا يمكن التصحيح. استورده أولاً.", "The question bank is not on this device, so marking is not possible. Import it first."); }
   };
@@ -181,7 +195,7 @@ function openOffline(sid) {
   const s = LS.get("exam-offsess-" + sid); if (!s) return;
   const b = T.banks[s.cfg.bank];
   T.sess = {mode: "off", code: sid, cfg: s.cfg};
-  const cfgQR = {v: 1, s: sid, b: s.cfg.bank, k: b ? b.key : "", n: s.cfg.n, m: s.cfg.dur, ty: s.cfg.type, w: s.cfg.weight, x: s.cfg.maxExits, f: s.cfg.filter};
+  const cfgQR = {v: 1, s: sid, b: s.cfg.bank, k: b ? b.key : "", n: s.cfg.n, m: s.cfg.dur, ty: s.cfg.type, w: s.cfg.weight, x: s.cfg.maxExits, f: s.cfg.filter, p: s.cfg.prac ? [s.cfg.prac.v, s.cfg.prac.r, s.cfg.prac.photo ? 1 : 0, s.cfg.prac.tol] : null};
   const joinUrl = X.BASE + "/exam/#o=" + X.packObj(cfgQR);
   sessHeader(s.cfg, sid, joinUrl, bi("📴 بدون إنترنت · كل طالب يبدأ وقته حين يضغط «ادخل الامتحان»، وبعد التسليم يعرض لك باركود نتيجته.", "📴 Offline · each student's time starts when they press Enter, and after submitting they show you a result code."));
   $("s-ctl").innerHTML = ""; $("s-scan-card").hidden = false; $("m-left").textContent = "—";
@@ -195,9 +209,9 @@ function openOffline(sid) {
         let r; try { r = X.unpackObj(txt.slice(5)); } catch (e) { return; }
         if (r.s !== sid) { m.className = "msg err"; m.innerHTML = bi("هذه النتيجة من امتحان آخر.", "This result belongs to another exam."); return; }
         const bank = T.banks[s.cfg.bank]; const ans = {}; (r.i || []).forEach((id, k) => ans[id] = r.a[k]);
-        const g = bank ? X.grade(keyMap(bank), r.i || [], ans) : {ok: null, n: (r.i || []).length};
+        const g = bank ? X.grade({...keyMap(bank), ...X.pracKey(s.cfg.prac)}, r.i || [], ans) : {ok: null, n: (r.i || []).length};
         const cur = LS.get("exam-offsess-" + sid);
-        cur.results[r.nm + "|" + r.d] = {name: r.nm, stage: r.st, exits: r.x, forced: r.f, done: true, ids: r.i, answered: Object.values(ans).filter(v => v !== null && v !== "").length, n: (r.i || []).length, score: g.ok, total: g.n, mark: g.ok == null ? null : markOf(g.ok, g.n, s.cfg.weight)};
+        cur.results[r.nm + "|" + r.d] = {ans, name: r.nm, stage: r.st, exits: r.x, forced: r.f, done: true, ids: r.i, answered: Object.values(ans).filter(v => v !== null && v !== "").length, n: (r.i || []).length, score: g.ok, total: g.n, mark: g.ok == null ? null : markOf(g.ok, g.n, s.cfg.weight)};
         LS.set("exam-offsess-" + sid, cur); draw();
         m.className = "msg ok"; m.innerHTML = bi(`✅ ${esc(r.nm)}: ${g.ok}/${g.n}`, `✅ ${esc(r.nm)}: ${g.ok}/${g.n}`); try { navigator.vibrate && navigator.vibrate(80); } catch (e) {}
       });

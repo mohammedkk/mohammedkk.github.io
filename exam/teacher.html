@@ -49,7 +49,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div class="card">
 <div class="row" style="align-items:center"><h3 style="margin:0;flex:1"><span lang="ar">الطلاب</span><span lang="en">Students</span> (<span id="s-count">0</span>)</h3>
 <button class="btn ghost" id="s-csv" type="button">⬇️ <span lang="ar">تصدير إلى Excel</span><span lang="en">Export to Excel</span></button></div>
-<div class="tblw"><table class="tbl"><thead><tr><th>#</th><th><span lang="ar">الاسم</span><span lang="en">Name</span></th><th><span lang="ar">المرحلة</span><span lang="en">Stage</span></th><th><span lang="ar">الحالة</span><span lang="en">Status</span></th><th><span lang="ar">أجاب</span><span lang="en">Answered</span></th><th><span lang="ar">الخروج</span><span lang="en">Exits</span></th><th><span lang="ar">الصحيح</span><span lang="en">Correct</span></th><th><span lang="ar">الدرجة</span><span lang="en">Mark</span></th></tr></thead><tbody id="s-rows"></tbody></table></div>
+<div class="tblw"><table class="tbl"><thead><tr><th>#</th><th><span lang="ar">الاسم</span><span lang="en">Name</span></th><th><span lang="ar">المرحلة</span><span lang="en">Stage</span></th><th><span lang="ar">الحالة</span><span lang="en">Status</span></th><th><span lang="ar">أجاب</span><span lang="en">Answered</span></th><th><span lang="ar">الخروج</span><span lang="en">Exits</span></th><th><span lang="ar">الصحيح</span><span lang="en">Correct</span></th><th><span lang="ar">الدرجة</span><span lang="en">Mark</span></th><th><span lang="ar">العملي</span><span lang="en">Practical</span></th></tr></thead><tbody id="s-rows"></tbody></table></div>
 </div>
 </section>
 
@@ -73,6 +73,14 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <p class="lead" style="margin:4px 0 8px"><span lang="ar">الأسئلة تُسحب من هذه التجارب فقط. الرقم بجانب كل تجربة هو عدد أسئلتها في البنك.</span><span lang="en">Questions are drawn from these experiments only. The number by each one is how many questions the bank has for it.</span></p>
 <div class="row" style="margin-bottom:8px"><button class="btn ghost" type="button" id="f-all" style="min-height:36px;padding:6px 12px"><span lang="ar">تحديد الكل</span><span lang="en">Select all</span></button><button class="btn ghost" type="button" id="f-none" style="min-height:36px;padding:6px 12px"><span lang="ar">إلغاء التحديد</span><span lang="en">Clear</span></button><span class="lead" id="f-pool" style="margin:0"></span></div>
 <div class="chk" id="f-exps"></div></div>
+<div class="card" style="margin:14px 0 0;padding:14px;border-color:#1f7a5a"><label style="flex-direction:row;align-items:center;gap:10px;font-size:16px"><input type="checkbox" id="p-on" checked style="width:22px;height:22px"> <span lang="ar">② السؤال العملي الأول (ثابت في بداية الامتحان)</span><span lang="en">② Fixed practical first question</span></label>
+<p class="lead" style="margin:6px 0 10px"><span lang="ar">تظهر للطالب دائرة: مصدر جهد ومقاومة وأميتر. يقيس المقاومة بالأوميتر ليتأكد أنها سليمة، ثم يبني الدائرة ويقيس التيار ويصوّر شاشة الأميتر. يُصحَّح الجزءان تلقائياً وتصلك الصورة.</span><span lang="en">The student sees a circuit (source, resistor, ammeter), measures the resistor with the ohmmeter, builds the circuit, measures the current and photographs the ammeter. Both parts are marked automatically and you receive the photo.</span></p>
+<div class="row" id="p-box">
+<label><span lang="ar">جهد المصدر (V)</span><span lang="en">Source voltage (V)</span><input type="number" id="p-v" value="5" min="1" max="30" step="0.5"></label>
+<label><span lang="ar">المقاومة</span><span lang="en">Resistor</span><select id="p-r"></select></label>
+<label><span lang="ar">السماحية المقبولة (%)</span><span lang="en">Accepted tolerance (%)</span><input type="number" id="p-tol" value="5" min="1" max="20"></label>
+<label style="flex-direction:row;align-items:center;gap:8px;flex:0 1 220px"><input type="checkbox" id="p-photo" checked style="width:20px;height:20px"> <span lang="ar">صورة الأميتر مطلوبة</span><span lang="en">Ammeter photo required</span></label>
+</div><p class="lead" id="p-exp" style="margin:8px 0 0"></p></div>
 <div style="margin-top:14px"><b style="font-size:14.5px"><span lang="ar">طريقة الاتصال</span><span lang="en">Connection</span></b>
 <div class="chk" style="margin-top:8px"><label><input type="radio" name="mode" value="on" checked> <span lang="ar">🌐 بالإنترنت: متابعة مباشرة وتصحيح فوري</span><span lang="en">🌐 Online: live tracking and instant marking</span></label>
 <label><input type="radio" name="mode" value="off"> <span lang="ar">📴 بدون إنترنت: النتيجة تُنقل بباركود من هاتف الطالب</span><span lang="en">📴 Offline: results come back as a code from each phone</span></label></div></div>
