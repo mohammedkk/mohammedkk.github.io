@@ -247,7 +247,7 @@ X('e14a', ['14-أ شحن المتسعة', '14a Charging the capacitor'], ['CH1 =
   [['S1+', R100k + '.a'], [R100k + '.b', C32 + '.b'], [C32 + '.a', 'S1-'], ['M2.V', C32 + '.b'], ['M2.COM', C32 + '.a']], {M2: 'dcv20', V1: 10, I1: 0.5},
   [col('t', 'الزمن t', 'Time t', 's', 't'), mcol('M2', 'Vc', 'Vc', 'V')], c => ({M2: c.V1 + (c.v0 - c.V1) * Math.exp(-c.t / TAU())}), {cap: 1, tolAbs: {M2: 0.25}});
 X('e14b', ['14-ب تفريغ المتسعة', '14b Discharging the capacitor'], ['بعد الشحن أطفئ OUTPUT، وانقل السلك من CH1+ إلى طرف المتسعة السالب (المقاومة على طرفي المتسعة). ساعة الإيقاف تبدأ لحظة اكتمال الدائرة. Vc = V0·e^(−t/τ).', 'After charging switch OUTPUT off and move the cord from CH1+ to the capacitor − (the resistor across the capacitor). The stopwatch starts when the loop closes. Vc = V0·e^(−t/τ).'],
-  [[R100k + '.a', C32 + '.a'], [R100k + '.b', C32 + '.b'], ['M2.V', C32 + '.b'], ['M2.COM', C32 + '.a']], {M2: 'dcv20'},
+  [['M2.V', C32 + '.b'], ['M2.COM', C32 + '.a'], [R100k + '.b', C32 + '.b'], [R100k + '.a', C32 + '.a']], {M2: 'dcv20'},
   [col('t', 'الزمن t', 'Time t', 's', 't'), mcol('M2', 'Vc', 'Vc', 'V')], c => ({M2: c.v0 * Math.exp(-c.t / TAU())}), {cap: 1, tolAbs: {M2: 0.25}, keepCap: 1});
 // 15 — compensation
 const comp = dR => { const a = NOM(R1), b = NOM(R2) + dR, d = NOM(R3), it = 10 / (a + par(b, d)); return it * d / (b + d); };
@@ -258,6 +258,8 @@ X('e15b', ['15-ب التعويض: بعد زيادة المقاومة', '15b Comp
 X('e15c', ['15-ج مصدر التعويض', '15c Compensating source'], ['استبدل CH1 بقصر، وضع CH2 في فرع R2 بجهد Vc = I·ΔR (≈ 0.61V) وقطبيته تعاكس التيار الأصلي. الأميتر (2mA⎓) يقرأ ΔI مباشرة (سالباً).', 'Replace CH1 with a short and put CH2 in the R2 branch at Vc = I·ΔR (≈ 0.61 V), polarity against the original current. The ammeter (2 mA⎓) reads ΔI directly (negative).'],
   [[R1 + '.a', R3 + '.b'], [R1 + '.b', 'M1.mA'], ['M1.COM', R220 + '.a'], [R220 + '.b', R2 + '.a'], [R2 + '.b', 'S2+'], ['S2-', R3 + '.b'], [R1 + '.b', R3 + '.a']], {M1: 'dca2m', V2: 0.61, I2: 0.5},
   [col('V2', 'Vc', 'Vc', 'V', 'V2'), mcol('M1', 'ΔI', 'ΔI', 'mA')], c => ({M1: -c.V2 / (NOM(R2) + NOM(R220) + par(NOM(R1), NOM(R3)))}));
+const SWEEP = {e01a: ['V1', [2, 4, 6, 8, 10]], e01c: ['V1', [2, 4, 6, 8, 10]], e03: ['V1', [0, 2, 4, 6, 8, 10]], e07c: ['P10', [10, 20, 30, 33.3, 40, 60, 80, 100]], e13a: ['V1', [10, 6]], e04: ['V2', [5, 0]]};
+const CAPT = [1, 2, 3, 4, 5, 6, 8, 10, 13];
 X('free', ['تجربة حرة', 'Free bench'], ['منضدة حرة: صِل ما تشاء من القطع والأجهزة. القراءات تُحسب فعلاً، وأخطاء التوصيل لها عواقب (المصهر، حد التيار، الأوميتر على دائرة حية).', 'A free bench: wire anything. Readings are really computed and wiring mistakes have consequences (fuse, current limit, ohmmeter on a live circuit).'],
   [], {}, [col('V1', 'CH1', 'CH1', 'V', 'V1'), mcol('M1', 'UT801 ①', 'UT801 ①', ''), mcol('M2', 'UT801 ②', 'UT801 ②', '')], null);
 
@@ -416,7 +418,8 @@ function draw() {
     <text x="1000" y="1410" font-size="20" font-weight="700" text-anchor="middle" fill="#cfe9ff">Designed by Mohammed Hamzah Khudhur</text><g id="fdyn"></g>`;
   let s = boardSvg() + supplySvg(1) + supplySvg(2) + meterSvg('M1') + meterSvg('M2') + stopwatchSvg() + infoSvg();
   s += cords.map(([a, b], k) => { const d = cordPath(a, b); return `<path d="${d}" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="10" stroke-linecap="round"/><path class="fcord${k === selCord ? ' sel' : ''}" data-k="${k}" d="${d}" fill="none" stroke="${CC[k % CC.length]}" stroke-width="6" stroke-linecap="round"/>`; }).join('');
-  s += J.map(j => jackG(j, pick === j.id)).join('');
+  const hl = performance.now() < hlUntil ? HL : [];
+  s += J.map(j => jackG(j, pick === j.id || hl.includes(j.id))).join('');
   s += cords.map(([a, b], k) => [a, b].map(id => { const q = JX[id]; return `<circle cx="${q.x}" cy="${q.y}" r="9" fill="${CC[k % CC.length]}" stroke="#000" stroke-width="2" pointer-events="none"/>`; }).join('')).join('');
   $('fdyn').innerHTML = s;
   status(); checklist();
@@ -491,6 +494,64 @@ function table() {
 }
 function record() { rows.push(rowFrom()); save(); table(); snd('rec'); }
 
+
+/* ---------------- guided mode: the simulator performs the experiment one step at a time ---------------- */
+let G = {i: 0, hist: [], list: null}, HL = [], hlUntil = 0;
+const fmtV = (k, v) => k[0] === 'V' ? v + ' V' : k[0] === 'I' ? (v * 1e3) + ' mA' : v + '%';
+function stepsFor(e) {
+  const L = [], st = e.set || {}, sup = [1, 2].filter(n => e.w.some(w => w.some(j => j.startsWith('S' + n))));
+  L.push({k: 'reset', t: [tx('ابدأ من منضدة فارغة: أطفئ المجهزات وارفع الأسلاك', 'Start from a clear bench: supplies off, cords out')][0]});
+  e.w.forEach(([a, b]) => L.push({k: 'cord', a, b, t: tx('صِل ', 'Connect ') + jlab(a) + ' ↔ ' + jlab(b)}));
+  ['M1', 'M2'].forEach(m => { if (st[m]) L.push({k: 'dial', m, v: st[m], t: tx(`أدِر مفتاح ${MN(m)} إلى `, `Turn ${MN(m)} to `) + DNAME(st[m])}); });
+  ['V1', 'I1', 'V2', 'I2'].forEach(k => { if (st[k] !== undefined) L.push({k: 'set', key: k, v: st[k], t: tx(`اضبط ${k[0] === 'V' ? 'جهد' : 'حد تيار'} المجهز ${k[1]} على `, `Set supply ${k[1]} ${k[0] === 'V' ? 'voltage' : 'current limit'} to `) + fmtV(k, st[k])}); });
+  sup.forEach(n => L.push({k: 'pwr', n, t: tx(`شغّل POWER في المجهز ${n}`, `Switch supply ${n} POWER on`)}));
+  sup.forEach(n => L.push({k: 'out', n, t: tx(`اضغط OUTPUT في المجهز ${n}`, `Press supply ${n} OUTPUT`)}));
+  if (e.cap) CAPT.forEach(t => L.push({k: 'rec', at: t, t: tx(`انتظر حتى t = ${t} s ثم سجّل Vc`, `Wait until t = ${t} s, then record Vc`)}));
+  else if (e.id === 'e09') { L.push({k: 'balance', t: tx('أدِر المقاومة المتغيرة Rv حتى تصبح قراءة الكاشف صفراً (اتزان)', 'Turn the pot Rv until the detector reads zero (balance)')}); L.push({k: 'rec', t: tx('سجّل القراءة', 'Record the reading')}); }
+  else if (SWEEP[e.id]) { const [k, vals] = SWEEP[e.id]; vals.forEach((v, i) => { if (i || (st[k] !== undefined && st[k] !== v) || k === 'P10') L.push({k: 'set', key: k, v, t: k === 'P10' ? tx(`أدِر المقاومة المتغيرة إلى ${v}%`, `Turn the pot to ${v}%`) : tx(`غيّر ${k[0] === 'V' ? 'جهد' : 'تيار'} المجهز ${k[1]} إلى `, `Change supply ${k[1]} to `) + fmtV(k, v)}); L.push({k: 'rec', t: tx('سجّل القراءة', 'Record the reading')}); }); }
+  else L.push({k: 'rec', t: tx('سجّل القراءة', 'Record the reading')});
+  if (sup.length) L.push({k: 'off', t: tx('أطفئ OUTPUT ثم POWER: انتهت التجربة', 'Switch OUTPUT, then POWER off: the experiment is done')});
+  else L.push({k: 'done', t: tx('انتهت التجربة: قارن القراءات بالنظري في الجدول', 'Done: compare the readings with theory in the table')});
+  return L;
+}
+const snap = () => ({cords: cords.map(c => c.slice()), S: JSON.parse(JSON.stringify(S)), rows: rows.length, vc: TS.vc ? Object.assign({}, TS.vc) : null});
+function doStep(st) {
+  HL = []; 
+  switch (st.k) {
+    case 'reset': S.out1 = S.out2 = 0; S.pwr1 = S.pwr2 = 0; humStop(); cords = []; snd('unplug'); break;
+    case 'cord': cords.push([st.a, st.b]); HL = [st.a, st.b]; { const f = nets(), all = E.w.every(([a, c]) => f(a) === f(c)); snd(all ? 'done' : 'ok'); } break;
+    case 'dial': S[st.m] = st.v; snd('dial'); break;
+    case 'set': S[st.key] = st.v; snd('tick'); break;
+    case 'pwr': S['pwr' + st.n] = 1; snd('pwrOn'); break;
+    case 'out': S['out' + st.n] = 1; snd('outOn'); break;
+    case 'balance': { let best = null; for (let p = 0; p <= 1000; p++) { S.P10 = p / 10; dirty = true; solveNow(0.01); const r = meter('M1'); const v = r ? Math.abs(r.read) : 1e9; if (!best || v < best[1]) best = [S.P10, v]; } S.P10 = best[0]; snd('tick'); break; }
+    case 'rec': record(); break;
+    case 'off': S.out1 = S.out2 = 0; snd('outOff'); setTimeout(() => { S.pwr1 = S.pwr2 = 0; snd('pwrOff'); humStop(); dirty = true; draw(); }, 350); break;
+  }
+  hlUntil = performance.now() + 1500; dirty = true; save();
+}
+function guideUI() {
+  if (!G.list) G.list = stepsFor(E);
+  const n = G.list.length, cur = G.list[G.i];
+  $('fstepn').textContent = `${Math.min(G.i + 1, n)} / ${n}`;
+  $('fstep').textContent = cur ? cur.t : tx('اكتملت كل الخطوات ✓', 'All steps done ✓');
+  $('fprev').disabled = !G.hist.length; $('fnext').disabled = !cur;
+  $('fgprog').style.width = (100 * G.i / n) + '%';
+}
+function gNext() {
+  if (!G.list) G.list = stepsFor(E); const st = G.list[G.i]; if (!st) return;
+  if (st.k === 'rec' && st.at !== undefined && S.sw.t < st.at) {   // capacitor: wait for the stopwatch
+    $('fnext').disabled = true; $('fstep').textContent = tx(`⏳ بانتظار t = ${st.at} s …`, `⏳ waiting for t = ${st.at} s …`);
+    const w = () => { if (S.sw.t >= st.at) { gNext(); } else setTimeout(w, 100); }; return setTimeout(w, 100);
+  }
+  G.hist.push(snap()); doStep(st); G.i++; guideUI();
+}
+function gPrev() {
+  const h = G.hist.pop(); if (!h) return; cords = h.cords; Object.assign(S, h.S); rows.length = h.rows; if (h.vc) TS.vc = h.vc; G.i = Math.max(0, G.i - 1);
+  if (!anyPwr()) humStop(); snd('unplug'); dirty = true; save(); table(); guideUI();
+}
+const gReset = () => { G = {i: 0, hist: [], list: null}; guideUI(); };
+
 /* ---------------- sounds (synthesised) ---------------- */
 const SND = {on: store.get('mhk-flab-snd', 1), ac: null, hum: null, log: []};
 function sndInit() { if (SND.ac) { if (SND.ac.state === 'suspended') SND.ac.resume(); return SND.ac; } try { SND.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { SND.ac = null; } return SND.ac; }
@@ -544,7 +605,7 @@ function tick(now) {
 }
 function renderAll() {
   $('fexp').innerHTML = EXPS.map(x => `<option value="${x.id}"${x === E ? ' selected' : ''}>${xesc(tx(x.t[0], x.t[1]))}</option>`).join('');
-  $('fnote').textContent = tx(E.n[0], E.n[1]); table(); draw();
+  $('fnote').textContent = tx(E.n[0], E.n[1]); table(); draw(); if (G.list) { G.list = stepsFor(E); guideUI(); }
 }
 document.addEventListener('DOMContentLoaded', () => {
   if (!$('fpanel')) return;
@@ -581,7 +642,8 @@ document.addEventListener('DOMContentLoaded', () => {
   P.addEventListener('wheel', e => { const kn = e.target.closest('.knob,.pknob'); if (!kn) return; e.preventDefault(); const k = kn.dataset.k; setVal(k, S[baseK(k)] - Math.sign(e.deltaY) * LIM[k][2]); }, {passive: false});
   $('fstat').addEventListener('click', e => { const b = e.target.closest('.fuse'); if (b) { S[b.dataset.k === 'M1' ? 'f1' : 'f2'] = 0; dirty = true; snd('btn'); } });
   $('fdel').onclick = () => { if (live()) return warn(); if (selCord >= 0) { cords.splice(selCord, 1); snd('unplug'); selCord = -1; $('fdel').hidden = true; dirty = true; save(); } };
-  $('fexp').onchange = e => { E = EXPS.find(x => x.id === e.target.value); capSig = ''; save(); renderAll(); };
+  $('fexp').onchange = e => { E = EXPS.find(x => x.id === e.target.value); capSig = ''; save(); gReset(); renderAll(); };
+  $('fnext').onclick = () => { sndInit(); gNext(); }; $('fprev').onclick = gPrev;
   $('fauto').onclick = () => { if (live()) return warn(); const st = E.set || {}; Object.entries(st).forEach(([k, v]) => { S[k] = v; }); cords = E.w.map(p => p.slice()); if (!E.keepCap) TS = {}; capSig = E.cap ? '#' : ''; dirty = true; snd('plug'); setTimeout(() => snd('plug'), 90); save(); renderAll(); };
   $('fclear').onclick = () => { if (live()) return warn(); if (!cords.length || !confirm(tx('إزالة كل الأسلاك؟', 'Remove all cords?'))) return; cords = []; snd('unplug'); dirty = true; save(); draw(); };
   $('frec').onclick = record;
@@ -594,7 +656,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('fzin').onclick = () => { viewK = Math.min(2.5, viewK * 1.25); P.style.width = (100 * viewK) + '%'; };
   $('fzout').onclick = () => { viewK = Math.max(1, viewK / 1.25); P.style.width = (100 * viewK) + '%'; };
   new MutationObserver(renderAll).observe(document.documentElement, {attributes: true, attributeFilter: ['data-lang']});
-  renderAll(); requestAnimationFrame(tick);
+  renderAll(); gReset(); requestAnimationFrame(tick);
 });
-window.FLAB = {on, MG, PS, EXPS, BOARD, J, SND, eqR, buildCirc, record, rowFrom, get S() { return S; }, get RES() { return RES; }, get cords() { return cords; }, set cords(v) { cords = v; dirty = true; }, get E() { return E; }, setE: id => { E = EXPS.find(x => x.id === id); renderAll(); }, get rows() { return rows; }, solveNow};
+window.FLAB = {gNext, gPrev, get G() { return G; }, on, MG, PS, EXPS, BOARD, J, SND, eqR, buildCirc, record, rowFrom, get S() { return S; }, get RES() { return RES; }, get cords() { return cords; }, set cords(v) { cords = v; dirty = true; }, get E() { return E; }, setE: id => { E = EXPS.find(x => x.id === id); renderAll(); }, get rows() { return rows; }, solveNow};
 })();

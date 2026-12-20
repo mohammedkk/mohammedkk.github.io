@@ -7,6 +7,9 @@
  <button type="button" class="vb" id="fsnd">🔊</button> <button type="button" class="vb" id="fzin">＋</button><button type="button" class="vb" id="fzout">－</button>
 </div>
 <p class="note" id="fnote"></p>
+<div class="gbar"><button type="button" class="vb gb" id="fprev">◀ <span lang="ar">السابق</span><span lang="en">Back</span></button>
+ <div class="gmid"><div class="gtop"><b>🎓 <span lang="ar">نفّذ معي خطوة بخطوة</span><span lang="en">Step by step with me</span></b> <span class="gn" id="fstepn" dir="ltr"></span></div><div id="fstep" class="gt"></div><div class="gpb"><i id="fgprog"></i></div></div>
+ <button type="button" class="vb gb gnx" id="fnext"><span lang="ar">التالي</span><span lang="en">Next</span> ▶</button></div>
 <div class="mstage"><svg id="fpanel" viewBox="0 0 2000 1420" xmlns="http://www.w3.org/2000/svg"></svg></div>
 <div class="mread" id="fstat"></div>
 <div class="mgrid">
@@ -24,6 +27,7 @@
 #fl .mstage{direction:ltr;border:1px solid #1f5068;border-radius:16px;overflow:auto;background:#0e1d27;padding:6px}
 #fpanel{direction:ltr;display:block;width:100%;height:auto;user-select:none;touch-action:none}
 #fpanel .fcord.sel{stroke-width:10;filter:drop-shadow(0 0 4px #38d6ff)}
+#fl .gbar{display:flex;align-items:stretch;gap:10px;margin:0 0 10px;padding:10px;border:1px solid #1f5068;border-radius:14px;background:#0f2633;color:#e6f3fb}#fl .gb{min-width:96px;font-size:16px}#fl .gnx{background:#1f7a4d;border-color:#2aa36a;color:#fff}#fl .gb:disabled{opacity:.45;cursor:not-allowed}#fl .gmid{flex:1;min-width:0}#fl .gtop{display:flex;justify-content:space-between;gap:8px;font-size:14px}#fl .gn{font-family:ui-monospace,monospace;color:#8fd3ff}#fl .gt{font-size:16px;font-weight:700;margin:4px 0 6px;direction:auto}#fl .gpb{height:6px;border-radius:4px;background:#1c3a4a;overflow:hidden}#fl .gpb i{display:block;height:100%;width:0;background:#38d6ff;transition:width .3s}
 #fl .mread{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}#fl .mread .bad{background:#7a1b14;color:#fff}
 #fl .mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:12px}
 #fl .mchk{font-size:13px;padding-inline-start:20px;margin:6px 0;line-height:1.8}#fl .mchk li.ok{color:#1f9d55}
