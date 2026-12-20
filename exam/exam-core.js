@@ -20,26 +20,31 @@ X.hash = str => { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < str.
 X.rng = seed => { let a = X.hash(String(seed)) >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 X.shuffle = (arr, r) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-/* Build one student's paper: n questions, the same mix of difficulty for everyone
-   (about 30% easy, 50% medium, 20% hard when the bank has them), spread over the experiments,
-   in random order, with the options of each question shuffled.
-   filter: optional list of experiment numbers to draw from. */
-X.makePaper = (questions, n, seed, filter) => {
-  const r = X.rng(seed);
-  let pool = questions.filter(q => !filter || !filter.length || filter.includes(q.x));
+/* Build one student's paper of n questions:
+   - spread evenly over the experiments chosen by the teacher (filter), so a quiz on experiments 1–3 asks only about 1–3;
+   - inside each experiment, pr of the questions are practical (q.c = "p": measurement, instruments, lab circuits,
+     calculations) and the rest theory (q.c = "t"); if one kind runs short the other fills the gap;
+   - a mix of easy, medium and hard inside each group; options shuffled; final order random. */
+X.makePaper = (questions, n, seed, filter, pr) => {
+  const r = X.rng(seed); pr = pr == null ? 0.6 : pr;
+  const pool = questions.filter(q => !filter || !filter.length || filter.includes(q.x));
   n = Math.min(n, pool.length);
-  const by = {1: [], 2: [], 3: []};
-  X.shuffle(pool, r).forEach(q => (by[q.d] || by[2]).push(q));
-  const want = {1: Math.round(n * .3), 3: Math.round(n * .2)}; want[2] = n - want[1] - want[3];
-  const pick = [];
-  for (const d of [1, 2, 3]) {
-    // spread over experiments: take one per experiment in turn
-    const groups = {}; by[d].forEach(q => (groups[q.x] = groups[q.x] || []).push(q));
-    const keys = X.shuffle(Object.keys(groups), r); let k = 0, got = 0;
-    while (got < want[d] && keys.some(x => groups[x].length)) { const g = groups[keys[k++ % keys.length]]; if (g.length) { pick.push(g.shift()); got++; } }
-    want[d] = got;
+  const exps = X.shuffle([...new Set(pool.map(q => q.x))], r);
+  const quota = {}; exps.forEach(x => quota[x] = Math.floor(n / exps.length));
+  let rest = n - exps.length * Math.floor(n / exps.length); for (const x of exps) { if (!rest) break; quota[x]++; rest--; }
+  const DIFF = [2, 1, 2, 3, 2, 1, 2, 3, 2, 1];
+  const take = (arr, k) => { const by = {1: [], 2: [], 3: []}; X.shuffle(arr, r).forEach(q => (by[q.d] || by[2]).push(q)); const out = [];
+    for (let i = 0; out.length < k && (by[1].length + by[2].length + by[3].length); i++) { const d = DIFF[i % DIFF.length]; const g = by[d].length ? by[d] : by[2].length ? by[2] : by[1].length ? by[1] : by[3]; out.push(g.shift()); }
+    return out; };
+  let pick = [];
+  for (const x of exps) {
+    const qx = pool.filter(q => q.x === x), k = Math.min(quota[x], qx.length);
+    const prac = qx.filter(q => (q.c || "p") === "p"), theo = qx.filter(q => q.c === "t");
+    let kp = Math.round(k * pr), kt = k - kp;
+    if (kp > prac.length) { kt += kp - prac.length; kp = prac.length; }
+    if (kt > theo.length) { kp = Math.min(prac.length, kp + kt - theo.length); kt = theo.length; }
+    pick = pick.concat(take(prac, kp), take(theo, kt));
   }
-  // top up from whatever is left if a level was short
   const used = new Set(pick.map(q => q.id));
   for (const q of X.shuffle(pool, r)) { if (pick.length >= n) break; if (!used.has(q.id)) { pick.push(q); used.add(q.id); } }
   return X.shuffle(pick, r).map(q => ({...q, ord: q.o ? X.shuffle(q.o.map((_, i) => i), r) : null}));
