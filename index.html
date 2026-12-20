@@ -770,71 +770,249 @@ const card=p=>{const inner=`<div class="n">${p[4]?esc(p[4])+' <small style="font
 document.getElementById('playlists').innerHTML=pls.map(card).join('');
 document.getElementById('courses').innerHTML=courses.map(card).join('');
 const news=[
- ["2026-12-10","2026-12-08","iraqinews.com","https://iraqinews.com/iraq/ge-vernova-to-raise-iraqs-electricity-output-by-22-5-gigawatts",
-  "جنرال إلكتريك فيرنوفا: تفاهمات لرفع قدرة العراق الكهربائية بنحو 22.5 غيغاواط","GE Vernova: understandings to add about 22.5 GW to Iraq's power capacity",
-  "أعلن رئيس الشركة في العراق عن تفاهمات مع وزارة الكهرباء لمحطات تصل قدرتها إلى 15 غيغاواط، وأخرى مع القطاع الخاص قد تضيف 7.5 غيغاواط، تشمل تحديث خطوط النقل والربط مع دول الجوار. التفاهمات ما تزال بحاجة إلى استكمال الشروط الفنية والمالية والتعاقدية.","The company's Iraq president described understandings with the Electricity Ministry for up to 15 GW of plants, plus a possible 7.5 GW with private firms, covering transmission upgrades and links with neighbouring grids. Technical, financial and contractual terms are still to be met."],
- ["2026-12-11","2026-12-09","lapaasvoice.com","https://lapaasvoice.com/toshiba-to-invest-%E2%82%B9737-crore-in-telangana-manufacturing-facilities",
-  "توشيبا تستثمر في مصانع معدات الجهد فائق العلو في الهند","Toshiba invests in ultra-high-voltage equipment plants in India",
-  "وقّعت توشيبا للنقل والتوزيع في 9 كانون الأول اتفاقاً باستثمار جديد قدره 737 كرور روبية في ولاية تلنكانا لتصنيع معدات بجهد يصل إلى 1200 كيلوفولت ومحولات قدرة صغيرة، مع توسعة خط محولات الجهد العالي جداً.","Toshiba Transmission & Distribution signed a new ₹737 crore investment in Telangana on 9 December for equipment rated up to 1,200 kV and small power transformers, alongside an expansion of its extra-high-voltage transformer line."],
- ["2026-12-12","2026-12-10","newsbreak.com","https://www.newsbreak.com/news/5057564953772-datagrid-signs-four-transformer-substation-agreement",
-  "المحوّل الحالة الصلبة يصل إلى معارض إلكترونيات القدرة","Solid-state transformers reach the power-electronics show floor",
-  "تعرض شركة LWT منصة محوّل حالة صلبة (SST) معيارية في معرض PCIM Asia بنيودلهي يومي 10 و11 كانون الأول، مكوّنة من ثلاث وحدات بناء: خلية القدرة ومكدّس القدرة ومحور القدرة. هذه التقنية تستبدل جزءاً من المحوّل التقليدي بإلكترونيات قدرة عالية التردد.","LWT is showing a modular solid-state transformer platform at PCIM Asia New Delhi on 10–11 December, built from three blocks: Power Cell, Power Stack and Power Hub. SSTs replace part of the classic transformer with high-frequency power electronics."],
- ["2026-12-13","2026-12-04","unboundsolar.com","https://www.unboundsolar.com/solar-information/2026-solar-tariffs",
-  "رسوم أمريكية جديدة على الألواح الشمسية المستوردة","New US tariffs on imported solar panels",
-  "دخلت رسوم وأسعار استيراد دنيا حيّز التنفيذ في 4 كانون الأول: 0.38 دولار للواط للألواح الجاهزة و0.22 دولار للواط للخلايا، إضافة إلى رسم منفصل يبلغ عادةً 15%. المتوقع ارتفاع أسعار الألواح مع وصول مخزون جديد.","Tariffs and minimum import prices took effect on 4 December: $0.38/W for finished panels and $0.22/W for cells, plus a separate duty usually set at 15%. Panel prices are expected to rise as new stock arrives."],
- ["2026-12-14","2026-12-01","powerpeakdigest.com","https://powerpeakdigest.com/power-sector-news-roundup-for-december-1-2026/",
-  "مصنع خلايا شمسية TOPCon بقدرة 2.2 غيغاواط يبدأ الإنتاج","A 2.2 GW TOPCon solar-cell plant starts production",
-  "بدأت شركة Alpex Solar الإنتاج التجاري في مصنعها لخلايا TOPCon من الجيل الثالث بقياس G12R اعتباراً من 28 تشرين الثاني، بقدرة 2.2 غيغاواط، لتصنّع خلاياها بنفسها بدل استيرادها.","Alpex Solar began commercial production at its third-generation G12R TOPCon cell plant on 28 November, with 2.2 GW of in-house cell capacity, cutting its reliance on bought-in cells."],
- ["2026-12-15","2026-12-07","solarquarter.com","https://solarquarter.com/2026/12/07/indian-green-energy-stocks-record-mixed-performance-amid-positive-broader-market-sentiment-07-december-2026",
-  "500 ميغاواط شمسي ومعها بطاريات بسعة 1000 ميغاواط ساعة في بولندا","500 MWp of solar with 1,000 MWh of batteries in Poland",
-  "وقّعت شركة R.Power اتفاقاً مع Statkraft لمشاريع طاقة شمسية بقدرة 500 ميغاواط ذروة، مع تخزين بالبطاريات بقدرة 250 ميغاواط وسعة 1000 ميغاواط ساعة. أي أن البطاريات تغطي أربع ساعات بكامل قدرتها.","R.Power signed with Statkraft for 500 MWp of solar plus 250 MW / 1,000 MWh of battery storage, enough for four hours at full output."],
- ["2026-12-16","2026-12-07","solarquarter.com","https://solarquarter.com/2026/12/07/indian-green-energy-stocks-record-mixed-performance-amid-positive-broader-market-sentiment-07-december-2026",
-  "ليبيريا تطلب مستثمرين لـ 200 ميغاواط شمسي مع تخزين","Liberia seeks investors for 200 MW of solar with storage",
-  "دعت ليبيريا منتجي الطاقة المستقلين لتطوير 200 ميغاواط من الطاقة الشمسية و200 ميغاواط ساعة من التخزين بالبطاريات، وهو نموذج يتكرر في الدول التي تريد كهرباء سريعة دون محطات وقود جديدة.","Liberia invited independent power producers to build 200 MW of solar and 200 MWh of battery storage, a model now common where countries need power fast without new fuel-fired plants."],
- ["2026-12-17","2026-12-07","solarquarter.com","https://solarquarter.com/2026/12/07/indian-green-energy-stocks-record-mixed-performance-amid-positive-broader-market-sentiment-07-december-2026",
-  "تصدير كهرباء منخفضة الكربون من ماليزيا إلى سنغافورة","Exporting low-carbon power from Malaysia to Singapore",
-  "تعتزم شركة Ditrolic Energy تطوير قدرة تصدير بحجم 600 ميغاواط من الكهرباء منخفضة الكربون من ماليزيا إلى سنغافورة، ضمن توجه إقليمي لربط الشبكات عبر الحدود، وهو توجه يسير فيه العراق أيضاً مع جيرانه.","Ditrolic Energy plans 600 MW of low-carbon power export capacity from Malaysia to Singapore, part of a regional push for cross-border grid links, a path Iraq is also taking with its neighbours."],
- ["2026-12-18","2026-12-09","solarquarter.com","https://solarquarter.com/2026/12/09/indian-green-energy-stocks-trade-mixed-as-battery-sector-outperforms-solar-stocks-09-december-2026",
-  "مشروع رياح بحرية بقدرة 532 ميغاواط في كوريا","A 532 MW offshore wind project in Korea",
-  "عقدت Anma Offshore Wind شراكة مع Korea East-West Power وHyundai E&C لمشروع رياح بحرية بقدرة 532 ميغاواط. ربط هذا النوع من المشاريع يحتاج كابلات بحرية ومحطات تحويل خاصة.","Anma Offshore Wind partnered with Korea East-West Power and Hyundai E&C on a 532 MW offshore wind project. Such projects need subsea cables and dedicated offshore substations to connect."],
- ["2026-12-19","2026-12-09","newsbreak.com","https://www.newsbreak.com/news/5057564953772-datagrid-signs-four-transformer-substation-agreement",
-  "أين ستنفق شركات التوزيع خلال خمس سنوات؟","Where distribution utilities will spend over the next five years",
-  "يتوقع تقرير حالة مرونة الشبكات لعام 2026 أن تكون أتمتة التوزيع وتقوية البنية التحتية من أبرز مجالات استثمار شركات الكهرباء في السنوات الخمس القادمة. وهي مجالات قريبة من مشاريع السيطرة وإنترنت الأشياء التي يعمل عليها طلبتنا.","The 2026 State of Grid Resilience report expects distribution automation and infrastructure hardening to lead utility investment over the next five years, areas close to the control and IoT projects our students build."],
- ["2026-12-20","2026-12-12","shafaq.com","https://shafaq.com/en/society/Iraq-activates-600-MW-power-link-with-Turkiye",
-  "العراق يستلم 600 ميغاواط من تركيا عبر خط 400 كيلوفولت","Iraq receives 600 MW from Türkiye over a 400 kV line",
-  "شغّلت كوادر الشركة العامة لنقل الطاقة الكهربائية/الشمالية خط الربط مع تركيا بجهد 400 كيلوفولت في نينوى بحمل 600 ميغاواط. يُجهَّز التيار بنظام «خذ وادفع»، أي يدفع العراق ثمن ما يستهلكه فعلاً فقط.","Northern Electricity Transmission teams energised the 400 kV interconnection with Türkiye in Nineveh at 600 MW. Supply runs on a take-and-pay basis, so Iraq pays only for the energy it actually uses."],
- ["2026-12-21","2026-12-01","iraqinews.com","https://www.iraqinews.com/iraq/iraqs-power-shortfall-reaches-39000-megawatts/",
-  "فجوة الكهرباء في العراق تصل إلى 39 ألف ميغاواط","Iraq's power shortfall reaches 39,000 MW",
-  "يتراوح الإنتاج الحالي بين 16 و17 ألف ميغاواط، بينما يقترب الطلب الصيفي من 55 ألف ميغاواط. السبب الرئيس شح الوقود للمحطات وتراجع بعض مصادر الاستيراد، مع تأجيل مشروع الغاز المسال إلى 2027.","Current output sits between 16,000 and 17,000 MW while summer demand nears 55,000 MW. Fuel shortages for power plants and lower imports are the main causes, and the LNG import project has slipped to 2027."],
- ["2026-12-22","2026-12-01","ess-news.com","https://www.ess-news.com/2026/12/01/germany-awards-12-4-gw-of-grid-connections-to-large-scale-batteries/",
-  "ألمانيا تمنح 12.4 غيغاواط من ربط الشبكة لمشاريع البطاريات","Germany grants 12.4 GW of grid connections to battery projects",
-  "منحت مشغّلات شبكة النقل الألمانية حق الربط لـ 36 مشروع تخزين كبير بقدرة 12.4 غيغاواط، في أول جولة بنظام جديد يقدّم المشاريع الأكثر جاهزية. ومع الجولات السابقة يقترب العدد من 200 مشروع بطاريات كبير.","German transmission operators offered connections to 36 large battery projects totalling 12.4 GW, in the first round of a new process that favours mature projects. With earlier awards, the count nears 200 large battery projects."],
- ["2026-12-23","2026-12-04","pv-magazine.com","https://www.pv-magazine.com/2026/12/04/china-connects-100-mw-400-mwh-grid-forming-vanadium-flow-battery-storage-plant/",
-  "بطارية فاناديوم انسيابية بقدرة 100 ميغاواط تدخل الشبكة في الصين","A 100 MW vanadium flow battery joins China's grid",
-  "ربطت شركة تخزين الطاقة التابعة لشبكة جنوب الصين مشروع بطارية فاناديوم انسيابية بقدرة 100 ميغاواط وسعة 400 ميغاواط ساعة في يونان، بتقنية «تشكيل الشبكة». يتصل المشروع بمحطة 220 كيلوفولت فيها محوّل 150 ميغافولت أمبير.","China Southern Power Grid's storage arm connected a 100 MW / 400 MWh grid-forming vanadium redox flow battery in Yunnan. It feeds a 220 kV substation with a 150 MVA transformer."],
- ["2026-12-24","2026-12-11","ess-news.com","https://www.ess-news.com/2026/12/11/eu-ministers-back-cost-cap-on-battery-storage-grid-charges/",
-  "أوروبا تتجه لتسقيف رسوم الشبكة على البطاريات","EU moves to cap grid charges on batteries",
-  "اتفق وزراء الطاقة الأوروبيون على موقف تفاوضي يحصر رسوم الشبكة على منشآت التخزين بالتكاليف التي تسببها فعلاً، ويحميها من دفع الرسوم مرتين عند الشحن والتفريغ.","EU energy ministers agreed a negotiating position that limits grid fees for storage to the costs it actually causes and shields it from being charged twice, on charge and discharge."],
- ["2026-12-25","2026-12-13","cleantechnica.com","https://cleantechnica.com/2026/12/13/germanys-grid-overhaul-unlocks-a-4-gigawatt-hour-battery-at-a-former-coal-plant/",
-  "بطارية بسعة 4 غيغاواط ساعة مكان محطة فحم","A 4 GWh battery at a former coal plant",
-  "وقّعت شركة LEAG اتفاقاً لبناء منظومة بطاريات بقدرة 1 غيغاواط وسعة 4 غيغاواط ساعة في محطة بوكسبرغ. الفكرة الذكية: إعادة استخدام معدات الجهد العالي الموجودة أصلاً من أيام توليد الفحم.","LEAG signed to build a 1 GW / 4 GWh battery at its Boxberg plant. The clever part is reusing the high-voltage grid equipment left from coal generation."],
- ["2026-12-26","2026-12-11","energy-storage.news","https://www.energy-storage.news/",
-  "نيويورك تستهدف 2.8 غيغاواط من البطاريات الجديدة","New York targets 2.8 GW of new battery storage",
-  "نشرت هيئة الطاقة في ولاية نيويورك مسودة خطتها الاستراتيجية للطاقة المتجددة لعامي 2027 و2028 للتشاور العام، وتستهدف فيها 2.8 غيغاواط من التخزين بالبطاريات.","The New York Power Authority published a draft 2027–28 renewables strategic plan for consultation, targeting 2.8 GW of new battery storage."],
- ["2026-12-27","2026-12-11","energy-storage.news","https://www.energy-storage.news/",
-  "صفقة بطاريات بسعة 200 ميغاواط ساعة في اليابان","A 200 MWh battery supply deal in Japan",
-  "ستجهّز شركة Saft معدات تخزين لمشروعين في اليابان بمجموع 100 ميغاواط و200 ميغاواط ساعة، أي ساعتين من التفريغ بكامل القدرة.","Saft will supply battery storage for two Japanese projects totalling 100 MW / 200 MWh, two hours at full power."],
- ["2026-12-28","2026-12-14","jp.ibtimes.com","https://jp.ibtimes.com/tess-engineering-delivers-163-mwh-grid-battery-storage-105506",
-  "منشأتا تخزين مربوطتان مباشرة بشبكة النقل في اليابان","Two storage sites tied directly to Japan's transmission grid",
-  "سلّمت TESS Engineering منشأتي بطاريات بسعة إجمالية تقارب 16.3 ميغاواط ساعة، مربوطتين مباشرة بشبكة النقل ومحاطتين بحواجز صوتية. وتستهدف الشركة بناء 700 ميغاواط من التخزين بحلول 2030.","TESS Engineering delivered two battery sites totalling about 16.3 MWh, connected straight to the transmission grid and enclosed by sound barriers. The firm targets 700 MW of storage by 2030."],
- ["2026-12-29","2026-12-11","powerpeakdigest.com","https://powerpeakdigest.com/power-sector-news-roundup-for-december-11-2026/",
-  "منصة ذكاء اصطناعي لإدارة 160 ميغاواط ساعة من البطاريات","An AI platform to run 160 MWh of batteries",
-  "ستنشر Smartgrid Analytics منصة ذكاء اصطناعي على منظومات تخزين BluPine بسعة 160 ميغاواط ساعة. هذا النوع من التطبيقات يجمع بين تخصصي السيطرة والتعلم الآلي.","Smartgrid Analytics will deploy an AI platform across BluPine's 160 MWh of battery storage, an application that sits where control engineering meets machine learning."]
+ [
+  "2026-12-10",
+  "2026-12-08",
+  "iraqinews.com",
+  "https://iraqinews.com/iraq/ge-vernova-to-raise-iraqs-electricity-output-by-22-5-gigawatts",
+  "جنرال إلكتريك فيرنوفا: تفاهمات لرفع قدرة العراق الكهربائية بنحو 22.5 غيغاواط",
+  "GE Vernova: understandings to add about 22.5 GW to Iraq's power capacity",
+  "أعلن رئيس الشركة في العراق عن تفاهمات مع وزارة الكهرباء لمحطات تصل قدرتها إلى 15 غيغاواط، وأخرى مع القطاع الخاص قد تضيف 7.5 غيغاواط، تشمل تحديث خطوط النقل والربط مع دول الجوار. التفاهمات ما تزال بحاجة إلى استكمال الشروط الفنية والمالية والتعاقدية.",
+  "The company's Iraq president described understandings with the Electricity Ministry for up to 15 GW of plants, plus a possible 7.5 GW with private firms, covering transmission upgrades and links with neighbouring grids. Technical, financial and contractual terms are still to be met."
+ ],
+ [
+  "2026-12-11",
+  "2026-12-09",
+  "lapaasvoice.com",
+  "https://lapaasvoice.com/toshiba-to-invest-%E2%82%B9737-crore-in-telangana-manufacturing-facilities",
+  "توشيبا تستثمر في مصانع معدات الجهد فائق العلو في الهند",
+  "Toshiba invests in ultra-high-voltage equipment plants in India",
+  "وقّعت توشيبا للنقل والتوزيع في 9 كانون الأول اتفاقاً باستثمار جديد قدره 737 كرور روبية في ولاية تلنكانا لتصنيع معدات بجهد يصل إلى 1200 كيلوفولت ومحولات قدرة صغيرة، مع توسعة خط محولات الجهد العالي جداً.",
+  "Toshiba Transmission & Distribution signed a new ₹737 crore investment in Telangana on 9 December for equipment rated up to 1,200 kV and small power transformers, alongside an expansion of its extra-high-voltage transformer line."
+ ],
+ [
+  "2026-12-12",
+  "2026-12-09",
+  "transformer-magazine.com",
+  "https://transformer-magazine.com/news/lwt-showcases-modular-solid-state-transformer-platform/",
+  "منصة محولات الحالة الصلبة المعيارية في معرض PCIM",
+  "LWT presents a modular solid-state transformer platform",
+  "أعلنت LWT عن عرض منصة محولات الحالة الصلبة في معرض PCIM Asia بنيودلهي يومي 10 و11 كانون الأول، وتضم ثلاث كتل بناء هي Power Cell وPower Stack وPower Hub. يرتبط تطويرها بإلكترونيات القدرة والمغناطيسية عالية التردد والسيطرة الرقمية.",
+  "LWT announced an SST platform for PCIM Asia in New Delhi on 10–11 December, comprising Power Cell, Power Stack and Power Hub building blocks. The development combines power electronics, high-frequency magnetics and digital control.",
+  {
+   "reviewed": "2026-12-20",
+   "kind": "specialist"
+  }
+ ],
+ [
+  "2026-12-13",
+  "2026-12-04",
+  "unboundsolar.com",
+  "https://www.unboundsolar.com/solar-information/2026-solar-tariffs",
+  "رسوم أمريكية جديدة على الألواح الشمسية المستوردة",
+  "New US tariffs on imported solar panels",
+  "دخلت رسوم وأسعار استيراد دنيا حيّز التنفيذ في 4 كانون الأول: 0.38 دولار للواط للألواح الجاهزة و0.22 دولار للواط للخلايا، إضافة إلى رسم منفصل يبلغ عادةً 15%. المتوقع ارتفاع أسعار الألواح مع وصول مخزون جديد.",
+  "Tariffs and minimum import prices took effect on 4 December: $0.38/W for finished panels and $0.22/W for cells, plus a separate duty usually set at 15%. Panel prices are expected to rise as new stock arrives."
+ ],
+ [
+  "2026-12-14",
+  "2026-12-01",
+  "powerpeakdigest.com",
+  "https://powerpeakdigest.com/power-sector-news-roundup-for-december-1-2026/",
+  "مصنع خلايا شمسية TOPCon بقدرة 2.2 غيغاواط يبدأ الإنتاج",
+  "A 2.2 GW TOPCon solar-cell plant starts production",
+  "بدأت شركة Alpex Solar الإنتاج التجاري في مصنعها لخلايا TOPCon من الجيل الثالث بقياس G12R اعتباراً من 28 تشرين الثاني، بقدرة 2.2 غيغاواط، لتصنّع خلاياها بنفسها بدل استيرادها.",
+  "Alpex Solar began commercial production at its third-generation G12R TOPCon cell plant on 28 November, with 2.2 GW of in-house cell capacity, cutting its reliance on bought-in cells."
+ ],
+ [
+  "2026-12-15",
+  "2026-12-07",
+  "statkraft.pl",
+  "https://www.statkraft.pl/pokoj-prasowy/2026/r.power-i-statkraft-podpisuja-umowy-komercjalizacji-dla-projektow-pv-o-mocy-500-mwp-oraz-projektu-bess-o-mocy-250-mw",
+  "500 ميغاواط شمسي ومعها بطاريات بسعة 1000 ميغاواط ساعة في بولندا",
+  "500 MWp of solar with 1,000 MWh of batteries in Poland",
+  "وقّعت R.Power وStatkraft اتفاقيات تجارية لمجموعة مشروعات شمسية بقدرة إجمالية 500 ميغاواط ذروة في بولندا، تشمل مشروعات قائمة ومخططة، واتفاقاً لمشروع تخزين بقدرة 250 ميغاواط وسعة 1000 ميغاواط ساعة.",
+  "R.Power and Statkraft agreed commercial arrangements for 500 MWp of operating and planned solar projects in Poland, plus a 250 MW battery project with 1,000 MWh capacity.",
+  {
+   "reviewed": "2026-12-20",
+   "kind": "primary"
+  }
+ ],
+ [
+  "2026-12-16",
+  "2026-12-07",
+  "solarquarter.com",
+  "https://solarquarter.com/2026/12/07/liberia-invites-ipps-to-develop-200-mw-solar-and-200-mwh-battery-storage-projects/",
+  "ليبيريا تطلب مستثمرين لـ 200 ميغاواط شمسي مع تخزين",
+  "Liberia seeks investors for 200 MW of solar with storage",
+  "أُعلن عن طرح استثماري مرتقب لموقعين للطاقة الشمسية والتخزين في ليبيريا، بقدرة شمسية إجمالية تصل إلى 200 ميغاواط ذروة وتخزين 50 ميغاواط / 200 ميغاواط ساعة. المشروعات مقترحة ولم تدخل الخدمة.",
+  "Liberia announced an upcoming investment tender for two solar-plus-storage locations, with up to 200 MWp of solar and 50 MW / 200 MWh of battery storage. The projects are proposed, not operational.",
+  {
+   "reviewed": "2026-12-20",
+   "kind": "specialist",
+   "extra": "https://lecliberia.com/news-releases/liberia-electricity-sector-strengthening-and-access-project-lessap-general-notice-for-investment-opportunity-for-independent-power-producer-ipp-solar-pv-and-bess-park-auction/"
+  }
+ ],
+ [
+  "2026-12-17",
+  "2026-08-07",
+  "ema.gov.sg",
+  "https://www.ema.gov.sg/news-events/news/media-releases/2026/ema-grants-conditional-approvals-900mw-electricity-trade-between-peninsular-malaysia-singapore",
+  "موافقة مشروطة لمشروع تصدير 600 ميغاواط من ماليزيا إلى سنغافورة",
+  "Conditional approval for 600 MW Malaysia–Singapore electricity project",
+  "منحت هيئة سوق الطاقة في سنغافورة موافقة مشروطة لشركة تابعة لـ Ditrolic Energy على استيراد قدرة مقترحة تبلغ 600 ميغاواط من ماليزيا. يستهدف المشروع التشغيل التجاري نحو عام 2029، بشرط استكمال الموافقات والتمويل والاتفاقيات.",
+  "Singapore's Energy Market Authority granted conditional approval to a Ditrolic Energy subsidiary for a proposed 600 MW electricity import from Malaysia. Commercial operation is targeted around 2029, subject to approvals, financing and agreements.",
+  {
+   "reviewed": "2026-12-20",
+   "kind": "primary"
+  }
+ ],
+ [
+  "2026-12-18",
+  "2026-12",
+  "anmawind.com",
+  "https://anmawind.com/2026/12/anma-offshore-wind-korea-east-west-power-and-hyundai-ec-join-forces-through-the-signing-of-an-mou-to-advance-the-532-mw-anma-offshore-wind-project/",
+  "مشروع رياح بحرية بقدرة 532 ميغاواط في كوريا",
+  "A 532 MW offshore wind project in Korea",
+  "وقّعت Anma Offshore Wind وKorea East-West Power وHyundai E&C مذكرة تفاهم لدفع تطوير وتمويل وإنشاء مشروع رياح بحرية في كوريا الجنوبية، بقدرة مخططة إجمالية 532 ميغاواط. المذكرة لا تعني أن المشروع دخل التشغيل.",
+  "Anma Offshore Wind, Korea East-West Power and Hyundai E&C signed an MoU to advance development, financing and construction of a planned 532 MW offshore wind project in South Korea. The MoU does not mean it is operating.",
+  {
+   "reviewed": "2026-12-20",
+   "kind": "primary"
+  }
+ ],
+ [
+  "2026-12-19",
+  "2026-12-08",
+  "sandc.com",
+  "https://www.sandc.com/en/news/sc-news/automation-and-hardening-lead-five-year-distribution-grid-investment-outlook-survey-finds/",
+  "أولويات استثمار شبكات التوزيع في أميركا الشمالية",
+  "North American distribution grid investment priorities",
+  "أظهر مسح لصالح S&C Electric شمل 141 مختصاً في أميركا الشمالية أن أتمتة التوزيع وتقوية البنية التحتية من الأولويات المتوقعة لزيادة الاستثمار في السنوات الخمس المقبلة. النتائج تعكس آراء المشاركين وليست تقديراً عالمياً.",
+  "A survey of 141 North American utility and energy professionals commissioned by S&C Electric identified distribution automation and infrastructure hardening among priorities for expected investment increases over five years. The findings reflect the respondents, not a global forecast.",
+  {
+   "reviewed": "2026-12-20",
+   "kind": "primary"
+  }
+ ],
+ [
+  "2026-12-20",
+  "2026-12-12",
+  "shafaq.com",
+  "https://shafaq.com/en/society/Iraq-activates-600-MW-power-link-with-Turkiye",
+  "العراق يستلم 600 ميغاواط من تركيا عبر خط 400 كيلوفولت",
+  "Iraq receives 600 MW from Türkiye over a 400 kV line",
+  "أفادت وزارة الكهرباء العراقية، بحسب شفق نيوز، بتفعيل خط الربط الكهربائي مع تركيا بجهد 400 كيلوفولت وحمل 600 ميغاواط في نينوى، بهدف تحسين تجهيز الطاقة واستقرارية الشبكة في المناطق المستفيدة.",
+  "According to Shafaq News citing Iraq's Electricity Ministry, the 400 kV interconnection with Türkiye was activated at 600 MW in Nineveh to improve power supply and grid reliability in the areas served.",
+  {
+   "reviewed": "2026-12-20",
+   "kind": "specialist"
+  }
+ ],
+ [
+  "2026-12-21",
+  "2026-12-01",
+  "iraqinews.com",
+  "https://www.iraqinews.com/iraq/iraqs-power-shortfall-reaches-39000-megawatts/",
+  "فجوة الكهرباء في العراق تصل إلى 39 ألف ميغاواط",
+  "Iraq's power shortfall reaches 39,000 MW",
+  "يتراوح الإنتاج الحالي بين 16 و17 ألف ميغاواط، بينما يقترب الطلب الصيفي من 55 ألف ميغاواط. السبب الرئيس شح الوقود للمحطات وتراجع بعض مصادر الاستيراد، مع تأجيل مشروع الغاز المسال إلى 2027.",
+  "Current output sits between 16,000 and 17,000 MW while summer demand nears 55,000 MW. Fuel shortages for power plants and lower imports are the main causes, and the LNG import project has slipped to 2027."
+ ],
+ [
+  "2026-12-22",
+  "2026-12-01",
+  "ess-news.com",
+  "https://www.ess-news.com/2026/12/01/germany-awards-12-4-gw-of-grid-connections-to-large-scale-batteries/",
+  "ألمانيا تمنح 12.4 غيغاواط من ربط الشبكة لمشاريع البطاريات",
+  "Germany grants 12.4 GW of grid connections to battery projects",
+  "منحت مشغّلات شبكة النقل الألمانية حق الربط لـ 36 مشروع تخزين كبير بقدرة 12.4 غيغاواط، في أول جولة بنظام جديد يقدّم المشاريع الأكثر جاهزية. ومع الجولات السابقة يقترب العدد من 200 مشروع بطاريات كبير.",
+  "German transmission operators offered connections to 36 large battery projects totalling 12.4 GW, in the first round of a new process that favours mature projects. With earlier awards, the count nears 200 large battery projects."
+ ],
+ [
+  "2026-12-23",
+  "2026-12-04",
+  "pv-magazine.com",
+  "https://www.pv-magazine.com/2026/12/04/china-connects-100-mw-400-mwh-grid-forming-vanadium-flow-battery-storage-plant/",
+  "بطارية فاناديوم انسيابية بقدرة 100 ميغاواط تدخل الشبكة في الصين",
+  "A 100 MW vanadium flow battery joins China's grid",
+  "ربطت شركة تخزين الطاقة التابعة لشبكة جنوب الصين مشروع بطارية فاناديوم انسيابية بقدرة 100 ميغاواط وسعة 400 ميغاواط ساعة في يونان، بتقنية «تشكيل الشبكة». يتصل المشروع بمحطة 220 كيلوفولت فيها محوّل 150 ميغافولت أمبير.",
+  "China Southern Power Grid's storage arm connected a 100 MW / 400 MWh grid-forming vanadium redox flow battery in Yunnan. It feeds a 220 kV substation with a 150 MVA transformer."
+ ],
+ [
+  "2026-12-24",
+  "2026-12-11",
+  "ess-news.com",
+  "https://www.ess-news.com/2026/12/11/eu-ministers-back-cost-cap-on-battery-storage-grid-charges/",
+  "أوروبا تتجه لتسقيف رسوم الشبكة على البطاريات",
+  "EU moves to cap grid charges on batteries",
+  "اتفق وزراء الطاقة الأوروبيون على موقف تفاوضي يحصر رسوم الشبكة على منشآت التخزين بالتكاليف التي تسببها فعلاً، ويحميها من دفع الرسوم مرتين عند الشحن والتفريغ.",
+  "EU energy ministers agreed a negotiating position that limits grid fees for storage to the costs it actually causes and shields it from being charged twice, on charge and discharge."
+ ],
+ [
+  "2026-12-25",
+  "2026-12-13",
+  "cleantechnica.com",
+  "https://cleantechnica.com/2026/12/13/germanys-grid-overhaul-unlocks-a-4-gigawatt-hour-battery-at-a-former-coal-plant/",
+  "بطارية بسعة 4 غيغاواط ساعة مكان محطة فحم",
+  "A 4 GWh battery at a former coal plant",
+  "وقّعت شركة LEAG اتفاقاً لبناء منظومة بطاريات بقدرة 1 غيغاواط وسعة 4 غيغاواط ساعة في محطة بوكسبرغ. الفكرة الذكية: إعادة استخدام معدات الجهد العالي الموجودة أصلاً من أيام توليد الفحم.",
+  "LEAG signed to build a 1 GW / 4 GWh battery at its Boxberg plant. The clever part is reusing the high-voltage grid equipment left from coal generation."
+ ],
+ [
+  "2026-12-26",
+  "2026-12-11",
+  "energy-storage.news",
+  "https://www.energy-storage.news/new-york-power-authority-targets-2-8gw-of-new-battery-storage-in-draft-strategic-plan/",
+  "نيويورك تستهدف 2.8 غيغاواط من البطاريات الجديدة",
+  "New York targets 2.8 GW of new battery storage",
+  "نشرت هيئة الطاقة في نيويورك مسودة خطة الطاقة المتجددة لعامَي 2027–2028 للتشاور العام. وتذكر التغطية المتخصصة هدفاً بنحو 2.8 غيغاواط من البطاريات الجديدة ضمن خطة أشمل تبلغ قدرتها المحتملة الإجمالية قرابة 7.8 غيغاواط.",
+  "NYPA published its draft 2027–28 renewables plan for public comment. Specialist coverage identifies a target of about 2.8 GW of new battery storage within a wider plan of roughly 7.8 GW combined potential capacity.",
+  {
+   "reviewed": "2026-12-20",
+   "kind": "specialist",
+   "extra": "https://www.nypa.gov/News/Press-Releases/2026/20261208-renewables"
+  }
+ ],
+ [
+  "2026-12-27",
+  "2026-12-11",
+  "energy-storage.news",
+  "https://www.energy-storage.news/saft-signs-200mwh-battery-storage-supply-deal-in-japan-with-rs-asset-advisors/",
+  "صفقة بطاريات بسعة 200 ميغاواط ساعة في اليابان",
+  "A 200 MWh battery supply deal in Japan",
+  "اختارت RS Asset Advisors شركة Saft لتوريد معدات تخزين الطاقة لمشروعين في اليابان، بقدرة إجمالية 100 ميغاواط وسعة 200 ميغاواط ساعة. الخبر يتعلق باتفاق توريد وليس تشغيل المحطتين.",
+  "RS Asset Advisors selected Saft to supply battery energy storage equipment for two Japanese projects totalling 100 MW and 200 MWh. This is a supply agreement, not operational commissioning.",
+  {
+   "reviewed": "2026-12-20",
+   "kind": "specialist"
+  }
+ ],
+ [
+  "2026-12-28",
+  "2026-12-14",
+  "jp.ibtimes.com",
+  "https://jp.ibtimes.com/tess-engineering-delivers-163-mwh-grid-battery-storage-105506",
+  "منشأتا تخزين مربوطتان مباشرة بشبكة النقل في اليابان",
+  "Two storage sites tied directly to Japan's transmission grid",
+  "سلّمت TESS Engineering منشأتي بطاريات بسعة إجمالية تقارب 16.3 ميغاواط ساعة، مربوطتين مباشرة بشبكة النقل ومحاطتين بحواجز صوتية. وتستهدف الشركة بناء 700 ميغاواط من التخزين بحلول 2030.",
+  "TESS Engineering delivered two battery sites totalling about 16.3 MWh, connected straight to the transmission grid and enclosed by sound barriers. The firm targets 700 MW of storage by 2030."
+ ],
+ [
+  "2026-12-29",
+  "2026-12-11",
+  "powerpeakdigest.com",
+  "https://powerpeakdigest.com/power-sector-news-roundup-for-december-11-2026/",
+  "منصة ذكاء اصطناعي لإدارة 160 ميغاواط ساعة من البطاريات",
+  "An AI platform to run 160 MWh of batteries",
+  "ستنشر Smartgrid Analytics منصة ذكاء اصطناعي على منظومات تخزين BluPine بسعة 160 ميغاواط ساعة. هذا النوع من التطبيقات يجمع بين تخصصي السيطرة والتعلم الآلي.",
+  "Smartgrid Analytics will deploy an AI platform across BluPine's 160 MWh of battery storage, an application that sits where control engineering meets machine learning."
+ ]
 ];window.NEWS=news;
 const today=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const live=news.filter(n=>n[0]<=today).reverse();
-const fmt=(iso,l)=>{const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(l==='ar'?'ar-IQ':'en-GB',{day:'numeric',month:'long',year:'numeric'})};
-document.getElementById('feed').innerHTML=live.map((n,i)=>`<article class="post${i===0?' new':''}"><div class="meta"><span>${bi(fmt(n[0],'ar'),fmt(n[0],'en'))}</span><span>${bi('المصدر: '+n[2],'Source: '+n[2])}</span></div><h3>${bi(n[4],n[5])}</h3><p>${bi(n[6],n[7])}</p><a class="src" href="${esc(n[3])}">${bi('اقرأ الخبر في مصدره ←','Read at the source →')}</a></article>`).join('');
+const fmt=(iso,l)=>{const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d||1).toLocaleDateString(l==='ar'?'ar-IQ':'en-GB',{...(d?{day:'numeric'}:{}),month:'long',year:'numeric'})};
+document.getElementById('feed').innerHTML=live.map((n,i)=>`<article class="post${i===0?' new':''}"><div class="meta"><span>${bi(fmt(n[0],'ar'),fmt(n[0],'en'))}</span><span>${bi('المصدر: '+n[2],'Source: '+n[2])}</span><span>${bi((n[8]?'تاريخ المصدر: ':'تاريخ المصدر المسجّل: ')+fmt(n[1],'ar'),(n[8]?'Source date: ':'Recorded source date: ')+fmt(n[1],'en'))}</span><span>${n[8]?bi((n[8].kind==='primary'?'مصدر أولي · ':'مصدر إعلامي مطابق · ')+'دُقّق في '+fmt(n[8].reviewed,'ar'),(n[8].kind==='primary'?'Primary source · ':'Matching news source · ')+'Reviewed '+fmt(n[8].reviewed,'en')):bi('بانتظار تدقيق المصدر','Source review pending')}</span></div><h3>${bi(n[4],n[5])}</h3><p>${bi(n[6],n[7])}</p><a class="src" href="${esc(n[3])}">${bi('اقرأ الخبر في مصدره ←','Read at the source →')}</a>${n[8]?.extra?` · <a class="src" href="${esc(n[8].extra)}">${bi('المصدر الرسمي الإضافي','Additional official source')}</a>`:''} · <a class="src" href="mailto:Mohammad.Hamzah@uowasit.edu.iq?subject=${encodeURIComponent('EE Hub news correction: '+n[5])}&amp;body=${encodeURIComponent(n[3])}">${bi('بلّغ عن خطأ','Report an error')}</a></article>`).join('');
 const nxt=news.find(n=>n[0]>today);
 document.getElementById('upnext').innerHTML=nxt?bi('الخبر القادم ينشر يوم '+fmt(nxt[0],'ar'),'Next item publishes on '+fmt(nxt[0],'en')):'';
 
