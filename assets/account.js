@@ -20,7 +20,7 @@ const nameOf = u => u.displayName || (u.email || "").split("@")[0];
 const NAG_FIRST = 10, NAG_EVERY = 10, NAG_HOLD = 3;
 const PATH = location.pathname;
 const SIM = /^\/(vlab|sim)\//.test(PATH);
-const NO_NAG = /^\/(login|account|admin)\.html$/.test(PATH);
+const NO_NAG = /^\/(login|account|admin)\.html$|^\/exam\//.test(PATH);
 const loginHref0 = () => "/login.html?next=" + encodeURIComponent(location.pathname + location.search + location.hash);
 function gateCss() {
   if (document.getElementById("mhk-gate-css")) return;
@@ -249,7 +249,7 @@ function accountPage() {
     $("a-ver").innerHTML = canWrite(u) ? `<span class="chip">${bi("البريد مؤكَّد ✓", "Email verified ✓")}</span>`
       : `<span class="chip" style="color:var(--mute);border-color:var(--line)">${bi("البريد غير مؤكَّد", "Email not verified")}</span> <button class="tbtn ghost" type="button" id="a-send">${bi("أرسل رسالة التأكيد", "Send confirmation email")}</button>`;
     const s = $("a-send"); if (s) s.onclick = async () => { try { await u.sendEmailVerification({url: location.href}); s.outerHTML = `<span class="note">${bi("أُرسلت. افتح بريدك.", "Sent. Check your inbox.")}</span>`; } catch (x) { s.insertAdjacentHTML("afterend", errMsg(x)); } };
-    if (isAdmin(u)) $("a-ver").insertAdjacentHTML("beforeend", ` <a class="tbtn tpl" href="/admin.html">📊 ${bi("لوحة الأستاذ", "Teacher dashboard")}</a>`);
+    if (isAdmin(u)) $("a-ver").insertAdjacentHTML("beforeend", ` <a class="tbtn tpl" href="/admin.html">📊 ${bi("لوحة الأستاذ", "Teacher dashboard")}</a> <a class="tbtn tpl" href="/exam/teacher.html">📝 ${bi("الامتحانات", "Exams")}</a>`);
     if (!db) return;
     try {
       const [ps, ns] = await Promise.all([db.collection("users").doc(u.uid).collection("progress").get(), db.collection("users").doc(u.uid).collection("notes").get()]);

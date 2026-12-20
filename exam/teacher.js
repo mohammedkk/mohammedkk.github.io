@@ -1,0 +1,191 @@
+/* Teacher side of the exam system: question banks, creating exams, the lab-screen QR,
+   live tracking (online) or scanning result codes (offline), marking and export. */
+(() => {
+const X = window.EXAM, $ = id => document.getElementById(id), bi = X.bi, esc = X.esc;
+const ar = () => document.documentElement.dataset.lang !== "en";
+const LS = {get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { alert("Storage full"); } }};
+const T = {user: null, db: null, banks: LS.get("exam-banks") || {}, sess: null, unsub: [], rows: [], gradeQ: new Set()};
+const keyMap = b => { const m = {}; (b.questions || []).forEach(q => m[q.id] = q); return m; };
+const fmtDate = ms => new Date(ms).toLocaleString(ar() ? "ar-IQ" : "en-GB", {dateStyle: "short", timeStyle: "short"});
+
+// ---------- access ----------
+function boot() {
+  const offlineTeacher = LS.get("exam-teacher");
+  if (typeof firebase === "undefined") { if (offlineTeacher) return ready(); $("no-admin").hidden = false; return; }
+  try { firebase.app(); } catch (e) { return setTimeout(boot, 300); }
+  T.db = firebase.firestore();
+  firebase.auth().onAuthStateChanged(async u => {
+    T.user = u;
+    if (!X.isAdmin(u)) { if (!u && offlineTeacher && !navigator.onLine) return ready(); $("no-admin").hidden = false; $("t-app").hidden = true; return; }
+    LS.set("exam-teacher", 1); $("no-admin").hidden = true;
+    try { const s = await T.db.collection("examBanks").get(); s.forEach(d => { try { const b = JSON.parse(d.data().json); if (!T.banks[b.id] || (T.banks[b.id].questions || []).length !== b.questions.length || T.banks[b.id].key !== b.key) T.banks[b.id] = b; } catch (e) {} }); LS.set("exam-banks", T.banks); } catch (e) {}
+    ready();
+  });
+}
+function ready() {
+  $("t-app").hidden = false; drawBanks(); drawHistory();
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get("s")) openOnline(h.get("s")); else if (h.get("off")) openOffline(h.get("off"));
+}
+
+// ---------- banks ----------
+function drawBanks() {
+  const ids = Object.keys(T.banks);
+  $("b-rows").innerHTML = ids.length ? ids.map(id => { const b = T.banks[id]; return `<tr><td><b>${bi(esc(b.title.ar), esc(b.title.en))}</b><br><small dir="ltr">${esc(id)}</small></td><td>${b.questions.length}</td><td><button class="btn ghost" data-del="${esc(id)}" type="button" style="min-height:36px;padding:6px 12px">🗑️</button></td></tr>`; }).join("")
+    : `<tr><td colspan="3">${bi("لا توجد بنوك بعد. استورد ملف البنك.", "No banks yet. Import a bank file.")}</td></tr>`;
+  $("b-rows").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { const id = b.dataset.del; if (!confirm(ar() ? "حذف هذا البنك من هذا الجهاز وحسابك؟" : "Delete this bank from this device and your account?")) return;
+    delete T.banks[id]; LS.set("exam-banks", T.banks); if (T.db && T.user) T.db.collection("examBanks").doc(id).delete().catch(() => {}); drawBanks(); });
+  $("f-bank").innerHTML = ids.map(id => `<option value="${esc(id)}">${esc(ar() ? T.banks[id].title.ar : T.banks[id].title.en)} (${T.banks[id].questions.length})</option>`).join("");
+  drawExps();
+}
+function drawExps() {
+  const b = T.banks[$("f-bank").value]; const ex = (b && b.experiments) || {};
+  $("f-exps").innerHTML = Object.keys(ex).map(k => `<label><input type="checkbox" value="${esc(k)}" checked> ${esc(k)}. ${bi(esc(ex[k][0]), esc(ex[k][1]))}</label>`).join("") || `<small>${bi("كل الأسئلة", "All questions")}</small>`;
+}
+$("f-bank").onchange = drawExps;
+$("b-file").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  const m = $("b-msg"); m.hidden = false; m.className = "msg";
+  try {
+    const b = JSON.parse(await f.text());
+    if (!b.id || !b.key || !Array.isArray(b.questions) || !b.questions.every(q => q.id && "a" in q)) throw new Error("format");
+    T.banks[b.id] = b; LS.set("exam-banks", T.banks); drawBanks();
+    if (T.db && T.user) await T.db.collection("examBanks").doc(b.id).set({json: JSON.stringify(b), title: b.title, count: b.questions.length, updated: firebase.firestore.FieldValue.serverTimestamp()});
+    m.className = "msg ok"; m.innerHTML = bi(`تم استيراد ${b.questions.length} سؤالاً.`, `Imported ${b.questions.length} questions.`);
+  } catch (err) { m.className = "msg err"; m.innerHTML = bi("الملف ليس بنك أسئلة صالحاً (يجب أن يكون ملف teacher.json فيه الإجابات).", "Not a valid bank file (it must be the teacher.json file with answers)."); }
+};
+
+// ---------- new exam ----------
+$("f-new").onsubmit = async e => {
+  e.preventDefault(); $("f-err").hidden = true;
+  const b = T.banks[$("f-bank").value]; if (!b) return;
+  const all = [...$("f-exps").querySelectorAll("input")], on = all.filter(i => i.checked).map(i => +i.value);
+  const filter = on.length && on.length < all.length ? on : null;
+  const pool = b.questions.filter(q => !filter || filter.includes(q.x)).length;
+  const n = Math.min(+$("f-n").value || 10, pool);
+  const cfg = {bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, stage: $("f-stage").value, filter};
+  const mode = document.querySelector("input[name=mode]:checked").value;
+  if (mode === "on") {
+    if (!T.db || !T.user || !navigator.onLine) { $("f-err").hidden = false; $("f-err").innerHTML = bi("لا يوجد إنترنت. اختر «بدون إنترنت».", "No internet. Choose offline."); return; }
+    const ref = T.db.collection("exams").doc(Math.random().toString(36).slice(2, 8).toUpperCase());
+    await ref.set({...cfg, status: "open", owner: T.user.uid, created: firebase.firestore.FieldValue.serverTimestamp()});
+    await ref.collection("key").doc("k").set({k: b.key});
+    location.hash = "s=" + ref.id; openOnline(ref.id);
+  } else {
+    const sid = "OFF" + Math.random().toString(36).slice(2, 7).toUpperCase();
+    const s = {sid, cfg, created: Date.now(), results: {}};
+    LS.set("exam-offsess-" + sid, s); const list = LS.get("exam-offlist") || []; list.unshift(sid); LS.set("exam-offlist", list.slice(0, 60));
+    location.hash = "off=" + sid; openOffline(sid);
+  }
+};
+
+// ---------- history ----------
+async function drawHistory() {
+  const rows = [];
+  (LS.get("exam-offlist") || []).forEach(sid => { const s = LS.get("exam-offsess-" + sid); if (s) rows.push({t: s.created, title: s.cfg.title, type: s.cfg.type, mode: "off", st: Object.keys(s.results).length + " " + (ar() ? "نتيجة" : "results"), href: "#off=" + sid}); });
+  if (T.db && T.user) { try { const q = await T.db.collection("exams").where("owner", "==", T.user.uid).limit(60).get();
+    q.forEach(d => { const e = d.data(); rows.push({t: e.created ? e.created.toMillis() : 0, title: e.title, type: e.type, mode: "on", st: e.status, href: "#s=" + d.id}); }); } catch (e) {} }
+  rows.sort((a, b) => b.t - a.t);
+  const stName = s => ({open: bi("مفتوح للتسجيل", "Open"), running: bi("جارٍ", "Running"), ended: bi("انتهى", "Ended")}[s] || esc(s));
+  $("h-rows").innerHTML = rows.length ? rows.map(r => `<tr><td>${r.t ? fmtDate(r.t) : ""}</td><td>${bi(esc(r.title.ar), esc(r.title.en))}</td><td>${bi(...X.typeName(r.type))}</td><td>${r.mode === "on" ? "🌐" : "📴"}</td><td>${stName(r.st)}</td><td><a class="btn ghost" style="min-height:36px;padding:6px 12px" href="${r.href}">${bi("فتح", "Open")}</a></td></tr>`).join("")
+    : `<tr><td colspan="6">${bi("لا توجد امتحانات بعد.", "No exams yet.")}</td></tr>`;
+  $("h-rows").querySelectorAll("a").forEach(a => a.onclick = e => { e.preventDefault(); location.hash = a.getAttribute("href").slice(1); const h = new URLSearchParams(location.hash.slice(1)); h.get("s") ? openOnline(h.get("s")) : openOffline(h.get("off")); });
+}
+$("s-close").onclick = () => { T.unsub.forEach(f => f()); T.unsub = []; stopScan(); T.sess = null; history.replaceState(null, "", location.pathname); $("v-sess").hidden = true; $("v-home").hidden = false; drawHistory(); };
+
+// ---------- session (shared) ----------
+function sessHeader(cfg, code, joinUrl, sub) {
+  $("v-home").hidden = true; $("v-sess").hidden = false; scrollTo(0, 0);
+  $("s-title").innerHTML = bi(esc(cfg.title.ar) + " · " + X.typeName(cfg.type)[0], esc(cfg.title.en) + " · " + X.typeName(cfg.type)[1]);
+  $("s-sub").innerHTML = sub;
+  $("s-qr").innerHTML = X.qr(joinUrl, 5); $("s-code").textContent = code;
+  $("s-meta").innerHTML = `<div><span>${bi("الأسئلة", "Questions")}</span><b>${cfg.n}</b></div><div><span>${bi("الوقت", "Time")}</span><b id="m-dur">${bi(cfg.dur + " د", cfg.dur + " min")}</b></div><div><span>${bi("الخروج المسموح", "Exits allowed")}</span><b>${cfg.maxExits}</b></div><div><span>${bi("الدرجة", "Marks")}</span><b>${cfg.weight}</b></div><div><span>${bi("الوقت المتبقي", "Time left")}</span><b id="m-left">—</b></div>`;
+  $("s-screen").onclick = () => { $("screen").hidden = false; $("sc-title").innerHTML = $("s-title").innerHTML; $("sc-qr").innerHTML = X.qr(joinUrl, 8);
+    $("sc-sub").innerHTML = bi(`امسح الباركود من تطبيق البوابة ← الامتحان · الرمز ${code}`, `Scan with the portal app → Exam · code ${code}`); try { $("screen").requestFullscreen(); } catch (e) {} };
+}
+$("sc-x").onclick = () => { $("screen").hidden = true; try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} };
+function drawRows(list, weight) {
+  T.rows = list; $("s-count").textContent = list.length;
+  const st = r => r.done ? (r.forced === "exits" ? `<span class="tag bad">${bi("سُلّم بسبب الخروج", "Auto: exits")}</span>` : r.forced === "time" ? `<span class="tag done">${bi("سُلّم بانتهاء الوقت", "Auto: time")}</span>` : `<span class="tag done">${bi("سلّم", "Submitted")}</span>`)
+    : r.ids ? `<span class="tag run">${bi("يمتحن", "Writing")}</span>` : `<span class="tag wait">${bi("بانتظار البدء", "Waiting")}</span>`;
+  $("s-rows").innerHTML = list.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.stage)}</td><td>${st(r)}</td><td>${r.answered}/${r.n || "—"}</td><td>${r.exits ? `<span class="tag ${r.exits > 0 ? "bad" : ""}">${r.exits}</span>` : 0}</td><td>${r.score != null ? r.score + "/" + r.total : "—"}</td><td><b>${r.mark != null ? r.mark : "—"}</b></td></tr>`).join("")
+    || `<tr><td colspan="8">${bi("لم يدخل أي طالب بعد.", "No students yet.")}</td></tr>`;
+  $("s-csv").onclick = () => X.csv([[ar() ? "الاسم" : "Name", ar() ? "المرحلة" : "Stage", ar() ? "الصحيح" : "Correct", ar() ? "من" : "Of", ar() ? "الدرجة" : "Mark", ar() ? "من" : "Out of", ar() ? "مرات الخروج" : "Exits", ar() ? "ملاحظة" : "Note"],
+    ...list.map(r => [r.name, r.stage, r.score ?? "", r.total ?? "", r.mark ?? "", weight, r.exits || 0, r.forced === "exits" ? (ar() ? "سُلّم تلقائياً بسبب الخروج" : "auto-submitted: exits") : r.forced === "time" ? (ar() ? "انتهى الوقت" : "time up") : ""])], `exam-${T.sess.code}.csv`);
+}
+const markOf = (ok, n, w) => n ? Math.round(ok / n * w * 100) / 100 : 0;
+
+// ---------- online session ----------
+function openOnline(sid) {
+  T.unsub.forEach(f => f()); T.unsub = []; T.sess = {mode: "on", code: sid};
+  const ref = T.db.collection("exams").doc(sid); let ex = null, atts = [];
+  const joinUrl = X.BASE + "/exam/#j=" + sid;
+  const regrade = () => {
+    if (!ex) return; const b = T.banks[ex.bank];
+    const ended = ex.status === "ended" || (ex.startAt && Date.now() > ex.startAt.toMillis() + ex.dur * 60000 + 20000);
+    const list = atts.map(a => { const r = {...a, answered: Object.values(a.ans || {}).filter(v => v !== "" && v !== null).length, n: (a.ids || []).length || ex.n};
+      if (b && a.ids && (a.done || ended)) { const g = X.grade(keyMap(b), a.ids, a.ans || {}); r.score = g.ok; r.total = g.n; r.mark = markOf(g.ok, g.n, ex.weight);
+        if ((a.score !== g.ok || a.total !== g.n || a.mark !== r.mark) && !T.gradeQ.has(a.uid + g.ok)) { T.gradeQ.add(a.uid + g.ok); ref.collection("att").doc(a.uid).update({score: g.ok, total: g.n, mark: r.mark}).catch(() => T.gradeQ.delete(a.uid + g.ok)); } }
+      return r; }).sort((a, b2) => (a.name || "").localeCompare(b2.name || "", "ar"));
+    drawRows(list, ex.weight);
+    if (!b) { $("s-msg").hidden = false; $("s-msg").className = "msg err"; $("s-msg").innerHTML = bi("بنك الأسئلة غير موجود على هذا الجهاز، فلا يمكن التصحيح. استورده أولاً.", "The question bank is not on this device, so marking is not possible. Import it first."); }
+  };
+  T.unsub.push(ref.onSnapshot(d => {
+    ex = d.data(); if (!ex) return;
+    T.sess.cfg = ex;
+    sessHeader(ex, sid, joinUrl, bi("🌐 بالإنترنت · افتح هذه اللوحة على هاتفك من الباركود الصغير", "🌐 Online · open this dashboard on your phone from the small code") + `<span style="display:inline-block;width:64px;vertical-align:middle;margin-inline-start:8px;background:#fff;border-radius:6px">${X.qr(X.BASE + "/exam/teacher.html#s=" + sid, 2)}</span>`);
+    ctlOnline(ref, ex); regrade();
+  }));
+  T.unsub.push(ref.collection("att").onSnapshot(s => { atts = s.docs.map(d => d.data()); regrade(); }));
+  const t = setInterval(() => {
+    if (!ex || T.sess.code !== sid) return clearInterval(t);
+    if (ex.status === "running" && ex.startAt) { const left = (ex.startAt.toMillis() + ex.dur * 60000 - Date.now()) / 1000; $("m-left").textContent = X.fmtTime(left);
+      if (left < -20) { ref.update({status: "ended"}).catch(() => {}); } }
+    else $("m-left").textContent = ex.status === "ended" ? (ar() ? "انتهى" : "Ended") : "—";
+  }, 1000);
+  T.unsub.push(() => clearInterval(t));
+}
+function ctlOnline(ref, ex) {
+  const c = $("s-ctl"); $("s-scan-card").hidden = true;
+  if (ex.status === "open") c.innerHTML = `<button class="btn big green" id="c-start" type="button">▶️ ${bi("ابدأ الامتحان للجميع", "Start the exam for everyone")}</button><p class="lead">${bi("اطلب من الطلاب مسح الباركود والتسجيل، ثم اضغط ابدأ.", "Ask students to scan and register, then press start.")}</p>`;
+  else if (ex.status === "running") c.innerHTML = `<button class="btn blue" id="c-more" type="button">⏱️ ${bi("+5 دقائق", "+5 min")}</button><button class="btn red" id="c-end" type="button">⏹️ ${bi("إنهاء الامتحان الآن", "End the exam now")}</button>`;
+  else c.innerHTML = `<p class="msg ok">${bi("انتهى الامتحان. الدرجات في الجدول ويمكن تصديرها.", "The exam has ended. Marks are in the table and can be exported.")}</p>`;
+  const s = $("c-start"); if (s) s.onclick = () => ref.update({status: "running", startAt: firebase.firestore.FieldValue.serverTimestamp()});
+  const m = $("c-more"); if (m) m.onclick = () => ref.update({dur: firebase.firestore.FieldValue.increment(5)});
+  const e = $("c-end"); if (e) e.onclick = () => { if (confirm(ar() ? "إنهاء الامتحان لجميع الطلاب؟" : "End the exam for all students?")) ref.update({status: "ended"}); };
+}
+
+// ---------- offline session ----------
+let stopScan = () => {};
+function openOffline(sid) {
+  T.unsub.forEach(f => f()); T.unsub = []; stopScan();
+  const s = LS.get("exam-offsess-" + sid); if (!s) return;
+  const b = T.banks[s.cfg.bank];
+  T.sess = {mode: "off", code: sid, cfg: s.cfg};
+  const cfgQR = {v: 1, s: sid, b: s.cfg.bank, k: b ? b.key : "", n: s.cfg.n, m: s.cfg.dur, ty: s.cfg.type, w: s.cfg.weight, x: s.cfg.maxExits, f: s.cfg.filter};
+  const joinUrl = X.BASE + "/exam/#o=" + X.packObj(cfgQR);
+  sessHeader(s.cfg, sid, joinUrl, bi("📴 بدون إنترنت · كل طالب يبدأ وقته حين يضغط «ادخل الامتحان»، وبعد التسليم يعرض لك باركود نتيجته.", "📴 Offline · each student's time starts when they press Enter, and after submitting they show you a result code."));
+  $("s-ctl").innerHTML = ""; $("s-scan-card").hidden = false; $("m-left").textContent = "—";
+  const draw = () => { const cur = LS.get("exam-offsess-" + sid); drawRows(Object.values(cur.results).sort((a, c) => (a.name || "").localeCompare(c.name || "", "ar")), cur.cfg.weight); };
+  draw();
+  $("r-scan").onclick = async () => {
+    try { $("r-box").hidden = false; $("r-scan").hidden = true;
+      stopScan = await X.scanner($("r-cam"), txt => {
+        const m = $("r-last"); m.hidden = false;
+        if (!txt.startsWith("EXR1:")) { m.className = "msg err"; m.innerHTML = bi("هذا ليس باركود نتيجة.", "That is not a result code."); return; }
+        let r; try { r = X.unpackObj(txt.slice(5)); } catch (e) { return; }
+        if (r.s !== sid) { m.className = "msg err"; m.innerHTML = bi("هذه النتيجة من امتحان آخر.", "This result belongs to another exam."); return; }
+        const bank = T.banks[s.cfg.bank]; const ans = {}; (r.i || []).forEach((id, k) => ans[id] = r.a[k]);
+        const g = bank ? X.grade(keyMap(bank), r.i || [], ans) : {ok: null, n: (r.i || []).length};
+        const cur = LS.get("exam-offsess-" + sid);
+        cur.results[r.nm + "|" + r.d] = {name: r.nm, stage: r.st, exits: r.x, forced: r.f, done: true, ids: r.i, answered: Object.values(ans).filter(v => v !== null && v !== "").length, n: (r.i || []).length, score: g.ok, total: g.n, mark: g.ok == null ? null : markOf(g.ok, g.n, s.cfg.weight)};
+        LS.set("exam-offsess-" + sid, cur); draw();
+        m.className = "msg ok"; m.innerHTML = bi(`✅ ${esc(r.nm)}: ${g.ok}/${g.n}`, `✅ ${esc(r.nm)}: ${g.ok}/${g.n}`); try { navigator.vibrate && navigator.vibrate(80); } catch (e) {}
+      });
+    } catch (e) { $("r-box").hidden = true; $("r-scan").hidden = false; alert(ar() ? "تعذّر فتح الكاميرا." : "Could not open the camera."); }
+  };
+  T.unsub.push(() => { stopScan(); $("r-box").hidden = true; $("r-scan").hidden = false; });
+}
+
+boot();
+})();
