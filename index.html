@@ -168,6 +168,17 @@ nav .me{font-size:15px}#acct{padding:0 11px}#acct .mt{display:none}.lfull{displa
 .hero h1{font-size:clamp(36px,5.2vw,56px);line-height:1.05;margin:0 0 14px;text-wrap:balance}
 .hero .role{font-size:19px;margin:0 0 6px;color:#cfe3ec}
 .hero .aff{margin:0 0 24px;color:#a9c8d6}
+.hero-search{margin:16px 0 12px}
+.hero-search label{display:block;font-weight:700;font-size:14px;color:#fff;margin-bottom:6px}
+.hero-search-row{display:flex;gap:8px;align-items:stretch}
+.hero-search input{flex:1;min-width:0;width:100%;box-sizing:border-box;min-height:46px;border:1.5px solid rgba(255,255,255,.6);border-radius:8px;padding:9px 12px;color:#fff;background:rgba(0,0,0,.18);font:inherit}
+.hero-search input::placeholder{color:#cfe3ec;opacity:1}
+.hero-search button{flex:none;border:0;border-radius:8px;padding:0 15px;min-height:46px;background:#fff;color:#153447;font:inherit;font-weight:700;cursor:pointer}
+.hero-search button:hover{background:#f0a676}
+.hero .hero-quick{padding-bottom:0;margin:0 0 18px}
+.hero .hero-quick .btn{justify-content:center;min-height:46px}
+.hero .hero-quick .btn:first-child{background:#f0a676;color:#173445}
+@media(max-width:480px){.hero-quick .btn{flex:1 1 140px;padding:0 12px}}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
 .chip{border:1px solid rgba(255,255,255,.35);border-radius:20px;padding:6px 14px;font-size:14.5px;color:#fff;text-decoration:none}a.chip:hover{background:rgba(255,255,255,.12)}
 .eyebrow{margin:0 0 10px;font-size:15px;color:#f0a676;font-weight:700}
@@ -287,6 +298,14 @@ body,.band,.post,.dn,.dd,.mf,.lb,.law,.tl,.gc,.wx,.cal{transition:background-col
     <p class="eyebrow"><span lang="ar">دليل عربي–إنكليزي لطلبة ومهندسي الكهرباء والإلكترونيك والاتصالات</span><span lang="en">An Arabic–English guide for electrical, electronics and communications engineers</span></p>
     <h1><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></h1>
     <p class="role"><span lang="ar">ما يجري في أقسام الهندسة الكهربائية في جامعات العراق والعالم، وأحدث أخبار الطاقة والسيارات الكهربائية والمسيّرات والاكتشافات، والمنح المفتوحة، ومرجع لقوانين الكهرباء، في مكان واحد ويتحدّث باستمرار.</span><span lang="en">What is happening in electrical engineering departments in Iraq and worldwide, the latest in power, EVs, drones and discoveries, open scholarships and a reference of electrical laws, in one place and kept up to date.</span></p>
+    <form class="hero-search" action="/search.html" method="get" role="search">
+      <label for="hub-search"><span lang="ar">ابحث عن تجربة، قانون أو محاكي</span><span lang="en">Find an experiment, law or simulator</span></label>
+      <div class="hero-search-row"><input id="hub-search" name="q" type="search" placeholder="PID · Ohm · قانون أوم" autocomplete="off" dir="auto" maxlength="150" required><button type="submit"><span lang="ar">بحث</span><span lang="en">Search</span></button></div>
+    </form>
+    <div class="cta hero-quick">
+      <a class="btn" href="/vlab/"><span lang="ar">ابدأ المختبر الافتراضي</span><span lang="en">Start virtual lab</span></a>
+      <a class="btn ghost" href="/sim/engineer.html"><span lang="ar">حاسبات المهندس</span><span lang="en">Engineering calculators</span></a>
+    </div>
     <div class="chips">
       <a class="chip" href="#deptdir"><span lang="ar">دليل أقسام الكهرباء في العالم</span><span lang="en">World EE department guide</span></a>
       <a class="chip" href="#depts"><span lang="ar">أخبار الأقسام</span><span lang="en">Department news</span></a>
@@ -298,10 +317,7 @@ body,.band,.post,.dn,.dd,.mf,.lb,.law,.tl,.gc,.wx,.cal{transition:background-col
     </div>
     <div class="stats" id="hstats"></div>
     <p class="aff"><span lang="ar">إعداد وتحرير: م. محمد حمزة خضر، قسم الهندسة الكهربائية، كلية الهندسة، جامعة واسط</span><span lang="en">Edited by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit</span></p>
-    <div class="cta">
-      <a class="btn" href="#deptdir"><span lang="ar">تصفّح أقسام العالم</span><span lang="en">Browse world departments</span></a>
-      <a class="btn ghost" href="#news"><span lang="ar">آخر الأخبار</span><span lang="en">Latest news</span></a>
-    </div>
+
   </div>
   <div class="side"><div class="hsplit">
     <div class="hs hsq"><b><span lang="ar">📝 اختبر معلوماتك</span><span lang="en">📝 Test your knowledge</span></b><span class="hsd"><span lang="ar">أسئلة في الدوائر والقوانين والمختبرات مع التصحيح.</span><span lang="en">Questions on circuits, laws and labs, with corrections.</span></span><span class="hsbs"><a class="hsb" href="/quiz.html"><span lang="ar">ابدأ الاختبار ←</span><span lang="en">Start the quiz →</span></a><a class="hsb hsx" href="/exam/"><span lang="ar">🎓 دخول امتحان المختبر</span><span lang="en">🎓 Enter a lab exam</span></a></span></div>
