@@ -19,6 +19,8 @@
     $("me-auth").innerHTML = "";
     const em = low(u.email), ver = u.emailVerified || (u.providerData || []).some(p => p.providerId === "google.com");
     if (!ver) { $("me-body").innerHTML = card(`<p class="msg err" style="margin:0">${X.gateMsg({why: "verify"})}</p>`); return; }
+    const bl = await db.collection("blocked").doc(em).get().catch(() => null);
+    if (bl && bl.exists) { $("me-body").innerHTML = card(`<p class="msg err" style="margin:0">${X.gateMsg({why: "blocked"})}</p>`); return; }
     if (X.isAdmin(u)) { $("me-body").innerHTML = card(`<h2 style="margin-top:0">🛡️ ${bi("المُعِدّ (المالك)", "Owner")}</h2><p>${bi("لديك كل الصلاحيات: اعتماد الطلاب والأساتذة، والبنوك، والامتحانات.", "You have every permission.")}</p><a class="btn" href="/exam/teacher.html">${bi("لوحة الامتحانات", "Exam dashboard")}</a>`); return; }
     const [t, a] = await Promise.all([db.collection("teachers").doc(em).get().catch(() => null), db.collection("approved").doc(em).get().catch(() => null)]);
     if (t && t.exists) return teacherView(t.data());

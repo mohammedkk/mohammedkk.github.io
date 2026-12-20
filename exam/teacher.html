@@ -112,6 +112,15 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <label class="btn ghost" id="b-imp" style="margin-top:12px;flex-direction:row;display:inline-flex">⬆️ <span lang="ar">استيراد بنك أسئلة</span><span lang="en">Import a bank</span><input type="file" id="b-file" accept=".json,application/json" hidden></label>
 <p class="msg" id="b-msg" hidden></p>
 </div>
+<div class="card" id="c-users" hidden>
+<h2 style="margin-top:0">👥 <span lang="ar">كل المشتركين</span><span lang="en">All subscribers</span> (<span id="us-n">…</span>)</h2>
+<p class="lead"><span lang="ar">كل من سجّل في التطبيق. غيّر صفة أي حساب: مشترك، أو طالب، أو أستاذ، أو محظور (لا يستطيع الكتابة في التطبيق ولا دخول الامتحانات، ويُخرَج عند فتحه).</span><span lang="en">Everyone registered in the app. Change any account: subscriber, student, teacher or banned.</span></p>
+<div class="row" style="flex-wrap:wrap"><label><span lang="ar">بحث</span><span lang="en">Search</span><input type="search" id="us-q" placeholder="اسم أو بريد"></label>
+<label><span lang="ar">الصفة</span><span lang="en">Role</span><select id="us-f"><option value="">الكل</option><option value="sub">مشترك</option><option value="stu">طالب</option><option value="tch">أستاذ</option><option value="ban">محظور</option></select></label>
+<button class="btn ghost" id="us-load" type="button" style="align-self:end"><span lang="ar">تحديث</span><span lang="en">Refresh</span></button></div>
+<div class="tblw" style="margin-top:8px;max-height:520px;overflow:auto"><table class="tbl"><thead><tr><th><span lang="ar">الاسم</span><span lang="en">Name</span></th><th><span lang="ar">البريد</span><span lang="en">Email</span></th><th><span lang="ar">آخر زيارة</span><span lang="en">Last seen</span></th><th><span lang="ar">الصفة</span><span lang="en">Role</span></th></tr></thead><tbody id="us-rows"></tbody></table></div>
+<p class="msg" id="us-msg" hidden></p>
+</div>
 <div class="card" id="c-mine" hidden>
 <h2 style="margin-top:0">📚 <span lang="ar">موادي وكلاساتي</span><span lang="en">My subjects and classes</span></h2>
 <h3><span lang="ar">موادي</span><span lang="en">My subjects</span></h3>

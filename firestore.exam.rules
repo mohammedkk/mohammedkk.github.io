@@ -7,7 +7,8 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function verified() {
       return signedIn() && request.auth.token.email != null && (request.auth.token.email_verified == true
-        || request.auth.token.firebase.sign_in_provider == 'google.com');
+        || request.auth.token.firebase.sign_in_provider == 'google.com')
+        && !exists(/databases/$(database)/documents/blocked/$(request.auth.token.email.lower()));
     }
     function email() { return request.auth.token.email.lower(); }
     function owner() { return verified() && email() in ['mhmdhmazahkut@gmail.com', 'mohammad.hamzah@uowasit.edu.iq']; }
@@ -16,6 +17,11 @@ service cloud.firestore {
     function staff() { return owner() || teacher(); }
     function student() { return verified() && (staff() || exists(/databases/$(database)/documents/approved/$(email()))); }
 
+    // Banned accounts (the owner's list); a banned user may read only their own entry.
+    match /blocked/{em} {
+      allow read: if owner() || (signedIn() && request.auth.token.email != null && request.auth.token.email.lower() == em);
+      allow write: if owner();
+    }
     // Teachers and the banks (subjects) each may use: only the owner grants them.
     match /teachers/{em} {
       allow read: if owner() || (verified() && email() == em);
