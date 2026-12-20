@@ -700,12 +700,12 @@ def net_page():
 
 def fund_page():
     body = f"""<h1>{bi('مختبر القياسات الافتراضي', 'Virtual measurements lab')}</h1>
-<p class="sub">{bi('منضدة مختبر القياسات (الأسس الكهربائية) في جامعة واسط بأجهزتها نفسها: مجهز القدرة UNI-T UTP3315TFL-II بقنواته الثلاث، والملتيميتر المنضدي UT801، والملتيميتر اليدوي UT60B، ولوحة القطع الحقيقية بكل مقابسها. صِل الأسلاك، اضبط الجهد وحد التيار وتدريج الملتيميتر، وسجّل القراءات ليقارنها المحاكي بالقيمة النظرية. التجارب الخمس عشرة كما في ملزمة المختبر.', 'The Wasit measurements (electrical fundamentals) bench with its own instruments: the UNI-T UTP3315TFL-II triple-output supply, the UT801 bench meter, the UT60B hand-held meter and the real component board with every jack live. Run the cords, set voltage, current limit and meter range, and record readings that the simulator checks against theory. The fifteen experiments follow the lab manual.')}</p>
+<p class="sub">{bi('منضدة مختبر القياسات (الأسس الكهربائية) في جامعة واسط بأجهزتها نفسها مجمّعة في منصة واحدة: مجهزا القدرة UNI-T UTP3313TFL-II، والملتيميتران المنضديان UT801، ولوحة القطع بكل مقابسها. صِل الأسلاك، اضبط الجهد وحد التيار وتدريج الملتيميتر، وسجّل القراءات ليقارنها المحاكي بالقيمة النظرية. التجارب الخمس عشرة كما في ملزمة المختبر.', 'The Wasit measurements (electrical fundamentals) bench with its own instruments on one console: two UNI-T UTP3313TFL-II supplies, two UT801 bench meters and the component board with every jack live. Run the cords, set voltage, current limit and meter range, and record readings that the simulator checks against theory. The fifteen experiments follow the lab manual.')}</p>
 <p><a class="tbtn ghost" href="/labs/fund.html">📘 {bi('صفحة مختبر الأسس', 'Fundamentals lab page')}</a> <a class="tbtn ghost" href="/vlab/">🔧 {bi('كل المحاكيات', 'All simulators')}</a></p>
 """ + (ROOT / "scripts" / "flab.html").read_text(encoding="utf-8").replace('/assets/flab.js"', f'/assets/flab.js?v={ver("assets/flab.js")}"').replace('/assets/vlab-engine.js"', f'/assets/vlab-engine.js?v={ver("assets/vlab-engine.js")}"')
     (ROOT / "vlab" / "fund").mkdir(parents=True, exist_ok=True)
     (ROOT / "vlab" / "fund" / "index.html").write_text(page("vlab/fund/", "مختبر القياسات الافتراضي | Virtual measurements lab – بوابة الهندسة الكهربائية",
-        "Simulator of the Wasit measurements / electrical fundamentals bench: UTP3315TFL-II supply, UT801 and UT60B meters and the real component board, with the fifteen lab experiments.", body, None,
+        "Simulator of the Wasit measurements / electrical fundamentals bench: two UTP3313TFL-II supplies, two UT801 meters and the component board, with the fifteen lab experiments.", body, None,
         [("الرئيسية", "Home", "/"), ("المختبر الافتراضي", "Virtual lab", "/vlab/"), ("القياسات", "Measurements", None)]), encoding="utf-8")
 
 
