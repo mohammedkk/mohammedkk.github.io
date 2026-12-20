@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مختبر القياسات الافتراضي | Virtual measurements lab – بوابة الهندسة الكهربائية</title>
-<meta name="description" content="Simulator of the Wasit measurements / electrical fundamentals bench: UTP3315TFL-II supply, UT801 and UT60B meters and the real component board, with the fifteen lab experiments.">
+<meta name="description" content="Simulator of the Wasit measurements / electrical fundamentals bench: two UTP3313TFL-II supplies, two UT801 meters and the component board, with the fifteen lab experiments.">
 <link rel="canonical" href="https://mohammedkk.github.io/vlab/fund/">
 <meta property="og:title" content="مختبر القياسات الافتراضي | Virtual measurements lab – بوابة الهندسة الكهربائية">
-<meta property="og:description" content="Simulator of the Wasit measurements / electrical fundamentals bench: UTP3315TFL-II supply, UT801 and UT60B meters and the real component board, with the fifteen lab experiments.">
+<meta property="og:description" content="Simulator of the Wasit measurements / electrical fundamentals bench: two UTP3313TFL-II supplies, two UT801 meters and the component board, with the fifteen lab experiments.">
 <meta property="og:url" content="https://mohammedkk.github.io/vlab/fund/">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://mohammedkk.github.io/og-image.png">
@@ -34,7 +34,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <main>
 <nav class="crumb" aria-label="breadcrumb"><a href="/"><span lang="ar">الرئيسية</span><span lang="en">Home</span></a> › <a href="/vlab/"><span lang="ar">المختبر الافتراضي</span><span lang="en">Virtual lab</span></a> › <span lang="ar">القياسات</span><span lang="en">Measurements</span></nav>
 <h1><span lang="ar">مختبر القياسات الافتراضي</span><span lang="en">Virtual measurements lab</span></h1>
-<p class="sub"><span lang="ar">منضدة مختبر القياسات (الأسس الكهربائية) في جامعة واسط بأجهزتها نفسها: مجهز القدرة UNI-T UTP3315TFL-II بقنواته الثلاث، والملتيميتر المنضدي UT801، والملتيميتر اليدوي UT60B، ولوحة القطع الحقيقية بكل مقابسها. صِل الأسلاك، اضبط الجهد وحد التيار وتدريج الملتيميتر، وسجّل القراءات ليقارنها المحاكي بالقيمة النظرية. التجارب الخمس عشرة كما في ملزمة المختبر.</span><span lang="en">The Wasit measurements (electrical fundamentals) bench with its own instruments: the UNI-T UTP3315TFL-II triple-output supply, the UT801 bench meter, the UT60B hand-held meter and the real component board with every jack live. Run the cords, set voltage, current limit and meter range, and record readings that the simulator checks against theory. The fifteen experiments follow the lab manual.</span></p>
+<p class="sub"><span lang="ar">منضدة مختبر القياسات (الأسس الكهربائية) في جامعة واسط بأجهزتها نفسها مجمّعة في منصة واحدة: مجهزا القدرة UNI-T UTP3313TFL-II، والملتيميتران المنضديان UT801، ولوحة القطع بكل مقابسها. صِل الأسلاك، اضبط الجهد وحد التيار وتدريج الملتيميتر، وسجّل القراءات ليقارنها المحاكي بالقيمة النظرية. التجارب الخمس عشرة كما في ملزمة المختبر.</span><span lang="en">The Wasit measurements (electrical fundamentals) bench with its own instruments on one console: two UNI-T UTP3313TFL-II supplies, two UT801 bench meters and the component board with every jack live. Run the cords, set voltage, current limit and meter range, and record readings that the simulator checks against theory. The fifteen experiments follow the lab manual.</span></p>
 <p><a class="tbtn ghost" href="/labs/fund.html">📘 <span lang="ar">صفحة مختبر الأسس</span><span lang="en">Fundamentals lab page</span></a> <a class="tbtn ghost" href="/vlab/">🔧 <span lang="ar">كل المحاكيات</span><span lang="en">All simulators</span></a></p>
 <div id="fl">
 <div class="mrow">
@@ -45,7 +45,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
  <button type="button" class="vb" id="fsnd">🔊</button> <button type="button" class="vb" id="fzin">＋</button><button type="button" class="vb" id="fzout">－</button>
 </div>
 <p class="note" id="fnote"></p>
-<div class="mstage"><svg id="fpanel" viewBox="0 0 2000 1480" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<div class="mstage"><svg id="fpanel" viewBox="0 0 2000 1420" xmlns="http://www.w3.org/2000/svg"></svg></div>
 <div class="mread" id="fstat"></div>
 <div class="mgrid">
  <section class="card"><h3>✅ <span lang="ar">خطوات التوصيل والضبط</span><span lang="en">Wiring and settings</span> <b id="fprog"></b></h3><ol class="mchk" id="fchk"></ol>
@@ -68,7 +68,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 #fl .mtab{border-collapse:collapse;width:100%;font-size:14px}#fl .mtab th,#fl .mtab td{border:1px solid var(--line);padding:4px 7px;text-align:center}
 </style>
 <script src="/assets/vlab-engine.js?v=da3308b3"></script>
-<script src="/assets/flab.js?v=8e12136e"></script>
+<script src="/assets/flab.js?v=7605d680"></script>
 
 </main>
 <footer><span lang="ar">بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، قسم الهندسة الكهربائية، جامعة واسط</span><span lang="en">Electrical Engineering Hub · by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit</span></footer>
