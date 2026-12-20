@@ -154,7 +154,7 @@ const drawBar = u => {
   if (!acc) return;
   let cached = "sub"; try { if (u) cached = localStorage.getItem(roleKey(u)) || (OWNERS.includes((u.email || "").toLowerCase()) ? "own" : "sub"); } catch (e) {}
   acc.innerHTML = u
-    ? `<a href="/account.html" class="accb">👤 ${esc(nameOf(u))}</a><a href="/account.html#role" title="صفتك الحالية · Your current role">${roleBadge(cached)}</a>`
+    ? `<a href="/account.html" class="accb" title="${esc(nameOf(u))}">👤 <bdi>${esc(shortName(u))}</bdi></a><a href="/account.html#role" title="صفتك الحالية · Your current role">${roleBadge(cached)}</a>`
     : `<a href="${loginHref()}" class="accb">${bi("دخول / اشتراك", "Sign in / Join")}</a>`;
   if (u) roleOf(u).then(r => { try { localStorage.setItem(roleKey(u), r); } catch (e) {} const b = acc.querySelector(".rbadge"); if (b && r !== cached) b.outerHTML = roleBadge(r); }).catch(() => {});
 };
@@ -256,6 +256,9 @@ function labPage() {
       m.innerHTML = ok > best ? bi(`أحسنت! أفضل نتيجة جديدة لك: ${ok} من ${n} ✓ حُفظت`, `New best: ${ok} of ${n} ✓ saved`) : bi(`حُفظت. أفضل نتيجة لك: ${best} من ${n}`, `Saved. Your best: ${best} of ${n}`);
     } catch (x) { m.innerHTML = errMsg(x); } });
 }
+
+// the header chip has little room on a phone: first word or two of the name, never cut from the wrong side
+function shortName(u) { const w = nameOf(u).trim().split(/\s+/); let t = w[0] || ""; if (w[1] && (t + " " + w[1]).length <= 14) t += " " + w[1]; return t.length > 14 ? t.slice(0, 13) + "…" : t.replace(/[:،,]$/, ""); }
 
 /* ---------- account page ---------- */
 function accountPage() {

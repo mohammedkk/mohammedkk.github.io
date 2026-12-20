@@ -108,3 +108,11 @@ textarea{width:100%;font:inherit;font-size:15.5px;color:var(--ink);background:va
 .aout{margin-inline-start:auto}.rjoin{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
 .rjoin a{display:block;text-decoration:none;color:inherit;border:2px solid var(--line);border-radius:14px;padding:16px;transition:border-color .2s}.rjoin a:hover{border-color:var(--cu)}
 .rjoin b{display:block;font-size:18px;color:var(--cu);margin-bottom:4px}.rjoin small{color:var(--mute);line-height:1.8}
+
+.top .acts{align-items:center;flex-wrap:wrap;justify-content:flex-end;row-gap:8px}
+#acc{display:inline-flex;align-items:center;gap:6px;min-width:0}#acc .rbadge{margin:0!important;white-space:nowrap}
+#acc .accb{max-width:170px}#lng{align-self:center}
+.ahead .aout{flex-basis:100%;max-width:max-content}
+@media(max-width:480px){.top .w{gap:8px}.top .acts{gap:6px;width:100%}#acc .accb{max-width:140px;padding:0 10px}}
+@media(max-width:600px){.ahead{flex-direction:column;text-align:center;gap:10px}.ahead .ahm{flex:none;width:100%}.ahead #a-mail{text-align:center!important}.ahead .aout{margin:0 auto}}
+#acc .accb{gap:5px}
