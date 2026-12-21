@@ -221,7 +221,9 @@ const ERR = {
   "auth/wrong-password": ["كلمة السر غير صحيحة.", "Wrong password."],
   "auth/user-not-found": ["لا يوجد حساب بهذا البريد.", "No account with this email."],
   "auth/too-many-requests": ["محاولات كثيرة. انتظر قليلاً ثم حاول.", "Too many attempts. Wait a little and try again."],
-  "auth/popup-closed-by-user": ["أُغلقت نافذة Google قبل الإكمال.", "The Google window was closed."],
+  "auth/popup-closed-by-user": ["أُغلقت نافذة الدخول قبل الإكمال.", "The sign-in window was closed."],
+  "auth/unauthorized-domain": ["هذا العنوان غير مسموح له بتسجيل الدخول.", "This address isn't allowed to sign in."],
+  "auth/user-disabled": ["هذا الحساب موقوف.", "This account is disabled."],
   "auth/network-request-failed": ["تحقق من اتصال الإنترنت.", "Check your internet connection."],
   "permission-denied": ["لا تملك صلاحية لهذا الإجراء. تأكد من تأكيد بريدك.", "You don't have permission. Make sure your email is verified."],
   "unavailable": ["الخدمة غير متاحة الآن. حاول بعد قليل.", "The service is unavailable right now. Try again shortly."],
@@ -276,16 +278,50 @@ function loginPage() {
         await c.user.sendEmailVerification({url: location.origin + "/account.html"});
         say(bi("تم إنشاء حسابك. أرسلنا رسالة تأكيد إلى بريدك؛ افتحها واضغط الرابط لتتمكن من التعليق.", "Account created. We sent a confirmation email; open it and tap the link so you can comment."), true);
         setTimeout(() => location.href = nextUrl(), 2500);
-      } else { await auth.signInWithEmailAndPassword(em, pw); location.href = nextUrl(); }
+      } else { const c = await auth.signInWithEmailAndPassword(em, pw); const had = !!pending; await linkPending(c.user); setTimeout(() => location.href = nextUrl(), had ? 2200 : 0); }
     } catch (x) { say(errMsg(x) + (mode === "in" && x && /invalid-credential|user-not-found/.test(x.code || "") ?
         "<br>" + bi("إذا كانت هذه أول مرة لك، اضغط «حساب جديد» في الأعلى.", "First time here? Choose “New account” above.") : "")); }
   });
   $("lfg").onclick = async () => { const em = $("lem").value.trim();
     if (!em) { say(bi("اكتب بريدك أولاً ثم اضغط «نسيت كلمة السر».", "Type your email first.")); return; }
     try { await auth.sendPasswordResetEmail(em); say(bi("أرسلنا رابط إعادة تعيين كلمة السر إلى بريدك.", "We sent a password reset link."), true); } catch (x) { say(errMsg(x)); } };
-  $("lgg").onclick = async () => { const p = new firebase.auth.GoogleAuthProvider();
-    try { await auth.signInWithPopup(p); location.href = nextUrl(); }
-    catch (x) { if (x && x.code === "auth/popup-blocked") { try { await auth.signInWithRedirect(p); } catch (y) { say(errMsg(y)); } } else say(errMsg(x)); } };
+  /* trusted sign-in providers: a button shows only when that provider is switched on in Firebase Authentication */
+  const SSO = {google: ["google.com", () => new firebase.auth.GoogleAuthProvider()],
+    microsoft: ["microsoft.com", () => { const p = new firebase.auth.OAuthProvider("microsoft.com"); p.setCustomParameters({prompt: "select_account"}); p.addScope("email"); return p; }],
+    facebook: ["facebook.com", () => { const p = new firebase.auth.FacebookAuthProvider(); p.addScope("email"); return p; }],
+    apple: ["apple.com", () => { const p = new firebase.auth.OAuthProvider("apple.com"); p.addScope("email"); p.addScope("name"); return p; }],
+    github: ["github.com", () => { const p = new firebase.auth.GithubAuthProvider(); p.addScope("user:email"); return p; }],
+    x: ["twitter.com", () => new firebase.auth.TwitterAuthProvider()]};
+  const NAME = {google: "Google", microsoft: "Microsoft", facebook: "Facebook", apple: "Apple", github: "GitHub", x: "X"};
+  const btns = [...document.querySelectorAll("#lsso .sso")];
+  const show = on => btns.forEach(b => { b.hidden = !on.has(SSO[b.dataset.p][0]); });
+  if (/[?&]sso=all\b/.test(location.search)) show(new Set(Object.values(SSO).map(v => v[0])));
+  else fetch("https://www.googleapis.com/identitytoolkit/v3/relyingparty/getProjectConfig?key=" + CFG.apiKey)
+    .then(r => r.ok ? r.json() : null).then(j => { if (j && Array.isArray(j.idpConfig)) show(new Set(j.idpConfig.filter(x => x.enabled).map(x => x.provider).concat("google.com"))); }).catch(() => {});
+  // the same email already has an account made another way: keep this provider's credential and link it after the person signs in the old way
+  let pending = null;
+  const linkPending = async u => { if (!pending || !u) return; const pc = pending; pending = null;
+    try { await u.linkWithCredential(pc.cred); say(bi("تم ربط حساب " + pc.n + " بحسابك. من الآن تستطيع الدخول بأيٍّ منهما.", "Your " + pc.n + " account is now linked; you can sign in with either."), true); } catch (x) { if (x && x.code !== "auth/provider-already-linked") say(errMsg(x)); } };
+  const go = async k => {
+    const p = SSO[k][1](); say(bi("جارٍ فتح نافذة " + NAME[k] + "…", "Opening " + NAME[k] + "…"), true);
+    try { const c = await auth.signInWithPopup(p); const had = !!pending; await linkPending(c.user); setTimeout(() => location.href = nextUrl(), had ? 2200 : 0); }
+    catch (x) {
+      const code = x && x.code;
+      if (code === "auth/popup-blocked") { try { await auth.signInWithRedirect(p); } catch (y) { say(errMsg(y)); } }
+      else if (code === "auth/account-exists-with-different-credential") {
+        const cred = x.credential || null;
+        if (cred) pending = {cred, n: NAME[k]};
+        const em = (x.customData && x.customData.email) || x.email || "";
+        say(bi(`البريد <bdi dir="ltr">${esc(em)}</bdi> مسجّل عندنا بطريقة دخول ثانية. ادخل بالطريقة التي استخدمتها أول مرة (Google أو البريد وكلمة السر أو غيرها)` + (cred ? `، وسنربط حساب ${NAME[k]} به تلقائياً.` : "."),
+          `<bdi>${esc(em)}</bdi> already has an account made another way. Sign in the way you used first (Google, email and password, or another)` + (cred ? `, and we'll link ${NAME[k]} to it.` : ".")));
+      }
+      else if (code === "auth/operation-not-allowed") say(bi("الدخول بحساب " + NAME[k] + " غير مفعّل بعد. استخدم طريقة أخرى.", NAME[k] + " sign-in isn't switched on yet. Use another way."));
+      else if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") say(bi("أُغلقت نافذة " + NAME[k] + " قبل الإكمال.", "The " + NAME[k] + " window was closed."));
+      else say(errMsg(x));
+    }
+  };
+  btns.forEach(b => b.onclick = () => go(b.dataset.p));
+  auth.getRedirectResult().then(c => c && c.user && linkPending(c.user)).catch(x => { if (x && x.code) say(errMsg(x)); });
   auth.onAuthStateChanged(u => { $("lsigned").hidden = !u; $("lform").hidden = !!u; if (u) $("lwho").textContent = nameOf(u) + " · " + (u.email || ""); });
   $("lout").onclick = () => auth.signOut();
 }
