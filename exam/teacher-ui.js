@@ -1,0 +1,104 @@
+// Layout of the exam dashboard: a menu instead of one long page, a step-by-step "new exam" wizard,
+// and a separate owner view (?admin) for subscribers, students, teachers, simulators and codes.
+// It only rearranges the cards teacher.js already fills; the logic stays in teacher.js.
+(() => {
+  const $ = id => document.getElementById(id), X = window.EXAM, bi = X.bi;
+  const card = el => el ? el.closest(".card") : null;
+  const ADMIN = new URLSearchParams(location.search).has("admin");
+  const st = document.createElement("style");
+  st.textContent = `.tab-off{display:none!important}
+.tnav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.tnav button,.tnav a{font:inherit;font-weight:700;border-radius:999px;padding:8px 16px;border:2px solid var(--cu,#d9692e);background:transparent;color:inherit;cursor:pointer;text-decoration:none}
+.tnav button.on{background:var(--cu,#d9692e);color:#fff}
+.tnav .sp{flex:1}
+.wz-steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.wz-steps button{font:inherit;font-size:14px;border-radius:10px;padding:6px 12px;border:1px solid rgba(127,127,127,.45);background:transparent;color:inherit;cursor:pointer}
+.wz-steps button.on{border-color:var(--cu,#d9692e);background:rgba(217,105,46,.15);font-weight:700}
+.wz-nav{display:flex;gap:10px;justify-content:space-between;margin-top:14px}
+.wz-h{font-size:17px;margin:0 0 10px}`;
+  document.head.appendChild(st);
+
+  // ----- the new-exam wizard -----
+  function wizard() {
+    const f = $("f-new"); if (!f || f.dataset.wz) return; f.dataset.wz = 1;
+    const lab = id => $(id) ? $(id).closest("label") : null;
+    const steps = [
+      {t: ["لمن الامتحان؟", "Who is it for?"], h: ["👥 لمن هذا الامتحان؟", "👥 Who is this exam for?"],
+        note: ["اختر «كل الطلاب المعتمدين»، أو شُعبة معيّنة (كلاس) فلا يدخله إلا أعضاؤها. الشُّعب تُنشأ من «موادي وشُعبي».", "Choose all approved students, or one class so only its members can sit it. Classes are made under My subjects and classes."],
+        nodes: [lab("f-class"), lab("f-stage")]},
+      {t: ["البنك والتجارب", "Bank and experiments"], h: ["🗂️ بنك الأسئلة والتجارب", "🗂️ Question bank and experiments"], nodes: [lab("f-bank"), card($("f-exps"))]},
+      {t: ["السؤال العملي", "Practical question"], h: ["🧪 السؤال العملي الأول", "🧪 The first practical question"], nodes: [card($("p-on"))]},
+      {t: ["الإعدادات", "Settings"], h: ["⚙️ نوع الامتحان ووقته وطريقة الاتصال", "⚙️ Type, time and connection"],
+        nodes: [lab("f-type"), lab("f-weight"), lab("f-n"), lab("f-dur"), lab("f-pr"), lab("f-x"), lab("f-nb"), $("f-err"), f.querySelector('input[name=mode]') && f.querySelector('input[name=mode]').closest("div").parentElement, f.querySelector("button[type=submit]")]}
+    ];
+    const bar = document.createElement("div"); bar.className = "wz-steps";
+    const boxes = steps.map((s, i) => {
+      const d = document.createElement("div"); d.className = "wz";
+      d.innerHTML = `<p class="wz-h"><b>${i + 1}. ${bi(...s.h)}</b></p>${s.note ? `<p class="lead" style="margin:-4px 0 10px">${bi(...s.note)}</p>` : ""}`;
+      const row = document.createElement("div"); row.className = "row"; row.style.flexWrap = "wrap";
+      s.nodes.filter(Boolean).forEach(n => (n.tagName === "LABEL" ? row : d).appendChild(n));
+      if (row.children.length) d.insertBefore(row, d.children[s.note ? 2 : 1] || null);
+      const nav = document.createElement("div"); nav.className = "wz-nav";
+      nav.innerHTML = (i ? `<button type="button" class="btn ghost" data-go="${i - 1}">→ ${bi("السابق", "Back")}</button>` : "<span></span>") + (i < steps.length - 1 ? `<button type="button" class="btn" data-go="${i + 1}">${bi("التالي", "Next")} ←</button>` : "");
+      d.appendChild(nav); return d;
+    });
+    bar.innerHTML = steps.map((s, i) => `<button type="button" data-go="${i}">${i + 1}. ${bi(...s.t)}</button>`).join("");
+    f.querySelectorAll(".row").forEach(r => { if (!r.children.length) r.remove(); });   // rows emptied by the move
+    f.prepend(bar); boxes.forEach(b => f.insertBefore(b, null));
+    // the submit button and the error line belong to the last step
+    const go = i => { boxes.forEach((b, k) => b.classList.toggle("tab-off", k !== i)); bar.querySelectorAll("button").forEach((b, k) => b.classList.toggle("on", k === i)); f.scrollIntoView({block: "start", behavior: "smooth"}); };
+    f.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (!b) return; e.preventDefault();
+      const to = +b.dataset.go;
+      if (to > 1 && !$("f-exps").querySelector("input:checked") && to > [...bar.children].findIndex(x => x.classList.contains("on"))) {
+        go(1); const er = $("f-err"); er.hidden = false; er.innerHTML = bi("اختر تجربة واحدة على الأقل.", "Choose at least one experiment."); return; }
+      go(to); });
+    f.addEventListener("invalid", () => go(steps.length - 1), true);
+    go(0);
+    // the class list is the target: give the empty choice a clear name
+    const ar = () => document.documentElement.dataset.lang !== "en";
+    const fc = $("f-class"); if (fc && fc.options[0]) fc.options[0].textContent = ar() ? "كل الطلاب المعتمدين" : "All approved students";
+    const fl = lab("f-class"); if (fl) { const sp = fl.querySelector("span[lang=ar]"), se = fl.querySelector("span[lang=en]"); if (sp) sp.textContent = "الشُّعبة الدراسية"; if (se) se.textContent = "Class"; }
+  }
+
+  // ----- menus -----
+  function menus() {
+    const home = $("v-home"); if (!home || home.dataset.nav) return; home.dataset.nav = 1;
+    const u = typeof EXA !== "undefined" ? EXA.auth().currentUser : null, owner = u && X.isAdmin(u);
+    if (ADMIN && !owner) { location.replace(location.pathname); return; }
+    const C = {new: card($("f-new")), past: card($("h-rows")), banks: card($("b-rows")), bed: $("c-bed"), mine: $("c-mine"), inbox: $("c-inbox"),
+      users: $("c-users"), sims: $("c-sims"), stu: $("c-stu"), staff: $("c-staff")};
+    const tabs = ADMIN ? [
+      ["req", ["📥 الطلبات", "📥 Requests"], [C.inbox]],
+      ["users", ["👥 المشتركون", "👥 Subscribers"], [C.users]],
+      ["stu", ["🎓 الطلاب", "🎓 Students"], [C.stu]],
+      ["staff", ["👨‍🏫 الأساتذة والصلاحيات", "👨‍🏫 Teachers and permissions"], [C.staff]],
+      ["sims", ["🎮 المحاكيات والاشتراك والأكواد", "🎮 Simulators, subscriptions, codes"], [C.sims]]
+    ] : [
+      ["new", ["📝 امتحان جديد", "📝 New exam"], [C.new]],
+      ["past", ["📚 الامتحانات السابقة", "📚 Past exams"], [C.past]],
+      ["banks", ["🗂️ بنوك الأسئلة", "🗂️ Question banks"], [C.banks, C.bed]],
+      ["mine", ["🏫 موادي وشُعبي", "🏫 Subjects and classes"], [C.mine]]
+    ].concat(owner ? [] : [["req", ["🎓 طلبات الطلاب", "🎓 Student requests"], [C.inbox]]]);
+    const all = Object.values(C).filter(Boolean);
+    const nav = document.createElement("nav"); nav.className = "tnav";
+    nav.innerHTML = tabs.map(([id, t]) => `<button type="button" data-tab="${id}">${bi(...t)}</button>`).join("") + `<span class="sp"></span>`
+      + (owner ? (ADMIN ? `<a href="${location.pathname}">📝 ${bi("لوحة الامتحانات", "Exam dashboard")}</a>` : `<a href="${location.pathname}?admin">🛡️ ${bi("لوحة المالك", "Owner dashboard")}</a>`) : "");
+    home.prepend(nav);
+    const show = id => {
+      const t = tabs.find(x => x[0] === id) || tabs[0];
+      all.forEach(c => c.classList.toggle("tab-off", !t[2].includes(c)));
+      nav.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === t[0]));
+      try { sessionStorage.setItem("exam-tab" + (ADMIN ? "-a" : ""), t[0]); } catch (e) {}
+    };
+    nav.addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) show(b.dataset.tab); });
+    let first = (/requests/.test(location.hash) && "req") || (() => { try { return sessionStorage.getItem("exam-tab" + (ADMIN ? "-a" : "")); } catch (e) { return null; } })();
+    show(first || tabs[0][0]);
+    // headings that still say "classes" in the old way
+    const h = C.mine && C.mine.querySelector("h2"); if (h) h.innerHTML = `🏫 ${bi("موادي وشُعبي الدراسية", "My subjects and classes")}`;
+    if (ADMIN) { const t1 = document.querySelector("h1"); if (t1) t1.innerHTML = `🛡️ ${bi("لوحة المالك", "Owner dashboard")}`; }
+  }
+
+  // run once the dashboard is visible (teacher.js shows #t-app after the role check)
+  const tick = () => { const app = $("t-app"); if (app && !app.hidden) { wizard(); menus(); return; } setTimeout(tick, 300); };
+  tick();
+})();

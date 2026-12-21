@@ -292,7 +292,7 @@ function mineUI() {
   // classes and their members
   const drawClasses = async () => {
     try { const q = await mineQ("classes").get(); const cls = q.docs.map(d => ({id: d.id, ...d.data()}));
-      $("f-class").innerHTML = `<option value="">${bi("كل الطلاب المعتمدين", "All approved students")}</option>` + cls.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
+      $("f-class").innerHTML = `<option value="">${ar() ? "كل الطلاب المعتمدين" : "All approved students"}</option>` + cls.map(c => `<option value="${esc(c.id)}">${esc(c.name)} · ${esc(c.subjectName || "")}</option>`).join("");
       if (!cls.length) { $("cl-rows").innerHTML = `<p style="opacity:.7">${bi("لا توجد كلاسات بعد.", "No classes yet.")}</p>`; return; }
       $("cl-rows").innerHTML = cls.map(c => `<div class="card" style="margin:8px 0;padding:10px"><b>${esc(c.name)}</b> · ${esc(c.subjectName || "")} · ${bi("رمز الانضمام:", "Join code:")} <b dir="ltr" style="font-size:1.2em;letter-spacing:2px">${esc(c.code)}</b>
         <button class="btn ghost" type="button" data-cld="${esc(c.id)}" style="min-height:28px;padding:2px 8px">🗑️</button><div data-mem="${esc(c.id)}">…</div></div>`).join("");
