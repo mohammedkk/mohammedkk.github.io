@@ -21,10 +21,20 @@
   X.siteUser = new Promise(res => { const off = siteAuth.onAuthStateChanged(u => { off(); res(u); }, () => res(null)); });
   const loginHref = () => "/login.html?next=" + encodeURIComponent(location.pathname + location.hash);
 
+  // the exam sign-in must always be the same person as the app account on this device: when someone else
+  // signs in to the app (or signs out of it), an exam sign-in left over from before is signed out, so the
+  // new account never sees the previous one's role, dashboard or marks
+  let siteNow, siteKnown = false, examNow, examKnown = false;
+  const sync = () => { if (!siteKnown || !examKnown || !examNow) return;
+    if (!siteNow || low(siteNow.email) !== low(examNow.email)) auth.signOut().catch(() => {}); };
+  siteAuth.onAuthStateChanged(u => { siteNow = u; siteKnown = true; sync(); });
+  auth.onAuthStateChanged(u => { examNow = u; examKnown = true; sync(); });
+
   // is this exam account allowed to sit exams? same email as the app, verified, and on the teacher's list
   X.examGate = async u => {
     if (!u) return {ok: false, why: "out"};
     const su = await X.siteUser;
+    if (!su || low(su.email) !== low(u.email)) return su ? {ok: false, why: "mismatch", site: su.email} : {ok: false, why: "nosite"};
     if (X.isAdmin(u)) return {ok: true};
     try { const bl = await ea.firestore().collection("blocked").doc(low(u.email)).get(); if (bl.exists) return {ok: false, why: "blocked"}; } catch (e) {}
     if (!su) return {ok: false, why: "nosite"};
