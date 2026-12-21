@@ -264,7 +264,8 @@ function loginPage() {
   const say = (h, ok) => { const m = $("lmsg"); m.innerHTML = h || ""; m.style.color = ok ? "var(--pet)" : "var(--cu)"; };
   const setMode = m => { mode = m; $("lt-in").className = "tbtn" + (m === "in" ? "" : " ghost"); $("lt-up").className = "tbtn" + (m === "up" ? "" : " ghost");
     $("lnmw").hidden = m !== "up"; $("lfg").hidden = m !== "in"; $("lpw").autocomplete = m === "up" ? "new-password" : "current-password";
-    $("lsub").innerHTML = m === "up" ? bi("إنشاء الحساب", "Create account") : bi("دخول", "Sign in"); say(""); };
+    $("lsub").innerHTML = m === "up" ? bi("إنشاء الحساب", "Create account") : bi("دخول", "Sign in");
+    if ($("lh1")) $("lh1").innerHTML = m === "up" ? bi("إنشاء حساب جديد", "Create a new account") : bi("تسجيل الدخول", "Sign in"); say(""); };
   $("lt-in").onclick = () => setMode("in"); $("lt-up").onclick = () => setMode("up"); setMode(mode);
   $("lf").addEventListener("submit", async e => {
     e.preventDefault(); const em = $("lem").value.trim(), pw = $("lpw").value; say(bi("جارٍ التنفيذ…", "Working…"), true);
@@ -276,7 +277,8 @@ function loginPage() {
         say(bi("تم إنشاء حسابك. أرسلنا رسالة تأكيد إلى بريدك؛ افتحها واضغط الرابط لتتمكن من التعليق.", "Account created. We sent a confirmation email; open it and tap the link so you can comment."), true);
         setTimeout(() => location.href = nextUrl(), 2500);
       } else { await auth.signInWithEmailAndPassword(em, pw); location.href = nextUrl(); }
-    } catch (x) { say(errMsg(x)); }
+    } catch (x) { say(errMsg(x) + (mode === "in" && x && /invalid-credential|user-not-found/.test(x.code || "") ?
+        "<br>" + bi("إذا كانت هذه أول مرة لك، اضغط «حساب جديد» في الأعلى.", "First time here? Choose “New account” above.") : "")); }
   });
   $("lfg").onclick = async () => { const em = $("lem").value.trim();
     if (!em) { say(bi("اكتب بريدك أولاً ثم اضغط «نسيت كلمة السر».", "Type your email first.")); return; }
