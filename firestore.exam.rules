@@ -49,7 +49,26 @@ service cloud.firestore {
         || owner()
         || (teacher() && resource.data.to == email() && request.resource.data.to == email()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']));
-      allow delete: if owner();
+      allow delete: if owner() || (verified() && email() == em);
+    }
+    // Sign-up QR codes made by the owner or a teacher: whoever scans one while signed in becomes an approved student
+    // at once (see approved/{em} below). Anyone signed in may open one code by its id, but only its maker lists them.
+    match /joinCodes/{code} {
+      allow get: if signedIn();
+      allow list: if owner() || (teacher() && resource.data.by == email());
+      allow create: if (owner() || teacher()) && request.resource.data.by == email() && request.resource.data.used == 0
+        && request.resource.data.max is int && request.resource.data.max >= 1 && request.resource.data.max <= 500
+        && request.resource.data.until is timestamp && request.resource.data.active is bool
+        && request.resource.data.keys().hasOnly(['label', 'stage', 'max', 'used', 'active', 'by', 'byName', 'until', 'at']);
+      allow update: if owner() || (teacher() && resource.data.by == email() && request.resource.data.by == email()
+          && request.resource.data.used == resource.data.used)
+        // a student taking one place: only "used" goes up by one, in the same write that creates their approved/{email}
+        || (verified() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used'])
+          && request.resource.data.used == resource.data.used + 1
+          && resource.data.active == true && request.time < resource.data.until && resource.data.used < resource.data.max
+          && !exists(/databases/$(database)/documents/approved/$(email()))
+          && getAfter(/databases/$(database)/documents/approved/$(email())).data.code == code);
+      allow delete: if owner() || (teacher() && resource.data.by == email());
     }
     // Approved students and their profile (by email): the owner, or the teacher the student asked.
     match /approved/{em} {
@@ -57,6 +76,18 @@ service cloud.firestore {
       allow create, update: if owner() || (teacher() && request.resource.data.by == email()
         && get(/databases/$(database)/documents/studentRequests/$(em)).data.to == email());
       allow delete: if owner();
+      // self sign-up with a live QR code, taking one of its places in the same write
+      allow create: if verified() && email() == em && request.resource.data.via == 'qr'
+        && request.resource.data.code is string && request.resource.data.code.size() == 10
+        && request.resource.data.keys().hasOnly(['name', 'univ', 'college', 'dept', 'spec', 'stage', 'sno', 'phone', 'by', 'code', 'via', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 1 && request.resource.data.name.size() <= 120
+        && get(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)).data.active == true
+        && request.time < get(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)).data.until
+        && request.resource.data.by == get(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)).data.by
+        && (request.resource.data.by in ['mhmdhmazahkut@gmail.com', 'mohammad.hamzah@uowasit.edu.iq']
+          || exists(/databases/$(database)/documents/teachers/$(request.resource.data.by)))
+        && getAfter(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)).data.used
+          == get(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)).data.used + 1;
     }
     // Question banks WITH answers: the owner; a teacher for the banks given to them and the ones they built.
     match /examBanks/{id} {

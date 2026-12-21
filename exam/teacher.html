@@ -180,6 +180,19 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div class="row" style="margin-top:10px"><button class="btn blue" id="be-save" type="button"><span lang="ar">حفظ البنك ونشره لطلابي</span><span lang="en">Save and publish the bank</span></button></div>
 <p class="msg" id="be-msg" hidden></p>
 </div>
+<div class="card" id="c-qr" hidden>
+<h2>📷 <span lang="ar">باركود تسجيل الطلاب</span><span lang="en">Student sign-up QR</span></h2>
+<p class="lead"><span lang="ar">اصنع باركود وأعطه لطلابك (اعرضه على الشاشة أو اطبعه). من يمسحه وهو مسجّل الدخول يصير طالباً معتمداً فوراً، بلا طلب ولا انتظار لموافقتك. حدّد عدد الطلاب المسموح ومدة الصلاحية، وتستطيع إيقافه متى شئت.</span><span lang="en">Make a QR code and give it to your students (show it on screen or print it). Whoever scans it while signed in becomes an approved student at once, with no request to approve. Set how many students may use it and for how long; you can stop it at any time.</span></p>
+<form id="qr-f" class="row" style="flex-wrap:wrap;align-items:flex-end">
+<label style="flex:2 1 220px"><span lang="ar">اسم الدفعة أو الشعبة *</span><span lang="en">Group or class name *</span><input id="qr-label" required maxlength="80" placeholder="المرحلة الأولى – مختبر الأسس 2026"></label>
+<label style="flex:1 1 130px"><span lang="ar">المرحلة</span><span lang="en">Year</span><select id="qr-stage"><option value="">—</option><option>الأولى</option><option>الثانية</option><option>الثالثة</option><option>الرابعة</option><option>الخامسة</option><option>ماجستير</option><option>دكتوراه</option></select></label>
+<label style="flex:1 1 110px"><span lang="ar">عدد الطلاب</span><span lang="en">Students</span><input id="qr-max" type="number" min="1" max="500" value="60"></label>
+<label style="flex:1 1 110px"><span lang="ar">الصلاحية (أيام)</span><span lang="en">Valid (days)</span><input id="qr-days" type="number" min="1" max="365" value="7"></label>
+<button class="btn" type="submit">➕ <span lang="ar">إنشاء باركود</span><span lang="en">Create QR</span></button>
+</form>
+<p class="msg" id="qr-msg" hidden></p>
+<div id="qr-rows" style="margin-top:10px">…</div>
+</div>
 <div class="card" id="c-stu" hidden>
 <h2 style="margin-top:0">🎓 <span lang="ar">الطلاب المعتمدون</span><span lang="en">Approved students</span> (<span id="ap-n">…</span>)</h2>
 <p class="note"><a href="#requests" data-goib="1"><span lang="ar">📥 طلبات اعتماد الطلاب في أعلى الصفحة ←</span><span lang="en">📥 Student requests are at the top of the page →</span></a></p>
@@ -215,8 +228,8 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="/exam/exam-fb.js"></script>
-<script src="/exam/teacher.js?v=aac1e473"></script>
-<script src="/exam/teacher-ui.js?v=368cc490"></script>
+<script src="/exam/teacher.js?v=15e2bb4e"></script>
+<script src="/exam/teacher-ui.js?v=3fe95302"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
 b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>

@@ -39,7 +39,7 @@ function boot() {
     if (T.role === "teacher") { try { const d = await T.db.collection("teachers").doc(em).get(); const x = d.data() || {}; T.tname = ((x.title || "") + " " + (x.name || em)).trim(); } catch (e) { T.tname = em; } }
     $("c-mine").hidden = false; $("c-bed").hidden = false; $("c-users").hidden = T.role !== "owner"; $("c-sims").hidden = T.role !== "owner";
     if (T.role === "owner") { usersUI(); simsUI(); vouchersUI(); }
-    ready(); staffUI(); mineUI();
+    ready(); staffUI(); mineUI(); joinQrUI();
   });
 }
 function ready() {
@@ -194,6 +194,64 @@ async function simsUI() {
       paid = P; trial = Tr;
       say(bi(`حُفظت: ${P.length} مدفوعة، و${Object.keys(Tr).length} بساعات مجانية، والباقي مجاني.`, `Saved: ${P.length} paid, ${Object.keys(Tr).length} with free hours, the rest free.`), true); } catch (e) { say(esc(e.code || String(e))); }
   };
+}
+
+// ---------- sign-up QR codes (owner and teachers; joinCodes/{code}) ----------
+// Whoever scans one while signed in becomes an approved student at once (approved/{email} with by = the code's maker).
+const joinUrl = c => location.origin + "/exam/me.html?join=" + c;
+function joinQrUI() {
+  $("c-qr").hidden = false;
+  const me = lowE(T.user.email), col = T.db.collection("joinCodes");
+  const mk = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), v => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[v % 32]).join("");
+  const say = (h, ok) => { const m = $("qr-msg"); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
+  const show = (id, x) => {   // big QR on the screen, for the class projector or to print
+    const ov = document.createElement("div");
+    ov.style.cssText = "position:fixed;inset:0;z-index:9999;background:#fff;color:#10202a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center";
+    ov.innerHTML = `<h2 style="margin:0;font-size:clamp(20px,3.5vw,34px)">📷 ${bi("امسح الباركود لتسجّل طالباً", "Scan to sign up as a student")}</h2>
+      <p style="margin:0;font-size:clamp(16px,2.4vw,24px)"><b>${esc(x.label || "")}</b>${x.stage ? " · " + bi("المرحلة", "Year") + " " + esc(x.stage) : ""}</p>
+      <div style="width:min(70vh,86vw);max-width:620px">${X.qr(joinUrl(id), 8)}</div>
+      <p style="margin:0" dir="ltr"><b style="font-family:monospace;font-size:clamp(18px,3vw,30px);letter-spacing:3px">${esc(id)}</b></p>
+      <p style="margin:0;opacity:.75">${bi("افتح كاميرا الهاتف أو زر «📷 مسح الباركود» في صفحة «ملفي»، وسجّل الدخول بحسابك.", "Use the phone camera or the “📷 Scan” button on “My profile”, and sign in.")}</p>
+      <div class="row" style="justify-content:center"><button class="btn" type="button" data-p>🖨️ ${bi("طباعة", "Print")}</button><button class="btn ghost" type="button" data-x style="color:#10202a">✖ ${bi("إغلاق", "Close")}</button></div>`;
+    ov.querySelector("svg").style.cssText = "width:100%;height:auto";
+    ov.querySelector("[data-x]").onclick = () => ov.remove(); ov.querySelector("[data-p]").onclick = () => print();
+    document.body.appendChild(ov);
+  };
+  const draw = async () => {
+    try {
+      const q = await (T.role === "owner" ? col : col.where("by", "==", me)).get();
+      const rows = q.docs.map(d => ({id: d.id, ...d.data()})).sort((a, b) => ((b.at && b.at.toMillis()) || 0) - ((a.at && a.at.toMillis()) || 0));
+      if (!rows.length) { $("qr-rows").innerHTML = `<p style="opacity:.7">${bi("لا توجد باركودات بعد.", "No QR codes yet.")}</p>`; return; }
+      $("qr-rows").innerHTML = rows.map(x => { const until = x.until ? x.until.toMillis() : 0, live = x.active && until > Date.now() && (x.used || 0) < x.max;
+        return `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0;padding:10px;border:1px solid rgba(127,127,127,.3);border-radius:12px${live ? "" : ";opacity:.65"}">
+          <div style="width:74px;flex:none;background:#fff;border-radius:6px">${X.qr(joinUrl(x.id), 2)}</div>
+          <div style="flex:1 1 220px"><b>${esc(x.label || "")}</b>${x.stage ? ` · ${esc(x.stage)}` : ""} ${live ? `<span class="tag" style="background:#1f7a5a;color:#fff">${bi("فعّال", "Active")}</span>` : `<span class="tag">${bi(x.active ? (until <= Date.now() ? "منتهي" : "اكتمل العدد") : "موقوف", x.active ? (until <= Date.now() ? "Expired" : "Full") : "Stopped")}</span>`}
+            <div style="font-size:.9em;opacity:.85">${bi("سجّل به", "Used by")} <b>${x.used || 0}</b> ${bi("من", "of")} ${x.max} · ${bi("حتى", "until")} ${until ? fmtDate(until) : "—"}${T.role === "owner" && x.by !== me ? ` · <span dir="ltr">${esc(x.by)}</span>` : ""} · <span dir="ltr" style="font-family:monospace">${esc(x.id)}</span></div></div>
+          <div class="row" style="gap:6px;flex-wrap:wrap">
+            <button class="btn" type="button" data-show="${esc(x.id)}">🔳 ${bi("عرض كبير", "Show")}</button>
+            <button class="btn ghost" type="button" data-cp="${esc(x.id)}">📋 ${bi("نسخ الرابط", "Copy link")}</button>
+            <button class="btn ghost" type="button" data-tog="${esc(x.id)}">${x.active ? "⏸ " + bi("إيقاف", "Stop") : "▶ " + bi("تفعيل", "Resume")}</button>
+            <button class="btn ghost" type="button" data-more="${esc(x.id)}">➕ ${bi("أسبوع آخر", "1 more week")}</button>
+            <button class="btn ghost" type="button" data-del="${esc(x.id)}">🗑️</button></div></div>`; }).join("");
+      const R = Object.fromEntries(rows.map(x => [x.id, x])), box = $("qr-rows");
+      box.querySelectorAll("[data-show]").forEach(b => b.onclick = () => show(b.dataset.show, R[b.dataset.show]));
+      box.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => navigator.clipboard.writeText(joinUrl(b.dataset.cp)).then(() => { b.innerHTML = "✅"; }));
+      box.querySelectorAll("[data-tog]").forEach(b => b.onclick = async () => { try { await col.doc(b.dataset.tog).update({active: !R[b.dataset.tog].active}); draw(); } catch (e) { say(esc(e.code || String(e))); } });
+      box.querySelectorAll("[data-more]").forEach(b => b.onclick = async () => { const x = R[b.dataset.more], base = Math.max(Date.now(), x.until ? x.until.toMillis() : 0);
+        try { await col.doc(x.id).update({until: firebase.firestore.Timestamp.fromMillis(base + 7 * 864e5), active: true}); draw(); } catch (e) { say(esc(e.code || String(e))); } });
+      box.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { if (!confirm(ar() ? "حذف هذا الباركود؟ الطلاب الذين سجّلوا به يبقون معتمدين." : "Delete this QR? Students who joined with it stay approved.")) return;
+        try { await col.doc(b.dataset.del).delete(); draw(); } catch (e) { say(esc(e.code || String(e))); } });
+    } catch (e) { $("qr-rows").innerHTML = esc(e.code || String(e)) + (e.code === "permission-denied" ? " — " + bi("قواعد Firestore الجديدة لم تُنشر بعد.", "The new Firestore rules are not published yet.") : ""); }
+  };
+  $("qr-f").onsubmit = async e => { e.preventDefault();
+    const label = $("qr-label").value.trim().slice(0, 80), max = Math.min(500, Math.max(1, Math.round(+$("qr-max").value || 60))), days = Math.min(365, Math.max(1, Math.round(+$("qr-days").value || 7)));
+    if (!label) return;
+    const id = mk(), x = {label, stage: $("qr-stage").value, max, used: 0, active: true, by: me, byName: T.tname || me,
+      until: firebase.firestore.Timestamp.fromMillis(Date.now() + days * 864e5), at: firebase.firestore.FieldValue.serverTimestamp()};
+    try { await col.doc(id).set(x); $("qr-label").value = ""; say(bi("✅ أُنشئ الباركود. اضغط «عرض كبير» لتعرضه على الطلاب.", "✅ QR created. Press “Show” to put it on screen."), true); await draw(); show(id, x); }
+    catch (er) { say(esc(er.code || String(er)) + (er.code === "permission-denied" ? " — " + bi("قواعد Firestore الجديدة لم تُنشر بعد.", "The new Firestore rules are not published yet.") : "")); }
+  };
+  draw();
 }
 
 // ---------- activation codes (owner only; portal project: vouchers/{code}) ----------

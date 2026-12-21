@@ -66,18 +66,20 @@
     const u = typeof EXA !== "undefined" ? EXA.auth().currentUser : null, owner = u && X.isAdmin(u);
     if (ADMIN && !owner) { location.replace(location.pathname); return; }
     const C = {new: card($("f-new")), past: card($("h-rows")), banks: card($("b-rows")), bed: $("c-bed"), mine: $("c-mine"), inbox: $("c-inbox"),
-      users: $("c-users"), sims: $("c-sims"), stu: $("c-stu"), staff: $("c-staff")};
+      users: $("c-users"), sims: $("c-sims"), stu: $("c-stu"), staff: $("c-staff"), qr: $("c-qr")};
     const tabs = ADMIN ? [
       ["req", ["📥 الطلبات", "📥 Requests"], [C.inbox]],
       ["users", ["👥 المشتركون", "👥 Subscribers"], [C.users]],
       ["stu", ["🎓 الطلاب", "🎓 Students"], [C.stu]],
+      ["qr", ["📷 باركود التسجيل", "📷 Sign-up QR"], [C.qr]],
       ["staff", ["👨‍🏫 الأساتذة والصلاحيات", "👨‍🏫 Teachers and permissions"], [C.staff]],
       ["sims", ["🎮 المحاكيات والاشتراك والأكواد", "🎮 Simulators, subscriptions, codes"], [C.sims]]
     ] : [
       ["new", ["📝 امتحان جديد", "📝 New exam"], [C.new]],
       ["past", ["📚 الامتحانات السابقة", "📚 Past exams"], [C.past]],
       ["banks", ["🗂️ بنوك الأسئلة", "🗂️ Question banks"], [C.banks, C.bed]],
-      ["mine", ["🏫 موادي وشُعبي", "🏫 Subjects and classes"], [C.mine]]
+      ["mine", ["🏫 موادي وشُعبي", "🏫 Subjects and classes"], [C.mine]],
+      ["qr", ["📷 باركود التسجيل", "📷 Sign-up QR"], [C.qr]]
     ].concat(owner ? [] : [["req", ["🎓 طلبات الطلاب", "🎓 Student requests"], [C.inbox]]]);
     const all = Object.values(C).filter(Boolean);
     const nav = document.createElement("nav"); nav.className = "tnav";

@@ -14,6 +14,64 @@
   if (typeof EXA === "undefined") { $("me-body").innerHTML = card(`<p class="msg err" style="margin:0">${bi("يحتاج ملفك إلى اتصال بالإنترنت.", "Your profile needs an internet connection.")}</p>`); return; }
   const db = EXA.firestore();
 
+  // ---------- sign-up QR (joinCodes/{code}): scan it and become an approved student at once ----------
+  const JK = "exam-join";
+  const codeOf = t => { t = String(t || "").trim(); try { const u = new URL(t); t = u.searchParams.get("join") || ""; } catch (e) {} t = t.toUpperCase().replace(/[^A-Z0-9]/g, ""); return /^[A-Z0-9]{10}$/.test(t) ? t : ""; };
+  const pend = { get: () => { try { return sessionStorage.getItem(JK) || ""; } catch (e) { return ""; } }, set: c => { try { c ? sessionStorage.setItem(JK, c) : sessionStorage.removeItem(JK); } catch (e) {} } };
+  { const c = codeOf(new URLSearchParams(location.search).get("join") || ""); if (c) { pend.set(c); history.replaceState(null, "", location.pathname + location.hash); } }
+  let JOIN = {u: null, em: "", state: ""};   // state: "" | "free" (can join) | "has" (already a student/teacher)
+  const scanBox = () => {
+    if (JOIN.state === "has") { $("me-join").innerHTML = ""; return; }
+    const c = pend.get();
+    $("me-join").innerHTML = card(c && !JOIN.u
+      ? `<p class="msg ok" style="margin:0">📷 ${bi("قرأنا باركود التسجيل. سجّل الدخول الآن بحسابك فتصير طالباً معتمداً مباشرة.", "Sign-up QR read. Sign in now and you become an approved student at once.")}</p>`
+      : `<div class="row" style="align-items:center;flex-wrap:wrap"><div style="flex:1 1 240px"><b>📷 ${bi("عندك باركود تسجيل من أستاذك؟", "Got a sign-up QR from your teacher?")}</b><div style="opacity:.8;font-size:.92em">${bi("امسحه وتصير طالباً معتمداً فوراً، دون انتظار الموافقة.", "Scan it and you are an approved student at once, with no waiting.")}</div></div>
+         <button class="btn" type="button" id="me-scan">📷 ${bi("مسح الباركود", "Scan QR")}</button></div>
+         <div id="me-scanbox" hidden style="margin-top:10px"><video id="me-vid" muted playsinline style="width:100%;max-width:420px;border-radius:12px;background:#000"></video>
+         <div class="row" style="margin-top:6px"><input id="me-jc" dir="ltr" maxlength="10" placeholder="${bi("أو اكتب الرمز", "or type the code")}" style="text-transform:uppercase;letter-spacing:2px;max-width:200px"><button class="btn ghost" type="button" id="me-jcb">${bi("متابعة", "Go")}</button><button class="btn ghost" type="button" id="me-scx">✖</button></div></div>
+         <p class="msg" id="me-jm" hidden></p>`);
+    const b = $("me-scan"); if (!b) return;
+    if (/[?&]scan=1/.test(location.search)) { history.replaceState(null, "", location.pathname + location.hash); setTimeout(() => b.click(), 50); }
+    let stop = null;
+    const end = () => { if (stop) { stop(); stop = null; } $("me-scanbox").hidden = true; };
+    const got = t => { const c2 = codeOf(t); if (!c2) { const m = $("me-jm"); m.hidden = false; m.className = "msg err"; m.innerHTML = bi("هذا ليس باركود تسجيل.", "This is not a sign-up QR."); return; } end(); pend.set(c2); joinFlow(); };
+    b.onclick = async () => { $("me-scanbox").hidden = false; const m = $("me-jm"); m.hidden = true;
+      try { stop = await X.scanner($("me-vid"), got); } catch (e) { m.hidden = false; m.className = "msg err"; m.innerHTML = bi("تعذّر فتح الكاميرا. اسمح للموقع باستخدامها، أو اكتب الرمز المكتوب تحت الباركود.", "Could not open the camera. Allow it, or type the code printed under the QR."); } };
+    $("me-scx").onclick = end; $("me-jcb").onclick = () => got($("me-jc").value);
+  };
+  const joinErr = (h) => { $("me-join").innerHTML = card(`<p class="msg err" style="margin:0">${h}</p>`); pend.set(""); setTimeout(scanBox, 6000); };
+  async function joinFlow() {
+    const c = pend.get(); if (!c) return scanBox();
+    if (!JOIN.u) return scanBox();                       // asks to sign in first; we come back here after sign-in
+    if (JOIN.state === "has") { pend.set(""); $("me-join").innerHTML = card(`<p class="msg ok" style="margin:0">${bi("حسابك معتمد مسبقاً، لا حاجة للباركود.", "Your account is already approved; no need for the QR.")}</p>`); return; }
+    if (JOIN.state !== "free") return;
+    let x;
+    try { const d = await db.collection("joinCodes").doc(c).get(); x = d.exists ? d.data() : null; } catch (e) { x = null; }
+    if (!x) return joinErr(bi("هذا الباركود غير موجود أو حُذف.", "This QR does not exist or was deleted."));
+    if (!x.active) return joinErr(bi("أوقف الأستاذ هذا الباركود.", "The teacher stopped this QR."));
+    if (!x.until || x.until.toMillis() < Date.now()) return joinErr(bi("انتهت صلاحية هذا الباركود. اطلب من أستاذك باركوداً جديداً.", "This QR has expired. Ask your teacher for a new one."));
+    if ((x.used || 0) >= x.max) return joinErr(bi("اكتمل عدد الطلاب المسموح لهذا الباركود.", "This QR is full."));
+    const old = await db.collection("studentRequests").doc(JOIN.em).get().then(d => d.exists ? d.data() : {}).catch(() => ({}));
+    const F = [["name", "الاسم الرباعي", "Full name", 1], ["univ", "الجامعة", "University", 1], ["college", "الكلية", "College", 0], ["dept", "القسم", "Department", 1], ["sno", "الرقم الجامعي (إن وُجد)", "Student number (if any)", 0]];
+    const v = k => esc(old[k] || (k === "name" ? (JOIN.u.displayName || "") : ""));
+    $("me-join").innerHTML = card(`<h2 style="margin-top:0">🎓 ${bi("التسجيل طالباً معتمداً", "Sign up as an approved student")}</h2>
+      <p class="lead">${bi("باركود", "QR")}: <b>${esc(x.label || "")}</b>${x.byName ? ` · ${bi("من", "from")} ${esc(x.byName)}` : ""}</p>
+      <form id="jf"><div class="row" style="flex-wrap:wrap">${F.map(([k, a, e, r]) => `<label style="flex:1 1 220px"><span>${bi(a, e)}${r ? " *" : ""}</span><input data-k="${k}" value="${v(k)}"${r ? " required" : ""} maxlength="120"></label>`).join("")}
+      <label style="flex:1 1 160px"><span>${bi("المرحلة *", "Year *")}</span><select data-k="stage">${STAGES.map(([a, e]) => `<option value="${esc(a)}"${(x.stage || old.stage) === a ? " selected" : ""}>${bi(a, e)}</option>`).join("")}</select></label></div>
+      <button class="btn" type="submit">✅ ${bi("تسجيلي طالباً الآن", "Make me a student now")}</button> <button class="btn ghost" type="button" id="jf-x">${bi("إلغاء", "Cancel")}</button><p class="msg" id="jf-m" hidden></p></form>`);
+    $("jf-x").onclick = () => { pend.set(""); scanBox(); };
+    $("jf").onsubmit = async e => { e.preventDefault();
+      const o = {by: x.by, code: c, via: "qr", at: firebase.firestore.FieldValue.serverTimestamp()};
+      $("jf").querySelectorAll("[data-k]").forEach(i => o[i.dataset.k] = i.value.trim().slice(0, 120));
+      const m = $("jf-m"); m.hidden = false; m.className = "msg"; m.innerHTML = "…";
+      try { const b = db.batch(); b.set(db.collection("approved").doc(JOIN.em), o); b.update(db.collection("joinCodes").doc(c), {used: firebase.firestore.FieldValue.increment(1)}); await b.commit();
+        db.collection("studentRequests").doc(JOIN.em).delete().catch(() => {});
+        pend.set(""); JOIN.state = "has"; $("me-join").innerHTML = card(`<p class="msg ok" style="margin:0">🎉 ${bi("صرت طالباً معتمداً. هذا ملفك.", "You are now an approved student. Here is your profile.")}</p>`);
+        studentView(JOIN.u, o);
+      } catch (er) { m.className = "msg err"; m.innerHTML = er.code === "permission-denied" ? bi("تعذّر التسجيل بهذا الباركود (ربما انتهى أو اكتمل). اطلب من أستاذك باركوداً جديداً.", "Could not sign up with this QR (it may have ended or filled). Ask your teacher for a new one.") : esc(er.code || String(er)); }
+    };
+  }
+
   // an activation code, redeemed in the portal project with the app account (same as on simulator pages)
   const redeem = async code => {
     const su = await X.siteUser; if (!su || !su.email) throw new Error("signin");
@@ -43,8 +101,9 @@
     } catch (e) { return ""; }
   };
   EXA.auth().onAuthStateChanged(async u => {
-    if (!u) { $("me-body").innerHTML = ""; X.authBox($("me-auth"), bi("سجّل الدخول بنفس بريدك في التطبيق لترى ملفك.", "Sign in with the same email as in the app to see your profile.")); return; }
-    $("me-auth").innerHTML = "";
+    JOIN = {u: null, em: "", state: ""};
+    if (!u) { scanBox(); $("me-body").innerHTML = ""; X.authBox($("me-auth"), bi("سجّل الدخول بنفس بريدك في التطبيق لترى ملفك.", "Sign in with the same email as in the app to see your profile.")); return; }
+    $("me-auth").innerHTML = ""; $("me-join").innerHTML = "";
     const em = low(u.email), ver = u.emailVerified || (u.providerData || []).some(p => p.providerId === "google.com");
     if (!ver) { $("me-body").innerHTML = card(`<p class="msg err" style="margin:0">${X.gateMsg({why: "verify"})}</p>`); return; }
     const bl = await db.collection("blocked").doc(em).get().catch(() => null);
@@ -55,6 +114,8 @@
         try { const t = await redeem($("me-vc").value); m.className = "msg ok"; m.innerHTML = bi(`✅ فُعّل اشتراكك حتى ${new Date(t).toLocaleDateString("ar-IQ")}.`, `✅ Subscribed until ${new Date(t).toLocaleDateString("en-GB")}.`); }
         catch (e) { m.className = "msg err"; m.innerHTML = redeemErr(e); } }; });
     const [t, a] = await Promise.all([db.collection("teachers").doc(em).get().catch(() => null), db.collection("approved").doc(em).get().catch(() => null)]);
+    JOIN = {u, em, state: (t && t.exists) || (a && a.exists) ? "has" : "free"};
+    joinFlow();
     if (t && t.exists) return teacherView(t.data());
     if (a && a.exists) return studentView(u, a.data());
     return chooseView(u, em);
