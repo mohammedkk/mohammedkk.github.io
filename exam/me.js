@@ -110,14 +110,14 @@
     if (bl && bl.exists) { $("me-body").innerHTML = card(`<p class="msg err" style="margin:0">${X.gateMsg({why: "blocked"})}</p>`); return; }
     if (X.isAdmin(u)) {   // the owner: every place he manages from, with the count of requests waiting
       const A = "/exam/teacher.html?admin#tab=", L = [
-        [A + "req", "📥", "الطلبات الجديدة", "New requests", "req"], [A + "qr", "📷", "باركود تسجيل الطلاب", "Student sign-up QR", ""],
+        [A + "req", "📥", "الطلبات الجديدة", "New requests", "req"], [A + "alerts", "🚨", "التنبيهات", "Alerts", "al"], [A + "qr", "📷", "باركود تسجيل الطلاب", "Student sign-up QR", ""],
         [A + "stu", "🎓", "الطلاب المعتمدون", "Approved students", ""], [A + "staff", "👨‍🏫", "الأساتذة والصلاحيات", "Teachers and permissions", ""],
         [A + "users", "👥", "المشتركون", "Subscribers", ""], [A + "sims", "🎮", "المحاكيات والاشتراك والأكواد", "Simulators, subscriptions, codes", ""],
         ["/exam/teacher.html", "📝", "لوحة الامتحانات", "Exam dashboard", ""], ["/admin.html", "📊", "لوحة الموقع", "Site dashboard", ""]];
       $("me-body").innerHTML = card(`<h2 style="margin-top:0">🛡️ ${bi("المُعِدّ (المالك)", "Owner")}</h2><p>${bi("لديك كل الصلاحيات: اعتماد الطلاب والأساتذة، والبنوك، والامتحانات. اختر ما تريد إدارته:", "You have every permission. Choose what to manage:")}</p>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px">${L.map(([h, ic, a, e, k]) => `<a class="btn${k ? "" : " ghost"}" href="${h}" style="justify-content:flex-start;text-align:start">${ic} ${bi(a, e)}${k ? ` <b id="me-rq" style="margin-inline-start:auto;background:#fff;color:#b3261e;border-radius:999px;padding:0 9px">…</b>` : ""}</a>`).join("")}</div>`);
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px">${L.map(([h, ic, a, e, k]) => `<a class="btn${k ? "" : " ghost"}" href="${h}" style="justify-content:flex-start;text-align:start">${ic} ${bi(a, e)}${k ? ` <b id="me-${k}" style="margin-inline-start:auto;background:#fff;color:#b3261e;border-radius:999px;padding:0 9px">…</b>` : ""}</a>`).join("")}</div>`);
       Promise.all(["studentRequests", "teacherRequests"].map(c => db.collection(c).where("status", "==", "pending").get().then(q => q.size)))
-        .then(([a, b]) => { const n = a + b, el = $("me-rq"); if (el) { el.textContent = n; if (!n) el.style.color = "#1f7a5a"; } }).catch(() => { const el = $("me-rq"); if (el) el.remove(); });
+        .then(([a, b]) => { const n = a + b, el = $("me-req"); if (el) { el.textContent = n; if (!n) el.style.color = "#1f7a5a"; } }).catch(() => { const el = $("me-req"); if (el) el.remove(); });
       return; }
     subLine().then(h => { $("me-sub").innerHTML = h; const b = $("me-vcb"); if (!b) return;
       b.onclick = async () => { const m = $("me-vcm"); m.hidden = false;
@@ -218,7 +218,7 @@
       f.querySelectorAll("[data-k]").forEach(i => o[i.dataset.k] = i.value.trim().slice(0, 120));
       if (o.to === "owner") o.to = "";   // empty = the owner
       const m = $("sr-m"); m.hidden = false;
-      try { await db.collection("studentRequests").doc(em).set(o); m.className = "msg ok"; m.innerHTML = o.to ? bi("✅ أُرسل طلبك إلى الأستاذ. يبقى معلّقاً حتى يوافق.", "✅ Sent to the teacher. It stays pending until approved.") : bi("✅ أُرسل طلبك إلى المُعِدّ. يبقى معلّقاً حتى يوافق.", "✅ Sent to the owner. It stays pending until approved."); }
+      try { await db.collection("studentRequests").doc(em).set(o); window.MHKA && MHKA.send("req", [o.name, o.univ, o.college, o.dept, o.stage, o.to ? "→ " + o.to : "→ المالك"].filter(Boolean).join(" · "), {name: o.name, force: 1}); m.className = "msg ok"; m.innerHTML = o.to ? bi("✅ أُرسل طلبك إلى الأستاذ. يبقى معلّقاً حتى يوافق.", "✅ Sent to the teacher. It stays pending until approved.") : bi("✅ أُرسل طلبك إلى المُعِدّ. يبقى معلّقاً حتى يوافق.", "✅ Sent to the owner. It stays pending until approved."); }
       catch (x) { m.className = "msg err"; m.innerHTML = esc(x.code || String(x)); } };
   }
 })();

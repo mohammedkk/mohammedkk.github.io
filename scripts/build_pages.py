@@ -117,6 +117,13 @@ const s=document.getElementById('shr');if(s)s.addEventListener('click',async()=>
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>"""
 
 
+def stamp_alerts():
+    """account.js loads assets/alerts.js itself; keep the version it asks for current (before account.js's own version is read)."""
+    p = ROOT / "assets" / "account.js"; t = p.read_text(encoding="utf-8")
+    t2 = re.sub(r'/assets/alerts\.js\?v=\w+', "/assets/alerts.js?v=" + ver("assets/alerts.js"), t)
+    if t2 != t: p.write_text(t2, encoding="utf-8")
+
+
 def sync_sitenav():
     """One main menu everywhere: stamp assets/sitenav.js's version where it is loaded, and copy its links into index.html."""
     v = ver("assets/sitenav.js")
@@ -137,6 +144,7 @@ def sync_sitenav():
         if not p.exists(): continue
         t = p.read_text(encoding="utf-8")
         t2 = re.sub(r'src="/exam/([\w-]+\.js)(?:\?v=\w+)?"', lambda m: 'src="/exam/' + m.group(1) + "?v=" + ver("exam/" + m.group(1)) + '"', t)
+        t2 = re.sub(r"/assets/alerts\.js\?v=\w+", "/assets/alerts.js?v=" + ver("assets/alerts.js"), t2)
         if t2 != t: p.write_text(t2, encoding="utf-8")
     js = "global.window={};require(process.argv[1]);process.stdout.write(window.SiteNav.html(true))"
     items = subprocess.run(["node", "-e", js, str(ROOT / "assets" / "sitenav.js")], capture_output=True, text=True, check=True).stdout
@@ -813,7 +821,7 @@ def write_sw(teach):
     imgs += [u for u in ("/icons/favicon-48.png",) if (ROOT / u.lstrip("/")).exists()]
     assets += imgs
     # exam system: scripts, QR libraries and the encrypted question packs (questions only, no answers)
-    assets += ["/exam/exam.css", "/exam/exam-core.js", "/exam/exam-fb.js", "/exam/me.js", "/exam/teacher-ui.js", "/exam/student.js", "/exam/teacher.js", "/exam/lib/qrcode.min.js", "/exam/lib/jsQR.min.js"]
+    assets += ["/assets/alerts.js", "/exam/exam.css", "/exam/exam-core.js", "/exam/exam-fb.js", "/exam/me.js", "/exam/teacher-ui.js", "/exam/owner-live.js", "/exam/student.js", "/exam/teacher.js", "/exam/lib/qrcode.min.js", "/exam/lib/jsQR.min.js"]
     assets += sorted("/" + str(q.relative_to(ROOT)).replace("\\", "/") for q in (ROOT / "exam" / "banks").glob("*.pack.json"))
     if (ROOT / "hub" / "index.html").exists():
         pages.append("/hub/")
@@ -851,6 +859,7 @@ const VER=%s;
 const PRE=%s;
 // «حول التطبيق» asks the running copy which version it is
 self.addEventListener('message',e=>{if(e.data==='ver'&&e.source)e.source.postMessage({ver:VER})});
+self.addEventListener('notificationclick',e=>{e.notification.close();const u=(e.notification.data&&e.notification.data.url)||'/';e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{const c=cs.find(x=>x.url.includes('/exam/'));return c?c.focus().then(w=>w&&w.navigate?w.navigate(u):0):self.clients.openWindow(u)}))});
 // a slow phone connection must not hold an update back: the new version takes over after 20 s at most, the saving goes on behind it
 self.addEventListener('install',e=>{const pre=caches.open(CACHE).then(c=>Promise.allSettled(PRE.map(u=>fetch(u,{mode:u.startsWith('http')?'cors':'same-origin',cache:'reload'}).then(r=>r.ok?c.put(u,r):0))));e.waitUntil(Promise.race([pre,new Promise(r=>setTimeout(r,20000))]).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('eehub-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
@@ -878,6 +887,7 @@ self.addEventListener('fetch',e=>{
 
 
 def main():
+    stamp_alerts()
     sync_sitenav()
     teach = load_teach()
     (ROOT / "labs").mkdir(exist_ok=True)

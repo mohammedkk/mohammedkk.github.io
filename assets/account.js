@@ -2,6 +2,9 @@
    account page, per-experiment progress, private notes and public comments.
    Data lives in Cloud Firestore (project ee-hub-59690); see firestore.rules. */
 (() => {
+// owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
+(() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=3b8154af"; s.async = true; document.head.appendChild(s); })();
+const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = ["mhmdhmazahkut@gmail.com", "mohammad.hamzah@uowasit.edu.iq"];
 const $ = id => document.getElementById(id);
@@ -333,6 +336,7 @@ async function roleOf(u) {
   if (!roleLinked || !navigator.onLine) { try { const c = localStorage.getItem("mhk-role:" + em); if (c && c !== "own") return c; } catch (e) {} return "sub"; }   // no exam sign-in here yet: the last role seen on this device
   const d = ea.firestore(), g = c => d.collection(c).doc(em).get().then(x => x.exists ? x.data() : null).catch(() => null);
   const [bl, tc, ap, sr, tr] = await Promise.all([g("blocked"), g("teachers"), g("approved"), g("studentRequests"), g("teacherRequests")]);
+  if (bl) MHKA("banned", location.pathname);
   return bl ? "ban" : tc ? "tch" : ap ? "stu" : (tr && tr.status === "pending") ? "ptc" : (sr && sr.status === "pending") ? "pst" : "sub";
 }
 const drawBar = u => {
@@ -604,7 +608,7 @@ function adminPage() {
   auth.onAuthStateChanged(async u => {
     $("ad-no").hidden = isAdmin(u); $("ad-yes").hidden = !isAdmin(u);
     if (!u) { $("ad-no").innerHTML = bi("سجّل دخولك بحساب المُعِدّ.", "Sign in with the owner account.") + ` <a class="tbtn" href="${loginHref()}">${bi("دخول", "Sign in")}</a>`; return; }
-    if (!isAdmin(u)) { $("ad-no").innerHTML = bi("هذه الصفحة لمُعِدّ الموقع فقط.", "This page is for the site owner only."); return; }
+    if (!isAdmin(u)) { $("ad-no").innerHTML = bi("هذه الصفحة لمُعِدّ الموقع فقط.", "This page is for the site owner only."); if (u) MHKA("intrude", "/admin.html"); return; }
     reqBox(u);
     try {
       const [us, ps, cs] = await Promise.all([db.collection("users").get(), db.collectionGroup("progress").get(),

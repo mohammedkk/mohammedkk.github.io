@@ -52,6 +52,23 @@ service cloud.firestore {
       allow delete: if signedIn() && (resource.data.uid == request.auth.uid || admin());
     }
 
+    // Owner alerts (assets/alerts.js): any signed-in visitor's page files one about itself; only the owner reads,
+    // marks as read or deletes them. Banned accounts can still file one (that is one of the alerts).
+    match /alerts/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['kind', 'detail', 'page', 'name', 'email', 'uid', 'ua', 'seen', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && (request.auth.token.email == null || request.resource.data.email == request.auth.token.email.lower())
+        && request.resource.data.kind is string && request.resource.data.kind.size() <= 12
+        && request.resource.data.detail is string && request.resource.data.detail.size() <= 300
+        && request.resource.data.page is string && request.resource.data.page.size() <= 120
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.ua is string && request.resource.data.ua.size() <= 160
+        && request.resource.data.seen == false && request.resource.data.at == request.time;
+      allow read, delete: if admin();
+      allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen']);
+    }
+
     // Which simulators are paid (read by every page); only the owner edits it.
     match /config/{id} {
       allow read: if true;

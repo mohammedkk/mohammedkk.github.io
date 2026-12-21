@@ -79,7 +79,7 @@ async function requestForm(u, ver) {
     const o = {email: em, status: "pending", at: firebase.firestore.FieldValue.serverTimestamp()};
     f.querySelectorAll("[data-k]").forEach(i => o[i.dataset.k] = i.value.trim().slice(0, i.tagName === "TEXTAREA" ? 1000 : 120));
     const m = $("rq-m"); m.hidden = false;
-    try { await T.db.collection("teacherRequests").doc(em).set(o); m.className = "msg ok"; m.innerHTML = bi("✅ أُرسل طلبك. سيُراجعه المُعِدّ ويتواصل معك.", "✅ Sent. The owner will review it and contact you."); }
+    try { await T.db.collection("teacherRequests").doc(em).set(o); window.MHKA && MHKA.send("treq", [o.title, o.name, o.inst, o.dept, o.examSubj].filter(Boolean).join(" · "), {name: o.name, force: 1}); m.className = "msg ok"; m.innerHTML = bi("✅ أُرسل طلبك. سيُراجعه المُعِدّ ويتواصل معك.", "✅ Sent. The owner will review it and contact you."); }
     catch (x) { m.className = "msg err"; m.innerHTML = esc(x.code || String(x)); } };
 }
 

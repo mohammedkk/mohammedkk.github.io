@@ -309,6 +309,7 @@ let lastExit = 0;
 function exitEvent() {
   if (S.done || Date.now() < ignoreUntil || Date.now() - lastExit < 1500) return;
   lastExit = Date.now(); S.exits++;
+  if (window.MHKA) MHKA.send("exam", `${S.exits}/${S.ex && S.ex.maxExits} · ${(S.ex && (S.ex.title || S.ex.name)) || ""}`);
   push({exits: S.exits, lastExit: firebaseTS()}); if (S.mode === "off") saveLocal({});
   if (S.exits > S.ex.maxExits) return submit("exits");
   const left = S.ex.maxExits - S.exits + 1;

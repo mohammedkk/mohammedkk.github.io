@@ -64,11 +64,12 @@
   function menus() {
     const home = $("v-home"); if (!home || home.dataset.nav) return; home.dataset.nav = 1;
     const u = typeof EXA !== "undefined" ? EXA.auth().currentUser : null, owner = u && X.isAdmin(u);
-    if (ADMIN && !owner) { location.replace(location.pathname); return; }
+    if (ADMIN && !owner) { if (window.MHKA) MHKA.send("intrude", "/exam/teacher.html?admin"); setTimeout(() => location.replace(location.pathname), 400); return; }
     const C = {new: card($("f-new")), past: card($("h-rows")), banks: card($("b-rows")), bed: $("c-bed"), mine: $("c-mine"), inbox: $("c-inbox"),
-      users: $("c-users"), sims: $("c-sims"), stu: $("c-stu"), staff: $("c-staff"), qr: $("c-qr")};
+      users: $("c-users"), alerts: $("c-alerts"), sims: $("c-sims"), stu: $("c-stu"), staff: $("c-staff"), qr: $("c-qr")};
     const tabs = ADMIN ? [
       ["req", ["📥 الطلبات", "📥 Requests"], [C.inbox]],
+      ["alerts", ["🚨 التنبيهات", "🚨 Alerts"], [C.alerts]],
       ["users", ["👥 المشتركون", "👥 Subscribers"], [C.users]],
       ["stu", ["🎓 الطلاب", "🎓 Students"], [C.stu]],
       ["qr", ["📷 باركود التسجيل", "📷 Sign-up QR"], [C.qr]],
