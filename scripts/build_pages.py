@@ -472,6 +472,7 @@ def admin_page(teach):
 <div id="ad-yes" hidden>
 <p class="note">{bi('آخر تحديث:', 'Updated:')} <span id="ad-upd"></span> · {bi('ملاحظات الطلاب الخاصة لا تظهر هنا.', 'Students\' private notes are never shown here.')}</p>
 <div id="ad-kpi" class="kpis"></div>
+<h2>📥 <span lang="ar">الطلبات الجديدة</span><span lang="en">New requests</span></h2><div id="ad-req" class="mebox">…</div>
 <h2>{bi('المختبرات', 'Labs')}</h2><div style="overflow-x:auto"><table id="ad-labs" class="tbl"></table></div>
 <h2>{bi('الطلاب', 'Students')}</h2><div style="overflow-x:auto"><table id="ad-st" class="tbl"></table></div>
 <h2>{bi('آخر التعليقات', 'Latest comments')}</h2><div id="ad-cm"></div>

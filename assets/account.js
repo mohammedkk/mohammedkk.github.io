@@ -454,6 +454,21 @@ auth.onAuthStateChanged(u => {
 });
 
 /* ---------- owner dashboard ---------- */
+// the owner's pending "become a student / become a teacher" requests (kept in the exam project)
+async function reqBox(u) {
+  const box = $("ad-req"); if (!box) return;
+  const go = `<a class="tbtn" href="/exam/teacher.html#requests">${bi("افتح الطلبات واقبلها أو ارفضها", "Open the requests to accept or reject")}</a>`;
+  let ea; try { ea = firebase.app("exam"); } catch (e) { try { ea = firebase.initializeApp({apiKey: "AIzaSyC3b99ygVIeJUlly9amj1MCodZhj5eA4iA", authDomain: "exam-test2026.firebaseapp.com", projectId: "exam-test2026", storageBucket: "exam-test2026.firebasestorage.app", messagingSenderId: "150655928165", appId: "1:150655928165:web:cfb84e17d973b42aac038c"}, "exam"); } catch (x) { box.innerHTML = go; return; } }
+  const eu = await new Promise(res => { const off = ea.auth().onAuthStateChanged(x => { off(); res(x); }, () => res(null)); });
+  if (!eu || (eu.email || "").toLowerCase() !== (u.email || "").toLowerCase()) { box.innerHTML = `<p style="margin:0 0 6px">${bi("لعرض عدد الطلبات هنا افتح لوحة الامتحانات وسجّل الدخول فيها مرة واحدة بنفس الحساب.", "To see the count here, open the exam dashboard and sign in there once with the same account.")}</p>` + go; return; }
+  try {
+    const d = ea.firestore(), [sr, tr] = await Promise.all([d.collection("studentRequests").where("status", "==", "pending").get(), d.collection("teacherRequests").where("status", "==", "pending").get()]);
+    const nm = q => q.docs.slice(0, 6).map(x => esc(x.data().name || x.id)).join("، ") + (q.size > 6 ? " …" : "");
+    box.innerHTML = `<div class="kpis" style="margin:0 0 8px"><div class="kpi"><b>${sr.size}</b><span>${bi("طلب تحويل إلى طالب معتمد", "to become a student")}</span></div><div class="kpi"><b>${tr.size}</b><span>${bi("طلب تحويل إلى أستاذ معتمد", "to become a teacher")}</span></div></div>`
+      + (sr.size ? `<p style="margin:2px 0">🎓 ${nm(sr)}</p>` : "") + (tr.size ? `<p style="margin:2px 0">👨‍🏫 ${nm(tr)}</p>` : "")
+      + (sr.size + tr.size ? "" : `<p style="margin:2px 0;opacity:.7">${bi("لا توجد طلبات جديدة.", "No new requests.")}</p>`) + go;
+  } catch (e) { box.innerHTML = errMsg(e) + " " + go; }
+}
 function adminPage() {
   const r = $("admin-root"); if (!r) return;
   const LABS = window.LABS || [], L = Object.fromEntries(LABS.map(l => [l.id, l]));
@@ -463,6 +478,7 @@ function adminPage() {
     $("ad-no").hidden = isAdmin(u); $("ad-yes").hidden = !isAdmin(u);
     if (!u) { $("ad-no").innerHTML = bi("سجّل دخولك بحساب المُعِدّ.", "Sign in with the owner account.") + ` <a class="tbtn" href="${loginHref()}">${bi("دخول", "Sign in")}</a>`; return; }
     if (!isAdmin(u)) { $("ad-no").innerHTML = bi("هذه الصفحة لمُعِدّ الموقع فقط.", "This page is for the site owner only."); return; }
+    reqBox(u);
     try {
       const [us, ps, cs] = await Promise.all([db.collection("users").get(), db.collectionGroup("progress").get(),
         db.collection("comments").orderBy("created", "desc").limit(40).get()]);

@@ -59,6 +59,18 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 
 <!-- home view -->
 <section id="v-home">
+<div class="card" id="c-inbox" hidden style="border-inline-start:4px solid #8a6d1f">
+<div class="row" style="align-items:center"><h2 style="margin:0;flex:1">📥 <span lang="ar">الطلبات الجديدة</span><span lang="en">New requests</span> <span id="ib-n" class="rbadge" style="display:inline-block;padding:1px 10px;border-radius:999px;font-size:.75em;color:#fff;background:#8a6d1f">…</span></h2>
+<button class="btn ghost" id="ib-ref" type="button" style="min-height:34px;padding:4px 12px">🔄 <span lang="ar">تحديث</span><span lang="en">Refresh</span></button></div>
+<p class="lead" style="margin:4px 0 8px"><span lang="ar">مسجّلون طلبوا أن يصيروا طلاباً معتمدين أو أساتذة معتمدين. اقبل أو ارفض كل طلب من هنا.</span><span lang="en">Registered users asking to become approved students or approved teachers. Accept or reject each one here.</span></p>
+<h3 style="margin:10px 0 4px">🎓 <span lang="ar">طلبات التحويل إلى طالب معتمد</span><span lang="en">Requests to become a student</span> (<span id="ib-sn">…</span>)</h3>
+<div id="sr-rows"></div>
+<div id="ib-tch" hidden>
+<h3 style="margin:14px 0 4px">👨‍🏫 <span lang="ar">طلبات التحويل إلى أستاذ معتمد</span><span lang="en">Requests to become a teacher</span> (<span id="ib-tn">…</span>)</h3>
+<div id="rq-rows"></div>
+<details id="rq-old" hidden style="margin-top:6px"><summary><span lang="ar">طلبات أساتذة مرفوضة سابقاً</span><span lang="en">Previously rejected teacher requests</span> (<span id="ib-rn">0</span>)</summary><div id="rq-rej"></div></details>
+</div>
+</div>
 <div class="card">
 <h2 style="margin-top:0"><span lang="ar">امتحان جديد</span><span lang="en">New exam</span></h2>
 <form id="f-new">
@@ -170,8 +182,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 </div>
 <div class="card" id="c-stu" hidden>
 <h2 style="margin-top:0">🎓 <span lang="ar">الطلاب المعتمدون</span><span lang="en">Approved students</span> (<span id="ap-n">…</span>)</h2>
-<h3><span lang="ar">طلبات اعتماد الطلاب</span><span lang="en">Student requests</span></h3>
-<div id="sr-rows"></div>
+<p class="note"><a href="#requests" data-goib="1"><span lang="ar">📥 طلبات اعتماد الطلاب في أعلى الصفحة ←</span><span lang="en">📥 Student requests are at the top of the page →</span></a></p>
 <div id="ap-direct">
 <h3><span lang="ar">اعتماد مباشر بالبريد</span><span lang="en">Approve directly by email</span></h3>
 <p class="lead"><span lang="ar">لا يدخل الامتحان إلا طالب بريده في هذه القائمة، وبنفس بريده الذي يستعمله في التطبيق. الصق البريدات (كل بريد في سطر).</span><span lang="en">Only students whose email is on this list can sit exams, with the same email they use in the app. Paste emails, one per line.</span></p>
@@ -188,8 +199,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div class="chk" id="st-banks" style="margin-top:8px"></div>
 <button class="btn" id="st-add" type="button" style="margin-top:8px"><span lang="ar">إضافة أو تحديث الأستاذ</span><span lang="en">Add or update teacher</span></button>
 <div class="tblw" style="margin-top:10px"><table class="tbl"><tbody id="st-rows"></tbody></table></div>
-<h3><span lang="ar">طلبات الصلاحية</span><span lang="en">Access requests</span></h3>
-<div id="rq-rows"></div>
+<p class="note"><a href="#requests" data-goib="1"><span lang="ar">📥 طلبات الأساتذة في أعلى الصفحة ←</span><span lang="en">📥 Teacher requests are at the top of the page →</span></a></p>
 <p class="msg" id="st-msg" hidden></p>
 </div>
 </section>

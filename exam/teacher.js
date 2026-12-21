@@ -34,7 +34,7 @@ function boot() {
       LS.set("exam-banks", T.banks);
     } catch (e) {}
     if (T.role === "teacher") Object.keys(T.banks).forEach(id => { if (!T.allowed.includes(id)) delete T.banks[id]; });
-    $("b-imp").hidden = T.role !== "owner"; $("c-staff").hidden = T.role !== "owner"; $("c-stu").hidden = false; $("ap-direct").hidden = T.role !== "owner"; $("ap-sync").hidden = T.role !== "owner";
+    $("b-imp").hidden = T.role !== "owner"; $("c-staff").hidden = T.role !== "owner"; $("c-stu").hidden = false; $("c-inbox").hidden = false; $("ib-tch").hidden = T.role !== "owner"; $("ap-direct").hidden = T.role !== "owner"; $("ap-sync").hidden = T.role !== "owner";
     T.tname = T.role === "owner" ? (u.displayName || em) : null;
     if (T.role === "teacher") { try { const d = await T.db.collection("teachers").doc(em).get(); const x = d.data() || {}; T.tname = ((x.title || "") + " " + (x.name || em)).trim(); } catch (e) { T.tname = em; } }
     $("c-mine").hidden = false; $("c-bed").hidden = false; $("c-users").hidden = T.role !== "owner"; $("c-sims").hidden = T.role !== "owner";
@@ -92,11 +92,15 @@ function staffUI() {
   const say = (id, h, ok) => { const m = $(id); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
   const count = () => (T.role === "owner" ? T.db.collection("approved") : T.db.collection("approved").where("by", "==", lowE(T.user.email))).get().then(q => $("ap-n").textContent = q.size).catch(() => $("ap-n").textContent = "?");
   count();
+  const IB = {s: null, t: null};
+  const ibTotal = () => { const n = (IB.s || 0) + (T.role === "owner" ? (IB.t || 0) : 0), b = $("ib-n");
+    b.textContent = (IB.s === null || (T.role === "owner" && IB.t === null)) ? "…" : n; b.style.background = n ? "#b3261e" : "#1f7a5a"; };
   const drawSR = async () => {
     try { const me = lowE(T.user.email), q = T.role === "owner" ? await T.db.collection("studentRequests").where("status", "==", "pending").get()
         : await T.db.collection("studentRequests").where("to", "==", me).where("status", "==", "pending").get();
+      IB.s = q.size; $("ib-sn").textContent = q.size; ibTotal();
       $("sr-rows").innerHTML = q.empty ? `<p style="opacity:.7">${bi("لا توجد طلبات جديدة.", "No new requests.")}</p>` : q.docs.map(d => { const r = d.data();
-        return `<div class="card" style="margin:8px 0;padding:10px"><b>${esc(r.name || "")}</b> · ${esc([r.univ, r.college, r.dept, r.stage].filter(Boolean).join(" · "))}
+        return `<div class="card" style="margin:8px 0;padding:10px"><b>${esc(r.name || "")}</b> · ${esc([r.univ, r.college, r.dept, r.stage].filter(Boolean).join(" · "))}${r.at && r.at.toDate ? ` <small style="opacity:.65">· ${esc(r.at.toDate().toLocaleDateString(ar() ? "ar-IQ" : "en-GB"))}</small>` : ""}
           <div style="font-size:.9em;opacity:.8">${SRF.slice(5).map(([k, a, e]) => r[k] ? `${bi(a, e)}: ${esc(r[k])}` : "").filter(Boolean).join(" · ")} <span dir="ltr">${esc(d.id)}</span>${T.role === "owner" && r.to ? ` · ${bi("مُرسَل إلى الأستاذ:", "To teacher:")} <span dir="ltr">${esc(r.to)}</span>` : ""}</div>
           <div class="row" style="margin-top:6px"><button class="btn" type="button" data-sacc="${esc(d.id)}">${bi("قبول", "Accept")}</button><button class="btn ghost" type="button" data-srej="${esc(d.id)}">${bi("رفض", "Reject")}</button></div></div>`; }).join("");
       $("sr-rows").querySelectorAll("[data-sacc]").forEach(b => b.onclick = async () => { const id = b.dataset.sacc, r = q.docs.find(d => d.id === id).data(), prof = {};
@@ -108,6 +112,9 @@ function staffUI() {
     } catch (e) { $("sr-rows").innerHTML = esc(e.code || String(e)); }
   };
   drawSR();
+  $("ib-ref").onclick = () => { drawSR(); if (T.role === "owner") drawReq(); };
+  document.querySelectorAll("[data-goib]").forEach(a => a.onclick = e => { e.preventDefault(); $("c-inbox").scrollIntoView({behavior: "smooth", block: "start"}); });
+  if (/requests/.test(location.hash)) setTimeout(() => $("c-inbox").scrollIntoView({behavior: "smooth", block: "start"}), 300);
   if (T.role !== "owner") return;
   const approve = async list => {
     let n = 0;
@@ -137,14 +144,16 @@ function staffUI() {
     } catch (e) { $("st-rows").innerHTML = `<tr><td>${esc(e.code || String(e))}</td></tr>`; }
   };
   const drawReq = async () => {
-    try { const q = await T.db.collection("teacherRequests").get(); const pend = q.docs.filter(d => d.data().status !== "approved");
-      $("rq-rows").innerHTML = pend.length ? pend.map(d => { const r = d.data();
+    try { const q = await T.db.collection("teacherRequests").get(); const pend = q.docs.filter(d => d.data().status === "pending"), rej = q.docs.filter(d => d.data().status === "rejected");
+      IB.t = pend.length; $("ib-tn").textContent = pend.length; ibTotal();
+      const card = d => { const r = d.data();
         return `<details class="card" style="margin:8px 0;padding:10px"><summary><b>${esc(r.title || "")} ${esc(r.name || "")}</b> · ${esc(r.inst || "")} · ${esc(r.examSubj || "")} ${r.status === "rejected" ? bi("(مرفوض)", "(rejected)") : ""}</summary>
           <div style="margin-top:8px">${RQ.map(([k, a, e]) => r[k] ? `<div><span style="opacity:.7">${bi(a, e)}:</span> ${esc(r[k]).replace(/\n/g, "<br>")}</div>` : "").join("")}<div dir="ltr">${esc(d.id)}</div></div>
-          <div class="row" style="margin-top:8px"><button class="btn" type="button" data-acc="${esc(d.id)}">${bi("قبول ← اختر بنوكه", "Accept → choose banks")}</button><button class="btn ghost" type="button" data-rej="${esc(d.id)}">${bi("رفض", "Reject")}</button></div></details>`; }).join("")
-        : `<p style="opacity:.7">${bi("لا توجد طلبات جديدة.", "No new requests.")}</p>`;
-      $("rq-rows").querySelectorAll("[data-acc]").forEach(b => b.onclick = () => { const r = q.docs.find(d => d.id === b.dataset.acc).data(); $("st-em").value = b.dataset.acc; $("st-nm").value = r.name || ""; $("st-em").scrollIntoView({behavior: "smooth", block: "center"}); say("st-msg", bi("اختر بنوك مواده ثم اضغط «إضافة أو تحديث الأستاذ».", "Choose the banks, then press Add or update."), true); });
-      $("rq-rows").querySelectorAll("[data-rej]").forEach(b => b.onclick = async () => { if (!confirm(ar() ? "رفض هذا الطلب؟" : "Reject this request?")) return; await T.db.collection("teacherRequests").doc(b.dataset.rej).update({status: "rejected"}); drawReq(); });
+          <div class="row" style="margin-top:8px"><button class="btn" type="button" data-acc="${esc(d.id)}">${bi("قبول ← اختر بنوكه", "Accept → choose banks")}</button>${r.status === "rejected" ? "" : `<button class="btn ghost" type="button" data-rej="${esc(d.id)}">${bi("رفض", "Reject")}</button>`}</div></details>`; };
+      $("rq-rows").innerHTML = pend.length ? pend.map(card).join("") : `<p style="opacity:.7">${bi("لا توجد طلبات جديدة.", "No new requests.")}</p>`;
+      $("rq-old").hidden = !rej.length; $("ib-rn").textContent = rej.length; $("rq-rej").innerHTML = rej.map(card).join("");
+      $("ib-tch").querySelectorAll("[data-acc]").forEach(b => b.onclick = () => { const r = q.docs.find(d => d.id === b.dataset.acc).data(); $("st-em").value = b.dataset.acc; $("st-nm").value = r.name || ""; $("st-em").scrollIntoView({behavior: "smooth", block: "center"}); $("st-em").focus({preventScroll: true}); say("st-msg", bi("اختر بنوك مواده ثم اضغط «إضافة أو تحديث الأستاذ».", "Choose the banks, then press Add or update."), true); });
+      $("ib-tch").querySelectorAll("[data-rej]").forEach(b => b.onclick = async () => { if (!confirm(ar() ? "رفض هذا الطلب؟" : "Reject this request?")) return; await T.db.collection("teacherRequests").doc(b.dataset.rej).update({status: "rejected"}); drawReq(); });
     } catch (e) { $("rq-rows").innerHTML = esc(e.code || String(e)); }
   };
   drawReq();
