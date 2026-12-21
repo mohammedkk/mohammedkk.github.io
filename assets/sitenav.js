@@ -37,7 +37,8 @@ const MENU = [
     ["/#deptdir", "دليل الأقسام", "Department guide"],
     ["/#mobility", "السيارات الكهربائية والمسيّرات", "EVs and drones"],
     ["/#grants", "المنح الدراسية", "Scholarships"]]},
-  {ar: "قوانين الكهرباء", en: "Laws", href: "/#laws", laws: true}
+  {ar: "قوانين الكهرباء", en: "Laws", href: "/#laws", laws: true},
+  {ar: "ℹ️ حول التطبيق", en: "ℹ️ About", href: "#about-app", about: true}
 ];
 const bi = (a, e) => `<span lang="ar">${a}</span><span lang="en">${e}</span>`;
 const here = () => location.pathname.replace(/index\.html$/, "") + location.hash;
@@ -45,9 +46,9 @@ const isCur = h => { const u = new URL(h, location.origin), p = u.pathname.repla
   if (p !== cur) return false; if (!u.hash) return !location.hash || p !== "/"; return location.hash === u.hash || location.hash.startsWith(u.hash + "?"); };
 // html for the items; home: true leaves out the Home and Laws menus (the home page keeps its own richer ones)
 function html(home) {
-  return MENU.filter(m => !(home && (m.ar === "الرئيسية" || m.laws))).map((m, i) => m.items
+  return MENU.filter(m => !(home && (m.ar === "الرئيسية" || m.laws || m.about))).map((m, i) => m.items
     ? `<div class="nsub"><button class="ddb" type="button" aria-expanded="false">${bi(m.ar, m.en)} <span aria-hidden="true">▾</span></button><div class="ddm" hidden>${m.items.map(([h, a, e]) => `<a href="${h}">${bi(a, e)}</a>`).join("")}</div></div>`
-    : `<a href="${m.href}">${bi(m.ar, m.en)}</a>`).join("");
+    : `<a href="${m.href}"${m.about ? " data-about" : ""}>${bi(m.ar, m.en)}</a>`).join("");
 }
 const CSS = `.snav{background:var(--pet,#0b4f6c);border-top:1px solid rgba(255,255,255,.14);color:#fff;position:relative;z-index:30}
 .snav .sw{max-width:1100px;margin:auto;display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:thin;padding:2px max(2vw,10px)}
@@ -89,6 +90,35 @@ function mount() {
   nav.className = "snav"; nav.setAttribute("aria-label", document.documentElement.lang === "en" ? "Main menu" : "القائمة الرئيسية");
   nav.innerHTML = `<div class="sw">${html(false)}</div>`; wire(nav.firstChild);
 }
+// ---------- «حول التطبيق»: the version this device runs and the latest one published ----------
+const runningVer = () => new Promise(res => { const c = navigator.serviceWorker && navigator.serviceWorker.controller; if (!c) return res(null);
+  const ch = new MessageChannel(), t = setTimeout(() => res(null), 2500);
+  navigator.serviceWorker.addEventListener("message", function f(e) { if (e.data && e.data.ver) { clearTimeout(t); navigator.serviceWorker.removeEventListener("message", f); res(e.data.ver); } });
+  c.postMessage("ver"); });
+async function about() {
+  const ov = document.createElement("div");
+  ov.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px";
+  ov.innerHTML = `<div style="background:var(--surface,#132730);color:var(--ink,#e6eef1);background:#fff;color:#10202a;max-width:420px;width:100%;border-radius:16px;padding:20px;box-shadow:0 12px 40px rgba(0,0,0,.35);text-align:center">
+    <img src="/icons/icon-192.png" alt="" width="64" height="64" style="border-radius:14px" onerror="this.remove()">
+    <h2 style="margin:8px 0 2px">${bi("بوابة الهندسة الكهربائية", "Electrical Engineering Hub")}</h2>
+    <p style="margin:0 0 12px;opacity:.75">${bi("إعداد م. محمد حمزة خضر – جامعة واسط", "By Mohammed Hamzah Khudhur, University of Wasit")}</p>
+    <div id="ab-v" style="border:1px solid #d5e0e5;border-radius:12px;padding:10px;line-height:1.9">…</div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:14px"><button type="button" id="ab-up" hidden style="font:inherit;font-weight:700;border:0;border-radius:10px;padding:8px 16px;background:#b8571f;color:#fff;cursor:pointer">🔄 ${bi("تحديث الآن", "Update now")}</button>
+    <button type="button" id="ab-x" style="font:inherit;font-weight:700;border:1px solid #0b4f6c;border-radius:10px;padding:8px 16px;background:transparent;color:#0b4f6c;cursor:pointer">${bi("إغلاق", "Close")}</button></div></div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener("click", e => { if (e.target === ov || e.target.closest("#ab-x")) ov.remove(); });
+  const [run, last] = await Promise.all([runningVer(), fetch("/assets/version.json", {cache: "no-store"}).then(r => r.json()).catch(() => null)]);
+  const row = (a, e, v) => `<div>${bi(a, e)}: <b>${v ? bi("الإصدار ", "Version ") + v.n : "—"}</b>${v && v.date ? ` <small style="opacity:.7">(${v.date})</small>` : ""}</div>`;
+  let st;
+  if (!last) st = bi("لا اتصال بالإنترنت الآن؛ لا يمكن معرفة آخر إصدار.", "Offline: cannot check the latest version.");
+  else if (!run) st = bi("التطبيق يعمل من الإنترنت مباشرة (غير مثبّت أو أول فتح).", "Running straight from the web (not installed yet or first open).");
+  else if (run.n >= last.n) st = `✅ ${bi("التطبيق محدّث بآخر إصدار.", "Up to date.")}`;
+  else { st = `🔄 ${bi("يوجد إصدار أحدث، اضغط «تحديث الآن».", "A newer version exists; press Update now.")}`; ov.querySelector("#ab-up").hidden = false; }
+  ov.querySelector("#ab-v").innerHTML = row("الإصدار على جهازك", "On this device", run) + row("آخر إصدار منشور", "Latest published", last) + `<div style="margin-top:6px;font-weight:700">${st}</div>`;
+  ov.querySelector("#ab-up").onclick = async () => { try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch (e) {} setTimeout(() => location.reload(), 1500); };
+}
+if (typeof document !== "undefined") document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a[data-about]"); if (!a) return; e.preventDefault(); closeAll(); about(); });
+
 // ---------- updates reach the installed app at once ----------
 // The app is the site installed from the browser: it asks for a new version every time it opens or comes back to the
 // screen, and when one takes over it reloads (right after opening) or offers a one-tap refresh (if you are mid-work).
@@ -108,7 +138,8 @@ function updates() {
 }
 window.SiteNav = {MENU, html, wire, mount, closeAll};
 if (typeof document !== "undefined") {
-  const go = () => { const links = document.getElementById("navlinks"); if (links) wire(links); else mount(); };
+  const go = () => { const links = document.getElementById("navlinks");
+    if (links) { if (!links.querySelector("[data-about]")) links.insertAdjacentHTML("beforeend", `<a href="#about-app" data-about>${bi("ℹ️ حول التطبيق", "ℹ️ About")}</a>`); wire(links); } else mount(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
   updates();
 }
