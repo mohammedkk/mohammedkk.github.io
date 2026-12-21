@@ -177,7 +177,7 @@
     return {found: o, lines};
   }
 
-  // ---------- sharing the profile: copy, WhatsApp, LinkedIn, Facebook, Telegram, QR ----------
+  // ---------- sharing the profile: copy the link, WhatsApp, QR code (nothing else, by the owner's choice) ----------
   const pLink = p => location.origin + "/account.html?u=" + encodeURIComponent(p.handle || "");
   const loadQR = () => window.qrcode ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "/exam/lib/qrcode.min.js"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
   function shareBox(p, mine) {
@@ -185,15 +185,12 @@
     const link = pLink(p), u = encodeURIComponent(link), t = encodeURIComponent((p.name || "") + " · " + document.title);
     const ic = (d, c) => `<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="${c}" d="${d}"/></svg>`;
     const WA = "M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.8 14.1c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.1-1.9-.1-.4-.1-1-.3-1.7-.6-3-1.3-4.9-4.3-5.1-4.5-.1-.2-1.2-1.6-1.2-3.1s.8-2.2 1-2.5c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6.1.3.6 1.1 1.4 1.8 1 .9 1.8 1.1 2.1 1.3.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l2 .9c.3.1.5.2.5.3.1.1.1.6-.1 1.3z";
-    const LI = "M20.4 2H3.6C2.7 2 2 2.7 2 3.6v16.8c0 .9.7 1.6 1.6 1.6h16.8c.9 0 1.6-.7 1.6-1.6V3.6C22 2.7 21.3 2 20.4 2zM8 19H5V9h3v10zM6.5 7.7a1.7 1.7 0 1 1 0-3.5 1.7 1.7 0 0 1 0 3.5zM19 19h-3v-4.9c0-1.2 0-2.7-1.6-2.7s-1.9 1.3-1.9 2.6v5H9.5V9h2.9v1.4c.4-.8 1.4-1.6 2.9-1.6 3.1 0 3.7 2 3.7 4.7V19z";
-    const FB = "M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.3v7A10 10 0 0 0 22 12z";
-    const TG = "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.6 6.8-1.6 7.7c-.1.5-.4.7-.9.4l-2.5-1.8-1.2 1.1c-.1.1-.3.3-.6.3l.2-2.6 4.7-4.3c.2-.2 0-.3-.3-.1l-5.8 3.7-2.5-.8c-.5-.2-.5-.5.1-.8l9.8-3.8c.5-.1.8.1.6 1z";
-    const href = {wa: "https://wa.me/?text=" + t + "%0A" + u, li: "https://www.linkedin.com/sharing/share-offsite/?url=" + u, fb: "https://www.facebook.com/sharer/sharer.php?u=" + u, tg: "https://t.me/share/url?url=" + u + "&text=" + t};
+    const href = {wa: "https://wa.me/?text=" + t + "%0A" + u};
     const a = (k, d, c, ar, en) => `<a href="${href[k]}" target="_blank" rel="noopener">${ic(d, c)}${bi(ar, en)}</a>`;
     return `<div class="pf-sh"><div class="lbl">${mine ? bi("شارك صفحتك", "Share your page") : bi("شارك هذه الصفحة", "Share this page")}</div>
       <div class="pf-shb"><button type="button" class="pf-copy">🔗 ${bi("نسخ الرابط", "Copy link")}</button>
-      ${a("wa", WA, "#25d366", "واتساب", "WhatsApp")}${a("li", LI, "#0a66c2", "لينكدإن", "LinkedIn")}${a("fb", FB, "#1877f2", "فيسبوك", "Facebook")}${a("tg", TG, "#229ed9", "تيليغرام", "Telegram")}
-      <button type="button" class="pf-qrb">▦ ${bi("رمز QR", "QR code")}</button>${navigator.share ? `<button type="button" class="pf-more">📤 ${bi("خيارات أخرى", "More…")}</button>` : ""}</div>
+      ${a("wa", WA, "#25d366", "واتساب", "WhatsApp")}
+      <button type="button" class="pf-qrb">▦ ${bi("رمز QR", "QR code")}</button></div>
       <div class="pf-qr"><div class="q"></div><div><div class="pf-link">${esc(link)}</div><button type="button" class="pf-qrdl" style="margin-top:8px">⬇️ ${bi("تنزيل الرمز", "Download code")}</button></div></div></div>`;
   }
   function wireShare(root, p) {
