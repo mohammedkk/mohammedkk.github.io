@@ -164,16 +164,26 @@ function staffUI() {
 
 // ---------- which simulators are paid (owner only; saved in the portal project: config/sims) ----------
 const SIMS = [["vlab/antenna", "مختبر الهوائيات", "/vlab/antenna/"], ["vlab/comm", "مختبر الاتصالات الافتراضي", "/vlab/comm/"], ["vlab/del003", "محاكي لوحة DEL 003", "/vlab/del003/"], ["vlab/drive", "مختبر القيادة الإلكترونية وإلكترونيات القدرة", "/vlab/drive/"], ["vlab/earth", "مختبر التأريض وفحص المنظومات", "/vlab/earth/"], ["vlab/emag", "مختبر الكهرومغناطيسية والفيض المغناطيسي", "/vlab/emag/"], ["vlab/fund", "مختبر القياسات الافتراضي", "/vlab/fund/"], ["vlab/gen", "مختبر المولدات والتحويل والتزامن", "/vlab/gen/"], ["vlab/machines", "مختبر المكائن الافتراضي", "/vlab/machines/"], ["vlab/modbus", "مختبر الشبكات الصناعية Modbus وRS-485", "/vlab/modbus/"], ["vlab/motor", "مختبر لوحات تشغيل المحركات", "/vlab/motor/"], ["vlab/net", "مختبر الشبكات الافتراضي", "/vlab/net/"], ["vlab/power", "مختبر منظومات القدرة والحماية", "/vlab/power/"], ["vlab/scope", "مختبر راسم الإشارة ومولد الإشارات", "/vlab/scope/"], ["vlab/solar", "مختبر منظومات الطاقة الشمسية والخزن", "/vlab/solar/"], ["vlab/xfmr", "مختبر فحص المحولات والمكائن", "/vlab/xfmr/"], ["sim/capacitor", "محاكي شحن وتفريغ المتسعة", "/sim/capacitor.html"], ["sim/circuit", "محاكي دوائر التوالي والتوازي", "/sim/circuit.html"], ["sim/engineer", "حاسبات المهندس العملية", "/sim/engineer.html"], ["sim/gates", "محاكي البوابات المنطقية وجداول الحقيقة", "/sim/gates.html"], ["sim/kmap", "خرائط كارنو التفاعلية", "/sim/kmap.html"], ["sim/laws", "حاسبات قوانين الكهرباء", "/sim/laws.html"], ["sim/opamp", "محاكي مكبر العمليات", "/sim/opamp.html"], ["sim/rectifier", "محاكي المقوّم ومتسعة التنعيم", "/sim/rectifier.html"], ["sim/resistor", "حاسبة الترميز اللوني للمقاومات", "/sim/resistor.html"], ["sim/units", "محوّل الوحدات الهندسية", "/sim/units.html"]];
+// panels inside a page that can be charged on their own
+SIMS.splice(SIMS.findIndex(x => x[0] === "vlab/machines") + 1, 0, ["vlab/machines:nv7012", "مختبر المكائن ← لوحة NV7012 (التشغيل المتوازي للمحولات)", "/vlab/machines/?t=nv7012"]);
 async function simsUI() {
   const say = (h, ok) => { const m = $("sm-msg"); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
-  let paid = [];
-  try { const c = await firebase.firestore().collection("config").doc("sims").get(); paid = (c.exists && c.data().paid) || []; } catch (e) {}
-  $("sm-rows").innerHTML = SIMS.map(([k, t, href]) => `<label><input type="checkbox" value="${esc(k)}"${paid.includes(k) ? " checked" : ""}> 💰 <a href="${esc(href)}" target="_blank" rel="noopener">${esc(t)}</a></label>`).join("");
+  let paid = [], trial = {};
+  try { const c = await firebase.firestore().collection("config").doc("sims").get(); if (c.exists) { paid = c.data().paid || []; trial = c.data().trial || {}; } } catch (e) {}
+  const mode = k => paid.includes(k) ? "paid" : trial[k] ? "trial" : "free";
+  $("sm-rows").style.display = "block";
+  $("sm-rows").innerHTML = `<table class="tbl"><tbody>${SIMS.map(([k, t, href]) => `<tr><td><a href="${esc(href)}" target="_blank" rel="noopener">${esc(t)}</a></td>
+    <td><select data-k="${esc(k)}"><option value="free"${mode(k) === "free" ? " selected" : ""}>${bi("مجانية", "Free")}</option><option value="paid"${mode(k) === "paid" ? " selected" : ""}>${bi("مدفوعة", "Paid")}</option><option value="trial"${mode(k) === "trial" ? " selected" : ""}>${bi("ساعات مجانية ثم اشتراك", "Free hours, then paid")}</option></select>
+    <input type="number" min="1" max="500" step="1" data-h="${esc(k)}" value="${trial[k] || 10}" style="width:70px${mode(k) === "trial" ? "" : ";display:none"}"> <small data-hl="${esc(k)}"${mode(k) === "trial" ? "" : " hidden"}>${bi("ساعة", "h")}</small></td></tr>`).join("")}</tbody></table>`;
+  $("sm-rows").querySelectorAll("select[data-k]").forEach(s => s.onchange = () => { const k = s.dataset.k, on = s.value === "trial";
+    $("sm-rows").querySelector(`[data-h="${k}"]`).style.display = on ? "" : "none"; $("sm-rows").querySelector(`[data-hl="${k}"]`).hidden = !on; });
   $("sm-save").onclick = async () => {
     const su = await X.siteUser; if (!su || !X.isAdmin(su)) return say(bi("سجّل الدخول في التطبيق بحساب المالك أولاً.", "Sign in to the app with the owner account first."));
-    const list = [...$("sm-rows").querySelectorAll("input:checked")].map(i => i.value);
-    try { await firebase.firestore().collection("config").doc("sims").set({paid: list, price: 1, by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()});
-      say(bi(`حُفظت: ${list.length} محاكاة مدفوعة، و${SIMS.length - list.length} مجانية.`, `Saved: ${list.length} paid, ${SIMS.length - list.length} free.`), true); } catch (e) { say(esc(e.code || String(e))); }
+    const P = [], Tr = {};
+    $("sm-rows").querySelectorAll("select[data-k]").forEach(s => { const k = s.dataset.k; if (s.value === "paid") P.push(k); if (s.value === "trial") Tr[k] = Math.max(1, +$("sm-rows").querySelector(`[data-h="${k}"]`).value || 10); });
+    try { await firebase.firestore().collection("config").doc("sims").set({paid: P, trial: Tr, price: 1, by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()});
+      paid = P; trial = Tr;
+      say(bi(`حُفظت: ${P.length} مدفوعة، و${Object.keys(Tr).length} بساعات مجانية، والباقي مجاني.`, `Saved: ${P.length} paid, ${Object.keys(Tr).length} with free hours, the rest free.`), true); } catch (e) { say(esc(e.code || String(e))); }
   };
 }
 
