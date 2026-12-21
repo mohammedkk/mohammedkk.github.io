@@ -117,6 +117,19 @@ const s=document.getElementById('shr');if(s)s.addEventListener('click',async()=>
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>"""
 
 
+def sync_sitenav():
+    """One main menu everywhere: stamp assets/sitenav.js's version where it is loaded, and copy its links into index.html."""
+    v = ver("assets/sitenav.js")
+    for f in ["assets/app.js", "index.html", "exam/me.html", "exam/teacher.html", "hub/index.html"]:
+        p = ROOT / f; t = p.read_text(encoding="utf-8"); t2 = re.sub(r"/assets/sitenav\.js\?v=\w+", "/assets/sitenav.js?v=" + v, t)
+        if t2 != t: p.write_text(t2, encoding="utf-8")
+    js = "global.window={};require(process.argv[1]);process.stdout.write(window.SiteNav.html(true))"
+    items = subprocess.run(["node", "-e", js, str(ROOT / "assets" / "sitenav.js")], capture_output=True, text=True, check=True).stdout
+    ix = ROOT / "index.html"; t = ix.read_text(encoding="utf-8")
+    t2 = re.sub(r"<!--sitenav-->.*?<!--/sitenav-->", lambda m: "<!--sitenav-->" + items + "<!--/sitenav-->", t, flags=re.S)
+    if t2 != t: ix.write_text(t2, encoding="utf-8")
+
+
 def page(path, title, desc, body, ld, crumbs, extra_head=""):
     """crumbs: list of (ar, en, url or None)."""
     url = f"{SITE}/{path}"
@@ -777,7 +790,7 @@ def del003_page():
 def write_sw(teach):
     arts = load_articles()
     pages = ["/", "/exam/", "/exam/teacher.html", "/exam/me.html", "/vlab/", "/vlab/machines/", "/vlab/comm/", "/vlab/del003/", "/vlab/net/", "/vlab/fund/"] + [f"/vlab/{x[0]}/" for x in XLABS if x[1]] + ["/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
-    assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", f"/assets/vlab-engine.js?v={ver('assets/vlab-engine.js')}", f"/assets/vlab-logic.js?v={ver('assets/vlab-logic.js')}", f"/assets/mlab.js?v={ver('assets/mlab.js')}", f"/assets/clab.js?v={ver('assets/clab.js')}", f"/assets/dlab.js?v={ver('assets/dlab.js')}", f"/assets/flab.js?v={ver('assets/flab.js')}", f"/assets/nlab.js?v={ver('assets/nlab.js')}", f"/assets/xlab-core.js?v={ver('assets/xlab-core.js')}", f"/assets/xlab-report.js?v={ver('assets/xlab-report.js')}"] + [f"/assets/{x[1]}.js?v={ver('assets/' + x[1] + '.js')}" for x in XLABS if x[1]] + [
+    assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", f"/assets/sitenav.js?v={ver('assets/sitenav.js')}", f"/assets/vlab-engine.js?v={ver('assets/vlab-engine.js')}", f"/assets/vlab-logic.js?v={ver('assets/vlab-logic.js')}", f"/assets/mlab.js?v={ver('assets/mlab.js')}", f"/assets/clab.js?v={ver('assets/clab.js')}", f"/assets/dlab.js?v={ver('assets/dlab.js')}", f"/assets/flab.js?v={ver('assets/flab.js')}", f"/assets/nlab.js?v={ver('assets/nlab.js')}", f"/assets/xlab-core.js?v={ver('assets/xlab-core.js')}", f"/assets/xlab-report.js?v={ver('assets/xlab-report.js')}"] + [f"/assets/{x[1]}.js?v={ver('assets/' + x[1] + '.js')}" for x in XLABS if x[1]] + [
               f"/assets/search-index.json?v={ver('assets/search-index.json')}", "/manifest.webmanifest",
               "/icons/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/icons/qr-android.svg", "/icons/qr-ios.svg", FONT_CSS] + FB_SDK
     # pictures the simulators and their cards draw, so the simulators look the same with no connection
@@ -830,6 +843,7 @@ self.addEventListener('fetch',e=>{
 
 
 def main():
+    sync_sitenav()
     teach = load_teach()
     (ROOT / "labs").mkdir(exist_ok=True)
     (ROOT / "sim").mkdir(exist_ok=True)

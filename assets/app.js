@@ -109,3 +109,8 @@ if (/^\/(?:labs|sim|vlab)\//.test(location.pathname)) {
   catalog.onload=catalog.onerror=()=>{const script=document.createElement("script");script.src="/hub/history-nav.js";document.head.append(script)};
   document.head.append(catalog);
 }
+
+/* The portal's one main menu (assets/sitenav.js), on every page that has the app shell. */
+if (!window.SiteNav && !document.querySelector('script[src^="/assets/sitenav.js"]')) {
+  const s = document.createElement("script"); s.src = "/assets/sitenav.js?v=07900777"; document.head.append(s);
+}
