@@ -668,7 +668,7 @@ function ctlOnline(ref, ex) {
 let stopScan = () => {};
 // a copy of the mark in the student's own results list (examResults/{uid}/r/{sid}); writes wait in the queue while offline
 const sendResult = (uid, sid, cfg, r) => {
-  const p = T.db.collection("examResults").doc(uid).collection("r").doc(sid).set({sid, from: T.tname || "", title: cfg.title || null, type: cfg.type, weight: cfg.weight, name: r.name || "", score: r.score, total: r.total, mark: r.mark, sP: r.sP ?? null, nP: r.nP ?? null, sT: r.sT ?? null, nT: r.nT ?? null, at: firebase.firestore.FieldValue.serverTimestamp()});
+  const p = T.db.collection("examResults").doc(uid).collection("r").doc(sid).set({sid, from: T.tname || "", title: cfg.title || null, type: cfg.type, weight: cfg.weight, name: r.name || "", score: r.score, total: r.total, mark: r.mark, sP: r.sP ?? null, nP: r.nP ?? null, sT: r.sT ?? null, nT: r.nT ?? null, classId: cfg.classId || "", at: firebase.firestore.FieldValue.serverTimestamp()});
   return navigator.onLine ? p : Promise.resolve();
 };
 function openOffline(sid) {

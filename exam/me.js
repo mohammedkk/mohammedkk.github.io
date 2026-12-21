@@ -186,17 +186,30 @@
         m.className = "msg ok"; m.innerHTML = bi("✅ أُرسل طلب الانضمام. تدخل الكلاس حين يوافق أستاذك.", "✅ Request sent. You are in once your teacher accepts."); $("me-code").value = ""; drawCls();
       } catch (e) { m.className = "msg err"; m.innerHTML = esc(e.code || String(e)); }
     };
+    const CLS_OF = {};
     const seen = (() => { try { return JSON.parse(localStorage.getItem("exam-seen-msgs") || "{}"); } catch (e) { return {}; } })();
     db.collection("examResults").doc(u.uid).collection("r").orderBy("at", "desc").limit(100).onSnapshot(q => {
       if (q.empty) { $("me-msgs").innerHTML = `<p style="opacity:.75">${bi("لا توجد درجات بعد. ستصلك هنا رسالة بعد كل امتحان يصحّحه أستاذك.", "No marks yet. A message arrives here after each exam your teacher marks.")}</p>`; $("me-sum").innerHTML = ""; return; }
       let sumPct = 0, n = 0;
-      $("me-msgs").innerHTML = q.docs.map(d => { const r = d.data(), ty = X.typeName(r.type), t = r.title || {}, isNew = !seen[d.id];
+      // marks grouped by class: each result carries classId (older ones: read it from the exam)
+      const one = d => { const r = d.data(), ty = X.typeName(r.type), t = r.title || {}, isNew = !seen[d.id];
         if (r.total) { sumPct += r.score / r.total; n++; }
         return `<div style="margin:10px 0;padding:12px;border:1px solid rgba(127,127,127,.3);border-radius:12px${isNew ? ";border-color:#d9692e" : ""}">
           ${isNew ? `<span class="tag" style="background:#d9692e;color:#fff">${bi("جديد", "New")}</span> ` : ""}<b>${bi(esc(t.ar || ""), esc(t.en || ""))}</b> · ${bi(esc(ty[0]), esc(ty[1]))}
           <div style="opacity:.75;font-size:.9em">${bi("من:", "From:")} ${esc(r.from || bi("أستاذ المادة", "Your teacher"))}${r.at ? " · " + fmt(r.at) : ""}</div>
           <div style="margin-top:6px">${bi("الدرجة", "Mark")}: <b>${r.mark ?? "—"}</b> ${bi("من", "of")} ${r.weight ?? "—"} · ${r.score}/${r.total}
-          ${r.nP != null ? ` · ${bi("العملي", "Practical")} ${r.sP}/${r.nP} · ${bi("النظري", "Theory")} ${r.sT}/${r.nT}` : ""}</div></div>`; }).join("");
+          ${r.nP != null ? ` · ${bi("العملي", "Practical")} ${r.sP}/${r.nP} · ${bi("النظري", "Theory")} ${r.sT}/${r.nT}` : ""}</div></div>`; };
+      const rows = q.docs.map(d => ({d, html: one(d)}));
+      (async () => {
+        const groups = {};
+        for (const {d, html} of rows) { let c = d.data().classId;
+          if (c === undefined) { c = CLS_OF[d.id]; if (c === undefined) { const e = await db.collection("exams").doc(d.id).get().catch(() => null); c = CLS_OF[d.id] = (e && e.exists && e.data().classId) || ""; } }
+          (groups[c || ""] = groups[c || ""] || []).push(html); }
+        const names = {}; await Promise.all(Object.keys(groups).filter(Boolean).map(async c => { const x = await db.collection("classes").doc(c).get().catch(() => null); names[c] = x && x.exists ? x.data() : {}; }));
+        $("me-msgs").innerHTML = Object.keys(groups).sort((x, y) => (x ? 0 : 1) - (y ? 0 : 1)).map(c => `<div style="margin:14px 0 4px;font-weight:700">${c
+          ? `🏫 ${esc(names[c].name || "")}${names[c].subjectName ? " · " + esc(names[c].subjectName) : ""}${names[c].teacher ? ` <small style="opacity:.7">(${esc(names[c].teacher)})</small>` : ""}`
+          : `📄 ${bi("امتحانات خارج الكلاسات", "Exams outside classes")}`}</div>${groups[c].join("")}`).join("");
+      })();
       $("me-sum").innerHTML = `<p>${bi(`عدد الامتحانات: <b>${q.size}</b> · معدّل الإجابات الصحيحة: <b>${n ? Math.round(sumPct / n * 100) : 0}%</b>`, `Exams: <b>${q.size}</b> · average correct: <b>${n ? Math.round(sumPct / n * 100) : 0}%</b>`)}</p>`;
       q.docs.forEach(d => seen[d.id] = 1); try { localStorage.setItem("exam-seen-msgs", JSON.stringify(seen)); } catch (e) {}
     }, e => { $("me-msgs").innerHTML = esc(e.code || String(e)); });

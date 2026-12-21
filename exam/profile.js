@@ -1,0 +1,244 @@
+// "ملفي" (part two): the public profile card and private messages, on the exam project (exam-test2026).
+//   profiles/{uid}  : name, @handle, bio, photo (a small JPEG kept in the document), role, joined, lastSeen
+//   handles/{handle}: {uid} – one owner per handle, so "@ali_k" always means one person
+//   chats/{a_b}     : a private conversation between two users (uids sorted), with the last line and unread counts
+//   chats/{a_b}/m/* : its messages
+// Approved students, teachers and the owner may start a conversation; anyone may answer one opened with them.
+(() => {
+  const X = window.EXAM, $ = id => document.getElementById(id), bi = X.bi, esc = X.esc;
+  if (typeof EXA === "undefined") return;
+  const db = EXA.firestore(), auth = EXA.auth(), FV = firebase.firestore.FieldValue;
+  const low = s => (s || "").trim().toLowerCase();
+  const ROLE = {own: ["المالك", "Owner", "#7a2fb8"], tch: ["أستاذ", "Teacher", "#1f57c8"], stu: ["طالب", "Student", "#1f7a5a"], sub: ["مسجّل", "Registered", "#5f6b73"]};
+  const badge = r => { const x = ROLE[r] || ROLE.sub; return `<span style="display:inline-block;padding:1px 9px;border-radius:999px;font-size:.78em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
+  const L = () => document.documentElement.dataset.lang === "en" ? "en-GB" : "ar-IQ";
+  const toD = t => !t ? null : t.toDate ? t.toDate() : new Date(t);
+  const fmtDay = t => { const d = toD(t); return d ? new Intl.DateTimeFormat(L(), {dateStyle: "medium", timeZone: "Asia/Baghdad"}).format(d) : "—"; };
+  const fmtTime = t => { const d = toD(t); return d ? new Intl.DateTimeFormat(L(), {dateStyle: "short", timeStyle: "short", timeZone: "Asia/Baghdad"}).format(d) : ""; };
+  const ago = t => { const d = toD(t); if (!d) return "—"; const s = (Date.now() - d) / 1000;
+    if (s < 180) return bi("متصل الآن", "online now"); if (s < 3600) return bi(`قبل ${Math.round(s / 60)} دقيقة`, `${Math.round(s / 60)} min ago`);
+    if (s < 86400) return bi(`قبل ${Math.round(s / 3600)} ساعة`, `${Math.round(s / 3600)} h ago`); return fmtTime(d); };
+  const okPhoto = p => typeof p === "string" && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(p) ? p : "";
+  const avatar = (p, size = 84) => { const src = okPhoto(p && p.photo), n = (p && p.name || "?").trim();
+    return src ? `<img src="${src}" alt="" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;flex:none;border:2px solid rgba(127,127,127,.35)">`
+      : `<span style="width:${size}px;height:${size}px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;background:#0b4f6c;color:#fff;font-weight:700;font-size:${Math.round(size / 2.4)}px">${esc(n.slice(0, 1))}</span>`; };
+  const HANDLE = /^[a-z0-9_.]{3,20}$/;
+  const chatId = (a, b) => a < b ? a + "_" + b : b + "_" + a;
+  const qp = new URLSearchParams(location.search);
+
+  // places on the page: profile card first, then the page's own sections, then messages and teams
+  const box = id => { let e = $(id); if (!e) { e = document.createElement("div"); e.id = id; } return e; };
+  const prof = box("me-prof"), chat = box("me-chat"), team = box("me-team");
+  const body = $("me-body"); if (body) { body.before(prof); body.after(chat); chat.after(team); }
+  const style = document.createElement("style");
+  style.textContent = `.pf-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.pf-meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.92em;opacity:.85;margin-top:8px}
+.pf-bio{white-space:pre-wrap;margin:10px 0 0}.pf-h{direction:ltr;unicode-bidi:isolate;opacity:.8}
+.ch-wrap{display:grid;grid-template-columns:minmax(200px,260px) 1fr;gap:12px;min-height:360px}@media(max-width:700px){.ch-wrap{grid-template-columns:1fr}}
+.ch-list{border:1px solid rgba(127,127,127,.3);border-radius:12px;overflow:auto;max-height:460px}.ch-it{display:flex;gap:10px;align-items:center;padding:10px;cursor:pointer;border-bottom:1px solid rgba(127,127,127,.18)}
+.ch-it:hover,.ch-it.on{background:rgba(11,79,108,.10)}.ch-it .t{flex:1;min-width:0}.ch-it .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-n{background:#d9692e;color:#fff;border-radius:999px;font-size:12px;font-weight:700;padding:1px 7px}
+.ch-pane{border:1px solid rgba(127,127,127,.3);border-radius:12px;display:flex;flex-direction:column;min-height:360px;max-height:520px}
+.ch-top{display:flex;gap:10px;align-items:center;padding:10px;border-bottom:1px solid rgba(127,127,127,.2)}.ch-msgs{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
+.ch-b{max-width:78%;padding:8px 12px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word;line-height:1.5}.ch-b small{display:block;opacity:.65;font-size:11px;margin-top:2px}
+.ch-b.me{align-self:flex-end;background:#0b4f6c;color:#fff;border-end-end-radius:4px}.ch-b.them{align-self:flex-start;background:rgba(127,127,127,.16);border-end-start-radius:4px}
+.ch-send{display:flex;gap:8px;padding:10px;border-top:1px solid rgba(127,127,127,.2)}.ch-send textarea{flex:1;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid rgba(127,127,127,.4);resize:none;background:transparent;color:inherit}
+.pf-dlg textarea,.pf-dlg input[type=text]{font:inherit;font-size:16px;padding:9px 11px;border-radius:10px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;width:100%;box-sizing:border-box}`;
+  document.head.appendChild(style);
+
+  let ME = null, MYP = null, unsubChats = null, unsubMsgs = null, seenT = null, openId = "";
+
+  // ---------- my role, worked out from the lists the rules check ----------
+  async function myRole(u) {
+    if (X.isAdmin(u)) return "own";
+    const em = low(u.email), g = c => db.collection(c).doc(em).get().then(x => x.exists).catch(() => false);
+    const [t, a] = await Promise.all([g("teachers"), g("approved")]);
+    return t ? "tch" : a ? "stu" : "sub";
+  }
+  async function claimHandle(uid, want) {
+    for (let i = 0; i < 6; i++) {
+      const h = i ? (want.slice(0, 15) + Math.floor(Math.random() * 9000 + 1000)).slice(0, 20) : want;
+      const ref = db.collection("handles").doc(h);
+      try { const ok = await db.runTransaction(async tx => { const d = await tx.get(ref); if (d.exists) return d.data().uid === uid; tx.set(ref, {uid}); return true; }); if (ok) return h; } catch (e) {}
+    }
+    return "";
+  }
+  // make or refresh my profile: role, name, joined (from the app account), last seen
+  async function ensureMine(u) {
+    const ref = db.collection("profiles").doc(u.uid), d = await ref.get().catch(() => null), old = d && d.exists ? d.data() : null;
+    const role = await myRole(u), su = await X.siteUser.catch(() => null);
+    let name = (old && old.name) || "";
+    if (!name) { const em = low(u.email);
+      const src = role === "tch" ? await db.collection("teachers").doc(em).get().catch(() => null) : role === "stu" ? await db.collection("approved").doc(em).get().catch(() => null) : null;
+      name = (src && src.exists && src.data().name) || (su && su.displayName) || u.displayName || em.split("@")[0]; }
+    let handle = old && old.handle;
+    if (!handle) { const base = low(u.email).split("@")[0].replace(/[^a-z0-9_.]/g, "").slice(0, 16).padEnd(3, "0"); handle = await claimHandle(u.uid, base); }
+    const joined = (su && su.metadata && su.metadata.creationTime) ? new Date(su.metadata.creationTime) : (old && old.joined) || new Date();
+    const p = {email: low(u.email), name: String(name).slice(0, 80), handle: handle || "", bio: (old && old.bio) || "", role, joined: old && old.joined ? old.joined : joined, lastSeen: FV.serverTimestamp()};
+    if (old && old.photo) p.photo = old.photo;
+    await ref.set(p).catch(e => console.warn("profile", e.code || e));
+    return Object.assign({}, p, {lastSeen: new Date()});
+  }
+
+  // ---------- the profile card ----------
+  function drawCard(el, p, mine) {
+    el.innerHTML = `<div class="card"><div class="pf-head">${avatar(p, 92)}<div style="flex:1;min-width:200px">
+      <h2 style="margin:0">${esc(p.name || "")} ${badge(p.role)}</h2>
+      <div class="pf-h">@${esc(p.handle || "—")}</div>
+      <div class="pf-meta"><span>🗓️ ${bi("سجّل في التطبيق:", "Joined:")} <b>${fmtDay(p.joined)}</b></span><span>🟢 ${bi("آخر ظهور:", "Last seen:")} <b>${ago(p.lastSeen)}</b></span></div></div>
+      <div class="row" style="gap:8px">${mine ? `<button class="btn ghost" type="button" id="pf-edit">✏️ ${bi("تعديل الملف", "Edit profile")}</button>
+        <button class="btn ghost" type="button" id="pf-share">🔗 ${bi("رابط ملفي", "My profile link")}</button>`
+        : `<button class="btn" type="button" id="pf-msg">💬 ${bi("مراسلة", "Message")}</button>`}</div></div>
+      ${p.bio ? `<p class="pf-bio">${esc(p.bio)}</p>` : mine ? `<p class="pf-bio" style="opacity:.6">${bi("أضف نبذة عنك من «تعديل الملف».", "Add a short bio from “Edit profile”.")}</p>` : ""}
+      <div id="pf-dlg"></div></div>`;
+    if (mine) {
+      $("pf-edit").onclick = () => editDlg(p);
+      $("pf-share").onclick = async () => { const link = location.origin + "/exam/me.html?u=" + encodeURIComponent(p.handle);
+        try { if (navigator.share) await navigator.share({title: p.name, url: link}); else { await navigator.clipboard.writeText(link); $("pf-share").textContent = "✓ " + link; } } catch (e) {} };
+    } else $("pf-msg").onclick = () => { openChatWith(p.uid, p); chat.scrollIntoView({behavior: "smooth"}); };
+  }
+  // photo: cut to a square, shrink to 256 px JPEG, keep it under 80 KB in the profile document
+  const shrink = f => new Promise((res, rej) => { const r = new FileReader(); r.onerror = rej; r.onload = () => { const im = new Image(); im.onerror = rej; im.onload = () => {
+    const s = Math.min(im.width, im.height), c = document.createElement("canvas"); c.width = c.height = 256;
+    c.getContext("2d").drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, 256, 256);
+    let q = .85, out = c.toDataURL("image/jpeg", q); while (out.length > 80000 && q > .3) { q -= .1; out = c.toDataURL("image/jpeg", q); } res(out); }; im.src = r.result; }; r.readAsDataURL(f); });
+  function editDlg(p) {
+    let photo = p.photo || "";
+    $("pf-dlg").innerHTML = `<div class="pf-dlg" style="margin-top:14px;border-top:1px solid rgba(127,127,127,.25);padding-top:14px">
+      <div class="row" style="align-items:center"><span id="pf-av">${avatar({photo, name: p.name}, 72)}</span>
+        <label class="btn ghost" style="flex:none;flex-direction:row;cursor:pointer">📷 ${bi("اختيار صورة", "Choose photo")}<input type="file" accept="image/*" id="pf-file" hidden></label>
+        <button class="btn ghost" type="button" id="pf-nophoto">${bi("إزالة الصورة", "Remove photo")}</button></div>
+      <label style="margin-top:12px">${bi("الاسم الظاهر", "Display name")}<input type="text" id="pf-name" maxlength="80" value="${esc(p.name || "")}"></label>
+      <label style="margin-top:10px">${bi("اسم المستخدم (يوزر): أحرف إنجليزية صغيرة وأرقام و _ و .", "Username: a–z, 0–9, _ and .")}<input type="text" id="pf-handle" dir="ltr" maxlength="20" value="${esc(p.handle || "")}"></label>
+      <label style="margin-top:10px">${bi("النبذة (بايو)", "Bio")}<textarea id="pf-bio" rows="3" maxlength="300">${esc(p.bio || "")}</textarea></label>
+      <div class="row" style="margin-top:10px"><button class="btn" type="button" id="pf-save">${bi("حفظ", "Save")}</button><button class="btn ghost" type="button" id="pf-cancel">${bi("إلغاء", "Cancel")}</button></div>
+      <p class="msg" id="pf-m" hidden></p></div>`;
+    const say = (h, ok) => { const m = $("pf-m"); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
+    $("pf-file").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { photo = await shrink(f); $("pf-av").innerHTML = avatar({photo, name: p.name}, 72); } catch (x) { say(bi("تعذّرت قراءة الصورة.", "Could not read the image.")); } };
+    $("pf-nophoto").onclick = () => { photo = ""; $("pf-av").innerHTML = avatar({name: p.name}, 72); };
+    $("pf-cancel").onclick = () => { $("pf-dlg").innerHTML = ""; };
+    $("pf-save").onclick = async () => {
+      const name = $("pf-name").value.trim().slice(0, 80), h = low($("pf-handle").value), bio = $("pf-bio").value.trim().slice(0, 300);
+      if (!name) return say(bi("اكتب اسمك.", "Type your name."));
+      if (!HANDLE.test(h)) return say(bi("اسم المستخدم من 3 إلى 20: أحرف إنجليزية صغيرة وأرقام و _ و . فقط.", "Username: 3–20 of a–z, 0–9, _ and ."));
+      try {
+        if (h !== p.handle) {
+          const nref = db.collection("handles").doc(h);
+          await db.runTransaction(async tx => { const d = await tx.get(nref); if (d.exists && d.data().uid !== ME.uid) throw new Error("taken"); tx.set(nref, {uid: ME.uid}); });
+          if (p.handle) db.collection("handles").doc(p.handle).delete().catch(() => {});
+        }
+        const upd = {name, handle: h, bio, lastSeen: FV.serverTimestamp()};
+        upd.photo = photo ? photo : FV.delete();
+        await db.collection("profiles").doc(ME.uid).update(upd);
+        Object.assign(MYP, {name, handle: h, bio, photo});
+        if (!photo) delete MYP.photo;
+        drawCard(prof, MYP, true);
+      } catch (e) { say(e.message === "taken" ? bi("اسم المستخدم هذا مأخوذ. جرّب غيره.", "That username is taken.") : esc(e.code || e.message || String(e))); }
+    };
+  }
+
+  // ---------- private messages ----------
+  const canStart = () => MYP && MYP.role !== "sub";
+  const PCACHE = {};
+  const profOf = async uid => PCACHE[uid] || (PCACHE[uid] = db.collection("profiles").doc(uid).get().then(d => d.exists ? Object.assign({uid}, d.data()) : {uid, name: "?"}).catch(() => ({uid, name: "?"})));
+  function drawChatShell() {
+    chat.innerHTML = `<div class="card"><h2 style="margin-top:0">💬 ${bi("الرسائل الخاصة", "Private messages")} <span id="ch-tot"></span></h2>
+      ${canStart() ? `<div class="row" style="margin-bottom:10px"><label style="flex:1 1 240px">${bi("مراسلة شخص باسم المستخدم (@يوزر)", "Message someone by username (@handle)")}<input type="text" id="ch-to" dir="ltr" placeholder="@username" maxlength="21"></label>
+        <button class="btn" type="button" id="ch-go">${bi("فتح المحادثة", "Open chat")}</button></div><p class="msg err" id="ch-err" hidden></p>`
+      : `<p class="msg" style="margin-top:0">${bi("تستطيع بدء المراسلة بعد اعتماد حسابك طالباً أو أستاذاً. يمكنك الآن الرد على من يراسلك.", "You can start chats once your account is approved as a student or teacher. You can already answer anyone who writes to you.")}</p>`}
+      <div class="ch-wrap"><div class="ch-list" id="ch-list"><p style="padding:10px;opacity:.7;margin:0">${bi("لا توجد محادثات بعد.", "No chats yet.")}</p></div>
+      <div class="ch-pane" id="ch-pane"><div style="margin:auto;opacity:.6;padding:20px;text-align:center">${bi("اختر محادثة أو ابدأ واحدة.", "Pick a chat or start one.")}</div></div></div></div>`;
+    if (canStart()) { const go = async () => { const e = $("ch-err"); e.hidden = true;
+        const h = low($("ch-to").value).replace(/^@/, "");
+        if (!HANDLE.test(h)) { e.hidden = false; e.innerHTML = bi("اكتب اسم مستخدم صحيحاً.", "Type a valid username."); return; }
+        const d = await db.collection("handles").doc(h).get().catch(() => null);
+        if (!d || !d.exists) { e.hidden = false; e.innerHTML = bi("لا يوجد مستخدم بهذا الاسم.", "No user with that username."); return; }
+        if (d.data().uid === ME.uid) { e.hidden = false; e.innerHTML = bi("هذا أنت 🙂", "That is you 🙂"); return; }
+        $("ch-to").value = ""; openChatWith(d.data().uid); };
+      $("ch-go").onclick = go; $("ch-to").onkeydown = e => { if (e.key === "Enter") go(); }; }
+  }
+  function listenChats() {
+    if (unsubChats) unsubChats();
+    unsubChats = db.collection("chats").where("members", "array-contains", ME.uid).onSnapshot(async q => {
+      const docs = q.docs.map(d => Object.assign({id: d.id}, d.data())).sort((a, b) => (toD(b.at) || 0) - (toD(a.at) || 0));
+      let tot = 0;
+      const items = await Promise.all(docs.map(async c => { const other = c.members.find(x => x !== ME.uid), p = await profOf(other), n = (c.unread && c.unread[ME.uid]) || 0; tot += n;
+        return `<div class="ch-it${c.id === openId ? " on" : ""}" data-u="${esc(other)}">${avatar(p, 40)}<div class="t"><div><b>${esc(p.name || "")}</b></div>
+          <div style="opacity:.7;font-size:.88em">${c.by === ME.uid ? bi("أنت: ", "You: ") : ""}${esc((c.last || "").slice(0, 60))}</div></div>${n ? `<span class="ch-n">${n}</span>` : ""}</div>`; }));
+      const list = $("ch-list"); if (!list) return;
+      if (items.length) list.innerHTML = items.join("");
+      list.querySelectorAll(".ch-it").forEach(it => it.onclick = () => openChatWith(it.dataset.u));
+      $("ch-tot").innerHTML = tot ? `<span class="ch-n">${tot}</span>` : "";
+      try { document.title = (tot ? `(${tot}) ` : "") + document.title.replace(/^\(\d+\) /, ""); } catch (e) {}
+    }, e => console.warn("chats", e.code || e));
+  }
+  async function openChatWith(other, known) {
+    const id = chatId(ME.uid, other), ref = db.collection("chats").doc(id), p = known || await profOf(other);
+    openId = id; document.querySelectorAll(".ch-it").forEach(x => x.classList.toggle("on", x.dataset.u === other));
+    let exists = false; try { exists = (await ref.get()).exists; } catch (e) {}
+    const pane = $("ch-pane"); if (!pane) return;
+    pane.innerHTML = `<div class="ch-top">${avatar(p, 40)}<div style="flex:1;min-width:0"><b>${esc(p.name || "")}</b> ${badge(p.role)}
+        <div style="font-size:.85em;opacity:.75"><a href="?u=${encodeURIComponent(p.handle || "")}" class="pf-h">@${esc(p.handle || "")}</a> · ${ago(p.lastSeen)}</div></div></div>
+      <div class="ch-msgs" id="ch-msgs">${exists ? "" : `<p style="opacity:.6;text-align:center;margin:auto">${canStart() ? bi("اكتب أول رسالة.", "Write the first message.") : bi("لا تستطيع بدء محادثة قبل اعتماد حسابك.", "You can't start a chat before your account is approved.")}</p>`}</div>
+      <div class="ch-send"><textarea id="ch-txt" rows="2" maxlength="2000" placeholder="${document.documentElement.dataset.lang === "en" ? "Message…" : "اكتب رسالتك…"}"${!exists && !canStart() ? " disabled" : ""}></textarea>
+        <button class="btn" type="button" id="ch-snd"${!exists && !canStart() ? " disabled" : ""}>${bi("إرسال", "Send")}</button></div>`;
+    if (unsubMsgs) unsubMsgs();
+    if (exists) { listenMsgs(ref); ref.update({["unread." + ME.uid]: 0}).catch(() => {}); }
+    const send = async () => {
+      const t = $("ch-txt").value.trim().slice(0, 2000); if (!t) return;
+      $("ch-snd").disabled = true;
+      try {
+        if (!exists) { const m = [ME.uid, other].sort(); await ref.set({members: m, last: "", at: FV.serverTimestamp(), by: ME.uid, unread: {[m[0]]: 0, [m[1]]: 0}}); exists = true; listenMsgs(ref); }
+        await ref.collection("m").add({from: ME.uid, text: t, at: FV.serverTimestamp()});
+        await ref.update({last: t.slice(0, 120), at: FV.serverTimestamp(), by: ME.uid, ["unread." + other]: FV.increment(1)});
+        $("ch-txt").value = "";
+      } catch (e) { alert(e.code || e.message || e); }
+      $("ch-snd").disabled = false; $("ch-txt").focus();
+    };
+    $("ch-snd").onclick = send;
+    $("ch-txt").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && matchMedia("(pointer:fine)").matches) { e.preventDefault(); send(); } };
+  }
+  function listenMsgs(ref) {
+    if (unsubMsgs) unsubMsgs();
+    unsubMsgs = ref.collection("m").orderBy("at", "asc").limitToLast(200).onSnapshot(q => {
+      const box = $("ch-msgs"); if (!box) return;
+      box.innerHTML = q.docs.map(d => { const m = d.data(), me = m.from === ME.uid;
+        return `<div class="ch-b ${me ? "me" : "them"}">${esc(m.text || "")}<small>${fmtTime(m.at)}</small></div>`; }).join("");
+      box.scrollTop = box.scrollHeight;
+      if (q.docChanges().some(c => c.type === "added" && c.doc.data().from !== ME.uid)) ref.update({["unread." + ME.uid]: 0}).catch(() => {});
+    }, e => console.warn("msgs", e.code || e));
+  }
+
+  // ---------- teams: next update ----------
+  const drawTeam = () => { team.innerHTML = `<div class="card" style="opacity:.85"><h2 style="margin-top:0">👥 ${bi("فِرَق العمل", "Teams")} <span class="tag">${bi("قريباً", "Coming soon")}</span></h2>
+    <p style="margin:0">${bi("في التحديث القادم: طلاب المرحلة الثانية فما فوق يُنشئون فِرق عمل ويضيفون زملاءهم، وتظهر فرقك هنا.", "Next update: students from the second year up create teams and add classmates; your teams appear here.")}</p></div>`; };
+
+  // ---------- someone else's profile: ?u=handle ----------
+  async function showOther(h) {
+    const d = await db.collection("handles").doc(low(h)).get().catch(() => null);
+    if (!d || !d.exists) { prof.innerHTML = `<div class="card"><p class="msg err" style="margin:0">${bi("لا يوجد مستخدم بهذا الاسم.", "No user with that username.")}</p></div>`; return; }
+    if (d.data().uid === ME.uid) { history.replaceState(null, "", location.pathname); return start(); }
+    const p = Object.assign({uid: d.data().uid}, (await db.collection("profiles").doc(d.data().uid).get()).data() || {});
+    drawCard(prof, p, false);
+    ["me-body", "me-sub", "me-qrjoin", "me-level", "team-root"].forEach(id => { const e = $(id); if (e) e.hidden = true; });
+    team.innerHTML = "";
+    prof.insertAdjacentHTML("beforeend", `<p><a class="btn ghost" href="/exam/me.html">← ${bi("ملفي", "My profile")}</a></p>`);
+  }
+
+  async function start() {
+    MYP = await ensureMine(ME);
+    const h = qp.get("u");
+    drawChatShell(); listenChats();
+    if (h && low(h) !== MYP.handle) return showOther(h);
+    drawCard(prof, MYP, true);
+    const w = qp.get("chat"); if (w) { const d = await db.collection("handles").doc(low(w)).get().catch(() => null); if (d && d.exists) openChatWith(d.data().uid); }
+  }
+  auth.onAuthStateChanged(async u => {
+    if (unsubChats) unsubChats(); if (unsubMsgs) unsubMsgs(); clearInterval(seenT); unsubChats = unsubMsgs = null;
+    prof.innerHTML = chat.innerHTML = team.innerHTML = ""; ME = MYP = null;
+    if (!u) return;
+    const ver = u.emailVerified || (u.providerData || []).some(p => p.providerId === "google.com"); if (!ver) return;
+    const su = await X.siteUser.catch(() => null); if (!su || low(su.email) !== low(u.email)) return;
+    ME = u; await start().catch(e => console.warn("profile", e));
+    seenT = setInterval(() => { if (!document.hidden && ME) db.collection("profiles").doc(ME.uid).update({lastSeen: FV.serverTimestamp()}).catch(() => {}); }, 120000);
+  });
+})();
