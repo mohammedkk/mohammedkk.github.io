@@ -84,6 +84,10 @@
     return {email: low(u.email), name: u.displayName || low(u.email).split("@")[0], handle: "", bio: "", role: "sub", offline: true}; };
   const keepProf = (uid, p) => { const c = Object.assign({}, p, {joined: (toD(p.joined) || new Date()).getTime(), lastSeen: Date.now()});
     try { localStorage.setItem(KP(uid), JSON.stringify(c)); } catch (e) { try { delete c.photo; localStorage.setItem(KP(uid), JSON.stringify(c)); } catch (x) {} } };
+  // the name on the profile is THE name: the app account (users/{uid}.name, read by the owner's lists and dashboards) follows it
+  const syncName = async (u, name) => { name = String(name || "").trim().slice(0, 60); if (!name) return;
+    try { localStorage.setItem("mhk-pname:" + low(u.email), name); } catch (e) {}
+    try { const su = await X.siteUser; if (su && low(su.email) === low(u.email)) await firebase.firestore().collection("users").doc(su.uid).set({name}, {merge: true}); } catch (e) {} };
   async function ensureMine(u) {
     const ref = db.collection("profiles").doc(u.uid), d = await ref.get().catch(() => "x");
     // unreadable (offline): writing now would replace the saved profile (bio, @username, photo) with an empty one once back online
@@ -111,7 +115,7 @@
     if (!p.photo) delete p.photo;
     // until the new rules are published, fall back to the older set of fields
     const BASE = ["email", "name", "handle", "bio", "photo", "role", "joined", "lastSeen"];
-    keepProf(u.uid, p);
+    keepProf(u.uid, p); syncName(u, p.name);
     // not awaited: if the connection drops here the page still opens; the write goes out when it comes back
     ref.set(p).catch(() => ref.set(Object.fromEntries(Object.entries(p).filter(([k]) => BASE.includes(k))))).catch(e => console.warn("profile", e.code || e));
     return Object.assign({}, p, {lastSeen: new Date(), min}, !p.photo && g ? {gphoto: g} : {});
@@ -316,6 +320,7 @@
         document.querySelectorAll("#pf-dlg [data-ac]").forEach(i => { const v = i.value.trim().slice(0, 100); ac[i.dataset.ac] = v; upd[i.dataset.ac] = v || FV.delete(); });
         upd.photo = photo ? photo : FV.delete();
         await db.collection("profiles").doc(ME.uid).update(upd);
+        syncName(ME, name);
         Object.assign(MYP, {name, handle: h, bio, photo}, ac); Object.keys(ac).forEach(k => { if (!ac[k]) delete MYP[k]; });
         if (!photo) delete MYP.photo;
         drawCard(prof, MYP, true);

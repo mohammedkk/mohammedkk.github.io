@@ -758,7 +758,10 @@ auth.onAuthStateChanged(async u => {
 auth.onAuthStateChanged(u => {
   if (!u || !db) return; let k = "mhk-seen-" + u.uid;
   try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch (e) {}
-  db.collection("users").doc(u.uid).set({name: nameOf(u).slice(0, 60), email: u.email || "", lastSeen: TS()}, {merge: true}).catch(() => {});   // merge keeps usageMin
+  let pn = ""; try { pn = localStorage.getItem("mhk-pname:" + (u.email || "").toLowerCase()) || ""; } catch (e) {}
+  // the profile's name (set in "Edit profile") wins over the Google name; with none known yet, the stored name is left as it is
+  const x = {email: u.email || "", lastSeen: TS()}; if (pn) x.name = pn.slice(0, 60);
+  db.collection("users").doc(u.uid).get().then(d => { if (!pn && !(d.exists && d.data().name)) x.name = nameOf(u).slice(0, 60); return db.collection("users").doc(u.uid).set(x, {merge: true}); }).catch(() => {});   // merge keeps usageMin
 });
 
 /* ---------- owner dashboard ---------- */
@@ -825,6 +828,10 @@ function adminPage() {
         const n = Object.keys(x.done || {}).length, p = per[lab] || (per[lab] = {students: 0, done: 0, qn: 0, qsum: 0});
         p.students++; p.done += n; st.done += n; st.labs++;
         if (x.quiz) { p.qn++; p.qsum += x.quiz.best / x.quiz.n; st.quizzes++; } });
+      // the name each person keeps on their profile (exam project) is the one shown here
+      try { const ea = examApp(); if (ea) { const pq = await ea.firestore().collection("profiles").get(), PN = {};
+        pq.forEach(d => { const x = d.data(); if (x.email && x.name) PN[String(x.email).toLowerCase()] = x.name; });
+        Object.values(S).forEach(s => { const n = PN[String(s.email || "").toLowerCase()]; if (n) s.name = n; }); } } catch (e) {}
       const students = Object.entries(S).filter(([id, s]) => !isAdmin({email: s.email}));
       const week = Date.now() - 7 * 864e5;
       const active = students.filter(([, s]) => s.lastSeen && s.lastSeen.toMillis() > week).length;
