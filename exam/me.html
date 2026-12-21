@@ -1,47 +1,14 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-lang="ar">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ملفي | My profile – بوابة الهندسة الكهربائية</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>صفحتي | My page – بوابة الهندسة الكهربائية</title>
 <meta name="robots" content="noindex">
-<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#0b4f6c">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/sub.css">
-<link rel="stylesheet" href="/exam/exam.css">
-<script>(()=>{const r=document.documentElement;let l='ar',m='auto';try{l=localStorage.getItem('mhk-lang')||'ar';m=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
-r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
-const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
-r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</script>
+<link rel="canonical" href="https://mohammedkk.github.io/account.html">
+<!-- "ملفي" is now part of "صفحتي" (/account.html); old links, QR codes (?join=), profile links (?u=) and chat links (?chat=) keep working -->
+<script>location.replace("/account.html" + location.search + location.hash);</script>
+<meta http-equiv="refresh" content="0;url=/account.html">
 </head>
-<body>
-<header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
-<div class="acts"><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
-<main class="ex" id="app">
-<h1><span lang="ar">👤 ملفي</span><span lang="en">👤 My profile</span></h1>
-<p class="lead"><span lang="ar">الملف الكامل للطالب والأستاذ المعتمدَين: معلوماتك، وامتحاناتك، ورسائل الدرجات من أستاذك.</span><span lang="en">The full profile for approved students and teachers: your details, your exams and mark messages from your teacher.</span></p>
-<div id="me-qrjoin"></div>
-<div id="me-auth"></div>
-<div id="me-body"></div>
-<div id="me-sub"></div>
-</main>
-<script src="/exam/exam-core.js?v=37fef7f0"></script>
-<script src="/exam/lib/jsQR.min.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="/assets/alerts.js?v=507ad6a3"></script>
-<script src="/exam/exam-fb.js?v=6a215bde"></script>
-<script src="/assets/bell.js?v=7d717a04"></script>
-<script src="/exam/owner-live.js?v=40c24f6a"></script>
-<script src="/exam/me.js?v=762d8b77"></script>
-<script src="/exam/profile.js?v=3e2517a8"></script>
-<script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
-b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>
-<script src="/assets/sitenav.js?v=b3a63e08"></script>
-</body>
+<body><p style="font-family:sans-serif;text-align:center;margin-top:40px"><a href="/account.html">صفحتي · My page</a></p></body>
 </html>

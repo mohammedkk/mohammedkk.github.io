@@ -95,13 +95,13 @@
       <div class="pf-h">@${esc(p.handle || "—")}</div>
       <div class="pf-meta"><span>🗓️ ${bi("سجّل في التطبيق:", "Joined:")} <b>${fmtDay(p.joined)}</b></span><span>🟢 ${bi("آخر ظهور:", "Last seen:")} <b>${ago(p.lastSeen)}</b></span></div></div>
       <div class="row" style="gap:8px">${mine ? `<button class="btn ghost" type="button" id="pf-edit">✏️ ${bi("تعديل الملف", "Edit profile")}</button>
-        <button class="btn ghost" type="button" id="pf-share">🔗 ${bi("رابط ملفي", "My profile link")}</button>`
+        <button class="btn ghost" type="button" id="pf-share">🔗 ${bi("رابط صفحتي", "My page link")}</button>`
         : `<button class="btn" type="button" id="pf-msg">💬 ${bi("مراسلة", "Message")}</button>`}</div></div>
       ${p.bio ? `<p class="pf-bio">${esc(p.bio)}</p>` : mine ? `<p class="pf-bio" style="opacity:.6">${bi("أضف نبذة عنك من «تعديل الملف».", "Add a short bio from “Edit profile”.")}</p>` : ""}
       <div id="pf-dlg"></div></div>`;
     if (mine) {
       $("pf-edit").onclick = () => editDlg(p);
-      $("pf-share").onclick = async () => { const link = location.origin + "/exam/me.html?u=" + encodeURIComponent(p.handle);
+      $("pf-share").onclick = async () => { const link = location.origin + "/account.html?u=" + encodeURIComponent(p.handle);
         try { if (navigator.share) await navigator.share({title: p.name, url: link}); else { await navigator.clipboard.writeText(link); $("pf-share").textContent = "✓ " + link; } } catch (e) {} };
     } else $("pf-msg").onclick = () => { openChatWith(p.uid, p); chat.scrollIntoView({behavior: "smooth"}); };
   }
@@ -229,8 +229,9 @@
     const p = Object.assign({uid: d.data().uid}, (await db.collection("profiles").doc(d.data().uid).get()).data() || {});
     drawCard(prof, p, false);
     ["me-body", "me-sub", "me-qrjoin", "me-level", "team-root"].forEach(id => { const e = $(id); if (e) e.hidden = true; });
+    document.querySelectorAll(".own-only,#a-phone").forEach(e => e.hidden = true);
     team.innerHTML = "";
-    prof.insertAdjacentHTML("beforeend", `<p><a class="btn ghost" href="/exam/me.html">← ${bi("ملفي", "My profile")}</a></p>`);
+    prof.insertAdjacentHTML("beforeend", `<p><a class="btn ghost" href="/account.html">← ${bi("صفحتي", "My page")}</a></p>`);
   }
 
   async function start() {

@@ -121,7 +121,7 @@
   };
   auth.onAuthStateChanged(u => {
     let cached = "sub"; try { if (u) cached = localStorage.getItem("mhk-role:" + low(u.email)) || "sub"; } catch (e) {}
-    bar.innerHTML = u ? `<a href="/exam/me.html">👤 ${bi("ملفي", "My profile")}</a> <span id="ex-role">${badge(cached)}</span> · ${bi("حساب الامتحانات:", "Exam account:")} <b dir="ltr">${esc(u.email || u.uid.slice(0, 8))}</b> · <a href="#" id="ex-out">${bi("خروج", "Sign out")}</a>` : "";
+    bar.innerHTML = u ? `<a href="/account.html">👤 ${bi("صفحتي", "My page")}</a> <span id="ex-role">${badge(cached)}</span> · ${bi("حساب الامتحانات:", "Exam account:")} <b dir="ltr">${esc(u.email || u.uid.slice(0, 8))}</b> · <a href="#" id="ex-out">${bi("خروج", "Sign out")}</a>` : "";
     if (u) X.roleOf(u).then(r => { try { localStorage.setItem("mhk-role:" + low(u.email), r); } catch (e) {} const s = document.getElementById("ex-role"); if (s) s.innerHTML = badge(r); }).catch(() => {});
     const o = document.getElementById("ex-out"); if (o) o.onclick = e => { e.preventDefault(); auth.signOut().then(() => location.reload()); };
   });

@@ -19,7 +19,7 @@
   const low = s => String(s || "").trim().toLowerCase();
   const ls = {get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
-  const ON_ME = /^\/exam\/me\.html$/.test(location.pathname);
+  const ON_ME = /^\/(exam\/me|account)\.html$/.test(location.pathname);
 
   /* ---------- style ---------- */
   const st = document.createElement("style");
@@ -126,13 +126,13 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
         const o = (c.members || []).find(x => x !== eu.uid), p = await profOf(db, o);
         return {key: "c:" + d.id + ":" + t0(c.at), nw: true, n, at: t0(c.at), ic: p.photo || "", em: "💬",
           title: (p.name || (en() ? "New message" : "رسالة جديدة")) + (n > 1 ? ` (${n})` : ""), body: c.last || "",
-          url: "/exam/me.html" + (p.handle ? "?chat=" + encodeURIComponent(p.handle) : "") + "#me-chat"}; })).then(a => a.filter(Boolean));
+          url: "/account.html" + (p.handle ? "?chat=" + encodeURIComponent(p.handle) : "") + "#me-chat"}; })).then(a => a.filter(Boolean));
       merge("chat"); }, () => {}));
     un.push(db.collection("examResults").doc(eu.uid).collection("r").orderBy("at", "desc").limit(20).onSnapshot(q => {
       const seen = ls.get("exam-seen-msgs", {});
       SRC.mark = q.docs.map(d => { const r = d.data(), t = r.title || {}; const nm = (en() ? t.en : t.ar) || t.ar || t.en || "";
         return {key: "m:" + d.id, nw: !seen[d.id], at: t0(r.at), em: "📝", title: (en() ? "New mark" : "درجة جديدة") + (nm ? ": " + nm : ""),
-          body: `${r.from ? (en() ? "From " : "من ") + r.from + " · " : ""}${r.mark ?? "—"} / ${r.weight ?? "—"}`, url: "/exam/me.html#me-msgs"}; }).filter(i => i.nw);
+          body: `${r.from ? (en() ? "From " : "من ") + r.from + " · " : ""}${r.mark ?? "—"} / ${r.weight ?? "—"}`, url: "/account.html#me-msgs"}; }).filter(i => i.nw);
       merge("mark"); }, () => {}));
     un.push(db.collectionGroup("members").where("uid", "==", eu.uid).onSnapshot(async q => {
       const k = "mhk-cls:" + eu.uid, first = ls.get(k, null) == null, seen = ls.get(k, {});
@@ -142,7 +142,7 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
         const c = await d.ref.parent.parent.get().then(x => x.data() || {}).catch(() => ({})), ok = m.status === "approved";
         return {key: "k:" + cid + ":" + m.status, nw: true, at: t0(m.at) || Date.now(), em: ok ? "✅" : "❌", cid, st: m.status,
           title: ok ? (en() ? "Class request accepted" : "قُبل طلب انضمامك إلى الصف") : (en() ? "Class request refused" : "رُفض طلب انضمامك إلى الصف"),
-          body: [c.name, c.subjectName, c.teacher].filter(Boolean).join(" · "), url: "/exam/me.html"}; }))).filter(Boolean);
+          body: [c.name, c.subjectName, c.teacher].filter(Boolean).join(" · "), url: "/account.html"}; }))).filter(Boolean);
       merge("cls"); }, () => {}));
     return () => un.forEach(f => f());
   }
@@ -153,12 +153,12 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
   function drawPanel() {
     const perm = "Notification" in window ? Notification.permission : "na";
     const list = !linked
-      ? `<p class="em">${bi("لتصلك إشعارات الرسائل والدرجات والصفوف افتح «ملفي» مرة واحدة بنفس الحساب.", "To get message, mark and class notifications, open “My profile” once with the same account.")}</p>`
+      ? `<p class="em">${bi("لتصلك إشعارات الرسائل والدرجات والصفوف افتح «صفحتي» مرة واحدة وسجّل فيها بنفس الحساب.", "To get message, mark and class notifications, open “My page” once and sign in there with the same account.")}</p>`
       : items.length ? items.map(i => `<a class="it${i.nw ? " nw" : ""}" href="${esc(i.url)}"><span class="ic">${i.ic && /^data:image\//.test(i.ic) ? `<img src="${i.ic}" alt="">` : i.em}</span><span class="t"><div><b>${esc(i.title)}</b></div><div style="opacity:.8">${esc(i.body)}</div><small>${i.at ? new Intl.DateTimeFormat(en() ? "en-GB" : "ar-IQ", {dateStyle: "short", timeStyle: "short", timeZone: "Asia/Baghdad"}).format(new Date(i.at)) : ""}</small></span></a>`).join("")
       : `<p class="em">${bi("لا توجد إشعارات جديدة.", "No new notifications.")}</p>`;
     panel.innerHTML = `<h3>🔔 ${bi("الإشعارات", "Notifications")}</h3>${list}<div class="ft">
       ${perm === "default" ? `<button type="button" class="go" id="mhk-perm">${bi("تفعيل إشعارات الجهاز", "Turn on device notifications")}</button>` : perm === "denied" ? `<small style="opacity:.75">${bi("إشعارات الجهاز محظورة من إعدادات المتصفح لهذا الموقع.", "Device notifications are blocked in this site's browser settings.")}</small>` : ""}
-      <a href="/exam/me.html#me-chat">${bi("الرسائل", "Messages")}</a><a href="/exam/me.html">${bi("ملفي", "My profile")}</a></div>`;
+      <a href="/account.html#me-chat">${bi("الرسائل", "Messages")}</a><a href="/account.html">${bi("صفحتي", "My page")}</a></div>`;
     const p = $("mhk-perm"); if (p) p.onclick = async () => { unlock(); try { await Notification.requestPermission(); } catch (e) {} drawPanel(); };
   }
   function toggle() {

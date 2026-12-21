@@ -202,7 +202,7 @@ async function simsUI() {
 
 // ---------- sign-up QR codes (owner and teachers; joinCodes/{code}) ----------
 // Whoever scans one while signed in becomes an approved student at once (approved/{email} with by = the code's maker).
-const joinUrl = c => location.origin + "/exam/me.html?join=" + c;
+const joinUrl = c => location.origin + "/account.html?join=" + c;
 function joinQrUI() {
   $("c-qr").hidden = false;
   const me = lowE(T.user.email), col = T.db.collection("joinCodes");

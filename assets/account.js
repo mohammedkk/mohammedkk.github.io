@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=507ad6a3"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=7d717a04"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=3bf49d5b"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = ["mhmdhmazahkut@gmail.com", "mohammad.hamzah@uowasit.edu.iq"];
@@ -140,7 +140,7 @@ function lockPaid(u, until, o = {}) {
     : bi("حسابك تجريبي (مسجّل فقط). لتفتح المحاكيات اجعل حسابك معتمداً: اطلب من صفحة «ملفي» أن تُعتمد <b>طالباً</b> أو <b>أستاذاً</b>، أو اشترك بـ <b>" + PRICE[0] + "</b>. المختبرات ومقاطعها على يوتيوب مفتوحة لك.", "Your account is a trial (registered only). To open the simulators, get approved as a <b>student</b> or <b>teacher</b> from “My profile”, or subscribe for <b>" + PRICE[1] + "</b>. The labs and their YouTube videos are open to you.")
       + (o.linked ? "" : "<br><small>" + bi("إذا كان حسابك معتمداً من قبل، افتح «ملفي» وسجّل الدخول فيه مرة واحدة على هذا الجهاز.", "Already approved? Open “My profile” and sign in there once on this device.") + "</small>")) : "";
   overlay(`<div class="mhk-ic">🔐</div>${need ? `<h2>${bi("المحاكيات للحسابات المعتمدة", "Simulators are for approved accounts")}</h2><p>${need}</p>
-    <div class="mhk-bt">${o.need === "ban" ? "" : `<a class="mhk-go" href="/exam/me.html">${bi("👤 ملفي: اطلب الاعتماد", "👤 My profile: ask for approval")}</a>`}<a class="mhk-lt" href="/">${bi("المختبرات (الرئيسية)", "Labs (home)")}</a></div>` : ""}<h2${need ? ' style="font-size:1.05em;margin-top:14px"' : ""}>${o.need ? bi("أو اشترك", "Or subscribe") : o.panel ? bi("هذه اللوحة ضمن الاشتراك", "This panel is for subscribers") : bi("هذه المحاكاة ضمن الاشتراك", "This simulator is for subscribers")}</h2>
+    <div class="mhk-bt">${o.need === "ban" ? "" : `<a class="mhk-go" href="/account.html">${bi("👤 صفحتي: اطلب الاعتماد", "👤 My profile: ask for approval")}</a>`}<a class="mhk-lt" href="/">${bi("المختبرات (الرئيسية)", "Labs (home)")}</a></div>` : ""}<h2${need ? ' style="font-size:1.05em;margin-top:14px"' : ""}>${o.need ? bi("أو اشترك", "Or subscribe") : o.panel ? bi("هذه اللوحة ضمن الاشتراك", "This panel is for subscribers") : bi("هذه المحاكاة ضمن الاشتراك", "This simulator is for subscribers")}</h2>
     <p>${o.trialOver ? bi(`انتهت ساعاتك المجانية${o.hours ? ` (${o.hours})` : ""} في هذه المحاكاة. اشترك بـ <b>${PRICE[0]}</b> لتكمل.`, `Your free hours here are used up. Subscribe for <b>${PRICE[1]}</b> to continue.`)
       : until ? bi(`انتهى اشتراكك في ${new Date(until).toLocaleDateString("ar-IQ")}. جدّده لتستمر.`, `Your subscription ended on ${new Date(until).toLocaleDateString("en-GB")}. Renew to continue.`)
       : o.need ? bi(`الاشتراك <b>${PRICE[0]}</b> ويفتح كل المحاكيات.`, `The subscription is <b>${PRICE[1]}</b> and opens every simulator.`)
@@ -325,7 +325,7 @@ async function linkExam(em, pw) {
   const a = ea.auth();
   try { await a.signInWithEmailAndPassword(em, pw); return; }
   catch (e) { if (!/invalid-credential|user-not-found|invalid-login/.test((e && e.code) || "")) return; }
-  try { const c = await a.createUserWithEmailAndPassword(em, pw); await c.user.sendEmailVerification({url: location.origin + "/exam/me.html"}).catch(() => {}); } catch (e) {}
+  try { const c = await a.createUserWithEmailAndPassword(em, pw); await c.user.sendEmailVerification({url: location.origin + "/account.html"}).catch(() => {}); } catch (e) {}
 }
 const linkExamSoon = (em, pw) => Promise.race([linkExam(em, pw).catch(() => {}), new Promise(r => setTimeout(r, 6000))]);
 let roleLinked = false;
@@ -597,7 +597,6 @@ function accountPage() {
       : `<span class="chip" style="color:var(--mute);border-color:var(--line)">${bi("البريد غير مؤكَّد", "Email not verified")}</span> <button class="tbtn ghost" type="button" id="a-send">${bi("أرسل رسالة التأكيد", "Send confirmation email")}</button>`;
     const s = $("a-send"); if (s) s.onclick = async () => { try { await u.sendEmailVerification({url: location.href}); s.outerHTML = `<span class="note">${bi("أُرسلت. افتح بريدك.", "Sent. Check your inbox.")}</span>`; } catch (x) { s.insertAdjacentHTML("afterend", errMsg(x)); } };
     phoneCard(u);
-    if (isAdmin(u)) $("a-ver").insertAdjacentHTML("beforeend", ` <a class="tbtn tpl" href="/admin.html">📊 ${bi("لوحة الأستاذ", "Teacher dashboard")}</a> <a class="tbtn tpl" href="/exam/teacher.html">📝 ${bi("الامتحانات", "Exams")}</a>`);
     if (!db) return;
     try {
       const [ps, ns] = await Promise.all([db.collection("users").doc(u.uid).collection("progress").get(), db.collection("users").doc(u.uid).collection("notes").get()]);
@@ -650,19 +649,12 @@ function phoneCard(u) {
 /* ---------- account page: the account's status and the way to become a student or a teacher ---------- */
 function roleCard(u) {
   const box = $("a-rolebody"); if (!box) return;
-  const J = (href, ic, a, e, sa, se) => `<a href="${href}"><b>${ic} ${bi(a, e)}</b><small>${bi(sa, se)}</small></a>`;
-  const join = `<div class="rjoin">${J("/exam/me.html?scan=1", "📷", "مسح باركود التسجيل", "Scan a sign-up QR", "عندك باركود من أستاذك؟ امسحه وتصير طالباً معتمداً فوراً دون انتظار الموافقة.", "Got a QR from your teacher? Scan it and you are an approved student at once.")}${J("/exam/me.html#student", "🎓", "طلب الانضمام كطالب", "Join as a student", "تملأ: الجامعة، الكلية، القسم، التخصص، المرحلة، الرقم الجامعي. بعد الموافقة تدخل امتحانات المختبر وتصلك درجاتك.", "University, college, department, specialisation, year, student number. Once approved you sit lab exams and get your marks.")}${J("/exam/teacher.html#request", "👨‍🏫", "طلب الانضمام كأستاذ", "Join as a teacher", "تملأ: المؤسسة التي تعمل بها، الكلية والقسم، اللقب العلمي، الاختصاص العام والدقيق، المادة. بعد الموافقة تُنشئ امتحاناتك وصفوفك.", "Institution, college and department, academic title, general and exact specialisation, subject. Once approved you build your own exams and classes.")}</div>
-    <p class="note" style="margin:10px 0 0">${bi("صفحة الطلب تطلب الدخول مرة واحدة بنفس حسابك (البريد نفسه)، ثم يراجع المُعِدّ طلبك.", "The request page asks you to sign in once with the same account (same email); the owner then reviews your request.")}</p>`;
   const draw = r => {
-    const head = `<p style="margin:0 0 6px">${bi("صفتك الحالية:", "Your status:")} ${roleBadge(r)} <span id="a-lvl"></span></p>`;
-    if ((r === "stu" || r === "tch") && db) setTimeout(() => db.collection("users").doc(u.uid).get().then(d => { const SN = window.SiteNav, el = $("a-lvl"), min = (d.data() || {}).usageMin || 0;
-      if (SN && el) el.innerHTML = SN.levelBadge(r, min) + ` <small style="opacity:.8">· ${bi("وقتك في التطبيق:", "Time in app:")} ${SN.usageText(min)}</small>`; }).catch(() => {}), 50);
-    if (r === "own") box.innerHTML = head + `<div class="rjoin">${J("/exam/teacher.html", "📝", "لوحة الامتحانات", "Exams dashboard", "البنوك، الامتحانات، طلبات الطلاب والأساتذة، والمشتركون.", "Banks, exams, student and teacher requests, subscribers.")}${J("/admin.html", "📊", "لوحة الموقع", "Site dashboard", "إحصاءات الزوار والتقدّم.", "Visitors and progress.")}</div>`;
-    else if (r === "tch") box.innerHTML = head + `<div class="rjoin">${J("/exam/teacher.html", "👨‍🏫", "لوحة الأستاذ", "Teacher dashboard", "امتحاناتك وصفوفك ودرجات طلابك.", "Your exams, classes and marks.")}${J("/exam/me.html", "🪪", "ملفي", "My profile", "معلوماتك المعتمدة.", "Your approved details.")}</div>`;
-    else if (r === "stu") box.innerHTML = head + `<div class="rjoin">${J("/exam/me.html", "🎓", "ملفي وامتحاناتي", "My profile and exams", "صفوفك ونتائج امتحاناتك ورسائل أساتذتك.", "Your classes, exam results and teachers' messages.")}${J("/exam/", "📝", "دخول امتحان", "Sit an exam", "امسح رمز الامتحان المعروض في المختبر.", "Scan the exam code shown in the lab.")}</div>`;
-    else if (r === "pst" || r === "ptc") box.innerHTML = head + `<p class="msg ok" style="margin:6px 0">⏳ ${bi("طلبك قيد المراجعة. ستتغير صفتك حين يوافق المُعِدّ.", "Your request is under review. Your status changes once the owner approves it.")}</p><a class="tbtn ghost" href="${r === "pst" ? "/exam/me.html#student" : "/exam/teacher.html#request"}">${bi("عرض الطلب أو تعديله", "View or edit the request")}</a>`;
-    else if (r === "ban") box.innerHTML = head + `<p class="msg err" style="margin:6px 0">${bi("هذا الحساب موقوف من قِبل المُعِدّ.", "This account has been suspended by the owner.")}</p>`;
-    else box.innerHTML = head + `<p style="margin:4px 0 0">${bi("أنت مستخدم: تستفيد من الملازم والمحاكيات والاختبارات. لدخول امتحانات المختبر أو إنشائها، اطلب الانضمام:", "You are a subscriber: manuals, simulators and quizzes are yours. To sit or build lab exams, ask to join:")}</p>` + join;
+    const head = `<p style="margin:0">${bi("صفتك الحالية:", "Your status:")} ${roleBadge(r) || `<span class="chip">${bi("مستخدم", "User")}</span>`}</p>`;
+    if (r === "pst" || r === "ptc") box.innerHTML = head + `<p class="msg ok" style="margin:6px 0 0">⏳ ${bi("طلبك قيد المراجعة. ستتغير صفتك حين يوافق المُعِدّ.", "Your request is under review. Your status changes once the owner approves it.")}</p>`;
+    else if (r === "ban") box.innerHTML = head + `<p class="msg err" style="margin:6px 0 0">${bi("هذا الحساب موقوف من قِبل المُعِدّ.", "This account has been suspended by the owner.")}</p>`;
+    else if (r === "sub") box.innerHTML = head + `<p style="margin:6px 0 0">${bi("تستفيد من الملازم والمحاكيات والاختبارات. لدخول امتحانات المختبر أو إنشائها اطلب الاعتماد من القسم أدناه.", "Manuals, simulators and quizzes are yours. To sit or build lab exams, ask for approval in the section below.")}</p>`;
+    else box.innerHTML = head;
   };
   let cached = "sub"; try { cached = localStorage.getItem(roleKey(u)) || (OWNERS.includes((u.email || "").toLowerCase()) ? "own" : "sub"); } catch (e) {}
   draw(cached);
@@ -685,7 +677,7 @@ auth.onAuthStateChanged(u => {
   const host = $("acct"); if (!host) return;
   let s = $("acctr");
   if (!u) { if (s) s.remove(); return; }
-  if (!s) { s = document.createElement("a"); s.id = "acctr"; s.href = "/exam/me.html"; s.style.cssText = "align-self:center;text-decoration:none"; host.after(s); }
+  if (!s) { s = document.createElement("a"); s.id = "acctr"; s.href = "/account.html"; s.style.cssText = "align-self:center;text-decoration:none"; host.after(s); }
   let cached = "sub"; try { cached = localStorage.getItem(roleKey(u)) || (OWNERS.includes((u.email || "").toLowerCase()) ? "own" : "sub"); } catch (e) {}
   s.innerHTML = roleBadge(cached);
   roleOf(u).then(r => { try { localStorage.setItem(roleKey(u), r); } catch (e) {} s.innerHTML = roleBadge(r); }).catch(() => {});
