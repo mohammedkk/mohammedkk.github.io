@@ -305,7 +305,7 @@ function usersUI() {
     const q = lowE($("us-q").value), f = $("us-f").value;
     const list = rows.filter(r => (!f || r.role === f || (f === "on" && Date.now() - r.seen < ONLINE_MS)) && (!q || r.em.includes(q) || r.name.toLowerCase().includes(q))).slice(0, 300);
     $("us-rows").innerHTML = list.map(r => `<tr><td>${esc(r.name)}</td><td dir="ltr">${esc(r.em)}</td><td>${seenCell(r.seen)}</td><td>${r.role === "own" ? bi("المالك", "Owner")
-      : `<select data-em="${esc(r.em)}">${Object.keys(ROLE).map(k => `<option value="${k}"${k === r.role ? " selected" : ""}>${bi(...ROLE[k])}</option>`).join("")}</select>`}</td>
+      : `<select data-em="${esc(r.em)}">${Object.keys(ROLE).map(k => `<option value="${k}"${k === r.role ? " selected" : ""}>${ROLE[k][ar() ? 0 : 1]}</option>`).join("")}</select>`}</td>
       <td>${(T.subs || {})[r.em] > Date.now() ? `✅ ${bi("حتى", "until")} ${fmtDate((T.subs || {})[r.em])}` : (T.subs || {})[r.em] ? `<span style="opacity:.7">${bi("منتهٍ", "ended")}</span>` : "—"}
         <button class="btn ghost" type="button" data-sub="${esc(r.em)}|1" style="min-height:26px;padding:0 8px">+1 ${bi("شهر", "mo")}</button>${(T.subs || {})[r.em] > Date.now() ? ` <button class="btn ghost" type="button" data-sub="${esc(r.em)}|0" style="min-height:26px;padding:0 8px">${bi("إلغاء", "End")}</button>` : ""}</td></tr>`).join("")
       || `<tr><td colspan="5">${bi("لا نتائج.", "No results.")}</td></tr>`;
