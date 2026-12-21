@@ -119,6 +119,33 @@ async function about() {
 }
 if (typeof document !== "undefined") document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a[data-about]"); if (!a) return; e.preventDefault(); closeAll(); about(); });
 
+// ---------- presence: while the app is on screen it reports "online" every 2 minutes (users/{uid}.lastSeen) ----------
+// The owner's subscriber list shows a green dot for anyone seen in the last 5 minutes, else when they were last seen.
+// Pages without Firebase (the hub) load it only for someone who has signed in on this device before.
+const SITECFG = {apiKey: "AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU", authDomain: "ee-hub-59690.firebaseapp.com", projectId: "ee-hub-59690"};
+function presence() {
+  if (/^\/exam\/(index\.html)?$/.test(location.pathname)) return;
+  const LS = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} }};
+  const run = () => {
+    try { firebase.app(); } catch (e) { firebase.initializeApp(SITECFG); }
+    if (!firebase.firestore || !firebase.auth) return;
+    const a = firebase.auth(), d = firebase.firestore(); let last = 0;
+    const beat = force => { const u = a.currentUser; if (!u || document.visibilityState !== "visible") return;
+      if (!force && Date.now() - last < 110e3) return; last = Date.now();
+      d.collection("users").doc(u.uid).set({email: u.email || "", lastSeen: firebase.firestore.FieldValue.serverTimestamp()}, {merge: true}).catch(() => {}); };
+    a.onAuthStateChanged(u => { LS.set("mhk-signed", u ? "1" : ""); if (u) beat(true); });
+    setInterval(beat, 120e3);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") beat(Date.now() - last > 60e3); });
+  };
+  const load = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  setTimeout(() => {   // after the page's own Firebase set-up (offline storage must be switched on first)
+    if (window.firebase && firebase.firestore) return run();
+    if (window.firebase || !LS.get("mhk-signed")) return;
+    const V = "https://www.gstatic.com/firebasejs/10.12.2/";
+    load(V + "firebase-app-compat.js").then(() => Promise.all([load(V + "firebase-auth-compat.js"), load(V + "firebase-firestore-compat.js")])).then(run).catch(() => {});
+  }, 3000);
+}
+
 // ---------- updates reach the installed app at once ----------
 // The app is the site installed from the browser: it asks for a new version every time it opens or comes back to the
 // screen, and when one takes over it reloads (right after opening) or offers a one-tap refresh (if you are mid-work).
@@ -141,6 +168,6 @@ if (typeof document !== "undefined") {
   const go = () => { const links = document.getElementById("navlinks");
     if (links) { if (!links.querySelector("[data-about]")) links.insertAdjacentHTML("beforeend", `<a href="#about-app" data-about>${bi("ℹ️ حول التطبيق", "ℹ️ About")}</a>`); wire(links); } else mount(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
-  updates();
+  updates(); presence();
 }
 })();

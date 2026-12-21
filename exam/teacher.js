@@ -276,6 +276,13 @@ async function vouchersUI() {
 }
 
 // ---------- every subscriber and their role (owner only) ----------
+// online now (the app reports every 2 minutes while it is on screen) or how long ago they were last seen
+const ONLINE_MS = 5 * 60e3;
+const agoText = ms => { const m = Math.max(1, Math.round((Date.now() - ms) / 60e3)), h = Math.round(m / 60), d = Math.round(m / 1440);
+  return m < 60 ? bi(`منذ ${m} دقيقة`, `${m} min ago`) : h < 24 ? bi(`منذ ${h} ساعة`, `${h} h ago`) : d < 31 ? bi(`منذ ${d} يوم`, `${d} days ago`) : fmtDate(ms); };
+const seenCell = ms => !ms ? `<span style="opacity:.6">${bi("لم يتصل بعد", "Never")}</span>`
+  : Date.now() - ms < ONLINE_MS ? `<span style="white-space:nowrap;color:#1f9d55;font-weight:700"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.25);vertical-align:middle"></span> ${bi("متصل الآن", "Online now")}</span>`
+  : `<span style="white-space:nowrap"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#9aa5ab;vertical-align:middle"></span> ${bi("آخر اتصال", "Last seen")} ${agoText(ms)}</span><br><small style="opacity:.6">${fmtDate(ms)}</small>`;
 function usersUI() {
   const say = (h, ok) => { const m = $("us-msg"); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
   let rows = [];
@@ -290,13 +297,14 @@ function usersUI() {
       const A = new Set(ap.docs.map(d => d.id)), Tc = new Set(tc.docs.map(d => d.id)), Bl = new Set([...bl.docs.map(d => d.id), ...sbl.docs.map(d => d.id)]);
       rows = us.docs.map(d => { const x = d.data(), em = lowE(x.email); return {em, name: x.name || "", seen: x.lastSeen ? x.lastSeen.toMillis() : 0,
         role: X.ADMINS.includes(em) ? "own" : Bl.has(em) ? "ban" : Tc.has(em) ? "tch" : A.has(em) ? "stu" : "sub"}; }).filter(r => r.em).sort((a, b) => b.seen - a.seen);
-      $("us-n").textContent = rows.length; draw();
+      $("us-n").textContent = rows.length; const on = rows.filter(r => Date.now() - r.seen < ONLINE_MS).length;
+      $("us-on").innerHTML = `🟢 ${bi("متصل الآن", "online now")}: <b>${on}</b>`; draw();
     } catch (e) { $("us-rows").innerHTML = `<tr><td colspan="4">${esc(e.code || String(e))}</td></tr>`; }
   };
   const draw = () => {
     const q = lowE($("us-q").value), f = $("us-f").value;
-    const list = rows.filter(r => (!f || r.role === f) && (!q || r.em.includes(q) || r.name.toLowerCase().includes(q))).slice(0, 300);
-    $("us-rows").innerHTML = list.map(r => `<tr><td>${esc(r.name)}</td><td dir="ltr">${esc(r.em)}</td><td>${r.seen ? fmtDate(r.seen) : ""}</td><td>${r.role === "own" ? bi("المالك", "Owner")
+    const list = rows.filter(r => (!f || r.role === f || (f === "on" && Date.now() - r.seen < ONLINE_MS)) && (!q || r.em.includes(q) || r.name.toLowerCase().includes(q))).slice(0, 300);
+    $("us-rows").innerHTML = list.map(r => `<tr><td>${esc(r.name)}</td><td dir="ltr">${esc(r.em)}</td><td>${seenCell(r.seen)}</td><td>${r.role === "own" ? bi("المالك", "Owner")
       : `<select data-em="${esc(r.em)}">${Object.keys(ROLE).map(k => `<option value="${k}"${k === r.role ? " selected" : ""}>${bi(...ROLE[k])}</option>`).join("")}</select>`}</td>
       <td>${(T.subs || {})[r.em] > Date.now() ? `✅ ${bi("حتى", "until")} ${fmtDate((T.subs || {})[r.em])}` : (T.subs || {})[r.em] ? `<span style="opacity:.7">${bi("منتهٍ", "ended")}</span>` : "—"}
         <button class="btn ghost" type="button" data-sub="${esc(r.em)}|1" style="min-height:26px;padding:0 8px">+1 ${bi("شهر", "mo")}</button>${(T.subs || {})[r.em] > Date.now() ? ` <button class="btn ghost" type="button" data-sub="${esc(r.em)}|0" style="min-height:26px;padding:0 8px">${bi("إلغاء", "End")}</button>` : ""}</td></tr>`).join("")
@@ -327,6 +335,8 @@ function usersUI() {
   };
   $("us-q").oninput = draw; $("us-f").onchange = draw; $("us-load").onclick = load;
   load();
+  // keep the online dots current while the list is on screen
+  setInterval(() => { const c = $("c-users"); if (document.visibilityState === "visible" && c && !c.hidden && !c.classList.contains("tab-off") && !document.querySelector("#us-rows select:focus")) load(); }, 60e3);
 }
 
 // ---------- my subjects, classes and question banks (owner and approved teachers) ----------
