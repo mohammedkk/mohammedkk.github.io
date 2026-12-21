@@ -104,12 +104,12 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
     try { const n = new Notification(title, opt); n.onclick = () => { focus(); location.href = it.url; }; } catch (e) {}
   }
   // the three sources each keep their list; together they make the bell
-  const SRC = {chat: [], mark: [], cls: []};
+  const SRC = {chat: [], mark: [], cls: [], rank: []};
   const t0 = x => x && x.toMillis ? x.toMillis() : 0;
   const PRIMED = {};   // a source rings only from its second reading on: what was already waiting shows as a count, without a burst of sounds
   function merge(src) {
     const old = new Set(items.filter(i => i.nw).map(i => i.key)), loud = !src || PRIMED[src]; if (src) PRIMED[src] = true;
-    items = [].concat(SRC.chat, SRC.mark, SRC.cls).sort((a, b) => b.at - a.at);
+    items = [].concat(SRC.chat, SRC.mark, SRC.cls, SRC.rank).sort((a, b) => b.at - a.at);
     const fresh = items.filter(i => i.nw && !old.has(i.key));
     count = items.filter(i => i.nw).reduce((a, i) => a + (i.n || 1), 0);
     placeBell();
@@ -144,11 +144,46 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
           title: ok ? (en() ? "Class request accepted" : "قُبل طلب انضمامك إلى الصف") : (en() ? "Class request refused" : "رُفض طلب انضمامك إلى الصف"),
           body: [c.name, c.subjectName, c.teacher].filter(Boolean).join(" · "), url: "/account.html"}; }))).filter(Boolean);
       merge("cls"); }, () => {}));
+    // promotions and changes of status: role (user / student / teacher / banned) and level (time in the app).
+    // The last known state is kept on this device; any change becomes a notification until the panel is opened.
+    const em = low(eu.email), K = "mhk-rank:" + em, KN = "mhk-rank-new:" + em, R = {own: null, tch: null, stu: null, ban: null, use: null};
+    const RT = {own: ["المالك", "Owner"], tch: ["أستاذ معتمد", "Approved teacher"], stu: ["طالب معتمد", "Approved student"], sub: ["مستخدم", "User"], ban: ["محظور", "Banned"]};
+    const OWN = ["mhmdhmazahkut@gmail.com", "mohammad.hamzah@uowasit.edu.iq"];
+    const rankNow = () => {
+      if ([R.tch, R.stu, R.ban, R.use].some(v => v === null)) return;   // wait until every part has been read once
+      const role = OWN.includes(em) ? "own" : R.ban ? "ban" : R.tch ? "tch" : R.stu ? "stu" : "sub";
+      const SN = window.SiteNav, lv = SN && (role === "stu" || role === "tch") ? SN.level(role, R.use) : null;
+      const cur = {role, lv: lv ? lv.n : 0}, old = ls.get(K, null), add = [];
+      if (old && old.role !== role) {
+        const up = {sub: 0, ban: -1, stu: 1, tch: 2, own: 3}, better = (up[role] || 0) > (up[old.role] || 0);
+        add.push({key: "r:" + role + ":" + Date.now(), em: role === "ban" ? "⛔" : better ? "🎉" : "🔄",
+          title: role === "stu" ? (en() ? "You are now an approved student" : "صرت طالباً معتمداً 🎓")
+            : role === "tch" ? (en() ? "You are now an approved teacher" : "صرت أستاذاً معتمداً 👨‍🏫")
+            : role === "ban" ? (en() ? "Your account was suspended" : "أُوقف حسابك")
+            : (en() ? "Your status changed" : "تغيّرت صفتك"),
+          body: (en() ? "From " : "من ") + (RT[old.role] || RT.sub)[en() ? 1 : 0] + (en() ? " to " : " إلى ") + (RT[role] || RT.sub)[en() ? 1 : 0], url: "/account.html"});
+      }
+      if (old && lv && old.role === role && cur.lv > (old.lv || 0)) {
+        add.push({key: "l:" + role + ":" + cur.lv, em: lv.icon,
+          title: en() ? `Level up: ${lv.en}` : `ارتقيت إلى المستوى ${cur.lv}: ${lv.ar}`,
+          body: (en() ? "Time in the app: " : "وقتك في التطبيق: ") + Math.floor(R.use / 60) + (en() ? " h" : " ساعة")
+            + (cur.lv === 2 && role === "stu" ? (en() ? " · You can now create work groups" : " · صار بإمكانك إنشاء مجموعة عمل") : ""),
+          url: cur.lv === 2 && role === "stu" ? "/team/#new" : "/account.html"});
+      }
+      ls.set(K, cur);
+      const pend = ls.get(KN, []).concat(add.map(a => Object.assign(a, {nw: true, at: Date.now()}))).slice(-10); ls.set(KN, pend);
+      SRC.rank = pend; merge("rank");
+    };
+    const watch = (ref, k, f) => un.push(ref.onSnapshot(d => { R[k] = f(d); rankNow(); }, () => { R[k] = R[k] === null ? false : R[k]; rankNow(); }));
+    watch(db.collection("teachers").doc(em), "tch", d => d.exists);
+    watch(db.collection("approved").doc(em), "stu", d => d.exists);
+    watch(db.collection("blocked").doc(em), "ban", d => d.exists);
+    try { watch(firebase.firestore().collection("users").doc(SU.uid), "use", d => (d.data() || {}).usageMin || 0); } catch (e) { R.use = 0; }
     return () => un.forEach(f => f());
   }
   function seeAll() {   // opening the panel marks marks and class news as seen; chats clear when the chat is read
     if (EU) { const k = "mhk-cls:" + EU.uid, s = ls.get(k, {}); SRC.cls.forEach(i => s[i.cid] = i.st); ls.set(k, s); }
-    SRC.cls = []; merge();
+    SRC.cls = []; if (EU) ls.set("mhk-rank-new:" + low(EU.email), []); SRC.rank = []; merge();
   }
   function drawPanel() {
     const perm = "Notification" in window ? Notification.permission : "na";
@@ -176,7 +211,7 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
   function start() {
     const auth = firebase.auth(); let stop = null;
     auth.onAuthStateChanged(async u => {
-      SU = u; if (stop) { stop(); stop = null; } SRC.chat = []; SRC.mark = []; SRC.cls = []; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
+      SU = u; if (stop) { stop(); stop = null; } SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
       if (!u) { placeBell(); return; }
       const em = low(u.email);
       const c = ls.get("mhk-me:" + em, null);
