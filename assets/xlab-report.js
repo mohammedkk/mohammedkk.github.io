@@ -355,7 +355,8 @@ window.XLABR = {
   onRecord: n => snap([`القراءة ${n}: ${capRow(n)}`, `Reading ${n}: ${capRow(n)}`]),
   onExp: () => { shotsKey = ''; load(); },
   onClear: () => { shots = []; idbSet(key(), shots); badge(); },
-  snap: () => snap(null), snapAs: cap => snap(cap), dialog, excel, word, openPrint, get shots() { return shots; }
+  snap: () => snap(null), snapAs: cap => snap(cap), dialog, excel, word, openPrint, get shots() { return shots; },
+  model, css: () => CSS   // the lab-manual builder (scripts/lab_manuals.py) reuses the report model
 };
 setTimeout(() => { if (A()) load(); }, 0);
 document.addEventListener('click', e => { const b = e.target.closest('[data-xr]'); if (!b || !A()) return; const k = b.dataset.xr; if (k === 'snap') snap(null); else if (k === 'rep') dialog(); else if (k === 'xls') excel(); });

@@ -298,7 +298,7 @@ function run(lab) {
     X.reset(); S.cords = (E.w || []).map(w => w.slice()); if (E.set) Object.assign(S, clone(E.set)); SND.play('plug'); changed();
   }
   async function preview(cb) {
-    const keepS = clone(S); let rc = null; try { rc = R ? clone(R) : null; } catch (e) {}
+    const keepS = clone(S), rc = R ? Object.assign({}, R) : null;   // shallow: R may hold Sets and Maps that a JSON clone would break
     try { X.reset(); S.cords = (E.w || []).map(w => w.slice()); if (E.set) Object.assign(S, clone(E.set)); if (lab.solve) R = lab.solve(S, R, 0, X) || R; draw(); return await cb(); }
     finally { S = keepS; if (R && rc) { Object.keys(R).forEach(k => delete R[k]); Object.assign(R, rc); } changed(); draw(); }
   }
