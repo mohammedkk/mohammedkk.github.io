@@ -11,7 +11,7 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const bi = (a, e) => `<span lang="ar">${a}</span><span lang="en">${e}</span>`;
   const ar = () => document.documentElement.dataset.lang !== "en";
-  const ADMIN = /[?&]admin\b/.test(location.search), ME = /\/exam\/me\.html$/.test(location.pathname);
+  const ADMIN = /[?&]admin\b/.test(location.search), ME = !ADMIN && /\/(exam\/me|account)(\.html)?$/.test(location.pathname);
   const KINDS = () => (window.MHKA && MHKA.KINDS) || {};
   const fmt = t => t ? new Date(t).toLocaleString(ar() ? "ar-IQ" : "en-GB", {hour12: false, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit"}) : "…";
   const busy = el => { const a = document.activeElement; return !!(el && a && el.contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName)); };
