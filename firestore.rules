@@ -74,6 +74,25 @@ service cloud.firestore {
     }
 
     // Each student's own progress and notes: only that student can read or write them.
+    // Optional phone check (email stays the required sign-in). One document per account:
+    // SMS: saved as confirmed only when the sign-in token itself carries that number (Firebase linked it after the code);
+    // WhatsApp: saved as pending with a 6-digit code; only the owner can accept (ok) or reject (no) it.
+    function phoneOk(d) {
+      return d.keys().hasOnly(['phone', 'via', 'status', 'code', 'name', 'email', 'at'])
+        && d.phone is string && d.phone.matches('^[+][0-9]{8,15}$')
+        && d.name is string && d.name.size() <= 60 && d.email is string && d.email.size() <= 100
+        && d.at == request.time
+        && ((d.via == 'wa' && d.status == 'pending' && d.code is string && d.code.matches('^[0-9]{6}$'))
+          || (d.via == 'sms' && d.status == 'ok' && request.auth.token.get('phone_number', '') == d.phone));
+    }
+    match /phones/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || admin());
+      allow create, update: if signedIn() && notBlocked() && request.auth.uid == uid && phoneOk(request.resource.data);
+      allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'okAt'])
+        && request.resource.data.status in ['ok', 'no'] && request.resource.data.okAt == request.time;
+      allow delete: if signedIn() && (request.auth.uid == uid || admin());
+    }
+
     match /users/{uid}/{col}/{lab} {
       allow read, delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && notBlocked() && request.auth.uid == uid

@@ -23,6 +23,7 @@
     deny:     ["⛔ محاولة إجراء غير مسموح", "Refused action", 5, "no_entry", 5, 1],
     intrude:  ["🚨 محاولة دخول صفحة المالك", "Owner page opened by someone else", 5, "rotating_light", 5, 1],
     banned:   ["🚫 حساب محظور يحاول الدخول", "Banned account active", 4, "no_entry_sign", 60, 1],
+    phone:    ["📱 طلب توثيق رقم عبر واتساب", "WhatsApp number check", 3, "iphone", 0, 1],
     exam:     ["⚠️ خروج من نافذة الامتحان", "Left the exam window", 3, "warning", 2, 0],
     test:     ["🔔 تنبيه تجريبي", "Test alert", 3, "bell", 0, 1]
   };

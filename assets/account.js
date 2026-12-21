@@ -3,7 +3,7 @@
    Data lives in Cloud Firestore (project ee-hub-59690); see firestore.rules. */
 (() => {
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
-(() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=1b658485"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=507ad6a3"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = ["mhmdhmazahkut@gmail.com", "mohammad.hamzah@uowasit.edu.iq"];
@@ -348,16 +348,104 @@ const drawBar = u => {
   if (u) roleOf(u).then(r => { try { localStorage.setItem(roleKey(u), r); } catch (e) {} const b = acc.querySelector(".rbadge"); if (b && r !== cached) b.outerHTML = roleBadge(r); }).catch(() => {});
 };
 
+/* ---------- optional phone check ----------
+   Email stays the required way in; confirming a phone number is optional, at sign-up or later from "My page".
+   SMS: Firebase sends a code and links the number to the account (Phone provider must be on in Firebase Authentication).
+   WhatsApp: the person sends a 6-digit code from that number to the owner's WhatsApp; the owner confirms it in admin.html.
+   Saved in phones/{uid} (see firestore.rules). */
+const OWNER_WA = "9647809908166";
+const normPhone = s => { let d = String(s || "").replace(/[^\d+]/g, "");
+  if (d.startsWith("00")) d = "+" + d.slice(2);
+  if (/^0?7\d{9}$/.test(d)) d = "+964" + d.replace(/^0/, "");   // Iraqi mobile written locally: 07XX XXX XXXX
+  else if (/^964\d{8,12}$/.test(d)) d = "+" + d;
+  return /^\+\d{8,15}$/.test(d) ? d : ""; };
+const PH_ERR = {"auth/invalid-phone-number": ["الرقم غير صحيح. اكتبه مثل 07801234567 أو بالصيغة الدولية ‎+9647801234567.", "That number isn't valid. Write it like 07801234567 or +9647801234567."],
+  "auth/operation-not-allowed": ["التوثيق برسالة SMS غير مفعّل بعد. استخدم واتساب.", "SMS confirmation isn't switched on yet. Use WhatsApp."],
+  "auth/too-many-requests": ["محاولات كثيرة. انتظر قليلاً أو استخدم واتساب.", "Too many tries. Wait a while or use WhatsApp."],
+  "auth/quota-exceeded": ["وصلنا حدّ رسائل SMS لهذا اليوم. استخدم واتساب.", "Today's SMS limit is reached. Use WhatsApp."],
+  "auth/credential-already-in-use": ["هذا الرقم موثَّق لحساب آخر.", "This number is already confirmed on another account."],
+  "auth/account-exists-with-different-credential": ["هذا الرقم موثَّق لحساب آخر.", "This number is already confirmed on another account."],
+  "auth/invalid-verification-code": ["الرمز غير صحيح. تأكد منه وأعد المحاولة.", "Wrong code. Check it and try again."],
+  "auth/code-expired": ["انتهت صلاحية الرمز. اطلب رمزاً جديداً.", "The code expired. Ask for a new one."],
+  "auth/requires-recent-login": ["لأمانك، سجّل الخروج ثم ادخل مرة أخرى وأعد المحاولة.", "For your safety, sign out, sign in again and retry."]};
+const phErr = x => { const m = PH_ERR[x && x.code]; return m ? bi(m[0], m[1]) : errMsg(x); };
+// panel: host element, user, {phone: prefilled number, skip: label of the skip button or null, done: called after success or skip}
+function phonePanel(host, u, o = {}) {
+  host.hidden = false;
+  host.innerHTML = `<div class="phv">
+<h2 style="margin:0 0 4px;font-size:21px">📱 ${bi("توثيق الحساب برقم الهاتف", "Confirm your account with a phone number")} <small style="font-weight:500;color:var(--mute)">${bi("(اختياري)", "(optional)")}</small></h2>
+<p class="sub" style="margin:0 0 10px">${bi("خطوة اختيارية تزيد موثوقية حسابك. البريد الإلكتروني يبقى إلزامياً وهو طريقة الدخول. اختر رسالة SMS أو واتساب.", "An optional step that makes your account more trusted. Email stays required and is how you sign in. Choose SMS or WhatsApp.")}</p>
+<form class="lfm" novalidate onsubmit="return false">
+<label for="ph-n">${bi("رقم الهاتف", "Phone number")}</label><input id="ph-n" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" dir="ltr" placeholder="07XX XXX XXXX">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px"><button class="tbtn" type="button" id="ph-sms" style="justify-content:center">📩 ${bi("رمز برسالة SMS", "Code by SMS")}</button><button class="tbtn" type="button" id="ph-wa" style="justify-content:center;background:#1f8a4c;border-color:#1f8a4c">🟢 ${bi("عبر واتساب", "Via WhatsApp")}</button></div>
+<div id="ph-cw" hidden><label for="ph-c">${bi("اكتب الرمز المكوّن من 6 أرقام الذي وصلك", "Type the 6-digit code you received")}</label><input id="ph-c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr"><button class="tbtn" type="button" id="ph-ok" style="justify-content:center">${bi("تأكيد الرمز", "Confirm code")}</button></div>
+</form>
+<div id="ph-wbox" hidden></div>
+<div id="ph-rc"></div>
+<p id="ph-msg" role="status" style="margin:10px 0 0;font-weight:700"></p>
+${o.skip ? `<button class="lnk" type="button" id="ph-skip">${o.skip}</button>` : ""}</div>`;
+  const q = id => host.querySelector("#" + id), say = (h, ok) => { const m = q("ph-msg"); m.innerHTML = h || ""; m.style.color = ok ? "var(--pet)" : "var(--cu)"; };
+  if (o.phone) q("ph-n").value = o.phone;
+  let rv = null, conf = null;
+  const resetRv = () => { try { rv && rv.clear(); } catch (e) {} rv = null; q("ph-rc").innerHTML = ""; };
+  const num = () => { const p = normPhone(q("ph-n").value); if (!p) say(phErr({code: "auth/invalid-phone-number"})); return p; };
+  const done = (h) => { say(h, true); host.querySelectorAll("button:not(#ph-skip)").forEach(b => b.disabled = true);
+    const s = q("ph-skip"); if (s) s.innerHTML = bi("متابعة ←", "Continue →"); if (o.ok) o.ok(); };
+  q("ph-sms").onclick = async () => {
+    const p = num(); if (!p) return; const b = q("ph-sms"); b.disabled = true; say(bi("جارٍ إرسال الرمز…", "Sending the code…"), true);
+    try {
+      if (u.phoneNumber === p) { done(bi("رقمك موثَّق مسبقاً ✓", "Your number is already confirmed ✓")); return; }
+      if (!rv) { const el = document.createElement("div"); q("ph-rc").appendChild(el); rv = new firebase.auth.RecaptchaVerifier(el, {size: "invisible"}); }
+      conf = await (u.phoneNumber ? new firebase.auth.PhoneAuthProvider().verifyPhoneNumber(p, rv).then(id => ({id})) : u.linkWithPhoneNumber(p, rv));
+      q("ph-cw").hidden = false; q("ph-c").focus();
+      say(bi(`أرسلنا رمزاً إلى <bdi dir="ltr">${esc(p)}</bdi>. اكتبه في الأسفل.`, `We sent a code to <bdi>${esc(p)}</bdi>. Type it below.`), true);
+    } catch (x) { resetRv(); say(phErr(x) + (/operation-not-allowed|quota|too-many/.test((x && x.code) || "") ? "" : "<br>" + bi("أو جرّب التوثيق عبر واتساب.", "Or try WhatsApp instead."))); }
+    b.disabled = false;
+  };
+  q("ph-ok").onclick = async () => {
+    const c = q("ph-c").value.replace(/\D/g, ""); if (c.length !== 6 || !conf) { say(phErr({code: "auth/invalid-verification-code"})); return; }
+    const p = num(); if (!p) return; const b = q("ph-ok"); b.disabled = true;
+    try {
+      if (conf.id) await u.updatePhoneNumber(firebase.auth.PhoneAuthProvider.credential(conf.id, c));   // changing a number already on the account
+      else await conf.confirm(c);
+      await u.reload(); await auth.currentUser.getIdToken(true);
+      if (db) await db.collection("phones").doc(u.uid).set({phone: p, via: "sms", status: "ok", name: nameOf(u).slice(0, 60), email: (u.email || "").slice(0, 100), at: TS()}).catch(() => {});
+      done(bi("تم توثيق رقمك ✓", "Your number is confirmed ✓"));
+    } catch (x) { say(phErr(x)); b.disabled = false; }
+  };
+  q("ph-wa").onclick = async () => {
+    const p = num(); if (!p) return; if (!db) { say(errMsg({code: "unavailable"})); return; }
+    const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+    const b = q("ph-wa"); b.disabled = true;
+    try {
+      await db.collection("phones").doc(u.uid).set({phone: p, via: "wa", status: "pending", code, name: nameOf(u).slice(0, 60), email: (u.email || "").slice(0, 100), at: TS()});
+      const msg = `توثيق حسابي في بوابة الهندسة الكهربائية\nVerify my Electrical Engineering Hub account\nالرمز / Code: ${code}\nالبريد / Email: ${u.email || ""}`;
+      const w = q("ph-wbox"); w.hidden = false;
+      w.innerHTML = `<p style="margin:10px 0 6px">${bi(`الخطوة الأخيرة: اضغط الزر وأرسل الرسالة كما هي <b>من الرقم نفسه</b> <bdi dir="ltr">${esc(p)}</bdi>. يتأكد المُعِدّ من الرقم ثم تظهر علامة ✓ في «صفحتي».`, `Last step: tap the button and send the message as it is <b>from the same number</b> <bdi>${esc(p)}</bdi>. The owner checks it and a ✓ then shows on “My page”.`)}</p>
+<a class="tbtn" style="background:#1f8a4c;border-color:#1f8a4c;justify-content:center;width:100%" target="_blank" rel="noopener" href="https://wa.me/${OWNER_WA}?text=${encodeURIComponent(msg)}">🟢 ${bi("افتح واتساب وأرسل الرمز", "Open WhatsApp and send the code")} <bdi dir="ltr">${code}</bdi></a>`;
+      say(bi("طلبك محفوظ وبانتظار رسالتك على واتساب.", "Saved; waiting for your WhatsApp message."), true);
+      MHKA("phone", p + " · " + code); if (o.ok) o.ok("wa");
+    } catch (x) { say(errMsg(x)); }
+    b.disabled = false;
+  };
+  const s = q("ph-skip"); if (s) s.onclick = () => o.done && o.done();
+}
+
 /* ---------- login page ---------- */
 function loginPage() {
   const r = $("login-root"); if (!r) return;
   let mode = new URLSearchParams(location.search).get("mode") === "up" ? "up" : "in";
   const say = (h, ok) => { const m = $("lmsg"); m.innerHTML = h || ""; m.style.color = ok ? "var(--pet)" : "var(--cu)"; };
   const setMode = m => { mode = m; $("lt-in").className = "tbtn" + (m === "in" ? "" : " ghost"); $("lt-up").className = "tbtn" + (m === "up" ? "" : " ghost");
-    $("lnmw").hidden = m !== "up"; $("lfg").hidden = m !== "in"; $("lpw").autocomplete = m === "up" ? "new-password" : "current-password";
+    $("lnmw").hidden = m !== "up"; if ($("lphw")) $("lphw").hidden = m !== "up"; document.querySelectorAll(".lup").forEach(x => x.hidden = m !== "up"); $("lfg").hidden = m !== "in"; $("lpw").autocomplete = m === "up" ? "new-password" : "current-password";
     $("lsub").innerHTML = m === "up" ? bi("إنشاء الحساب", "Create account") : bi("دخول", "Sign in");
     if ($("lh1")) $("lh1").innerHTML = m === "up" ? bi("إنشاء حساب جديد", "Create a new account") : bi("تسجيل الدخول", "Sign in"); say(""); };
   $("lt-in").onclick = () => setMode("in"); $("lt-up").onclick = () => setMode("up"); setMode(mode);
+  // the optional phone step, offered once right after a new account is made (email or a trusted provider)
+  let phoneOn = false;
+  const phoneStep = (u, ph) => { const h = $("lphone"); if (!h || !u) { location.href = nextUrl(); return; }
+    phoneOn = true; $("lform").hidden = true; $("lsigned").hidden = true;
+    phonePanel(h, u, {phone: ph || "", skip: bi("تخطٍّ الآن، وثّقه لاحقاً من «صفحتي» ←", "Skip for now; do it later from “My page” →"), done: () => location.href = nextUrl()}); };
   $("lf").addEventListener("submit", async e => {
     e.preventDefault(); const em = $("lem").value.trim(), pw = $("lpw").value; say(bi("جارٍ التنفيذ…", "Working…"), true);
     try {
@@ -366,8 +454,8 @@ function loginPage() {
         if (nm) await c.user.updateProfile({displayName: nm});
         await c.user.sendEmailVerification({url: location.origin + "/account.html"});
         await linkExamSoon(em, pw);
-        say(bi("تم إنشاء حسابك. أرسلنا رسالة تأكيد إلى بريدك؛ افتحها واضغط الرابط لتتمكن من التعليق.", "Account created. We sent a confirmation email; open it and tap the link so you can comment."), true);
-        setTimeout(() => location.href = nextUrl(), 2500);
+        say(bi("تم إنشاء حسابك. أرسلنا رسالة تأكيد إلى بريدك (إلزامية)؛ افتحها واضغط الرابط لتتمكن من التعليق.", "Account created. We sent a confirmation email (required); open it and tap the link so you can comment."), true);
+        phoneStep(c.user, $("lph") ? $("lph").value.trim() : "");
       } else { const c = await auth.signInWithEmailAndPassword(em, pw); await linkExamSoon(em, pw); const had = !!pending; await linkPending(c.user); setTimeout(() => location.href = nextUrl(), had ? 2200 : 0); }
     } catch (x) { say(errMsg(x) + (mode === "in" && x && /invalid-credential|user-not-found/.test(x.code || "") ?
         "<br>" + bi("إذا كانت هذه أول مرة لك، اضغط «حساب جديد» في الأعلى.", "First time here? Choose “New account” above.") : "")); }
@@ -397,7 +485,9 @@ function loginPage() {
     try { await u.linkWithCredential(pc.cred); say(bi("تم ربط حساب " + pc.n + " بحسابك. من الآن تستطيع الدخول بأيٍّ منهما.", "Your " + pc.n + " account is now linked; you can sign in with either."), true); } catch (x) { if (x && x.code !== "auth/provider-already-linked") say(errMsg(x)); } };
   const go = async k => {
     const p = SSO[k][1](); say(bi("جارٍ فتح نافذة " + NAME[k] + "…", "Opening " + NAME[k] + "…"), true);
-    try { const c = await auth.signInWithPopup(p); const had = !!pending; await linkPending(c.user); setTimeout(() => location.href = nextUrl(), had ? 2200 : 0); }
+    try { const c = await auth.signInWithPopup(p); const had = !!pending; await linkPending(c.user);
+      if (c.additionalUserInfo && c.additionalUserInfo.isNewUser && !c.user.phoneNumber) { say(bi("أهلاً بك! تم إنشاء حسابك.", "Welcome! Your account is ready."), true); phoneStep(c.user); return; }
+      setTimeout(() => location.href = nextUrl(), had ? 2200 : 0); }
     catch (x) {
       const code = x && x.code;
       if (code === "auth/popup-blocked") { try { await auth.signInWithRedirect(p); } catch (y) { say(errMsg(y)); } }
@@ -414,8 +504,9 @@ function loginPage() {
     }
   };
   btns.forEach(b => b.onclick = () => go(b.dataset.p));
-  auth.getRedirectResult().then(c => c && c.user && linkPending(c.user)).catch(x => { if (x && x.code) say(errMsg(x)); });
-  auth.onAuthStateChanged(u => { $("lsigned").hidden = !u; $("lform").hidden = !!u; if (u) $("lwho").textContent = nameOf(u) + " · " + (u.email || ""); });
+  auth.getRedirectResult().then(async c => { if (!c || !c.user) return; await linkPending(c.user);
+    if (c.additionalUserInfo && c.additionalUserInfo.isNewUser && !c.user.phoneNumber) phoneStep(c.user); }).catch(x => { if (x && x.code) say(errMsg(x)); });
+  auth.onAuthStateChanged(u => { $("lsigned").hidden = !u || phoneOn; $("lform").hidden = !!u; if (u) $("lwho").textContent = nameOf(u) + " · " + (u.email || ""); });
   $("lout").onclick = () => auth.signOut();
 }
 
@@ -501,6 +592,7 @@ function accountPage() {
     $("a-ver").innerHTML = canWrite(u) ? `<span class="chip">${bi("البريد مؤكَّد ✓", "Email verified ✓")}</span>`
       : `<span class="chip" style="color:var(--mute);border-color:var(--line)">${bi("البريد غير مؤكَّد", "Email not verified")}</span> <button class="tbtn ghost" type="button" id="a-send">${bi("أرسل رسالة التأكيد", "Send confirmation email")}</button>`;
     const s = $("a-send"); if (s) s.onclick = async () => { try { await u.sendEmailVerification({url: location.href}); s.outerHTML = `<span class="note">${bi("أُرسلت. افتح بريدك.", "Sent. Check your inbox.")}</span>`; } catch (x) { s.insertAdjacentHTML("afterend", errMsg(x)); } };
+    phoneCard(u);
     if (isAdmin(u)) $("a-ver").insertAdjacentHTML("beforeend", ` <a class="tbtn tpl" href="/admin.html">📊 ${bi("لوحة الأستاذ", "Teacher dashboard")}</a> <a class="tbtn tpl" href="/exam/teacher.html">📝 ${bi("الامتحانات", "Exams")}</a>`);
     if (!db) return;
     try {
@@ -527,6 +619,29 @@ function accountPage() {
   $("a-signout").onclick = async () => { await auth.signOut(); location.href = "/"; };
 }
 
+
+/* ---------- account page: optional phone number (SMS or WhatsApp) ---------- */
+function phoneCard(u) {
+  let c = $("a-phone");
+  if (!c) { const r = $("a-role"); if (!r) return; c = document.createElement("div"); c.className = "card"; c.id = "a-phone"; c.style.marginTop = "14px"; r.after(c); }
+  const H = `<h2 style="margin-top:0">📱 ${bi("توثيق الحساب برقم الهاتف", "Phone number")} <small style="font-weight:500;color:var(--mute)">${bi("(اختياري)", "(optional)")}</small></h2>`;
+  const chip = h => { const v = $("a-ver"); if (v) { const o = v.querySelector(".phchip"); if (o) o.remove(); v.insertAdjacentHTML("beforeend", ` <span class="chip phchip">${h}</span>`); } };
+  const open = (pre, note) => { phonePanel(c, u, {phone: pre || "", ok: v => { if (!v) setTimeout(() => phoneCard(u), 1500); }}); if (note) c.insertAdjacentHTML("afterbegin", note); };
+  const ok = (p, via) => { c.innerHTML = H + `<p style="margin:0">${bi("رقمك موثَّق ✓", "Your number is confirmed ✓")} <bdi dir="ltr">${esc(p)}</bdi> <small style="color:var(--mute)">(${via === "wa" ? "WhatsApp" : "SMS"})</small></p><button class="lnk" type="button" id="a-phch">${bi("تغيير الرقم", "Change number")}</button>`;
+    chip(bi("الهاتف موثَّق ✓", "Phone verified ✓")); $("a-phch").onclick = () => open(""); };
+  if (u.phoneNumber) { ok(u.phoneNumber, "sms"); return; }
+  if (!db) { open(""); return; }
+  c.innerHTML = H + `<p class="note">…</p>`;
+  db.collection("phones").doc(u.uid).get().then(d => { const x = d.exists ? d.data() : null;
+    if (x && x.status === "ok") ok(x.phone, x.via);
+    else if (x && x.status === "pending" && x.via === "wa") {
+      const msg = `توثيق حسابي في بوابة الهندسة الكهربائية\nVerify my Electrical Engineering Hub account\nالرمز / Code: ${x.code}\nالبريد / Email: ${u.email || ""}`;
+      c.innerHTML = H + `<p class="msg ok" style="margin:0 0 8px">⏳ ${bi(`طلب توثيق الرقم <bdi dir="ltr">${esc(x.phone)}</bdi> عبر واتساب قيد المراجعة. إن لم ترسل الرسالة بعد فأرسلها من الرقم نفسه.`, `Your WhatsApp check for <bdi>${esc(x.phone)}</bdi> is under review. If you haven't sent the message yet, send it from that same number.`)}</p>
+<a class="tbtn" style="background:#1f8a4c;border-color:#1f8a4c" target="_blank" rel="noopener" href="https://wa.me/${OWNER_WA}?text=${encodeURIComponent(msg)}">🟢 ${bi("أرسل الرمز عبر واتساب", "Send the code on WhatsApp")} <bdi dir="ltr">${esc(x.code)}</bdi></a> <button class="lnk" type="button" id="a-phch">${bi("رقم آخر أو رسالة SMS", "Another number or SMS")}</button>`;
+      chip(bi("الهاتف قيد التوثيق ⏳", "Phone check pending ⏳")); $("a-phch").onclick = () => open(x.phone); }
+    else open(x ? x.phone : "", x && x.status === "no" ? `<p class="msg err" style="margin:0 0 8px">${bi("لم يُقبل طلب التوثيق السابق. تأكد أن الرسالة تُرسَل من الرقم نفسه ثم أعد المحاولة.", "Your last check wasn't accepted. Make sure the message comes from the same number, then try again.")}</p>` : "");
+  }).catch(() => open(""));
+}
 
 /* ---------- account page: the account's status and the way to become a student or a teacher ---------- */
 function roleCard(u) {
@@ -602,6 +717,21 @@ async function reqBox(u) {
       + (sr.size + tr.size ? "" : `<p style="margin:2px 0;opacity:.7">${bi("لا توجد طلبات جديدة.", "No new requests.")}</p>`) + go;
   } catch (e) { box.innerHTML = errMsg(e) + " " + go; }
 }
+// WhatsApp number checks waiting for the owner: accept once the message has come from that same number with the same code
+async function phoneBox() {
+  let box = $("ad-ph");
+  if (!box) { const a = $("ad-req"); if (!a) return; a.insertAdjacentHTML("afterend", `<h2>📱 ${bi("طلبات توثيق الرقم عبر واتساب", "WhatsApp number checks")}</h2><div id="ad-ph" class="mebox">…</div>`); box = $("ad-ph"); }
+  const fmt = t => t && t.toDate ? new Intl.DateTimeFormat(ar() ? "ar-IQ" : "en-GB", {dateStyle: "medium", timeStyle: "short"}).format(t.toDate()) : "—";
+  const draw = async () => { try {
+    const s = await db.collection("phones").where("status", "==", "pending").get();
+    box.innerHTML = s.empty ? `<p style="margin:0;opacity:.7">${bi("لا توجد طلبات توثيق.", "No number checks waiting.")}</p>`
+      : `<p class="note" style="margin:0 0 8px">${bi("اقبل الطلب فقط إذا وصلتك رسالة واتساب من الرقم نفسه وفيها الرمز نفسه.", "Accept only if a WhatsApp message came from that same number with the same code.")}</p><div style="overflow-x:auto"><table class="tbl"><tr><th>${bi("الاسم", "Name")}</th><th>${bi("البريد", "Email")}</th><th>${bi("الرقم", "Number")}</th><th>${bi("الرمز", "Code")}</th><th>${bi("الوقت", "Time")}</th><th></th></tr>`
+        + s.docs.map(d => { const x = d.data(); return `<tr><td>${esc(x.name)}</td><td dir="ltr">${esc(x.email)}</td><td dir="ltr"><a href="https://wa.me/${esc(String(x.phone).replace(/\D/g, ""))}" target="_blank" rel="noopener">${esc(x.phone)}</a></td><td dir="ltr"><b>${esc(x.code)}</b></td><td>${fmt(x.at)}</td><td style="white-space:nowrap"><button class="tbtn" type="button" data-ph="ok" data-id="${d.id}">✓ ${bi("قبول", "Accept")}</button> <button class="tbtn ghost" type="button" data-ph="no" data-id="${d.id}">✗ ${bi("رفض", "Reject")}</button></td></tr>`; }).join("") + `</table></div>`;
+  } catch (x) { box.innerHTML = errMsg(x) + `<br><small>${bi("إن ظهر خطأ صلاحية فانشر قواعد firestore.rules الجديدة في Firebase.", "A permission error means the new firestore.rules still need publishing in Firebase.")}</small>`; } };
+  box.onclick = async e => { const b = e.target.closest("[data-ph]"); if (!b) return; b.disabled = true;
+    try { await db.collection("phones").doc(b.dataset.id).update({status: b.dataset.ph, okAt: TS()}); draw(); } catch (x) { alert(x.code || x.message); b.disabled = false; } };
+  draw();
+}
 function adminPage() {
   const r = $("admin-root"); if (!r) return;
   const LABS = window.LABS || [], L = Object.fromEntries(LABS.map(l => [l.id, l]));
@@ -611,7 +741,9 @@ function adminPage() {
     $("ad-no").hidden = isAdmin(u); $("ad-yes").hidden = !isAdmin(u);
     if (!u) { $("ad-no").innerHTML = bi("سجّل دخولك بحساب المُعِدّ.", "Sign in with the owner account.") + ` <a class="tbtn" href="${loginHref()}">${bi("دخول", "Sign in")}</a>`; return; }
     if (!isAdmin(u)) { $("ad-no").innerHTML = bi("هذه الصفحة لمُعِدّ الموقع فقط.", "This page is for the site owner only."); if (u) MHKA("intrude", "/admin.html"); return; }
-    reqBox(u);
+    reqBox(u); phoneBox();
+    const PH = {}; try { (await db.collection("phones").get()).forEach(d => PH[d.id] = d.data()); } catch (e) {}
+    const phCell = id => { const x = PH[id]; return !x ? "—" : x.status === "ok" ? `✓ <bdi dir="ltr">${esc(x.phone)}</bdi>` : x.status === "pending" ? `⏳ <bdi dir="ltr">${esc(x.phone)}</bdi>` : "—"; };
     try {
       const [us, ps, cs] = await Promise.all([db.collection("users").get(), db.collectionGroup("progress").get(),
         db.collection("comments").orderBy("created", "desc").limit(40).get()]);
@@ -635,8 +767,8 @@ function adminPage() {
         LABS.map(l => { const p = per[l.id] || {students: 0, done: 0, qn: 0, qsum: 0};
           return `<tr><td><a href="/labs/${l.id}.html">${bi(esc(l.ar), esc(l.en))}</a></td><td>${p.students}</td><td>${l.n ? pct(p.done, p.students * l.n) + "%" : "—"}</td><td>${p.qn}</td><td>${p.qn ? Math.round(100 * p.qsum / p.qn) + "%" : "—"}</td></tr>`; }).join("");
       students.sort((a, b) => (b[1].lastSeen?.toMillis?.() || 0) - (a[1].lastSeen?.toMillis?.() || 0));
-      $("ad-st").innerHTML = `<tr><th>${bi("الطالب", "Student")}</th><th>${bi("البريد", "Email")}</th><th>${bi("آخر دخول", "Last visit")}</th><th>${bi("مختبرات", "Labs")}</th><th>${bi("تجارب", "Experiments")}</th><th>${bi("اختبارات", "Quizzes")}</th></tr>` +
-        (students.map(([, s]) => `<tr><td>${esc(s.name)}</td><td dir="ltr">${esc(s.email)}</td><td>${fmtD(s.lastSeen)}</td><td>${s.labs}</td><td>${s.done}</td><td>${s.quizzes}</td></tr>`).join("") || `<tr><td colspan="6" class="note">${bi("لا يوجد طلاب بعد.", "No students yet.")}</td></tr>`);
+      $("ad-st").innerHTML = `<tr><th>${bi("الطالب", "Student")}</th><th>${bi("البريد", "Email")}</th><th>${bi("الهاتف", "Phone")}</th><th>${bi("آخر دخول", "Last visit")}</th><th>${bi("مختبرات", "Labs")}</th><th>${bi("تجارب", "Experiments")}</th><th>${bi("اختبارات", "Quizzes")}</th></tr>` +
+        (students.map(([id, s]) => `<tr><td>${esc(s.name)}</td><td dir="ltr">${esc(s.email)}</td><td>${phCell(id)}</td><td>${fmtD(s.lastSeen)}</td><td>${s.labs}</td><td>${s.done}</td><td>${s.quizzes}</td></tr>`).join("") || `<tr><td colspan="7" class="note">${bi("لا يوجد طلاب بعد.", "No students yet.")}</td></tr>`);
       $("ad-cm").innerHTML = cs.docs.map(d => { const c = d.data(), l = L[c.lab] || {ar: c.lab, en: c.lab};
         return `<article class="cm"><div class="cmh"><b>${esc(c.name)}</b><a href="/labs/${esc(c.lab)}.html#comments" style="color:var(--cu)">${bi(esc(l.ar), esc(l.en))}</a><time>${fmtD(c.created)}</time>${c.admin ? `<span class="chip" style="font-size:12px">${bi("ردّك", "You")}</span>` : ""}</div><p>${esc(c.text).replace(/\n/g, "<br>")}</p></article>`; }).join("")
         || `<p class="note">${bi("لا توجد تعليقات بعد.", "No comments yet.")}</p>`;
