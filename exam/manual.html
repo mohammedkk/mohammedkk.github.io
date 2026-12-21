@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>الملازم | Lab manuals – بوابة الهندسة الكهربائية</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b4f6c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/assets/sub.css">
+<link rel="stylesheet" href="/exam/exam.css">
+<script>(()=>{const r=document.documentElement;let l='ar',m='auto';try{l=localStorage.getItem('mhk-lang')||'ar';m=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
+r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
+const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
+r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</script>
+</head>
+<body>
+<header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
+<div class="acts"><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
+<main class="ex mn" id="app">
+<h1 id="mn-title"><span lang="ar">📘 الملازم</span><span lang="en">📘 Lab manuals</span></h1>
+<p class="lead"><span lang="ar">تُقرأ الملازم هنا فقط، ولا تُنزَّل. كل صفحة تحمل اسم القارئ.</span><span lang="en">Manuals are read here only and cannot be downloaded. Every page carries the reader's name.</span></p>
+<div id="mn-auth"></div><div id="mn-body"><div class="card">…</div></div>
+</main>
+<style>
+.mn{max-width:980px}.mn-list{display:grid;gap:10px}.mn-item{display:flex;justify-content:space-between;gap:10px;text-decoration:none;color:inherit}
+.mn-bar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:8px 0;background:var(--bg)}.mn-bar .btn{min-width:44px;margin-inline-start:6px}
+.mn-pages{display:grid;gap:12px;margin:auto;max-width:none}.mn-page{position:relative;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.mn-page canvas{display:block;width:100%;height:100%}.mn-wait{position:absolute;inset:0;display:grid;place-items:center;color:#999;font-size:22px}
+.mn,.mn *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.mn-hide .mn-pages{filter:blur(18px)}
+@media print{body{display:none!important}}
+</style>
+<script src="/exam/exam-core.js?v=37fef7f0"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="/assets/alerts.js?v=507ad6a3"></script>
+<script src="/exam/exam-fb.js?v=e8c49b00"></script>
+<script src="/exam/manual.js?v=3e41bc8d"></script>
+<script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
+b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>
+</body>
+</html>

@@ -116,6 +116,13 @@ service cloud.firestore {
       allow delete: if owner() || (teacher() && resource.data.ownerEmail == email());
     }
     // Encrypted question packs (no answers) of banks built in the dashboard; students fetch them like the site's pack files.
+    // Protected lab manuals: the page pictures are public but encrypted; their key is here, readable by
+    // approved students, teachers and the owner only. The owner stores it from /exam/manual.html.
+    match /manualKeys/{id} {
+      allow read: if owner() || teacher() || student();
+      allow write: if owner();
+    }
+
     match /examPacks/{id} {
       allow read: if signedIn();
       allow create: if owner() || (teacher() && request.resource.data.ownerEmail == email());
