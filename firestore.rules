@@ -57,10 +57,29 @@ service cloud.firestore {
       allow read: if true;
       allow write: if admin();
     }
-    // Simulator subscriptions by email: the subscriber can read their own; only the owner grants or ends them.
+    // Simulator subscriptions by email: the subscriber reads their own. The owner grants or ends them; a user can extend
+    // their own only together with an unused activation code, by at most that code's months.
     match /subs/{em} {
-      allow read: if admin() || (signedIn() && request.auth.token.email != null && request.auth.token.email.lower() == em);
-      allow write: if admin();
+      function myEm() { return request.auth.token.email != null && request.auth.token.email.lower() == em; }
+      function voucher() { return /databases/$(database)/documents/vouchers/$(request.resource.data.code); }
+      allow read: if admin() || (signedIn() && myEm());
+      allow create, update: if admin() || (signedIn() && myEm()
+        && request.resource.data.keys().hasOnly(['until', 'code', 'by', 'at'])
+        && request.resource.data.code is string && request.resource.data.code.size() >= 10
+        && exists(voucher()) && get(voucher()).data.usedBy == null
+        && getAfter(voucher()).data.usedBy == em
+        && request.resource.data.until <= ((resource == null || resource.data.until < request.time) ? request.time : resource.data.until)
+             + duration.value(31 * get(voucher()).data.months, 'd'));
+      allow delete: if admin();
+    }
+    // Activation codes the owner hands out after a payment: fetched only by their exact code, used once.
+    match /vouchers/{code} {
+      allow get: if signedIn();
+      allow list, create, delete: if admin();
+      allow update: if admin() || (signedIn() && request.auth.token.email != null && resource.data.usedBy == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy', 'usedAt'])
+        && request.resource.data.usedBy == request.auth.token.email.lower()
+        && getAfter(/databases/$(database)/documents/subs/$(request.auth.token.email.lower())).data.code == code);
     }
 
     // Accounts the owner has banned: they can no longer write anything.

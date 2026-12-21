@@ -130,9 +130,33 @@ function lockPaid(u, until, o = {}) {
       : bi(`الاشتراك <b>${PRICE[0]}</b> ويفتح كل المحاكيات المدفوعة. بعض المحاكيات مجانية للجميع.`, `The subscription is <b>${PRICE[1]}</b> and opens every paid simulator. Some simulators are free for everyone.`)}</p>
     <div class="mhk-bt"><a class="mhk-go" href="https://wa.me/${WA}?text=${msg}" target="_blank" rel="noopener">${bi("اشترك عبر واتساب", "Subscribe on WhatsApp")}</a>
     ${o.panel ? `<button type="button" class="mhk-lt" id="mhk-back">${bi("رجوع إلى الجزء المجاني", "Back to the free part")}</button>` : `<a class="mhk-lt" href="/vlab/">${bi("المحاكيات المجانية", "Free simulators")}</a><a class="mhk-lt" href="/">${bi("الرئيسية", "Home")}</a>`}</div>
-    <p style="font-size:13px;margin-top:12px">${bi("بعد الدفع يفعّل المُعِدّ اشتراكك على بريدك، فتفتح المحاكاة مباشرة.", "After payment the owner activates it on your email.")}</p>`);
+    <p style="font-size:13px;margin:12px 0 6px">${bi("طريقة الاشتراك: حوّل 1$ عبر كي كارد، وأرسل صورة الإيصال على واتساب، فيصلك كود التفعيل. اكتبه هنا:", "How: pay $1 by Qi Card, send the receipt on WhatsApp, and you receive an activation code. Type it here:")}</p>
+    <div class="mhk-bt"><input id="mhk-code" dir="ltr" maxlength="14" placeholder="XXXXXXXXXX" style="font:inherit;font-size:16px;letter-spacing:2px;text-transform:uppercase;padding:8px 10px;border:2px solid #c2571a;border-radius:10px;width:170px;text-align:center">
+    <button type="button" class="mhk-go" id="mhk-redeem">${bi("تفعيل", "Activate")}</button></div><p id="mhk-rmsg" style="font-size:14px;margin:8px 0 0"></p>`);
   const b = document.getElementById("mhk-back"); if (b) b.onclick = closeOverlay;
+  document.getElementById("mhk-redeem").onclick = async () => { const m = document.getElementById("mhk-rmsg");
+    try { const t = await window.mhkRedeem(document.getElementById("mhk-code").value); m.style.color = "#1f7a5a"; m.innerHTML = bi(`✅ فُعّل اشتراكك حتى ${new Date(t).toLocaleDateString("ar-IQ")}.`, `✅ Subscribed until ${new Date(t).toLocaleDateString("en-GB")}.`); setTimeout(() => location.reload(), 1200); }
+    catch (e) { m.style.color = "#b3261e"; m.innerHTML = redeemErr(e); } };
 }
+// activation codes: the owner gives one after a Qi Card payment; it adds months to the subscription, once
+window.mhkRedeem = async code => {
+  const u = auth.currentUser; if (!u || !u.email) throw new Error("signin");
+  code = String(code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (code.length < 10) throw new Error("bad");
+  const em = u.email.toLowerCase(), vref = db.collection("vouchers").doc(code), sref = db.collection("subs").doc(em);
+  let until = 0;
+  await db.runTransaction(async tx => {
+    const v = await tx.get(vref); if (!v.exists) throw new Error("bad"); if (v.data().usedBy) throw new Error("used");
+    const s = await tx.get(sref), cur = s.exists && s.data().until ? s.data().until.toMillis() : 0, months = v.data().months || 1;
+    until = Math.max(cur, Date.now()) + months * 30 * 864e5;
+    tx.set(sref, {until: firebase.firestore.Timestamp.fromMillis(until), code, by: "code", at: firebase.firestore.FieldValue.serverTimestamp()});
+    tx.update(vref, {usedBy: em, usedAt: firebase.firestore.FieldValue.serverTimestamp()});
+  });
+  lsSet("mhk-sub:" + em, until); return until;
+};
+const redeemErr = e => ({signin: bi("سجّل الدخول أولاً.", "Sign in first."), bad: bi("الكود غير صحيح.", "Wrong code."), used: bi("هذا الكود مستعمل من قبل.", "This code was already used.")}[e && e.message] || bi("تعذّر التفعيل: ", "Could not activate: ") + esc((e && (e.code || e.message)) || ""));
+window.mhkRedeemErr = redeemErr;
+
 // a page with free and paid panels asks before opening a paid one: await window.mhkSimGate("vlab/machines:nv7012")
 window.mhkSimGate = async key => {
   const u = await new Promise(res => { const off = auth.onAuthStateChanged(x => { off(); res(x); }); });

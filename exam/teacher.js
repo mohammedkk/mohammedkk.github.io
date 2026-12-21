@@ -38,7 +38,7 @@ function boot() {
     T.tname = T.role === "owner" ? (u.displayName || em) : null;
     if (T.role === "teacher") { try { const d = await T.db.collection("teachers").doc(em).get(); const x = d.data() || {}; T.tname = ((x.title || "") + " " + (x.name || em)).trim(); } catch (e) { T.tname = em; } }
     $("c-mine").hidden = false; $("c-bed").hidden = false; $("c-users").hidden = T.role !== "owner"; $("c-sims").hidden = T.role !== "owner";
-    if (T.role === "owner") { usersUI(); simsUI(); }
+    if (T.role === "owner") { usersUI(); simsUI(); vouchersUI(); }
     ready(); staffUI(); mineUI();
   });
 }
@@ -185,6 +185,27 @@ async function simsUI() {
       paid = P; trial = Tr;
       say(bi(`حُفظت: ${P.length} مدفوعة، و${Object.keys(Tr).length} بساعات مجانية، والباقي مجاني.`, `Saved: ${P.length} paid, ${Object.keys(Tr).length} with free hours, the rest free.`), true); } catch (e) { say(esc(e.code || String(e))); }
   };
+}
+
+// ---------- activation codes (owner only; portal project: vouchers/{code}) ----------
+async function vouchersUI() {
+  const fs = firebase.firestore(), mk = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), v => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[v % 32]).join("");
+  const draw = async () => {
+    try { const q = await fs.collection("vouchers").orderBy("at", "desc").limit(200).get();
+      const free = q.docs.filter(d => !d.data().usedBy), used = q.docs.filter(d => d.data().usedBy);
+      $("vc-rows").innerHTML = `<p><b>${bi(`${free.length} كوداً جاهزاً`, `${free.length} unused`)}</b></p>` + free.map(d => `<div style="margin:4px 0"><b dir="ltr" style="font-family:monospace;font-size:1.1em;letter-spacing:2px">${esc(d.id)}</b> · ${d.data().months === 12 ? bi("سنة", "1 year") : d.data().months + " " + bi("شهر", "mo")}
+          <button class="btn ghost" type="button" data-cp="${esc(d.id)}" style="min-height:26px;padding:0 8px">📋 ${bi("نسخ", "Copy")}</button> <button class="btn ghost" type="button" data-vd="${esc(d.id)}" style="min-height:26px;padding:0 8px">🗑️</button></div>`).join("")
+        + (used.length ? `<details><summary>${bi(`المستعملة (${used.length})`, `Used (${used.length})`)}</summary>${used.map(d => `<div><span dir="ltr" style="font-family:monospace">${esc(d.id)}</span> ← <span dir="ltr">${esc(d.data().usedBy)}</span>${d.data().usedAt ? " · " + fmtDate(d.data().usedAt.toMillis()) : ""}</div>`).join("")}</details>` : "");
+      $("vc-rows").querySelectorAll("[data-cp]").forEach(b => b.onclick = () => { navigator.clipboard.writeText(b.dataset.cp).then(() => { b.innerHTML = "✅"; }); });
+      $("vc-rows").querySelectorAll("[data-vd]").forEach(b => b.onclick = async () => { if (!confirm(ar() ? "حذف هذا الكود؟" : "Delete this code?")) return; await fs.collection("vouchers").doc(b.dataset.vd).delete(); draw(); });
+    } catch (e) { $("vc-rows").innerHTML = esc(e.code || String(e)); }
+  };
+  $("vc-gen").onclick = async () => {
+    const n = Math.min(50, Math.max(1, +$("vc-n").value || 1)), months = +$("vc-m").value || 1, b = fs.batch();
+    for (let i = 0; i < n; i++) b.set(fs.collection("vouchers").doc(mk()), {months, usedBy: null, by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()});
+    try { await b.commit(); draw(); } catch (e) { $("vc-rows").innerHTML = esc(e.code || String(e)); }
+  };
+  draw();
 }
 
 // ---------- every subscriber and their role (owner only) ----------
