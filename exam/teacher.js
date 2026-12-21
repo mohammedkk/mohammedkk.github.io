@@ -34,11 +34,11 @@ function boot() {
       LS.set("exam-banks", T.banks);
     } catch (e) {}
     if (T.role === "teacher") Object.keys(T.banks).forEach(id => { if (!T.allowed.includes(id)) delete T.banks[id]; });
-    $("b-imp").hidden = T.role !== "owner"; $("c-staff").hidden = T.role !== "owner"; $("c-stu").hidden = T.role !== "owner"; $("ap-sync").hidden = T.role !== "owner";
+    $("b-imp").hidden = T.role !== "owner"; $("c-staff").hidden = T.role !== "owner"; $("c-stu").hidden = false; $("ap-direct").hidden = T.role !== "owner"; $("ap-sync").hidden = T.role !== "owner";
     T.tname = T.role === "owner" ? (u.displayName || em) : null;
     if (T.role === "teacher") { try { const d = await T.db.collection("teachers").doc(em).get(); const x = d.data() || {}; T.tname = ((x.title || "") + " " + (x.name || em)).trim(); } catch (e) { T.tname = em; } }
-    $("c-mine").hidden = false; $("c-bed").hidden = false; $("c-users").hidden = T.role !== "owner";
-    if (T.role === "owner") usersUI();
+    $("c-mine").hidden = false; $("c-bed").hidden = false; $("c-users").hidden = T.role !== "owner"; $("c-sims").hidden = T.role !== "owner";
+    if (T.role === "owner") { usersUI(); simsUI(); }
     ready(); staffUI(); mineUI();
   });
 }
@@ -86,16 +86,18 @@ async function requestForm(u, ver) {
 const mergeBank = data => { try { const b = JSON.parse(data.json); if (!T.banks[b.id] || (T.banks[b.id].questions || []).length !== b.questions.length || T.banks[b.id].key !== b.key) T.banks[b.id] = b; } catch (e) {} };
 const lowE = s => (s || "").trim().toLowerCase();
 const SRF = [["name", "الاسم", "Name"], ["univ", "الجامعة", "University"], ["college", "الكلية", "College"], ["dept", "القسم", "Department"], ["spec", "التخصص", "Specialisation"], ["stage", "المرحلة", "Year"], ["sno", "الرقم الجامعي", "Student no."], ["phone", "الهاتف", "Phone"]];
+// the public teacher directory: the fields students see when choosing who approves them (no phone, no notes)
+const dirOf = (em, t) => ({name: t.name || "", title: t.title || "", inst: t.inst || "", college: t.college || "", dept: t.dept || "", spec: t.spec || "", examSubj: t.examSubj || ""});
 function staffUI() {
-  if (T.role !== "owner") return;
   const say = (id, h, ok) => { const m = $(id); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
-  const count = () => T.db.collection("approved").get().then(q => $("ap-n").textContent = q.size).catch(() => $("ap-n").textContent = "?");
+  const count = () => (T.role === "owner" ? T.db.collection("approved") : T.db.collection("approved").where("by", "==", lowE(T.user.email))).get().then(q => $("ap-n").textContent = q.size).catch(() => $("ap-n").textContent = "?");
   count();
   const drawSR = async () => {
-    try { const q = await T.db.collection("studentRequests").where("status", "==", "pending").get();
+    try { const me = lowE(T.user.email), q = T.role === "owner" ? await T.db.collection("studentRequests").where("status", "==", "pending").get()
+        : await T.db.collection("studentRequests").where("to", "==", me).where("status", "==", "pending").get();
       $("sr-rows").innerHTML = q.empty ? `<p style="opacity:.7">${bi("لا توجد طلبات جديدة.", "No new requests.")}</p>` : q.docs.map(d => { const r = d.data();
         return `<div class="card" style="margin:8px 0;padding:10px"><b>${esc(r.name || "")}</b> · ${esc([r.univ, r.college, r.dept, r.stage].filter(Boolean).join(" · "))}
-          <div style="font-size:.9em;opacity:.8">${SRF.slice(5).map(([k, a, e]) => r[k] ? `${bi(a, e)}: ${esc(r[k])}` : "").filter(Boolean).join(" · ")} <span dir="ltr">${esc(d.id)}</span></div>
+          <div style="font-size:.9em;opacity:.8">${SRF.slice(5).map(([k, a, e]) => r[k] ? `${bi(a, e)}: ${esc(r[k])}` : "").filter(Boolean).join(" · ")} <span dir="ltr">${esc(d.id)}</span>${T.role === "owner" && r.to ? ` · ${bi("مُرسَل إلى الأستاذ:", "To teacher:")} <span dir="ltr">${esc(r.to)}</span>` : ""}</div>
           <div class="row" style="margin-top:6px"><button class="btn" type="button" data-sacc="${esc(d.id)}">${bi("قبول", "Accept")}</button><button class="btn ghost" type="button" data-srej="${esc(d.id)}">${bi("رفض", "Reject")}</button></div></div>`; }).join("");
       $("sr-rows").querySelectorAll("[data-sacc]").forEach(b => b.onclick = async () => { const id = b.dataset.sacc, r = q.docs.find(d => d.id === id).data(), prof = {};
         SRF.forEach(([k]) => { if (r[k]) prof[k] = r[k]; });
@@ -106,6 +108,7 @@ function staffUI() {
     } catch (e) { $("sr-rows").innerHTML = esc(e.code || String(e)); }
   };
   drawSR();
+  if (T.role !== "owner") return;
   const approve = async list => {
     let n = 0;
     for (let i = 0; i < list.length; i += 400) { const b = T.db.batch(); list.slice(i, i + 400).forEach(e => { b.set(T.db.collection("approved").doc(e.em), {name: e.nm || "", by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()}); n++; }); await b.commit(); }
@@ -130,7 +133,7 @@ function staffUI() {
       $("st-rows").innerHTML = q.empty ? `<tr><td>${bi("لا يوجد أساتذة غيرك بعد.", "No other teachers yet.")}</td></tr>` : q.docs.map(d => { const t = d.data();
         return `<tr><td><b>${esc(t.title || "")} ${esc(t.name || "")}</b><br><small>${esc([t.inst, t.dept, t.spec].filter(Boolean).join(" · "))}</small><br><small dir="ltr">${esc(d.id)}</small></td><td>${(t.banks || []).map(esc).join("، ")}</td><td><button class="btn ghost" type="button" data-ed="${esc(d.id)}" style="min-height:32px;padding:4px 10px">✏️</button> <button class="btn ghost" type="button" data-rm="${esc(d.id)}" style="min-height:32px;padding:4px 10px">🗑️</button></td></tr>`; }).join("");
       $("st-rows").querySelectorAll("[data-ed]").forEach(b => b.onclick = () => { const t = q.docs.find(d => d.id === b.dataset.ed).data(); $("st-em").value = b.dataset.ed; $("st-nm").value = t.name || ""; $("st-banks").querySelectorAll("input").forEach(i => i.checked = (t.banks || []).includes(i.value)); });
-      $("st-rows").querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => { if (!confirm((ar() ? "إزالة صلاحية الأستاذ عن " : "Remove teacher access for ") + b.dataset.rm + "?")) return; await T.db.collection("teachers").doc(b.dataset.rm).delete(); drawStaff(); });
+      $("st-rows").querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => { if (!confirm((ar() ? "إزالة صلاحية الأستاذ عن " : "Remove teacher access for ") + b.dataset.rm + "?")) return; await T.db.collection("teachers").doc(b.dataset.rm).delete(); await T.db.collection("teacherDir").doc(b.dataset.rm).delete().catch(() => {}); drawStaff(); });
     } catch (e) { $("st-rows").innerHTML = `<tr><td>${esc(e.code || String(e))}</td></tr>`; }
   };
   const drawReq = async () => {
@@ -150,12 +153,28 @@ function staffUI() {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return say("st-msg", bi("اكتب بريد الأستاذ.", "Type the teacher's email."));
     if (!banks.length) return say("st-msg", bi("اختر بنكاً واحداً على الأقل.", "Choose at least one bank."));
     try { let prof = {}; try { const r = await T.db.collection("teacherRequests").doc(em).get(); if (r.exists) { const x = r.data(); RQ.forEach(([k]) => { if (x[k]) prof[k] = x[k]; }); } } catch (e) {}
-      await T.db.collection("teachers").doc(em).set({...prof, name: $("st-nm").value.trim().slice(0, 60) || prof.name || "", banks, by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()});
+      const tdoc = {...prof, name: $("st-nm").value.trim().slice(0, 60) || prof.name || "", banks, by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()};
+      await T.db.collection("teachers").doc(em).set(tdoc); await T.db.collection("teacherDir").doc(em).set(dirOf(em, tdoc));
       T.db.collection("teacherRequests").doc(em).update({status: "approved"}).catch(() => {}); drawReq();
       say("st-msg", bi(`صار ${esc(em)} أستاذاً لهذه البنوك. يدخل لوحة الأستاذ بهذا البريد.`, `${esc(em)} is now a teacher for these banks.`), true); $("st-em").value = ""; $("st-nm").value = ""; drawStaff();
     } catch (e) { say("st-msg", esc(e.code || String(e))); }
   };
   drawStaff();
+}
+
+// ---------- which simulators are paid (owner only; saved in the portal project: config/sims) ----------
+const SIMS = [["vlab/antenna", "مختبر الهوائيات", "/vlab/antenna/"], ["vlab/comm", "مختبر الاتصالات الافتراضي", "/vlab/comm/"], ["vlab/del003", "محاكي لوحة DEL 003", "/vlab/del003/"], ["vlab/drive", "مختبر القيادة الإلكترونية وإلكترونيات القدرة", "/vlab/drive/"], ["vlab/earth", "مختبر التأريض وفحص المنظومات", "/vlab/earth/"], ["vlab/emag", "مختبر الكهرومغناطيسية والفيض المغناطيسي", "/vlab/emag/"], ["vlab/fund", "مختبر القياسات الافتراضي", "/vlab/fund/"], ["vlab/gen", "مختبر المولدات والتحويل والتزامن", "/vlab/gen/"], ["vlab/machines", "مختبر المكائن الافتراضي", "/vlab/machines/"], ["vlab/modbus", "مختبر الشبكات الصناعية Modbus وRS-485", "/vlab/modbus/"], ["vlab/motor", "مختبر لوحات تشغيل المحركات", "/vlab/motor/"], ["vlab/net", "مختبر الشبكات الافتراضي", "/vlab/net/"], ["vlab/power", "مختبر منظومات القدرة والحماية", "/vlab/power/"], ["vlab/scope", "مختبر راسم الإشارة ومولد الإشارات", "/vlab/scope/"], ["vlab/solar", "مختبر منظومات الطاقة الشمسية والخزن", "/vlab/solar/"], ["vlab/xfmr", "مختبر فحص المحولات والمكائن", "/vlab/xfmr/"], ["sim/capacitor", "محاكي شحن وتفريغ المتسعة", "/sim/capacitor.html"], ["sim/circuit", "محاكي دوائر التوالي والتوازي", "/sim/circuit.html"], ["sim/engineer", "حاسبات المهندس العملية", "/sim/engineer.html"], ["sim/gates", "محاكي البوابات المنطقية وجداول الحقيقة", "/sim/gates.html"], ["sim/kmap", "خرائط كارنو التفاعلية", "/sim/kmap.html"], ["sim/laws", "حاسبات قوانين الكهرباء", "/sim/laws.html"], ["sim/opamp", "محاكي مكبر العمليات", "/sim/opamp.html"], ["sim/rectifier", "محاكي المقوّم ومتسعة التنعيم", "/sim/rectifier.html"], ["sim/resistor", "حاسبة الترميز اللوني للمقاومات", "/sim/resistor.html"], ["sim/units", "محوّل الوحدات الهندسية", "/sim/units.html"]];
+async function simsUI() {
+  const say = (h, ok) => { const m = $("sm-msg"); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
+  let paid = [];
+  try { const c = await firebase.firestore().collection("config").doc("sims").get(); paid = (c.exists && c.data().paid) || []; } catch (e) {}
+  $("sm-rows").innerHTML = SIMS.map(([k, t, href]) => `<label><input type="checkbox" value="${esc(k)}"${paid.includes(k) ? " checked" : ""}> 💰 <a href="${esc(href)}" target="_blank" rel="noopener">${esc(t)}</a></label>`).join("");
+  $("sm-save").onclick = async () => {
+    const su = await X.siteUser; if (!su || !X.isAdmin(su)) return say(bi("سجّل الدخول في التطبيق بحساب المالك أولاً.", "Sign in to the app with the owner account first."));
+    const list = [...$("sm-rows").querySelectorAll("input:checked")].map(i => i.value);
+    try { await firebase.firestore().collection("config").doc("sims").set({paid: list, price: 1, by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()});
+      say(bi(`حُفظت: ${list.length} محاكاة مدفوعة، و${SIMS.length - list.length} مجانية.`, `Saved: ${list.length} paid, ${SIMS.length - list.length} free.`), true); } catch (e) { say(esc(e.code || String(e))); }
+  };
 }
 
 // ---------- every subscriber and their role (owner only) ----------
@@ -167,6 +186,8 @@ function usersUI() {
     const su = await X.siteUser;
     if (!su || !X.isAdmin(su)) { $("us-rows").innerHTML = `<tr><td colspan="4">${bi("سجّل الدخول في التطبيق بحساب المُعِدّ ليظهر المشتركون.", "Sign in to the app with the owner account to list subscribers.")}</td></tr>`; return; }
     try {
+      const subs = {}; try { (await firebase.firestore().collection("subs").get()).forEach(d => { const u = d.data().until; if (u) subs[d.id] = u.toMillis(); }); } catch (e) {}
+      T.subs = subs;
       const [us, ap, tc, bl, sbl] = await Promise.all([firebase.firestore().collection("users").get(), T.db.collection("approved").get(), T.db.collection("teachers").get(), T.db.collection("blocked").get(), firebase.firestore().collection("blocked").get().catch(() => ({docs: []}))]);
       const A = new Set(ap.docs.map(d => d.id)), Tc = new Set(tc.docs.map(d => d.id)), Bl = new Set([...bl.docs.map(d => d.id), ...sbl.docs.map(d => d.id)]);
       rows = us.docs.map(d => { const x = d.data(), em = lowE(x.email); return {em, name: x.name || "", seen: x.lastSeen ? x.lastSeen.toMillis() : 0,
@@ -178,9 +199,18 @@ function usersUI() {
     const q = lowE($("us-q").value), f = $("us-f").value;
     const list = rows.filter(r => (!f || r.role === f) && (!q || r.em.includes(q) || r.name.toLowerCase().includes(q))).slice(0, 300);
     $("us-rows").innerHTML = list.map(r => `<tr><td>${esc(r.name)}</td><td dir="ltr">${esc(r.em)}</td><td>${r.seen ? fmtDate(r.seen) : ""}</td><td>${r.role === "own" ? bi("المالك", "Owner")
-      : `<select data-em="${esc(r.em)}">${Object.keys(ROLE).map(k => `<option value="${k}"${k === r.role ? " selected" : ""}>${bi(...ROLE[k])}</option>`).join("")}</select>`}</td></tr>`).join("")
-      || `<tr><td colspan="4">${bi("لا نتائج.", "No results.")}</td></tr>`;
+      : `<select data-em="${esc(r.em)}">${Object.keys(ROLE).map(k => `<option value="${k}"${k === r.role ? " selected" : ""}>${bi(...ROLE[k])}</option>`).join("")}</select>`}</td>
+      <td>${(T.subs || {})[r.em] > Date.now() ? `✅ ${bi("حتى", "until")} ${fmtDate((T.subs || {})[r.em])}` : (T.subs || {})[r.em] ? `<span style="opacity:.7">${bi("منتهٍ", "ended")}</span>` : "—"}
+        <button class="btn ghost" type="button" data-sub="${esc(r.em)}|1" style="min-height:26px;padding:0 8px">+1 ${bi("شهر", "mo")}</button>${(T.subs || {})[r.em] > Date.now() ? ` <button class="btn ghost" type="button" data-sub="${esc(r.em)}|0" style="min-height:26px;padding:0 8px">${bi("إلغاء", "End")}</button>` : ""}</td></tr>`).join("")
+      || `<tr><td colspan="5">${bi("لا نتائج.", "No results.")}</td></tr>`;
     $("us-rows").querySelectorAll("select[data-em]").forEach(s => s.onchange = () => setRole(s.dataset.em, s.value, s));
+    $("us-rows").querySelectorAll("[data-sub]").forEach(b => b.onclick = async () => {
+      const [em, n] = b.dataset.sub.split("|"), cur = (T.subs || {})[em] || 0, base = Math.max(cur, Date.now());
+      const until = +n ? new Date(base + 30 * 864e5) : new Date(Date.now() - 1000);
+      if (!+n && !confirm((ar() ? "إنهاء اشتراك " : "End the subscription of ") + em + "?")) return;
+      try { await firebase.firestore().collection("subs").doc(em).set({until: firebase.firestore.Timestamp.fromDate(until), by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()});
+        T.subs[em] = until.getTime(); draw(); say(+n ? bi(`فُعّل اشتراك ${esc(em)} حتى ${fmtDate(until.getTime())}.`, `${esc(em)} subscribed until ${fmtDate(until.getTime())}.`) : bi(`أُنهي اشتراك ${esc(em)}.`, `Ended for ${esc(em)}.`), true);
+      } catch (e) { say(esc(e.code || String(e))); } });
   };
   const setRole = async (em, role, sel) => {
     const r = rows.find(x => x.em === em), prev = r.role;
@@ -188,10 +218,11 @@ function usersUI() {
     const db = T.db, TSv = firebase.firestore.FieldValue.serverTimestamp(), by = lowE(T.user.email);
     try {
       if (role !== "stu") await db.collection("approved").doc(em).delete().catch(() => {});
-      if (role !== "tch") await db.collection("teachers").doc(em).delete().catch(() => {});
+      if (role !== "tch") { await db.collection("teachers").doc(em).delete().catch(() => {}); await db.collection("teacherDir").doc(em).delete().catch(() => {}); }
       if (role !== "ban") { await db.collection("blocked").doc(em).delete().catch(() => {}); await firebase.firestore().collection("blocked").doc(em).delete().catch(() => {}); }
       if (role === "stu") { const old = await db.collection("approved").doc(em).get(); if (!old.exists) await db.collection("approved").doc(em).set({name: r.name, by, at: TSv}); }
-      if (role === "tch") { const old = await db.collection("teachers").doc(em).get(); if (!old.exists) await db.collection("teachers").doc(em).set({name: r.name, banks: [], by, at: TSv}); }
+      if (role === "tch") { const old = await db.collection("teachers").doc(em).get(); const t = old.exists ? old.data() : {name: r.name, banks: [], by, at: TSv};
+        if (!old.exists) await db.collection("teachers").doc(em).set(t); await db.collection("teacherDir").doc(em).set(dirOf(em, t)); }
       if (role === "ban") { await db.collection("blocked").doc(em).set({by, at: TSv}); await firebase.firestore().collection("blocked").doc(em).set({by, at: TSv}); }
       r.role = role; say(bi(`صار ${esc(em)}: ${ROLE[role][0]}.`, `${esc(em)} is now: ${ROLE[role][1]}.`) + (role === "tch" ? bi(" اختر بنوك مواده من «الأساتذة وصلاحياتهم».", " Choose their banks under Teachers.") : ""), true);
     } catch (e) { sel.value = prev; say(esc(e.code || String(e))); }

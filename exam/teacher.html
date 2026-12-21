@@ -118,8 +118,15 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div class="row" style="flex-wrap:wrap"><label><span lang="ar">بحث</span><span lang="en">Search</span><input type="search" id="us-q" placeholder="اسم أو بريد"></label>
 <label><span lang="ar">الصفة</span><span lang="en">Role</span><select id="us-f"><option value="">الكل</option><option value="sub">مشترك</option><option value="stu">طالب</option><option value="tch">أستاذ</option><option value="ban">محظور</option></select></label>
 <button class="btn ghost" id="us-load" type="button" style="align-self:end"><span lang="ar">تحديث</span><span lang="en">Refresh</span></button></div>
-<div class="tblw" style="margin-top:8px;max-height:520px;overflow:auto"><table class="tbl"><thead><tr><th><span lang="ar">الاسم</span><span lang="en">Name</span></th><th><span lang="ar">البريد</span><span lang="en">Email</span></th><th><span lang="ar">آخر زيارة</span><span lang="en">Last seen</span></th><th><span lang="ar">الصفة</span><span lang="en">Role</span></th></tr></thead><tbody id="us-rows"></tbody></table></div>
+<div class="tblw" style="margin-top:8px;max-height:520px;overflow:auto"><table class="tbl"><thead><tr><th><span lang="ar">الاسم</span><span lang="en">Name</span></th><th><span lang="ar">البريد</span><span lang="en">Email</span></th><th><span lang="ar">آخر زيارة</span><span lang="en">Last seen</span></th><th><span lang="ar">الصفة</span><span lang="en">Role</span></th><th><span lang="ar">الاشتراك</span><span lang="en">Subscription</span></th></tr></thead><tbody id="us-rows"></tbody></table></div>
 <p class="msg" id="us-msg" hidden></p>
+</div>
+<div class="card" id="c-sims" hidden>
+<h2 style="margin-top:0">🎮 <span lang="ar">المحاكيات والاشتراك</span><span lang="en">Simulators and subscription</span></h2>
+<p class="lead"><span lang="ar">علّم المحاكيات المدفوعة (الاشتراك 1$ شهرياً). غير المعلَّمة مجانية لكل مسجّل. المالك والأساتذة المعتمدون يدخلون الكل. تفعيل اشتراك أي شخص من عمود «الاشتراك» في قائمة المشتركين.</span><span lang="en">Tick the paid simulators ($1 a month). Unticked ones are free for every registered user. Activate a subscription from the Subscription column of the subscribers list.</span></p>
+<div id="sm-rows" class="chk" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 14px"></div>
+<div class="row" style="margin-top:8px"><button class="btn" id="sm-save" type="button"><span lang="ar">حفظ قائمة المدفوع</span><span lang="en">Save paid list</span></button></div>
+<p class="msg" id="sm-msg" hidden></p>
 </div>
 <div class="card" id="c-mine" hidden>
 <h2 style="margin-top:0">📚 <span lang="ar">موادي وكلاساتي</span><span lang="en">My subjects and classes</span></h2>
@@ -160,12 +167,14 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <h2 style="margin-top:0">🎓 <span lang="ar">الطلاب المعتمدون</span><span lang="en">Approved students</span> (<span id="ap-n">…</span>)</h2>
 <h3><span lang="ar">طلبات اعتماد الطلاب</span><span lang="en">Student requests</span></h3>
 <div id="sr-rows"></div>
+<div id="ap-direct">
 <h3><span lang="ar">اعتماد مباشر بالبريد</span><span lang="en">Approve directly by email</span></h3>
 <p class="lead"><span lang="ar">لا يدخل الامتحان إلا طالب بريده في هذه القائمة، وبنفس بريده الذي يستعمله في التطبيق. الصق البريدات (كل بريد في سطر).</span><span lang="en">Only students whose email is on this list can sit exams, with the same email they use in the app. Paste emails, one per line.</span></p>
 <textarea id="ap-list" rows="4" dir="ltr" style="width:100%" placeholder="student1@gmail.com&#10;student2@uowasit.edu.iq"></textarea>
 <div class="row" style="margin-top:8px"><button class="btn" id="ap-add" type="button"><span lang="ar">اعتماد هذه البريدات</span><span lang="en">Approve these emails</span></button>
 <button class="btn ghost" id="ap-sync" type="button" hidden><span lang="ar">اعتماد كل طلاب التطبيق</span><span lang="en">Approve every app student</span></button></div>
 <p class="msg" id="ap-msg" hidden></p>
+</div>
 </div>
 <div class="card" id="c-staff" hidden>
 <h2 style="margin-top:0">👥 <span lang="ar">الأساتذة وصلاحياتهم</span><span lang="en">Teachers and their subjects</span></h2>
