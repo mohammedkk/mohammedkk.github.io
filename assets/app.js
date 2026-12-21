@@ -101,3 +101,11 @@ function phoneHero(want, st) {
 }
 document.addEventListener("DOMContentLoaded", appPage);
 })();
+
+/* Shared back/forward navigation on the existing laboratory and simulator pages. */
+if (/^\/(?:labs|sim|vlab)\//.test(location.pathname)) {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/hub/history-nav.css";document.head.append(css);
+  const catalog=document.createElement("script");catalog.src="/hub/lab-catalog.js";
+  catalog.onload=catalog.onerror=()=>{const script=document.createElement("script");script.src="/hub/history-nav.js";document.head.append(script)};
+  document.head.append(catalog);
+}

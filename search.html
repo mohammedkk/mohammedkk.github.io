@@ -28,7 +28,7 @@ r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
 const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
 r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</script>
 </head>
-<body>
+<body><script>location.replace("/hub/#search?q="+encodeURIComponent(new URLSearchParams(location.search).get("q")||""))</script>
 <header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
 <div class="acts"><button class="instb accb" type="button" hidden>📲 <span lang="ar">ثبّت التطبيق</span><span lang="en">Install app</span></button><a class="srch" href="/quiz.html" aria-label="Test yourself" title="اختبر نفسك">📝</a><a class="srch" href="/search.html" aria-label="Search">🔍</a><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
 <main>

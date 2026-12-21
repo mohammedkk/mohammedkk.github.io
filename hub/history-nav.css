@@ -1,0 +1,8 @@
+.ee-history-nav{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px max(16px,calc((100vw - 1340px)/2));background:#102d40;color:#d9e8ee;border-top:1px solid #ffffff24;font:500 14px/1.55 'IBM Plex Sans Arabic',Arial,sans-serif;min-height:46px;width:100%;direction:rtl;position:relative;z-index:18}
+.ee-history-controls{min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ee-history-nav button,.ee-history-nav a{display:inline-flex;align-items:center;justify-content:center;padding:6px 12px;border:1px solid #ffffff45;background:#ffffff08;color:#fff!important;border-radius:7px;font:inherit;min-height:34px;text-decoration:none!important;cursor:pointer;box-sizing:border-box}
+.ee-history-nav button:hover:not(:disabled),.ee-history-nav a:hover{background:#ffffff20}
+.ee-history-nav button:disabled{opacity:.4;cursor:not-allowed}
+.ee-history-nav a:focus-visible,.ee-history-nav button:focus-visible{outline:2px solid #f4ad67;outline-offset:2px}
+.ee-site-label{white-space:nowrap;color:#94c6c9}
+@media(max-width:700px){.ee-history-nav{padding:5px 10px;gap:5px}.ee-history-nav button,.ee-history-nav a{padding:5px 9px;font-size:13px}.ee-site-label{display:none}}
