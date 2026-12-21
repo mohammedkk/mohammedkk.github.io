@@ -22,7 +22,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <main class="ex" style="max-width:1100px">
 <h1><span lang="ar">📊 لوحة الامتحانات</span><span lang="en">📊 Exam dashboard</span></h1>
 <p class="lead"><span lang="ar">أنشئ امتحاناً، اعرض باركوده على شاشة المختبر، وتابع الطلاب والدرجات مباشرة.</span><span lang="en">Create an exam, show its code on the lab screen, and follow students and marks live.</span></p>
-<p class="msg err" id="no-admin" hidden><span lang="ar">هذه الصفحة للأستاذ فقط. سجّل الدخول بحساب الأستاذ (Google).</span><span lang="en">This page is for the teacher only. Sign in with the teacher account (Google).</span></p>
+<p class="msg" id="no-admin" hidden><span lang="ar">👨‍🏫 لوحة الامتحانات للأساتذة المعتمدين. سجّل الدخول بكلمة سر حسابك في التطبيق، ثم املأ طلب الاعتماد أستاذاً، ويصلك الرد بعد موافقة المشرف على الموقع.</span><span lang="en">The exam dashboard is for approved teachers. Sign in with your app password, then fill in the teacher request; the site supervisor reviews it.</span></p>
 <div id="t-auth"></div>
 
 <div id="t-app" hidden>
@@ -227,7 +227,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="/exam/exam-fb.js?v=78a8b22e"></script>
+<script src="/exam/exam-fb.js?v=243ea189"></script>
 <script src="/exam/teacher.js?v=15e2bb4e"></script>
 <script src="/exam/teacher-ui.js?v=3fe95302"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();

@@ -252,11 +252,23 @@ const ROLES = {own: ["المالك", "Owner", "#7a2fb8"], tch: ["أستاذ", "T
   ptc: ["أستاذ · قيد الموافقة", "Teacher · pending", "#8a6d1f"], ban: ["محظور", "Banned", "#b3261e"], sub: ["مشترك", "Subscriber", "#5f6b73"]};
 const roleBadge = r => { if (!r || r === "sub" || !ROLES[r]) return ""; const x = ROLES[r]; return `<span class="rbadge" style="display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;font-size:.78em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
 const roleKey = u => "mhk-role:" + (u.email || "").toLowerCase();
+// the exam project (exam-test2026) keeps roles, requests and marks; its sign-in uses the same email
+function examApp() { try { return firebase.app("exam"); } catch (e) { try { return firebase.initializeApp({apiKey: "AIzaSyC3b99ygVIeJUlly9amj1MCodZhj5eA4iA", authDomain: "exam-test2026.firebaseapp.com", projectId: "exam-test2026", storageBucket: "exam-test2026.firebasestorage.app", messagingSenderId: "150655928165", appId: "1:150655928165:web:cfb84e17d973b42aac038c"}, "exam"); } catch (x) { return null; } } }
+// one password for both: after an email sign-in or sign-up here, the exam account with the same email and password
+// is signed in too (made on the first time, with its own confirmation email), so "My profile" never asks again
+async function linkExam(em, pw) {
+  const ea = examApp(); if (!ea || !pw) return;
+  const a = ea.auth();
+  try { await a.signInWithEmailAndPassword(em, pw); return; }
+  catch (e) { if (!/invalid-credential|user-not-found|invalid-login/.test((e && e.code) || "")) return; }
+  try { const c = await a.createUserWithEmailAndPassword(em, pw); await c.user.sendEmailVerification({url: location.origin + "/exam/me.html"}).catch(() => {}); } catch (e) {}
+}
+const linkExamSoon = (em, pw) => Promise.race([linkExam(em, pw).catch(() => {}), new Promise(r => setTimeout(r, 6000))]);
 let roleLinked = false;
 async function roleOf(u) {
   const em = (u.email || "").toLowerCase();
   if (OWNERS.includes(em)) return "own";
-  let ea; try { ea = firebase.app("exam"); } catch (e) { try { ea = firebase.initializeApp({apiKey: "AIzaSyC3b99ygVIeJUlly9amj1MCodZhj5eA4iA", authDomain: "exam-test2026.firebaseapp.com", projectId: "exam-test2026", storageBucket: "exam-test2026.firebasestorage.app", messagingSenderId: "150655928165", appId: "1:150655928165:web:cfb84e17d973b42aac038c"}, "exam"); } catch (x) { return "sub"; } }
+  const ea = examApp(); if (!ea) return "sub";
   const eu = await new Promise(res => { const off = ea.auth().onAuthStateChanged(x => { off(); res(x); }, () => res(null)); });
   roleLinked = !!eu && (eu.email || "").toLowerCase() === em;
   if (!roleLinked || !navigator.onLine) { try { const c = localStorage.getItem("mhk-role:" + em); if (c && c !== "own") return c; } catch (e) {} return "sub"; }   // no exam sign-in here yet: the last role seen on this device
@@ -290,9 +302,10 @@ function loginPage() {
         const c = await auth.createUserWithEmailAndPassword(em, pw); const nm = $("lnm").value.trim();
         if (nm) await c.user.updateProfile({displayName: nm});
         await c.user.sendEmailVerification({url: location.origin + "/account.html"});
+        await linkExamSoon(em, pw);
         say(bi("تم إنشاء حسابك. أرسلنا رسالة تأكيد إلى بريدك؛ افتحها واضغط الرابط لتتمكن من التعليق.", "Account created. We sent a confirmation email; open it and tap the link so you can comment."), true);
         setTimeout(() => location.href = nextUrl(), 2500);
-      } else { const c = await auth.signInWithEmailAndPassword(em, pw); const had = !!pending; await linkPending(c.user); setTimeout(() => location.href = nextUrl(), had ? 2200 : 0); }
+      } else { const c = await auth.signInWithEmailAndPassword(em, pw); await linkExamSoon(em, pw); const had = !!pending; await linkPending(c.user); setTimeout(() => location.href = nextUrl(), had ? 2200 : 0); }
     } catch (x) { say(errMsg(x) + (mode === "in" && x && /invalid-credential|user-not-found/.test(x.code || "") ?
         "<br>" + bi("إذا كانت هذه أول مرة لك، اضغط «حساب جديد» في الأعلى.", "First time here? Choose “New account” above.") : "")); }
   });

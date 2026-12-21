@@ -78,10 +78,9 @@
       ${note ? `<p class="lead" style="margin-top:0">${note}</p>` : ""}
       <p>${bi("حسابك في التطبيق:", "Your app account:")} <b dir="ltr">${esc(em)}</b></p>
       ${g ? `<button class="btn blue" type="button" data-a="g" style="width:100%">G&nbsp; ${bi("الدخول بحساب Google نفسه", "Sign in with the same Google account")}</button>`
-          : `<p class="lead" style="margin:6px 0">${bi("اختر كلمة سر لحساب الامتحانات (أول مرة) أو اكتبها للدخول.", "Choose a password for your exam account (first time) or type it to sign in.")}</p>
+          : `<p class="lead" style="margin:6px 0">${bi("اكتب كلمة السر نفسها التي سجّلت بها في التطبيق.", "Type the same password you use in the app.")}</p>
       <div class="row"><label>${bi("كلمة السر", "Password")}<input type="password" data-a="pw" dir="ltr" autocomplete="current-password"></label></div>
       <div class="row" style="margin-top:8px"><button class="btn" type="button" data-a="in">${bi("دخول", "Sign in")}</button>
-      <button class="btn ghost" type="button" data-a="up">${bi("أول مرة", "First time")}</button>
       <button class="btn ghost" type="button" data-a="fp">${bi("نسيت كلمة السر", "Forgot password")}</button></div>`}
       <p class="msg err" data-a="m" hidden></p></div>`;
     const q = a => el.querySelector(`[data-a="${a}"]`), say = (h, ok) => { const m = q("m"); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
@@ -90,8 +89,12 @@
       try { const r = await auth.signInWithPopup(p); if (low(r.user.email) !== low(em)) { await auth.signOut(); say(X.gateMsg({why: "mismatch", site: em})); } }
       catch (e) { if (e && (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment")) { try { await auth.signInWithRedirect(p); } catch (y) { say(errMsg(y)); } } else say(errMsg(e)); } };
     else {
-      q("in").onclick = async () => { try { await auth.signInWithEmailAndPassword(em, q("pw").value); } catch (e) { say(errMsg(e)); } };
-      q("up").onclick = async () => { try { const c = await auth.createUserWithEmailAndPassword(em, q("pw").value); await c.user.sendEmailVerification({url: back}); } catch (e) { say(errMsg(e)); } };
+      // one button: sign in, or make the exam account the first time (same email, same password as the app)
+      q("in").onclick = async () => { const pw = q("pw").value;
+        try { await auth.signInWithEmailAndPassword(em, pw); }
+        catch (e) { if (!/invalid-credential|user-not-found|invalid-login/.test((e && e.code) || "")) return say(errMsg(e));
+          try { const c = await auth.createUserWithEmailAndPassword(em, pw); await c.user.sendEmailVerification({url: back}); }
+          catch (x) { say(x && x.code === "auth/email-already-in-use" ? bi("كلمة السر غير صحيحة. اكتب كلمة سر حسابك في التطبيق، أو اضغط «نسيت كلمة السر».", "Wrong password. Use your app password, or press “Forgot password”.") : errMsg(x)); } } };
       q("fp").onclick = async () => { try { await auth.sendPasswordResetEmail(em); say(bi("أُرسل رابط تغيير كلمة السر إلى بريدك.", "A reset link was sent to your email."), true); } catch (e) { say(errMsg(e)); } };
     }
   };
