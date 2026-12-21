@@ -89,9 +89,27 @@ function mount() {
   nav.className = "snav"; nav.setAttribute("aria-label", document.documentElement.lang === "en" ? "Main menu" : "القائمة الرئيسية");
   nav.innerHTML = `<div class="sw">${html(false)}</div>`; wire(nav.firstChild);
 }
+// ---------- updates reach the installed app at once ----------
+// The app is the site installed from the browser: it asks for a new version every time it opens or comes back to the
+// screen, and when one takes over it reloads (right after opening) or offers a one-tap refresh (if you are mid-work).
+function updates() {
+  if (!("serviceWorker" in navigator) || /^\/exam\/(index\.html)?$/.test(location.pathname)) return;   // never during an exam
+  const sw = navigator.serviceWorker, t0 = Date.now(); let had = !!sw.controller, shown = false;
+  const check = () => sw.getRegistration().then(r => r ? r.update() : sw.register("/sw.js")).catch(() => {});
+  const bar = () => { if (shown) return; shown = true; const d = document.createElement("div");
+    d.style.cssText = "position:fixed;inset-inline:12px;bottom:12px;z-index:9998;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:520px;margin:auto;padding:10px 14px;border-radius:12px;background:#0b4f6c;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.3);font-weight:700";
+    d.innerHTML = `<span>🔄 ${bi("وصل تحديث جديد للتطبيق", "A new version of the app is ready")}</span><button type="button" style="font:inherit;font-weight:700;border:0;border-radius:8px;padding:7px 14px;background:#e48a52;color:#fff;cursor:pointer">${bi("تحديث الآن", "Update now")}</button>`;
+    d.querySelector("button").onclick = () => location.reload(); document.body.appendChild(d); };
+  sw.addEventListener("controllerchange", () => { if (!had) { had = true; return; }
+    const busy = document.querySelector("input:focus,textarea:focus,select:focus,[contenteditable=true]:focus");
+    if (Date.now() - t0 < 10000 && !busy) location.reload(); else bar(); });
+  addEventListener("load", check);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+}
 window.SiteNav = {MENU, html, wire, mount, closeAll};
 if (typeof document !== "undefined") {
   const go = () => { const links = document.getElementById("navlinks"); if (links) wire(links); else mount(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+  updates();
 }
 })();

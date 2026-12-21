@@ -131,6 +131,13 @@ def sync_sitenav():
         t2 = re.sub(r"/assets/sitenav\.js\?v=\w+", "/assets/sitenav.js?v=" + v, t2)
         t2 = re.sub(r"/assets/account\.js\?v=\w+", "/assets/account.js?v=" + ver("assets/account.js"), t2)
         if t2 != t: hp.write_text(t2, encoding="utf-8")
+    # exam pages: every /exam/*.js they load carries its version, so the installed app gets a change at once
+    for f in ["exam/index.html", "exam/me.html", "exam/teacher.html"]:
+        p = ROOT / f
+        if not p.exists(): continue
+        t = p.read_text(encoding="utf-8")
+        t2 = re.sub(r'src="/exam/([\w-]+\.js)(?:\?v=\w+)?"', lambda m: 'src="/exam/' + m.group(1) + "?v=" + ver("exam/" + m.group(1)) + '"', t)
+        if t2 != t: p.write_text(t2, encoding="utf-8")
     js = "global.window={};require(process.argv[1]);process.stdout.write(window.SiteNav.html(true))"
     items = subprocess.run(["node", "-e", js, str(ROOT / "assets" / "sitenav.js")], capture_output=True, text=True, check=True).stdout
     ix = ROOT / "index.html"; t = ix.read_text(encoding="utf-8")
@@ -833,7 +840,8 @@ def write_sw(teach):
 // Saves every page, simulator, quiz and the search index so the installed app works offline.
 const CACHE=%s;
 const PRE=%s;
-self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(PRE.map(u=>fetch(u,{mode:u.startsWith('http')?'cors':'same-origin',cache:'reload'}).then(r=>r.ok?c.put(u,r):0)))).then(()=>self.skipWaiting()))});
+// a slow phone connection must not hold an update back: the new version takes over after 20 s at most, the saving goes on behind it
+self.addEventListener('install',e=>{const pre=caches.open(CACHE).then(c=>Promise.allSettled(PRE.map(u=>fetch(u,{mode:u.startsWith('http')?'cors':'same-origin',cache:'reload'}).then(r=>r.ok?c.put(u,r):0))));e.waitUntil(Promise.race([pre,new Promise(r=>setTimeout(r,20000))]).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('eehub-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 const put=(k,res)=>{if(res&&(res.ok||res.type==='opaque')){const cp=res.clone();caches.open(CACHE).then(c=>c.put(k,cp))}return res};
 const timeout=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(no,ms))]);
