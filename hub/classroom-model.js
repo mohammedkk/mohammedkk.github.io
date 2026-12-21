@@ -9,7 +9,7 @@
   function createClass(input){
     const name=text(input.name,80),section=text(input.section,30),term=text(input.term,50);
     if(!name||!section||!term||!integer(input.stage,1,4)||!integer(input.groupSize,1,20))throw Error("class");
-    return {id:id(),name,section,term,stage:+input.stage,groupSize:+input.groupSize,students:[],attendance:{},assignments:[]};
+    return {id:id(),name,section,term,stage:+input.stage,groupSize:+input.groupSize,shift:["صباحي","مسائي"].includes(input.shift)?input.shift:"صباحي",boards:integer(input.boards,1,100)?+input.boards:10,students:[],attendance:{},assignments:[]};
   }
   function addStudent(c,input){
     const code=text(input.code,30),name=text(input.name,70);

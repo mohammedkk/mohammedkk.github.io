@@ -104,7 +104,7 @@ nav .links a:hover,nav .links a:focus-visible{background:rgba(255,255,255,.12);o
 @media(max-width:700px){nav .wrap{gap:10px}nav .links{display:none;order:3;width:100%}#menu{display:inline-flex;align-items:center;gap:6px}
 nav.open .links{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px 0 12px;max-height:70vh;overflow-y:auto}
 nav.open .links a{background:rgba(255,255,255,.08);padding:12px;border-radius:8px;font-size:15px}
-nav .me{font-size:15px}#acct{padding:0 11px}#acct .mt{display:none}.lfull{display:none}.lshort{display:inline}#mode .mt,#menu .mt{display:none}#mode{padding:0 10px}#lang,#menu{padding:0 11px;font-size:14px;min-height:40px}.stats{display:grid!important;grid-template-columns:1fr 1fr}.hero .chips{display:none}.hero .role{font-size:16.5px}.hero h1{font-size:34px}.moon{top:60px!important}}
+nav .me{font-size:15px}#acct{padding:0 11px}#acct .mt{display:none}.lfull{display:none}.lshort{display:inline}#mode .mt,#menu .mt{display:none}#mode{padding:0 10px}#lang,#menu{padding:0 11px;font-size:14px;min-height:40px}.stats{display:grid!important;grid-template-columns:1fr 1fr}.hero .chips{display:none}.hero .role{font-size:16.5px}.hero h1{font-size:34px}.moon{display:none!important}}
 </style>
 <style>
 /* Preserve the original home; extend its existing navigation only. */
@@ -266,7 +266,7 @@ body,.band,.post,.dn,.dd,.mf,.lb,.law,.tl,.gc,.wx,.cal{transition:background-col
 .beam.b2{animation-delay:-11s;opacity:.7}
 @keyframes beam{from{left:-60%}to{left:120%}}
 @keyframes sunpulse{50%{transform:scale(1.06)}}
-.moon{position:absolute;top:9px;left:calc(50% - 26px);width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fffbe8,#e9e4cf 60%,#cfc8ad);box-shadow:0 0 28px 10px rgba(255,250,225,.45),0 0 90px 30px rgba(200,215,255,.22);animation:moon 9s ease-in-out infinite}
+.moon{position:absolute;top:9px;left:18px;width:34px;height:34px;pointer-events:none;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fffbe8,#e9e4cf 60%,#cfc8ad);box-shadow:0 0 28px 10px rgba(255,250,225,.45),0 0 90px 30px rgba(200,215,255,.22);animation:moon 9s ease-in-out infinite}
 .moon::after{content:"";position:absolute;top:24%;left:22%;width:18%;height:18%;border-radius:50%;background:rgba(170,160,130,.35);box-shadow:16px 12px 0 -2px rgba(170,160,130,.3),5px 22px 0 -3px rgba(170,160,130,.25)}
 @keyframes moon{50%{transform:translateY(3px)}}
 .cloud{position:absolute;height:auto;overflow:visible;animation:cloud linear infinite;will-change:transform;pointer-events:none}
