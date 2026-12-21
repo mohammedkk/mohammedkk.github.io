@@ -32,7 +32,11 @@ const MENU = [
     ["/library.html", "المكتبة", "Library"],
     ["/articles/", "المقالات", "Articles"],
     ["/#videos", "الفيديوهات", "Videos"]]},
-  {ar: "المساعد الهندسي", en: "Engineering assistant", href: "/hub/#assistant"},
+  {ar: "المساعد الهندسي", en: "Engineering assistant", items: [
+    ["/hub/#assistant", "اسأل المساعد الهندسي", "Ask the assistant"],
+    ["/writing/#title", "🎯 كيف تختار عنوان بحثك", "🎯 Choosing a research title"],
+    ["/writing/#paper", "📝 كيف تكتب بحثك", "📝 Writing a paper"],
+    ["/writing/#report", "🧪 كيف تكتب تقرير التجربة", "🧪 Writing a lab report"]]},
   {ar: "المشاريع", en: "Projects", href: "/hub/#projects"},
   {ar: "التدريسي", en: "Instructor", href: "/hub/#classroom"},
   {ar: "الأخبار", en: "News", items: [
