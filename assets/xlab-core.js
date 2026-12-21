@@ -262,6 +262,7 @@ function run(lab) {
     const cols = E.cols || []; if (!cols.length) return;
     const r = cols.map(c => { let v = null, th = null; try { v = c.v(S, R, X); } catch (e) {} try { th = c.th ? c.th(S, R, X) : null; } catch (e) {} return [v, th]; });
     (rows[E.id] = rows[E.id] || []).push(r); SND.play('rec'); table(); save();
+    if (window.XLABR) try { window.XLABR.onRecord(rows[E.id].length); } catch (e) {}
   }
   /* -------- experiment info + guide -------- */
   function steps() { return typeof E.g === 'function' ? E.g(G, jl) : (E.g || [G.reset()].concat((E.w || []).map(([a, b]) => G.w(a, b, jl)))); }
@@ -290,6 +291,7 @@ function run(lab) {
     E = lab.exps.find(e => e.id === id) || lab.exps[0]; gi = 0; gsnap = []; allOk = false;
     if (!keep) X.reset();
     history.replaceState(null, '', location.pathname + '?e=' + E.id);
+    if (window.XLABR) try { window.XLABR.onExp(); } catch (e) {}
     info(); guide(); table(); changed();
   }
   function auto() {
@@ -360,8 +362,11 @@ function run(lab) {
   $('xzin').onclick = () => { zoom = Math.min(2.4, zoom + 0.2); applyZoom(); };
   $('xzout').onclick = () => { zoom = Math.max(1, zoom - 0.2); applyZoom(); };
   $('xrec').onclick = record;
-  $('xrst').onclick = () => { rows[E.id] = []; table(); save(); };
+  $('xrst').onclick = () => { rows[E.id] = []; table(); save(); if (window.XLABR) window.XLABR.onClear(); };
+  if ($('xshot')) $('xshot').onclick = () => { if (window.XLABR) { window.XLABR.snap(); SND.play('rec'); } };
+  if ($('xrep')) $('xrep').onclick = () => { if (window.XLABR) window.XLABR.dialog(); };
   $('xcsv').onclick = () => {
+    if (window.XLABR) { window.XLABR.excel(); return; }
     const cols = E.cols || []; if (!cols.length) return;
     const head = ['#'].concat(...cols.map(c => c.th ? [tx(c.h) + (c.u ? ` (${c.u})` : ''), tx(['النظري', 'Theory'])] : [tx(c.h) + (c.u ? ` (${c.u})` : '')]));
     const lines = [head.join(',')].concat((rows[E.id] || []).map((r, i) => [i + 1].concat(...cols.map((c, k) => c.th ? [fmt(r[k][0], c.d), fmt(r[k][1], c.d)] : [fmt(r[k][0], c.d)])).join(',')));

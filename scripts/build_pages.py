@@ -694,7 +694,7 @@ def xlab_pages():
         body = f"""<h1>{ic} {bi(ar, en)}</h1>
 <p class="sub">{bi(da, de)}</p>
 <p><a class="tbtn ghost" href="/vlab/">🔧 {bi('كل المحاكيات', 'All simulators')}</a></p>
-""" + (ROOT / "scripts" / "xlab.html").read_text(encoding="utf-8").replace('/assets/xlab-core.js"', f'/assets/xlab-core.js?v={ver("assets/xlab-core.js")}"').replace('/assets/__LAB__.js"', f'/assets/{js}.js?v={ver(f"assets/{js}.js")}"')
+""" + (ROOT / "scripts" / "xlab.html").read_text(encoding="utf-8").replace('/assets/xlab-core.js"', f'/assets/xlab-core.js?v={ver("assets/xlab-core.js")}"').replace('/assets/xlab-report.js"', f'/assets/xlab-report.js?v={ver("assets/xlab-report.js")}"').replace('/assets/__LAB__.js"', f'/assets/{js}.js?v={ver(f"assets/{js}.js")}"')
         (ROOT / "vlab" / slug).mkdir(parents=True, exist_ok=True)
         (ROOT / "vlab" / slug / "index.html").write_text(page(f"vlab/{slug}/", f"{ar} | {en} – بوابة الهندسة الكهربائية", de, body, None,
             [("الرئيسية", "Home", "/"), ("المختبر الافتراضي", "Virtual lab", "/vlab/"), (ar, en, None)]), encoding="utf-8")
@@ -775,7 +775,7 @@ def del003_page():
 def write_sw(teach):
     arts = load_articles()
     pages = ["/", "/exam/", "/exam/teacher.html", "/exam/me.html", "/vlab/", "/vlab/machines/", "/vlab/comm/", "/vlab/del003/", "/vlab/net/", "/vlab/fund/"] + [f"/vlab/{x[0]}/" for x in XLABS if x[1]] + ["/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
-    assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", f"/assets/vlab-engine.js?v={ver('assets/vlab-engine.js')}", f"/assets/vlab-logic.js?v={ver('assets/vlab-logic.js')}", f"/assets/mlab.js?v={ver('assets/mlab.js')}", f"/assets/clab.js?v={ver('assets/clab.js')}", f"/assets/dlab.js?v={ver('assets/dlab.js')}", f"/assets/flab.js?v={ver('assets/flab.js')}", f"/assets/nlab.js?v={ver('assets/nlab.js')}", f"/assets/xlab-core.js?v={ver('assets/xlab-core.js')}"] + [f"/assets/{x[1]}.js?v={ver('assets/' + x[1] + '.js')}" for x in XLABS if x[1]] + [
+    assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", f"/assets/vlab-engine.js?v={ver('assets/vlab-engine.js')}", f"/assets/vlab-logic.js?v={ver('assets/vlab-logic.js')}", f"/assets/mlab.js?v={ver('assets/mlab.js')}", f"/assets/clab.js?v={ver('assets/clab.js')}", f"/assets/dlab.js?v={ver('assets/dlab.js')}", f"/assets/flab.js?v={ver('assets/flab.js')}", f"/assets/nlab.js?v={ver('assets/nlab.js')}", f"/assets/xlab-core.js?v={ver('assets/xlab-core.js')}", f"/assets/xlab-report.js?v={ver('assets/xlab-report.js')}"] + [f"/assets/{x[1]}.js?v={ver('assets/' + x[1] + '.js')}" for x in XLABS if x[1]] + [
               f"/assets/search-index.json?v={ver('assets/search-index.json')}", "/manifest.webmanifest",
               "/icons/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/icons/qr-android.svg", "/icons/qr-ios.svg", FONT_CSS] + FB_SDK
     # pictures the simulators and their cards draw, so the simulators look the same with no connection
