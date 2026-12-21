@@ -147,6 +147,8 @@ service cloud.firestore {
       // Class lookup by join code is intentionally available to approved students;
       // member records themselves stay private and require explicit teacher approval.
       allow read: if participant() || staff();
+      // a registered user looks up one class by its join code (a single-result query), to ask to join it
+      allow list: if verified() && request.query.limit == 1;
       allow create: if staff() && request.resource.data.ownerEmail == email()
         && get(/databases/$(database)/documents/subjects/$(request.resource.data.subjectId)).data.ownerEmail == email();
       allow update: if owner() || (teacher() && resource.data.ownerEmail == email()
