@@ -108,7 +108,17 @@
     if (!ver) { $("me-body").innerHTML = card(`<p class="msg err" style="margin:0">${X.gateMsg({why: "verify"})}</p>`); return; }
     const bl = await db.collection("blocked").doc(em).get().catch(() => null);
     if (bl && bl.exists) { $("me-body").innerHTML = card(`<p class="msg err" style="margin:0">${X.gateMsg({why: "blocked"})}</p>`); return; }
-    if (X.isAdmin(u)) { $("me-body").innerHTML = card(`<h2 style="margin-top:0">🛡️ ${bi("المُعِدّ (المالك)", "Owner")}</h2><p>${bi("لديك كل الصلاحيات: اعتماد الطلاب والأساتذة، والبنوك، والامتحانات.", "You have every permission.")}</p><a class="btn" href="/exam/teacher.html">${bi("لوحة الامتحانات", "Exam dashboard")}</a>`); return; }
+    if (X.isAdmin(u)) {   // the owner: every place he manages from, with the count of requests waiting
+      const A = "/exam/teacher.html?admin#tab=", L = [
+        [A + "req", "📥", "الطلبات الجديدة", "New requests", "req"], [A + "qr", "📷", "باركود تسجيل الطلاب", "Student sign-up QR", ""],
+        [A + "stu", "🎓", "الطلاب المعتمدون", "Approved students", ""], [A + "staff", "👨‍🏫", "الأساتذة والصلاحيات", "Teachers and permissions", ""],
+        [A + "users", "👥", "المشتركون", "Subscribers", ""], [A + "sims", "🎮", "المحاكيات والاشتراك والأكواد", "Simulators, subscriptions, codes", ""],
+        ["/exam/teacher.html", "📝", "لوحة الامتحانات", "Exam dashboard", ""], ["/admin.html", "📊", "لوحة الموقع", "Site dashboard", ""]];
+      $("me-body").innerHTML = card(`<h2 style="margin-top:0">🛡️ ${bi("المُعِدّ (المالك)", "Owner")}</h2><p>${bi("لديك كل الصلاحيات: اعتماد الطلاب والأساتذة، والبنوك، والامتحانات. اختر ما تريد إدارته:", "You have every permission. Choose what to manage:")}</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px">${L.map(([h, ic, a, e, k]) => `<a class="btn${k ? "" : " ghost"}" href="${h}" style="justify-content:flex-start;text-align:start">${ic} ${bi(a, e)}${k ? ` <b id="me-rq" style="margin-inline-start:auto;background:#fff;color:#b3261e;border-radius:999px;padding:0 9px">…</b>` : ""}</a>`).join("")}</div>`);
+      Promise.all(["studentRequests", "teacherRequests"].map(c => db.collection(c).where("status", "==", "pending").get().then(q => q.size)))
+        .then(([a, b]) => { const n = a + b, el = $("me-rq"); if (el) { el.textContent = n; if (!n) el.style.color = "#1f7a5a"; } }).catch(() => { const el = $("me-rq"); if (el) el.remove(); });
+      return; }
     subLine().then(h => { $("me-sub").innerHTML = h; const b = $("me-vcb"); if (!b) return;
       b.onclick = async () => { const m = $("me-vcm"); m.hidden = false;
         try { const t = await redeem($("me-vc").value); m.className = "msg ok"; m.innerHTML = bi(`✅ فُعّل اشتراكك حتى ${new Date(t).toLocaleDateString("ar-IQ")}.`, `✅ Subscribed until ${new Date(t).toLocaleDateString("en-GB")}.`); }

@@ -93,7 +93,7 @@
       try { sessionStorage.setItem("exam-tab" + (ADMIN ? "-a" : ""), t[0]); } catch (e) {}
     };
     nav.addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) show(b.dataset.tab); });
-    let first = (/requests/.test(location.hash) && "req") || (() => { try { return sessionStorage.getItem("exam-tab" + (ADMIN ? "-a" : "")); } catch (e) { return null; } })();
+    let first = (location.hash.match(/tab=(\w+)/) || [])[1] || (/requests/.test(location.hash) && "req") || (() => { try { return sessionStorage.getItem("exam-tab" + (ADMIN ? "-a" : "")); } catch (e) { return null; } })();
     show(first || tabs[0][0]);
     // headings that still say "classes" in the old way
     const h = C.mine && C.mine.querySelector("h2"); if (h) h.innerHTML = `🏫 ${bi("موادي وشُعبي الدراسية", "My subjects and classes")}`;
