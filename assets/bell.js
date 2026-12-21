@@ -56,8 +56,11 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
   const shortName = n => { const w = String(n || "").trim().split(/\s+/); let t = w[0] || ""; if (w[1] && (t + " " + w[1]).length <= 14) t += " " + w[1]; return t.length > 14 ? t.slice(0, 13) + "…" : t; };
   const gPhoto = u => { const p = u && u.photoURL || (u && (u.providerData || []).map(x => x.photoURL).find(Boolean)) || ""; return /^https:\/\//.test(p) ? p.replace(/=s\d+-c$/, "=s128-c") : ""; };
   let SU = null, ME = {label: "", photo: ""};
-  const avHtml = () => ME.photo ? `<img class="mhk-av" src="${esc(ME.photo)}" alt="" referrerpolicy="no-referrer">`
+  const missDot = () => { const n = SU ? +ls.get("mhk-miss:" + low(SU.email), 0) : 0;
+    return n ? `<i class="mhk-miss" title="${en() ? "Your profile is incomplete" : "ملفك ناقص، أكمله"}" style="position:absolute;top:-2px;inset-inline-end:-2px;width:11px;height:11px;border-radius:50%;background:#e53935;border:2px solid #fff"></i>` : ""; };
+  const avHtml0 = () => ME.photo ? `<img class="mhk-av" src="${esc(ME.photo)}" alt="" referrerpolicy="no-referrer">`
     : `<span class="mhk-av">${esc((ME.label.replace(/^@/, "")[0] || "?").toUpperCase())}</span>`;
+  const avHtml = () => `<span style="position:relative;display:inline-flex">${avHtml0()}${missDot()}</span>`;
   function paint() {
     if (!SU) return;
     const acc = $("acc"), acct = $("acct");

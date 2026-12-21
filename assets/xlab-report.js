@@ -135,7 +135,10 @@ function chartSvg(cols, rs) {
 /* ---------- report content ---------- */
 const T = (ar, en) => (L() ? en : ar);
 function labTitle() { const h = document.querySelector('h1'); if (!h) return (A() || {}).id || ''; const sp = h.querySelector(`span[lang="${L() ? 'en' : 'ar'}"]`); return strip(((h.firstChild && h.firstChild.nodeType === 3 ? h.firstChild.textContent : '') + (sp ? sp.textContent : h.textContent))).trim(); }
-function info() { try { return JSON.parse(localStorage.getItem('mhk-x-student') || '{}'); } catch (e) { return {}; } }
+function prof() { try { return JSON.parse(localStorage.getItem('mhk-prof') || 'null'); } catch (e) { return null; } }
+// the profile (My page) fills the name, number/group and year; what is typed here is only a fallback
+function info() { let o = {}; try { o = JSON.parse(localStorage.getItem('mhk-x-student') || '{}'); } catch (e) {} const p = prof();
+  if (p) { if (p.name) o.name = p.name; if (p.id) o.id = p.id; if (p.stage) o.stage = p.stage; } return o; }
 function stats(d) {
   const cols = d.cols, rs = d.rows;
   const tol = col => (col.tol != null ? col.tol : d.tol);
@@ -345,7 +348,11 @@ function dialog() {
       b.disabled = true; try { if (x === 'pdf') await openPrint(); if (x === 'doc') await word(); if (x === 'xls') excel(); } finally { b.disabled = false; }
     });
   }
-  const me = info(); ['name', 'id', 'stage', 'sup'].forEach(f => { document.getElementById('xr-' + f).value = me[f] || ''; });
+  const me = info(), pr = prof(); ['name', 'id', 'stage', 'sup'].forEach(f => { const i = document.getElementById('xr-' + f); i.value = me[f] || '';
+    const fromP = pr && f !== 'sup' && (f === 'name' ? pr.name : f === 'id' ? pr.id : pr.stage); i.readOnly = !!fromP; i.title = fromP ? (document.documentElement.dataset.lang === 'en' ? 'From your profile (My page)' : 'من ملفك الشخصي (صفحتي)') : ''; i.style.opacity = fromP ? '.85' : ''; });
+  let pn = document.getElementById('xr-pn'); if (!pn) { pn = document.createElement('p'); pn.id = 'xr-pn'; pn.className = 'note'; document.getElementById('xr-sum').before(pn); }
+  pn.innerHTML = pr ? '🔒 <span lang="ar">الاسم والرقم والمرحلة مأخوذة من ملفك الشخصي. لتغييرها عدّل ملفك في «صفحتي».</span><span lang="en">Name, number and year come from your profile; edit them on My page.</span>'
+    : '<span lang="ar">💡 سجّل الدخول وأكمل ملفك في «صفحتي» فتُملأ هذه الحقول تلقائياً.</span><span lang="en">Sign in and complete your profile on My page to fill these automatically.</span>';
   summary(); d.classList.add('on');
 }
 function summary() { const d = D(), el = document.getElementById('xr-sum'); if (!el || !d) return; const n = d.rows.length; el.textContent = T(`${d.a.noIdx ? '' : 'التجربة ' + d.idx + ': '}${strip(tx(d.title))} — ${n} قراءة، ${shots.length} صورة`, `${d.a.noIdx ? '' : 'Experiment ' + d.idx + ': '}${strip(tx(d.title))} — ${n} readings, ${shots.length} pictures`); }

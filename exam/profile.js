@@ -87,12 +87,79 @@
     if (!handle) { const base = low(u.email).split("@")[0].replace(/[^a-z0-9_.]/g, "").slice(0, 16).padEnd(3, "0"); handle = await claimHandle(u.uid, base); }
     const joined = (su && su.metadata && su.metadata.creationTime) ? new Date(su.metadata.creationTime) : (old && old.joined) || new Date();
     const p = {email: low(u.email), name: String(name).slice(0, 80), handle: handle || "", bio: (old && old.bio) || "", role, joined: old && old.joined ? old.joined : joined, lastSeen: FV.serverTimestamp()};
+    // academic details: kept from before, else taken from the approval record (student) or the teacher record
+    let src = null; if (role === "stu" || role === "tch") { const r = await db.collection(role === "tch" ? "teachers" : "approved").doc(low(u.email)).get().catch(() => null); src = r && r.exists ? r.data() : null; }
+    const MAP = {univ: ["univ", "inst", "institution"], college: ["college"], dept: ["dept"], spec: ["spec"], stage: ["stage"], section: ["section"], sno: ["sno"], title: ["title"]};
+    Object.keys(MAP).forEach(k => { const v = (old && old[k]) || (src && MAP[k].map(x => src[x]).find(Boolean)) || ""; if (v) p[k] = String(v).slice(0, 100); });
+    try { const sd = su && await firebase.firestore().collection("users").doc(su.uid).get(); const m = (sd && sd.data() || {}).usageMin || 0, SN = window.SiteNav;
+      p.hrs = Math.floor(m / 60); p.lv = SN && (role === "stu" || role === "tch") ? SN.level(role, m).n : 0; p._min = m; } catch (e) {}
+    const min = p._min || 0; delete p._min;
     if (old && old.photo) p.photo = old.photo;
     const g = gUrl(su) || gUrl(u);
     if (!p.photo && g) p.photo = await fromUrl(g).catch(() => "");   // saved, so others see it too
     if (!p.photo) delete p.photo;
     await ref.set(p).catch(e => console.warn("profile", e.code || e));
-    return Object.assign({}, p, {lastSeen: new Date()}, !p.photo && g ? {gphoto: g} : {});
+    return Object.assign({}, p, {lastSeen: new Date(), min}, !p.photo && g ? {gphoto: g} : {});
+  }
+
+  // ---------- academic details, completeness, strength and visits ----------
+  const acad = p => [p.title, p.univ, p.college, p.dept, p.spec, p.stage && (bi("المرحلة ", "Year ") + p.stage), p.section && (bi("شعبة ", "Group ") + p.section)].filter(Boolean).join(" · ").replace(/<[^>]+>/g, "");
+  const autoH = em => low(em).split("@")[0].replace(/[^a-z0-9_.]/g, "").slice(0, 16).padEnd(3, "0");
+  let PHONE_OK = null;
+  function missing(p) {
+    const m = [], need = (ok, ar, en) => { if (!ok) m.push([ar, en]); };
+    need(String(p.name || "").trim().split(/\s+/).length >= 3, "الاسم الثلاثي", "Full name (three parts)");
+    need(p.handle && p.handle !== autoH(p.email) && !new RegExp("^" + autoH(p.email).slice(0, 15).replace(/\./g, "\\.") + "\\d{4}$").test(p.handle), "اسم المستخدم (يوزر) من اختيارك", "A username of your choice");
+    need(p.univ, p.role === "tch" ? "الجامعة أو المؤسسة" : "الجامعة", "University");
+    need(p.dept, "القسم", "Department"); need(p.spec, "التخصص", "Specialisation");
+    if (p.role === "stu") { need(p.stage, "المرحلة", "Year"); need(p.section, "الشعبة", "Group"); }
+    if (p.role === "tch") need(p.title, "اللقب العلمي", "Academic title");
+    if (PHONE_OK === false) m.push(["رقم الهاتف (توثيق)", "Phone number (verify)"]);
+    return m;
+  }
+  const missBox = p => { const m = missing(p); try { localStorage.setItem("mhk-miss:" + low(p.email), String(m.length)); } catch (e) {}
+    return m.length ? `<div style="margin:12px 0 0;padding:10px 12px;border-radius:12px;border:2px solid #d32f2f;background:rgba(211,47,47,.08)">
+      <b style="color:#d32f2f">🔴 ${bi("ملفك ناقص، أكمله:", "Your profile is incomplete:")}</b> ${m.map(x => bi(x[0], x[1])).join(bi("، ", ", "))}
+      <div style="margin-top:8px"><button class="btn" type="button" id="pf-fix">✏️ ${bi("إكمال الملف", "Complete my profile")}</button>
+      ${m.some(x => /هاتف/.test(x[0])) ? ` <a class="btn ghost" href="#a-phone">📱 ${bi("توثيق الرقم", "Verify phone")}</a>` : ""}</div></div>`
+      : `<div style="margin:12px 0 0;color:#16a34a;font-weight:700">✅ ${bi("ملفك مكتمل.", "Your profile is complete.")}</div>`; };
+  // the strength range: four levels by time in the app (later also posts, comments and profile visits)
+  function strength(p, mine) {
+    const SN = window.SiteNav; if (!SN || (p.role !== "stu" && p.role !== "tch")) return "";
+    const L = SN.LEVELS[p.role], min = mine ? (p.min || 0) : (p.hrs || 0) * 60, cur = mine ? SN.level(p.role, min) : Object.assign({}, SN.level(p.role, (p.hrs || 0) * 60), p.lv ? {n: p.lv} : {});
+    const edges = SN.LEVEL_MIN.concat([SN.LEVEL_MIN[3] * 1.5]), seg = i => Math.min(1, Math.max(0, (min - edges[i]) / (edges[i + 1] - edges[i])));
+    return `<div style="margin-top:14px;padding:12px;border-radius:12px;border:1px solid ${L[cur.n - 1][3]}66;background:${L[cur.n - 1][3]}12">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><b>💪 ${bi("قوة الملف", "Profile strength")}</b>${SN.levelBadge(p.role, cur.n === 1 ? 0 : SN.LEVEL_MIN[cur.n - 1])}</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:10px">${L.map((x, i) => `<div><div style="height:10px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden"><div style="height:100%;width:${Math.round((i < cur.n - 1 ? 1 : i === cur.n - 1 ? (mine ? seg(i) : .5) : 0) * 100)}%;background:${x[3]}"></div></div>
+        <div style="font-size:.78em;margin-top:3px;text-align:center;${i === cur.n - 1 ? "font-weight:700;color:" + x[3] : "opacity:.7"}">${x[0]} ${bi(x[1], x[2])}</div></div>`).join("")}</div>
+      <div class="pf-meta" style="margin-top:10px"><span>⏱️ ${bi("ساعات الاستخدام منذ الانضمام:", "Hours in the app since joining:")} <b>${mine ? SN.usageText(min) : (p.hrs || 0) + bi(" ساعة", " h")}</b></span>
+        ${mine && cur.next ? `<span>⬆️ ${bi("للمستوى التالي:", "To next level:")} <b>${SN.usageText(cur.next - min)}</b></span>` : ""}
+        <span style="opacity:.75">📝 ${bi("المنشورات والتعليقات: قريباً", "Posts and comments: soon")}</span></div></div>`;
+  }
+  // profile visits: each visitor counts once a day
+  async function showVisits(p, mine) {
+    const uid = mine ? ME.uid : p.uid; if (!uid) return;
+    const ref = db.collection("profileViews").doc(uid);
+    if (!mine) { const k = "mhk-pv:" + uid + ":" + new Date().toISOString().slice(0, 10);
+      try { if (!localStorage.getItem(k)) { await db.runTransaction(async tx => { const d = await tx.get(ref); tx.set(ref, {n: d.exists ? (d.data().n || 0) + 1 : 1}); }); localStorage.setItem(k, "1"); } } catch (e) {} }
+    const n = await ref.get().then(d => d.exists ? d.data().n || 0 : 0).catch(() => null);
+    const el = $("pf-visits"); if (el && n !== null) el.innerHTML = `👁️ ${bi("زيارات الملف:", "Profile visits:")} <b>${n}</b>`;
+  }
+  // the simulators' experiment reports take the name, number/group and year from here
+  function cacheMe(p) {
+    try { localStorage.setItem("mhk-prof", JSON.stringify({name: p.name || "", id: [p.sno, p.section].filter(Boolean).join(" / "), stage: p.stage || "", univ: p.univ || "", dept: p.dept || "", email: p.email || "", at: Date.now()})); } catch (e) {}
+  }
+  // read an ID card photo on this device (nothing is uploaded or kept) and fill what can be found
+  const loadOCR = () => window.Tesseract ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+  function parseID(text) {
+    const lines = text.split(/\n+/).map(x => x.replace(/[|:؛;]+/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean), o = {};
+    const after = (re) => { for (const l of lines) { const m = l.match(re); if (m && m[1] && m[1].trim().length > 1) return m[1].trim(); } return ""; };
+    const n1 = after(/(?:^|\s)(?:الاسم|اسم الطالب|الإسم)\s*(.+)$/), fa = after(/(?:^|\s)(?:الأب|الاب|اسم الأب)\s*(.+)$/), gr = after(/(?:^|\s)(?:الجد|اسم الجد)\s*(.+)$/), la = after(/(?:^|\s)اللقب\s*(.+)$/);
+    const full = [n1, fa, gr].filter(Boolean).join(" "); if (full) o.name = (full + (la && !full.includes(la) ? " " + la : "")).trim();
+    o.univ = after(/(جامعة\s+[^\d]+)/); o.college = after(/(?:^|\s)(كلية\s+[^\d]+)/); o.dept = after(/(?:^|\s)(?:القسم|قسم)\s*([^\d]+)/);
+    o.stage = after(/(?:^|\s)المرحلة\s*(\S+)/); o.sno = after(/(?:الرقم الجامعي|رقم الطالب|الرقم)\s*([\d\/-]{3,})/);
+    Object.keys(o).forEach(k => { if (!o[k]) delete o[k]; else o[k] = o[k].slice(0, 100); });
+    return {found: o, lines};
   }
 
   // ---------- the profile card ----------
@@ -100,13 +167,17 @@
     el.innerHTML = `<div class="card"><div class="pf-head">${avatar(p, 92)}<div style="flex:1;min-width:200px">
       <h2 style="margin:0">${esc(p.name || "")} ${badge(p.role)}</h2>
       <div class="pf-h">@${esc(p.handle || "—")}</div>
-      <div class="pf-meta"><span>🗓️ ${bi("سجّل في التطبيق:", "Joined:")} <b>${fmtDay(p.joined)}</b></span><span>🟢 ${bi("آخر ظهور:", "Last seen:")} <b>${ago(p.lastSeen)}</b></span></div></div>
+      <div class="pf-meta"><span>🗓️ ${bi("سجّل في التطبيق:", "Joined:")} <b>${fmtDay(p.joined)}</b></span><span>🟢 ${bi("آخر ظهور:", "Last seen:")} <b>${ago(p.lastSeen)}</b></span><span id="pf-visits"></span></div>
+      ${acad(p) ? `<div class="pf-meta" style="margin-top:4px">🎓 ${esc(acad(p))}</div>` : ""}</div>
       <div class="row" style="gap:8px">${mine ? `<button class="btn ghost" type="button" id="pf-edit">✏️ ${bi("تعديل الملف", "Edit profile")}</button>
         <button class="btn ghost" type="button" id="pf-share">🔗 ${bi("رابط صفحتي", "My page link")}</button>`
         : `<button class="btn" type="button" id="pf-msg">💬 ${bi("مراسلة", "Message")}</button>`}</div></div>
       ${p.bio ? `<p class="pf-bio">${esc(p.bio)}</p>` : mine ? `<p class="pf-bio" style="opacity:.6">${bi("أضف نبذة عنك من «تعديل الملف».", "Add a short bio from “Edit profile”.")}</p>` : ""}
+      ${mine ? missBox(p) : ""}${strength(p, mine)}
       <div id="pf-dlg"></div></div>`;
-    if (mine) {
+    showVisits(p, mine);
+    if (mine) { cacheMe(p);
+      const fx = $("pf-fix"); if (fx) fx.onclick = () => editDlg(p);
       $("pf-edit").onclick = () => editDlg(p);
       $("pf-share").onclick = async () => { const link = location.origin + "/account.html?u=" + encodeURIComponent(p.handle);
         try { if (navigator.share) await navigator.share({title: p.name, url: link}); else { await navigator.clipboard.writeText(link); $("pf-share").textContent = "✓ " + link; } } catch (e) {} };
@@ -123,14 +194,30 @@
       <div class="row" style="align-items:center"><span id="pf-av">${avatar({photo, name: p.name}, 72)}</span>
         <label class="btn ghost" style="flex:none;flex-direction:row;cursor:pointer">📷 ${bi("اختيار صورة", "Choose photo")}<input type="file" accept="image/*" id="pf-file" hidden></label>
         <button class="btn ghost" type="button" id="pf-nophoto">${bi("إزالة الصورة", "Remove photo")}</button></div>
-      <label style="margin-top:12px">${bi("الاسم الظاهر", "Display name")}<input type="text" id="pf-name" maxlength="80" value="${esc(p.name || "")}"></label>
+      <label style="margin-top:12px">${bi("الاسم الثلاثي (يظهر في الملف والتقارير)", "Full name, three parts (shown on your profile and reports)")}<input type="text" id="pf-name" maxlength="80" value="${esc(p.name || "")}"></label>
       <label style="margin-top:10px">${bi("اسم المستخدم (يوزر): أحرف إنجليزية صغيرة وأرقام و _ و .", "Username: a–z, 0–9, _ and .")}<input type="text" id="pf-handle" dir="ltr" maxlength="20" value="${esc(p.handle || "")}"></label>
+      <div class="row" style="margin-top:14px;align-items:center;flex-wrap:wrap;gap:8px"><b style="flex:1">🎓 ${bi("معلوماتك الدراسية", "Your academic details")}</b>
+        <label class="btn" style="flex:none;flex-direction:row;cursor:pointer">🪪 ${bi("املأ من صورة الهوية", "Fill from an ID photo")}<input type="file" accept="image/*" capture="environment" id="pf-id" hidden></label></div>
+      <p class="note" style="margin:4px 0 0">${bi("صوّر هويتك الجامعية أو الوطنية فتُقرأ على جهازك وتُملأ الحقول تلقائياً، ثم راجعها. الصورة لا تُرفع ولا تُحفظ.", "Photograph your university or national ID: it is read on this device and fills the fields; check them. The photo is not uploaded or kept.")}</p>
+      <p class="msg" id="pf-idm" hidden></p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:6px">
+        ${[["univ", p.role === "tch" ? "الجامعة أو المؤسسة" : "الجامعة", "University"], ["college", "الكلية", "College"], ["dept", "القسم", "Department"], ["spec", "التخصص", "Specialisation"]]
+          .concat(p.role === "tch" ? [["title", "اللقب العلمي", "Academic title"]] : [["stage", "المرحلة", "Year"], ["section", "الشعبة", "Group"], ["sno", "الرقم الجامعي", "Student number"]])
+          .map(([k, a, e]) => `<label>${bi(a, e)}<input type="text" data-ac="${k}" maxlength="100" value="${esc(p[k] || "")}"></label>`).join("")}</div>
       <label style="margin-top:10px">${bi("النبذة (بايو)", "Bio")}<textarea id="pf-bio" rows="3" maxlength="300">${esc(p.bio || "")}</textarea></label>
       <div class="row" style="margin-top:10px"><button class="btn" type="button" id="pf-save">${bi("حفظ", "Save")}</button><button class="btn ghost" type="button" id="pf-cancel">${bi("إلغاء", "Cancel")}</button></div>
       <p class="msg" id="pf-m" hidden></p></div>`;
     const say = (h, ok) => { const m = $("pf-m"); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
     $("pf-file").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { photo = await shrink(f); $("pf-av").innerHTML = avatar({photo, name: p.name}, 72); } catch (x) { say(bi("تعذّرت قراءة الصورة.", "Could not read the image.")); } };
     $("pf-nophoto").onclick = () => { photo = ""; $("pf-av").innerHTML = avatar({name: p.name}, 72); };
+    $("pf-id").onchange = async e => { const f = e.target.files[0]; if (!f) return; const m = $("pf-idm"); m.hidden = false; m.className = "msg"; m.innerHTML = "⏳ " + bi("جارٍ قراءة الهوية… (أول مرة قد تأخذ دقيقة)", "Reading the ID… (the first time may take a minute)");
+      try { await loadOCR(); const r = await Tesseract.recognize(f, "ara+eng"); const {found, lines} = parseID(r.data.text || ""); const ks = Object.keys(found);
+        ks.forEach(k => { if (k === "name") $("pf-name").value = found.name; else { const i = document.querySelector(`[data-ac="${k}"]`); if (i) i.value = found[k]; } });
+        m.className = ks.length ? "msg ok" : "msg err";
+        m.innerHTML = (ks.length ? "✅ " + bi(`مُلئ ${ks.length} حقل. راجعها قبل الحفظ.`, `${ks.length} fields filled. Check them before saving.`) : bi("لم أتعرّف على الحقول. هذا ما قرأته، انسخ منه:", "Could not find the fields. This is what was read; copy from it:"))
+          + `<details style="margin-top:6px"${ks.length ? "" : " open"}><summary>${bi("النص المقروء", "Text read")}</summary><div style="white-space:pre-wrap;font-size:.9em;max-height:180px;overflow:auto">${esc(lines.join("\n"))}</div></details>`;
+      } catch (x) { m.className = "msg err"; m.innerHTML = bi("تعذّرت قراءة الصورة. جرّب صورة أوضح بإضاءة جيدة، أو اكتب الحقول بيدك.", "Could not read the photo. Try a clearer, well-lit photo, or type the fields."); }
+      e.target.value = ""; };
     $("pf-cancel").onclick = () => { $("pf-dlg").innerHTML = ""; };
     $("pf-save").onclick = async () => {
       const name = $("pf-name").value.trim().slice(0, 80), h = low($("pf-handle").value), bio = $("pf-bio").value.trim().slice(0, 300);
@@ -142,10 +229,11 @@
           await db.runTransaction(async tx => { const d = await tx.get(nref); if (d.exists && d.data().uid !== ME.uid) throw new Error("taken"); tx.set(nref, {uid: ME.uid}); });
           if (p.handle) db.collection("handles").doc(p.handle).delete().catch(() => {});
         }
-        const upd = {name, handle: h, bio, lastSeen: FV.serverTimestamp()};
+        const upd = {name, handle: h, bio, lastSeen: FV.serverTimestamp()}, ac = {};
+        document.querySelectorAll("#pf-dlg [data-ac]").forEach(i => { const v = i.value.trim().slice(0, 100); ac[i.dataset.ac] = v; upd[i.dataset.ac] = v || FV.delete(); });
         upd.photo = photo ? photo : FV.delete();
         await db.collection("profiles").doc(ME.uid).update(upd);
-        Object.assign(MYP, {name, handle: h, bio, photo});
+        Object.assign(MYP, {name, handle: h, bio, photo}, ac); Object.keys(ac).forEach(k => { if (!ac[k]) delete MYP[k]; });
         if (!photo) delete MYP.photo;
         drawCard(prof, MYP, true);
       } catch (e) { say(e.message === "taken" ? bi("اسم المستخدم هذا مأخوذ. جرّب غيره.", "That username is taken.") : esc(e.code || e.message || String(e))); }
@@ -256,8 +344,9 @@
   }
 
   // ---------- teams: next update ----------
-  const drawTeam = () => { team.innerHTML = `<div class="card" style="opacity:.85"><h2 style="margin-top:0">👥 ${bi("فِرَق العمل", "Teams")} <span class="tag">${bi("قريباً", "Coming soon")}</span></h2>
-    <p style="margin:0">${bi("في التحديث القادم: طلاب المرحلة الثانية فما فوق يُنشئون فِرق عمل ويضيفون زملاءهم، وتظهر فرقك هنا.", "Next update: students from the second year up create teams and add classmates; your teams appear here.")}</p></div>`; };
+  const drawTeam = () => { team.innerHTML = `<div class="card"><h2 style="margin-top:0">👥 ${bi("مجاميع العمل المشتركة", "Work groups")}</h2>
+    <p style="margin:0 0 8px">${bi("مجموعة صغيرة مع زملائك للنقاش في مشروع أو تجربة، مع محادثة ومعرفة من المتصل الآن.", "A small group with classmates to discuss a project, with chat and who is online.")}</p>
+    <a class="btn" href="/team/#new">➕ ${bi("إنشاء مجموعة", "Create a group")}</a> <a class="btn ghost" href="/team/">👥 ${bi("مجاميعي", "My groups")}</a></div>`; };
 
   // ---------- someone else's profile: ?u=handle ----------
   async function showOther(h) {
@@ -274,10 +363,11 @@
 
   async function start() {
     MYP = await ensureMine(ME);
+    try { const su = await X.siteUser; const d = su && await firebase.firestore().collection("phones").doc(su.uid).get(); PHONE_OK = !!(d && d.exists && d.data().status === "ok"); } catch (e) { PHONE_OK = null; }
     const h = qp.get("u");
     drawChatShell(); listenChats();
     if (h && low(h) !== MYP.handle) return showOther(h);
-    drawCard(prof, MYP, true);
+    drawCard(prof, MYP, true); drawTeam();
     const w = qp.get("chat"); if (w) { const d = await db.collection("handles").doc(low(w)).get().catch(() => null); if (d && d.exists) openChatWith(d.data().uid); }
   }
   auth.onAuthStateChanged(async u => {
