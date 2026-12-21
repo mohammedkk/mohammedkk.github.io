@@ -2060,4 +2060,4 @@ function clabInit(root) {
   cAdapter(); cTable();
   requestAnimationFrame(loop);
 }
-window.clabInit=clabInit;if(window.CLAB_DEBUG)window.__clab={SON,UI,SC,S,measure,probeSig,G,sonUpdate};})();
+window.clabInit=clabInit;if(window.CLAB_DEBUG)window.__clab={SON,UI,SC,S,measure,probeSig,G,sonUpdate,T,EXPS,goStep,setTrainer,renderPanel};})();
