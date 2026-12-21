@@ -436,7 +436,21 @@ function observe(S, R, X) {
   if (R.dayStart && S.spd) { if (S.hour > 12) R.half = true; if (R.half && S.hour < 1) { R.dayDone = true; S.spd = 0; S.hour = 0; } }
 }
 
-window.XLAB.run({
+
+/* circuit diagram for the report */
+function circuit(E, SC) {
+  if (!E.w || !E.w.length) return null;
+  const ar = document.documentElement.dataset.lang !== 'en';
+  return SC.fromWires(E.w, [1, 2, 3, 4].map(i => ({id: 'M' + i, kind: 'pv', a: `M${i}.p`, b: `M${i}.n`, label: 'PV' + i, sub: '550 W'}))
+    .concat([{id: 'QDp', kind: 'sw', a: 'QD.i+', b: 'QD.o+', label: ar ? 'عازل DC +' : 'DC isolator +'}, {id: 'QDn', kind: 'sw', a: 'QD.i-', b: 'QD.o-', label: ar ? 'عازل DC −' : 'DC isolator −'},
+      {id: 'TR', kind: 'box', a: 'TR.p', b: 'TR.n', label: ar ? 'متتبع I-V' : 'I-V tracer'},
+      {id: 'PV', kind: 'box', a: 'INV.PV+', b: 'INV.PV-', label: ar ? 'العاكس: دخل PV' : 'Inverter PV input', sub: 'MPPT 120–450 V'},
+      {id: 'BAT', kind: 'vdc', a: 'B.p', b: 'B.n', label: ar ? 'بطارية LiFePO4' : 'LiFePO4 battery', sub: '48 V 100 Ah'}, {id: 'IB', kind: 'box', a: 'INV.B+', b: 'INV.B-', label: ar ? 'العاكس: البطارية' : 'Inverter battery port'},
+      {id: 'GR', kind: 'vac', a: 'GR.L', b: 'GR.N', label: ar ? 'الشبكة' : 'Grid', sub: '230 V'}, {id: 'IIN', kind: 'box', a: 'INV.IL', b: 'INV.IN', label: ar ? 'العاكس: دخل AC' : 'Inverter AC input'},
+      {id: 'IO', kind: 'vac', a: 'INV.OL', b: 'INV.ON', label: ar ? 'العاكس: خرج AC' : 'Inverter AC output', sub: '230 V'}, {id: 'LD', kind: 'res', a: 'LD.L', b: 'LD.N', label: ar ? 'أحمال المنزل' : 'House loads'}]),
+    null);
+}
+window.XLAB.run({ circuit: circuit,
   id: 'solar', vb: [2000, 1360], init, exps: EXPS, jl, sub: 1,
   lims: {G: {min: 0, max: 1100, step: 50}, Ta: {min: -10, max: 50, step: 1}, hour: {min: 0, max: 23.9, step: 0.5}, month: {min: 1, max: 12, step: 1}, tilt: {min: 0, max: 90, step: 5}, azi: {min: -90, max: 90, step: 15}, shade: {min: 0, max: 100, step: 10}, dust: {min: 0, max: 40, step: 5}, ichg: {min: 10, max: 100, step: 10}, cut: {min: 10, max: 60, step: 5}},
   stat, dyn, chips,

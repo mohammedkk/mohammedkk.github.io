@@ -2923,6 +2923,13 @@ function miniTopo(e) {
   const P = n => e.devs.find(d => d[0] === n);
   return `<svg class="nl-mini" viewBox="${x0} ${y0} ${w} ${hh}" dir="ltr">${e.links.map(([a, ap, b, bp]) => { const A = P(a), B = P(b); return `<line x1="${A[2]}" y1="${A[3]}" x2="${B[2]}" y2="${B[3]}" stroke="#345" stroke-width="3"/><text x="${A[2] + (B[2] - A[2]) * .28}" y="${A[3] + (B[3] - A[3]) * .28 - 6}" class="mp">${ap}</text><text x="${A[2] + (B[2] - A[2]) * .72}" y="${A[3] + (B[3] - A[3]) * .72 - 6}" class="mp">${bp}</text>`; }).join('')}${e.devs.map(([n, t, x, y]) => `<g transform="translate(${x},${y}) scale(.8)">${icon(t)}</g><text x="${x}" y="${y + 36}" class="mn">${esc(n)}</text>`).join('')}</svg>`;
 }
+function topoCircuit(e) {
+  if (!e || !e.devs || !e.devs.length) return null;
+  const m = /viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/.exec(miniTopo(e)); if (!m) return null;
+  const w = +m[3] * 1.6, h = +m[4] * 1.6;
+  const raw = miniTopo(e).replace('<svg class="nl-mini"', `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"`).replace(/dir="ltr">/, `dir="ltr"><style>.mn{font:700 26px Tahoma,Arial,sans-serif;text-anchor:middle;fill:#102a3a}.mp{font:19px Tahoma,Arial,sans-serif;text-anchor:middle;fill:#34495e}</style><rect x="${m[1]}" y="${m[2]}" width="${m[3]}" height="${m[4]}" fill="#f4f7fa"/>`);
+  return {raw, w, h};
+}
 function buildBlock(e) {
   const t = topoState(e);
   return `<div class="nl-build${t.ok ? ' ok' : ''}" id="nlBuild"><b>🧱 ${L('ابنِ الطوبولوجيا', 'Build the topology')}</b>${miniTopo(e)}
@@ -2986,6 +2993,7 @@ function nAdapter() {
   window.XLABR.use({
     id: 'net', eid: () => UI.exp ? 'e' + UI.exp.id : 'free', idx: () => UI.exp ? EXPS.indexOf(UI.exp) + 1 : 0, urlq: () => '',
     title: () => UI.exp ? [UI.exp.ar, UI.exp.en] : ['مساحة عمل حرّة', 'Free workspace'],
+    circuit: () => UI.exp ? topoCircuit(UI.exp) : null,
     aim: () => UI.exp ? [UI.exp.goalAr, UI.exp.goalEn || UI.exp.goalAr] : '', theory: () => UI.exp ? [UI.exp.thAr, UI.exp.thEn || UI.exp.thAr] : '',
     steps: () => UI.exp ? UI.exp.steps.map(st => { const c = [].concat(st.cli || st.cmd || []).filter(Boolean), tail = c.length ? ` [${st.dev}: ${c.join(' ; ')}]` : ''; return [(st.ar || '') + tail, (st.en || st.ar || '') + tail]; }) : [],
     conn: () => UI.exp && UI.exp.links ? UI.exp.links.map(([a, ap, b, bp]) => `${a} ${ap} ↔ ${b} ${bp}`) : [],

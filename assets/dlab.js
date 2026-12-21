@@ -457,6 +457,42 @@ document.addEventListener('DOMContentLoaded', () => {
   renderAll(); requestAnimationFrame(tick);
 });
 
+/* logic diagram of the experiment for the report: gates from the wired chip pins, switches as inputs, LEDs as outputs */
+const GT = {'7408': 'and', '7432': 'or', '7400': 'nand', '7486': 'xor', '7402': 'nor', '74266': 'xnor', '7404': 'not', '7410': 'nand', '7411': 'and', '7427': 'nor'};
+function logicOf(E) {
+  const par = {}, f = x => { while (par[x] && par[x] !== x) x = par[x]; return x; }, u = (a, b) => { par[a] = par[a] || a; par[b] = par[b] || b; const A = f(a), B = f(b); if (A !== B) par[A] = B; };
+  E.w.forEach(([a, b]) => u(a, b));
+  const net = j => (par[j] ? f(j) : j), used = new Set(E.w.flat()), tb = Object.assign({}, S.tb, (E.setup || {}));
+  const pinOf = j => { const m = /^(\w+)\.(\d+)$/.exec(j); return m ? {blk: m[1], p: +m[2]} : null; };
+  const nodes = [], ins = [], outs = [], seen = {};
+  BLOCKS.forEach(b => {
+    const chip = b.chip || tb[b.id], ic = ICS[chip]; if (!ic) return;
+    const pins = [...used].map(pinOf).filter(x => x && x.blk === b.id && x.p !== ic.vcc && x.p !== ic.gnd).map(x => x.p);
+    if (!pins.length) return;
+    const lb = p => (LBL[chip] && p in LBL[chip] && LBL[chip][p]) || ic.lbl[p] || String(p), t = GT[chip];
+    if (t) {
+      ic.outs.forEach(o => {
+        const grp = String(ic.lbl[o]).replace(/\D/g, ''), gi = Object.keys(ic.lbl).map(Number).filter(p => p !== o && !ic.outs.includes(p) && String(ic.lbl[p]).replace(/\D/g, '') === grp).sort((a, c) => String(ic.lbl[a]).localeCompare(String(ic.lbl[c])));
+        if (!used.has(`${b.id}.${o}`) && !gi.some(p => used.has(`${b.id}.${p}`))) return;
+        nodes.push({id: `${b.id}.${o}`, type: t, ins: gi.map(p => used.has(`${b.id}.${p}`) ? net(`${b.id}.${p}`) : null), outs: [net(`${b.id}.${o}`)], label: `${chip} (${gi.join(',')}→${o})`});
+      });
+    } else {
+      const pi = pins.filter(p => !ic.outs.includes(p)).sort((a, c) => a - c), po = pins.filter(p => ic.outs.includes(p)).sort((a, c) => a - c);
+      nodes.push({id: b.id, box: 1, ins: pi.map(p => net(`${b.id}.${p}`)), outs: po.map(p => net(`${b.id}.${p}`)), label: chip, pins: {i: pi.map(lb), o: po.map(lb)}});
+    }
+  });
+  const isOut = j => /^(L\d+|PRB|D\d[A-D])$/.test(j);
+  [...used].filter(j => !pinOf(j)).sort((a, c) => a.localeCompare(c, 'en', {numeric: true})).forEach(j => {
+    const k = net(j); if (seen[j]) return; seen[j] = 1;
+    if (isOut(j)) outs.push({net: k, label: j === 'PRB' ? 'PROBE' : j});
+    else if (!/^(VCC|GND)$/.test(j)) ins.push({net: k, label: j});
+  });
+  // a net driven only by VCC/GND shows as a constant input
+  ['VCC', 'GND'].forEach(j => { if (used.has(j)) ins.push({net: net(j), label: j === 'VCC' ? '1 (VCC)' : '0 (GND)'}); });
+  // the gate's null input (unwired TTL input reads 1) is drawn by schem as a "1"
+  nodes.forEach(n => { n.ins = n.ins.map(x => x == null ? '__one' + Math.random() : x); });
+  return {logic: {inputs: ins, outputs: outs, nodes}};
+}
 /* ---------------- experiment report (assets/xlab-report.js) ---------------- */
 let bulk = false;
 if (window.XLABR) window.XLABR.use({
@@ -467,10 +503,11 @@ if (window.XLABR) window.XLABR.use({
     .concat(E.w.map(([a, b]) => [`وصّل ${lab(a)} ← ${lab(b)}`, `Connect ${lab(a)} → ${lab(b)}`]))
     .concat([['شغّل POWER.', 'Switch POWER on.'], E.ins.length ? [`غيّر المفاتيح ${E.ins.join('، ')} لكل التركيبات، وسجّل حالة المخارج ${E.outs.join('، ')} بعد كل تغيير (أو اضغط «كل الحالات»).`, `Set switches ${E.ins.join(', ')} through every combination and record outputs ${E.outs.join(', ')} each time (or press All combinations).`] : ['راقب المخارج مع نبضات الساعة وسجّل الحالات.', 'Watch the outputs with the clock and record the states.'], ['قارن الجدول العملي بالنظري.', 'Compare the measured table with theory.']]),
   conn: () => E.w.map(([a, b]) => `${lab(a)} ↔ ${lab(b)}`),
+  circuit: () => logicOf(E),
   cols: () => E.ins.map(i => ({h: i})).concat(E.outs.map(o => ({h: o, th: !!E.fx}))),
   rows: () => rows.filter(r => r.e === E.id).map(r => r.i.map(v => [String(v), null]).concat(r.o.map((v, k) => [String(v), r.th ? String(r.th[k]) : null]))),
   tasks: () => [...document.querySelectorAll('#dchk li')].map(li => ({ok: li.classList.contains('ok'), t: li.textContent.replace(/^\s*\S+\s*/, '')})),
   parts: () => [$('dpanel')]
 });
-window.DLAB = {SND,EXPS, BLOCKS, evaluate, jacksFor, nets, get S() { return S; }, get R() { return R; }, get cords() { return cords; }};
+window.DLAB = {logicOf, SND,EXPS, BLOCKS, evaluate, jacksFor, nets, get S() { return S; }, get R() { return R; }, get cords() { return cords; }};
 })();

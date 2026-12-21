@@ -348,7 +348,22 @@ const EXPS = [
 
 function observe(S, R) { if (R.g1 && S.CB2) R.pBefore = R.g1.P; }
 
-window.XLAB.run({
+
+/* circuit diagram for the report: each synchronising lamp sits between one phase of G2 and one phase of the busbar */
+function circuit(E, SC) {
+  if (!E.w || !E.w.length) return null;
+  const ar = document.documentElement.dataset.lang !== 'en', PH = {a: 'L1', b: 'L2', c: 'L3'}, els = [];
+  [1, 2, 3].forEach(i => {
+    const peer = t => { const w = E.w.find(x => x.includes(`H${i}.${t}`)); return w ? w.find(x => x !== `H${i}.${t}`) : null; };
+    const g = peer(1), b = peer(2); if (!g || !b) return;
+    const n = '_N' + i;
+    els.push({id: 'S' + i, kind: /^G2/.test(g) ? 'gen' : 'vac', a: 'x' + i + g, b: n, label: (/^G2/.test(g) ? 'G2 ' : (ar ? 'القضبان ' : 'Bus ')) + PH[g.slice(-1)]});
+    els.push({id: 'H' + i, kind: 'lamp', a: 'x' + i + g, b: 'y' + i + b, label: 'H' + i});
+    els.push({id: 'T' + i, kind: /^G2/.test(b) ? 'gen' : 'vac', a: n, b: 'y' + i + b, label: (/^G2/.test(b) ? 'G2 ' : (ar ? 'القضبان ' : 'Bus ')) + PH[b.slice(-1)]});
+  });
+  return {els, notes: [ar ? 'كل مصباح بين طور من المولد G2 وطور من القضبان، ونقطة التعادل N مشتركة.' : 'Each lamp sits between one phase of G2 and one phase of the busbar; the neutral N is shared.']};
+}
+window.XLAB.run({ circuit: circuit,
   id: 'gen', vb: [2000, 1310], init, exps: EXPS, jl, sub: 2,
   lims: {'g1.fset': {min: 45, max: 55, step: 0.05}, 'g2.fset': {min: 45, max: 55, step: 0.05}, 'g1.vset': {min: 360, max: 440, step: 2}, 'g2.vset': {min: 360, max: 440, step: 2}, pl: {min: 0, max: 150, step: 5}, ql: {min: 0, max: 100, step: 5}, tf: {min: 1, max: 30, step: 1}, tw: {min: 1, max: 30, step: 1}, tr: {min: 1, max: 30, step: 1}, tc: {min: 1, max: 30, step: 1}},
   stat, dyn, chips,

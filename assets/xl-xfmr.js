@@ -322,7 +322,21 @@ const EXPS = [
      chk: [{t: ['الجهد يهبط مع زيادة الحمل', 'Voltage falls as load rises'], ok: (S, R, X) => X.rows().length >= 3}]})
 ];
 
-window.XLAB.run({
+
+/* circuit diagram for the report */
+function circuit(E, SC) {
+  if (!E.w || !E.w.length) return null;
+  return SC.fromWires(E.w, [
+    {id: 'VA', kind: 'vac', a: 'VA.L', b: 'VA.N', label: ['المحوّل الذاتي', 'Variac'], sub: '0–260 V'},
+    {id: 'DC', kind: 'vdc', a: 'DC.p', b: 'DC.n', label: ['مصدر DC', 'DC supply'], sub: '0–20 V'},
+    {id: 'A1', kind: 'A', a: 'A1.p', b: 'A1.n', label: 'A1'}, {id: 'A2', kind: 'A', a: 'A2.p', b: 'A2.n', label: 'A2'},
+    {id: 'V1', kind: 'V', a: 'V1.p', b: 'V1.n', label: 'V1'}, {id: 'V2', kind: 'V', a: 'V2.p', b: 'V2.n', label: 'V2'},
+    {id: 'Wi', kind: 'coil', a: 'W.M', b: 'W.L', label: ['واطميتر: ملف التيار', 'Wattmeter current coil']}, {id: 'Wv', kind: 'W', a: 'W.V', b: 'W.C', label: ['واطميتر: ملف الجهد', 'Wattmeter voltage coil']},
+    {id: 'TH', kind: 'wind', a: 'T.H1', b: 'T.H2', label: ['ملف الضغط العالي', 'HV winding'], sub: 'H1–H2 · 230 V'}, {id: 'TX', kind: 'wind', a: 'T.X1', b: 'T.X2', label: ['ملف الضغط الواطئ', 'LV winding'], sub: 'X1–X2 · 115 V'},
+    {id: 'LB', kind: 'res', a: 'LB.1', b: 'LB.2', label: ['حمل الاختبار', 'Load bank'], sub: 'R / R-L / R-C'}
+  ].map(e => Object.assign(e, {label: Array.isArray(e.label) ? e.label[document.documentElement.dataset.lang === 'en' ? 1 : 0] : e.label})), null, {note: ['الملفان H وX مقترنان مغناطيسياً عبر قلب المحولة (نسبة التحويل 2:1).', 'Windings H and X are coupled through the transformer core (ratio 2 : 1).']});
+}
+window.XLAB.run({ circuit: circuit,
   id: 'xfmr', vb: [2000, 1330], init, exps: EXPS, jl, sub: 4,
   lims: {va: {min: 0, max: 260, step: 0.5}, dc: {min: 0, max: 20, step: 0.1}, lp: {min: 0, max: 2400, step: 100}, imV: {min: 0, max: 440, step: 1}, brake: {min: 0, max: 35, step: 1}, If: {min: 0, max: 3, step: 0.05}, sgP: {min: 0, max: 10, step: 0.5}, sgpf: {min: 0.6, max: 1, step: 0.05}, dgn: {min: 0, max: 1800, step: 50}, rf: {min: 0, max: 600, step: 10}, dgR: {min: 5, max: 200, step: 5}},
   stat, dyn, chips,

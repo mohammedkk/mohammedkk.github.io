@@ -388,7 +388,23 @@ const EXPS = [
      chk: [{t: ['رأيت نبضات نصف الموجة', 'Saw the half-wave pulses'], ok: S => !S.ecap}, {t: ['المكثف ينعّم الخرج', 'The capacitor smooths the output'], ok: (S, R) => S.ecap && R.meas.m2 && R.meas.m2.vpp < 3}]})
 ];
 
-window.XLAB.run({
+
+/* circuit diagram for the report */
+function circuit(E, SC) {
+  if (!E.w || !E.w.length) return null;
+  const ar = document.documentElement.dataset.lang !== 'en', b = k => ['A.in', 'A.out', 'B.in', 'B.out', 'C.in', 'C.out', 'D.in', 'D.vc', 'D.vr', 'E.in', 'E.out'].filter(x => x[0] === k);
+  return SC.fromWires(E.w, [
+    {id: 'FG', kind: 'vac', a: 'FG.o', b: 'FG.g', label: ar ? 'مولد الإشارة 1' : 'Generator 1'}, {id: 'FG2', kind: 'vac', a: 'FG2.o', b: 'FG2.g', label: ar ? 'مولد الإشارة 2' : 'Generator 2'},
+    {id: 'CAL', kind: 'vac', a: 'CAL', b: '_G', label: 'CAL', sub: '1 kHz, 2 Vp-p', need: ['CAL']},
+    {id: 'CH1', kind: 'V', a: 'CH1', b: 'CH1.g', label: 'CH1', sub: ar ? 'راسم الإشارة' : 'scope'}, {id: 'CH2', kind: 'V', a: 'CH2', b: 'CH2.g', label: 'CH2', sub: ar ? 'راسم الإشارة' : 'scope'},
+    {id: 'Ra1', kind: 'res', a: 'A.in', b: 'A.out', label: 'R1', sub: '1 kΩ', need: b('A')}, {id: 'Ra2', kind: 'res', a: 'A.out', b: '_G', label: 'R2', sub: '1 kΩ', need: b('A')},
+    {id: 'Rb', kind: 'res', a: 'B.in', b: 'B.out', label: 'R', sub: '1 kΩ', need: b('B')}, {id: 'Cb', kind: 'cap', a: 'B.out', b: '_G', label: 'C', sub: '100 nF', need: b('B')},
+    {id: 'Cc', kind: 'cap', a: 'C.in', b: 'C.out', label: 'C', sub: '100 nF', need: b('C')}, {id: 'Rc', kind: 'res', a: 'C.out', b: '_G', label: 'R', sub: '1 kΩ', need: b('C')},
+    {id: 'Ld', kind: 'ind', a: 'D.in', b: 'D.vc', label: 'L', sub: '10 mH', need: b('D')}, {id: 'Cd', kind: 'cap', a: 'D.vc', b: 'D.vr', label: 'C', sub: '100 nF', need: b('D')}, {id: 'Rd', kind: 'res', a: 'D.vr', b: '_G', label: 'R', sub: '100 Ω', need: b('D')},
+    {id: 'De', kind: 'diode', a: 'E.in', b: 'E.out', label: 'D', need: b('E')}, {id: 'Ce', kind: 'capp', a: 'E.out', b: '_G', label: 'C', sub: '100 µF', need: b('E')}, {id: 'Re', kind: 'res', a: 'E.out', b: '_G', label: 'RL', sub: '1 kΩ', need: b('E')}
+  ], [['_G', 'GND.a', 'GND.b', 'GND.c']]);
+}
+window.XLAB.run({ circuit: circuit,
   id: 'scope', vb: [2000, 1320], init, exps: EXPS, jl, sub: 1,
   lims: {'c1.vi': {min: 0, max: VDIV.length - 1, step: 1}, 'c2.vi': {min: 0, max: VDIV.length - 1, step: 1}, 'c1.pos': {min: -4, max: 4, step: 0.2}, 'c2.pos': {min: -4, max: 4, step: 0.2}, ti: {min: 0, max: TDIV.length - 1, step: 1}, hpos: {min: -5, max: 5, step: 0.1}, tlvl: {min: -20, max: 20, step: 0.1},
     ca: {min: -5, max: 5, step: 0.05}, cb: {min: -5, max: 5, step: 0.05}, comp: {min: 0.6, max: 1.4, step: 0.05}, 'fg.fm': {min: 1, max: 9.99, step: 0.01}, 'fg.amp': {min: 0, max: 20, step: 0.1}, 'fg.off': {min: -5, max: 5, step: 0.1}, 'fg.duty': {min: 10, max: 90, step: 1}, 'fg2.fm': {min: 1, max: 9.99, step: 0.01}, 'fg2.amp': {min: 0, max: 20, step: 0.1}},

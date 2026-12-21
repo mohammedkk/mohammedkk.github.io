@@ -297,6 +297,11 @@ function run(lab) {
   function auto() {
     X.reset(); S.cords = (E.w || []).map(w => w.slice()); if (E.set) Object.assign(S, clone(E.set)); SND.play('plug'); changed();
   }
+  async function preview(cb) {
+    const keepS = clone(S); let rc = null; try { rc = R ? clone(R) : null; } catch (e) {}
+    try { X.reset(); S.cords = (E.w || []).map(w => w.slice()); if (E.set) Object.assign(S, clone(E.set)); if (lab.solve) R = lab.solve(S, R, 0, X) || R; draw(); return await cb(); }
+    finally { S = keepS; if (R && rc) { Object.keys(R).forEach(k => delete R[k]); Object.assign(R, rc); } changed(); draw(); }
+  }
   function changed() { if (lab.solve) R = lab.solve(S, R, 0, X) || R; dirty = true; chips(); checklist(); save(); }
 
   /* -------- pointer handling -------- */
@@ -388,7 +393,7 @@ function run(lab) {
   function renderAll() { renderStatic(); $('xexp').innerHTML = lab.exps.map((e, i) => `<option value="${e.id}">${i + 1}. ${esc(tx(e.t))}</option>`).join(''); $('xexp').value = E.id; info(); guide(); table(); changed(); draw(); }
   new MutationObserver(renderAll).observe(document.documentElement, {attributes: true, attributeFilter: ['data-lang']});
   renderAll(); requestAnimationFrame(frame);
-  window.XLAB.cur = {get speed() { return speed; }, set speed(v) { speed = Math.max(1, v | 0); },get S() { return S; }, set S(v) { S = v; changed(); }, get R() { return R; }, get E() { return E; }, selectExp, auto, gNext, gPrev, record, get rows() { return rows; }, get gi() { return gi; }, steps, X, lab, J, checklist: () => { checklist(); return [...document.querySelectorAll('#xchk li')].map(l => l.className === 'ok'); }};
+  window.XLAB.cur = {preview, get speed() { return speed; }, set speed(v) { speed = Math.max(1, v | 0); },get S() { return S; }, set S(v) { S = v; changed(); }, get R() { return R; }, get E() { return E; }, selectExp, auto, gNext, gPrev, record, get rows() { return rows; }, get gi() { return gi; }, steps, X, lab, J, checklist: () => { checklist(); return [...document.querySelectorAll('#xchk li')].map(l => l.className === 'ok'); }};
 }
 
 window.XLAB = {run, UI, SND, G, nets, tx, bi, esc, clamp, fmt, store, J};

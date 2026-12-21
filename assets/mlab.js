@@ -895,7 +895,14 @@ if (window.XLABR) window.XLABR.use({
   cols: () => { const f = MTH[mkey()], r0 = rows.find(r => r._e === E.id), th = f && r0 ? f(r0) : {}; return E.cols.map(c => ({h: c[1], th: c[0] in th, ta: c[0] === 's' ? 0.3 : 0})); },
   rows: () => { const f = MTH[mkey()]; return rows.filter(r => r._e === E.id).map(r => { let th = {}; try { th = f ? f(r) : {}; } catch (e) {} return E.cols.map(c => [r[c[0]], c[0] in th && isFinite(th[c[0]]) ? th[c[0]] : null]); }); },
   tasks: () => [...document.querySelectorAll('#mchk li')].map(li => ({ok: li.classList.contains('ok'), t: li.textContent.replace(/^\s*\S+\s*/, '')})),
-  parts: () => [$('mpanel')]
+  parts: () => [$('mpanel')],
+  // the bench wired for this experiment (cords as «توصيل تلقائي» would place them), drawn once and restored
+  setupPic: async grab => {
+    if (!E.w || !E.w.length) return null;
+    const c0 = cords, s0 = S; let s1; try { s1 = structuredClone(S); } catch (e) { s1 = Object.assign({}, S); }
+    try { cords = autoCords(E.w); S = s1; if (E.setup) Object.assign(S, E.setup); S.mcb = 0; draw(); return await grab(); }
+    finally { cords = c0; S = s0; draw(); }
+  }
 });
 window.MLAB = {TRAINERS, network, solve, imY, imTorque, IM, cx, mag, get S() { return S; }, get RD() { return RD; }, get cords() { return cords; }};
 })();

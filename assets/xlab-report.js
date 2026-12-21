@@ -31,6 +31,7 @@ function xlabAdapter() {
     conn: () => (c.E.w || []).map(([a, b]) => `${strip(c.lab.jl(a)[L()])} ↔ ${strip(c.lab.jl(b)[L()])}`),
     cols: () => c.E.cols || [], rows: () => c.rows[c.E.id] || [],
     tasks: () => { c.checklist(); return liTasks('#xchk li'); }, parts: () => [document.getElementById('xpanel')],
+    circuit: () => (c.lab.circuit && window.SCHEM ? c.lab.circuit(c.E, window.SCHEM) : null), setupPic: c.preview ? (() => c.preview(() => grab())) : null,
     step: () => { const st = c.steps()[Math.max(0, c.gi - 1)]; return st ? st.t : null; }
   };
 }
@@ -40,7 +41,7 @@ const call = (f, d) => { try { const v = f ? f() : d; return v == null ? d : v; 
 function D() {
   const a = A(); if (!a) return null;
   return {a, id: a.id, eid: call(a.eid, ''), idx: call(a.idx, 1), title: call(a.title, ''), aim: call(a.aim, ''), theory: call(a.theory, ''), steps: call(a.steps, []), conn: call(a.conn, []),
-    cols: call(a.cols, []), rows: call(a.rows, []), tasks: call(a.tasks, []), extra: call(a.extra, []), tol: a.tol != null ? a.tol : 0.05, q: call(a.q, null),
+    cols: call(a.cols, []), rows: call(a.rows, []), tasks: call(a.tasks, []), extra: call(a.extra, []), tol: a.tol != null ? a.tol : 0.05, q: call(a.q, null), circuit: call(a.circuit, null), setupPic: a.setupPic || null,
     url: `mohammedkk.github.io${location.pathname}${a.urlq ? call(a.urlq, '') : (a.eid ? '?e=' + call(a.eid, '') : '')}`};
 }
 const key = () => { const a = A(); return a ? `${a.id}:${call(a.eid, '')}` : ''; };
@@ -155,6 +156,9 @@ async function model() {
   M.head = d.a.noIdx ? `${T('تقرير التجربة', 'Experiment report')}: ${M.et}` : `${T('تقرير التجربة', 'Experiment report')} ${M.idx}: ${M.et}`;
   M.meta = [[T('اسم الطالب', 'Student name'), me.name || '', T('الرقم / الشعبة', 'ID / group'), me.id || ''], [T('المرحلة', 'Stage'), me.stage || '', T('التاريخ', 'Date'), new Date().toLocaleDateString(L() ? 'en-GB' : 'ar-IQ')], [T('المشرف', 'Supervisor'), me.sup || '', T('المختبر', 'Lab'), M.lab]];
   M.aim = strip(tx(d.aim)); M.note = strip(tx(d.theory));
+  if (d.circuit && window.SCHEM) { try { const g = window.SCHEM.draw(d.circuit); if (g) { const sc = Math.min(2, 1800 / g.w); M.circ = {h: T('الدائرة العملية', 'The practical circuit'), src: await toJpeg(g.s || g.svg, g.w, g.h, Math.round(g.w * sc)), w: g.w, h2: g.h, cap: T('مخطط الدائرة المطلوب تنفيذها قبل التوصيل', 'Diagram of the circuit to build, before wiring'), note: d.circuit.note ? strip(tx(d.circuit.note)) : ''}; } } catch (er) { console.error(er); } }
+  if (d.setupPic) { try { const g = await d.setupPic(grab); if (g) M.wired = {src: g.img, w: g.w, h2: g.h, cap: T('المنضدة موصولة حسب التجربة قبل التشغيل', 'The bench wired for the experiment, before switching on')}; } catch (er) { console.error(er); } }
+  if (!M.circ && M.wired) { M.circ = Object.assign({h: T('الدائرة العملية', 'The practical circuit')}, M.wired); M.wired = null; }
   M.conn = d.conn.map(x => strip(tx(x))); M.steps = d.steps.map(x => strip(tx(x)));
   const fin = await grab(), list = shots.concat(fin ? [{img: fin.img, w: fin.w, h: fin.h, cap: ['الحالة النهائية للمنضدة', 'Final state of the bench']}] : []);
   M.shots = [];
@@ -197,10 +201,12 @@ const CSS = `body{font-family:Tahoma,"Segoe UI",Arial,sans-serif;color:#1b2a33;m
   .bar{position:sticky;top:0;background:#0f3a52;padding:8px;text-align:center;z-index:5}.bar button{font:inherit;font-weight:700;padding:8px 16px;margin:0 4px;border-radius:8px;border:0;cursor:pointer}
   @media print{.bar{display:none}body{background:#fff}.pg{padding:0;max-width:none}}`;
 function html(M) {
-  const e = esc, n = i => `${i + 1}. ${e(M.H[i])}`;
+  const e = esc; let sn = 0; const n = i => `${++sn}. ${e(M.H[i])}`, nn = t => `${++sn}. ${e(t)}`;
   let b = `<div class="pg"><div class="hd"><p><b>${e(M.uni)}</b></p><p>${e(M.lab)}</p><h1>${e(M.head)}</h1></div>`;
   b += `<table class="meta">${M.meta.map(r => `<tr><th>${e(r[0])}</th><td>${e(r[1])}</td><th>${e(r[2])}</th><td>${e(r[3])}</td></tr>`).join('')}</table>`;
   b += `<h2>${n(0)}</h2><p>${e(M.aim)}</p><h2>${n(1)}</h2><p>${e(M.note)}</p>${M.sub ? `<p style="color:#555">${e(M.sub)}</p>` : ''}`;
+  if (M.circ) b += `<h2>${nn(M.circ.h)}</h2><figure><img src="${M.circ.src}" width="${Math.min(680, Math.round(M.circ.w * 0.6))}" alt=""><figcaption>${e(M.circ.cap)}</figcaption></figure>${M.circ.note ? `<p>${e(M.circ.note)}</p>` : ''}`;
+  if (M.wired) b += `<figure><img src="${M.wired.src}" width="640" alt=""><figcaption>${e(M.wired.cap)}</figcaption></figure>`;
   b += `<h2>${n(2)}</h2>` + (M.conn.length ? `<ol>${M.conn.map(x => `<li>${e(x)}</li>`).join('')}</ol>` : `<p>${e(M.equip)}</p>`);
   b += `<h2>${n(3)}</h2><ol>${M.steps.map(x => `<li>${e(x)}</li>`).join('')}</ol>`;
   b += `<h2>${n(4)}</h2>` + M.shots.map((s, i) => `<figure><img src="${s.src}" width="640" alt=""><figcaption>${e(M.fig)} ${i + 1}: ${e(s.cap)}</figcaption></figure>`).join('');
@@ -235,13 +241,15 @@ function docx(M) {
   const tr = cells => `<w:tr>${cells.join('')}</w:tr>`;
   const img = (src, w, h, cap) => {
     const id = media.length + 1, nm = `image${id}.jpeg`; media.push({nm, data: src.split(',')[1]});
-    const cx = 5760000, cy = Math.round(cx * h / w);
+    const cx = Math.min(5760000, Math.round(w * 9525 * 0.75)), cy = Math.round(cx * h / w);
     return para(`<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Picture ${id}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="${nm}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`, {jc: 'center'}) + P(cap, {sz: 18, col: '444444', jc: 'center'});
   };
-  const n = i => `${i + 1}. ${M.H[i]}`;
+  let sn = 0; const n = i => `${++sn}. ${M.H[i]}`, nn = t => `${++sn}. ${t}`;
   let b = P(M.uni, {b: true, jc: 'center'}) + P(M.lab, {jc: 'center'}) + para(run(M.head, {b: true, sz: 32, col: '0F3A52'}), {jc: 'center', bottom: true, after: 200});
   b += table(M.meta.map(r => tr([cell(r[0], {b: true, fill: 'E3EDF3', w: 1800}), cell(r[1], {w: 2700}), cell(r[2], {b: true, fill: 'E3EDF3', w: 1800}), cell(r[3], {w: 2700})])));
   b += H2(n(0)) + P(M.aim) + H2(n(1)) + P(M.note) + (M.sub ? P(M.sub, {col: '555555'}) : '');
+  if (M.circ) b += H2(nn(M.circ.h)) + img(M.circ.src, M.circ.w, M.circ.h2, M.circ.cap) + (M.circ.note ? P(M.circ.note) : '');
+  if (M.wired) b += img(M.wired.src, M.wired.w, M.wired.h2, M.wired.cap);
   b += H2(n(2)) + (M.conn.length ? M.conn.map((c, i) => P(`${i + 1}. ${c}`, {ind: 300})).join('') : P(M.equip));
   b += H2(n(3)) + M.steps.map((s, i) => P(`${i + 1}. ${s}`, {ind: 300})).join('');
   b += H2(n(4)) + M.shots.map((s, i) => img(s.src, s.w, s.h, `${M.fig} ${i + 1}: ${s.cap}`)).join('');

@@ -693,6 +693,33 @@ const FTH = {
     ['إذا تغيرت مقاومة فرع بمقدار ΔR وكان تيارها الأصلي I، فإن تغيرات التيارات في الدائرة تساوي ما ينتجه مصدر تعويض ΔV = I × ΔR موضوع في ذلك الفرع وحده (مع قصر المصادر الأصلية).', 'If a branch resistance changes by ΔR while carrying I, the changes in all currents equal those produced by a compensation source ΔV = I × ΔR placed in that branch alone, with the original sources shorted.']],
   free: [['تجربة حرة على المنضدة.', 'A free experiment on the bench.'], ['', '']]
 };
+
+function fCircuit(e) {
+  if (!e.w || !e.w.length) return null;
+  const par = {}, f = x => (par[x] === undefined || par[x] === x ? (par[x] = x) : (par[x] = f(par[x])));
+  const key = id => TERM(id).join(':');
+  const jacks = new Set(e.w.flat());
+  e.w.forEach(([a, b]) => { par[f(key(a))] = f(key(b)); });
+  const used = new Set([...jacks].map(id => TERM(id)[0])), st = e.set || {}, els = [];
+  const node = (c, t) => f(c + ':' + t);
+  ['S1', 'S2'].forEach((k, i) => { if (used.has(k)) { const v = st['V' + (i + 1)]; els.push({id: k, kind: 'vdc', a: node(k, 0), b: node(k, 1), label: 'E' + (i + 1), sub: v != null ? `${v} V` : tx('مجهز ' + (i + 1), 'supply ' + (i + 1))}); } });
+  ['M1', 'M2'].forEach(k => {
+    if (!used.has(k)) return;
+    const t = [0, 1, 2, 3].filter(n => [...jacks].some(j => { const T2 = TERM(j); return T2[0] === k && T2[1] === n; }));
+    if (t.length < 2) return;
+    const d = VL.DIALS[st[k] || S[k]] || {m: 'dcv'}, kind = {dcv: 'V', acv: 'V', dca: 'A', aca: 'A', ohm: 'O', hz: 'Hz'}[d.m] || 'box';
+    const plus = t.find(n => n !== 2), minus = t.includes(2) ? 2 : t.find(n => n !== plus);
+    els.push({id: k, kind, a: node(k, plus), b: node(k, minus), label: MN(k), sub: DNAME(st[k] || S[k])});
+  });
+  BOARD.forEach(b => {
+    if (!used.has(b.id)) return;
+    const kind = b.kind === 'res' ? 'res' : b.kind === 'pot' ? 'pot' : b.kind === 'cap' ? (b.pol ? 'capp' : 'cap') : b.kind === 'dio' ? 'diode' : b.kind === 'zen' ? 'zener' : 'box';
+    const sub = b.kind === 'res' ? RV(b.val) + 'Ω' : b.kind === 'pot' ? '0–' + RV(b.val) + 'Ω' : b.kind === 'cap' ? fmtC(b.val) : b.kind === 'zen' ? 'Vz ' + b.val + ' V' : '';
+    els.push({id: b.id, kind, a: node(b.id, 0), b: node(b.id, 1), label: `[${b.id}]`, sub});
+  });
+  ['G1', 'G2'].forEach(() => {});
+  return {els};
+}
 const fth = () => FTH[E.id.replace(/[a-z]$/, '')] || FTH[E.id] || FTH.free;
 if (window.XLABR) window.XLABR.use({
   id: 'fund', noIdx: true, eid: () => E.id, idx: () => EXPS.indexOf(E) + 1, title: () => E.t, aim: () => fth()[0], theory: () => (fth()[1][0] ? fth()[1] : E.n),
@@ -700,7 +727,8 @@ if (window.XLABR) window.XLABR.use({
   cols: () => { const R0 = rows.find(r => r.e === E.id); return E.cols.map((c, k) => { const abs = (E.tolAbs || {})[c.k]; return {h: [c.ar, c.en], u: c.u || (R0 && R0.units[k]) || '', th: !!E.th && rows.some(r => r.e === E.id && r.th && r.th[k] != null), tol: abs !== undefined ? 0 : 0.05, ta: abs !== undefined ? abs * (c.src === 'meter' ? (U[c.u] || 1) : 1) : 0}; }); },
   rows: () => rows.filter(r => r.e === E.id).map(r => r.v.map((v, k) => [v, r.th ? r.th[k] : null])),
   tasks: () => [...document.querySelectorAll('#fchk li')].map(li => ({ok: li.classList.contains('ok'), t: li.textContent.replace(/^\s*\S+\s*/, '')})),
+  circuit: () => fCircuit(E),
   parts: () => [$('fpanel')], step: () => (G.list && G.list[G.i - 1] ? G.list[G.i - 1].t : null)
 });
-window.FLAB = {gNext, gPrev, get G() { return G; }, on, MG, PS, EXPS, BOARD, J, SND, eqR, buildCirc, record, rowFrom, get S() { return S; }, get RES() { return RES; }, get cords() { return cords; }, set cords(v) { cords = v; dirty = true; }, get E() { return E; }, setE: id => { E = EXPS.find(x => x.id === id); renderAll(); }, get rows() { return rows; }, solveNow};
+window.FLAB = {fCircuit, gNext, gPrev, get G() { return G; }, on, MG, PS, EXPS, BOARD, J, SND, eqR, buildCirc, record, rowFrom, get S() { return S; }, get RES() { return RES; }, get cords() { return cords; }, set cords(v) { cords = v; dirty = true; }, get E() { return E; }, setE: id => { E = EXPS.find(x => x.id === id); renderAll(); }, get rows() { return rows; }, solveNow};
 })();

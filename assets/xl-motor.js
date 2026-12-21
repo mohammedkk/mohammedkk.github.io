@@ -477,7 +477,25 @@ function observe(S, R) {
 }
 const EXPS_REV = new Set(['e09', 'e10', 'e11']);
 
-window.XLAB.run({
+
+/* circuit diagram for the report: the control circuit as a ladder between L and N (the 3-phase power circuit is listed) */
+function circuit(E, SC) {
+  const w = E.w || [], ar = document.documentElement.dataset.lang !== 'en';
+  const ctl = w.filter(([a, b]) => !/^(Q1|M1|M2|SRC)\./.test(a) && !/^(Q1|M1|M2|SRC)\./.test(b) && !/^(K[123]|F3)\.[1-6]$/.test(a) && !/^(K[123]|F3)\.[1-6]$/.test(b));
+  if (!ctl.length) return null;
+  const devs = [...new Set(ctl.flat().map(j => j.split('.')[0]))], el = [];
+  const PAIR = [['A1', 'A2', 'coil'], ['X1', 'X2', 'lamp'], ['11', '12', 'nc'], ['13', '14', 'no'], ['21', '22', 'nc'], ['43', '44', 'no'], ['95', '96', 'nc'], ['97', '98', 'no'], ['15', '16', 'nc'], ['15', '18', 'no']];
+  const NAME = {S0: ['زر إيقاف', 'stop'], S1: ['زر تشغيل', 'start'], S2: ['زر تشغيل', 'start'], S3: ['زر', 'button'], S4: ['زر إيقاف', 'stop'], ES: ['إيقاف طوارئ', 'E-stop'], SA: ['مفتاح اختيار', 'selector'], F3: ['مرحل حمل زائد', 'overload'], KT1: ['مؤقت تأخير تشغيل', 'on-delay timer'], KT2: ['مؤقت تأخير إطفاء', 'off-delay timer'], LS1: ['مفتاح نهاية', 'limit switch'], LS2: ['مفتاح نهاية', 'limit switch'], B1: ['عوامة', 'float'], H1: ['مصباح', 'lamp'], H2: ['مصباح', 'lamp'], H3: ['مصباح', 'lamp'], K1: ['مشغّل', 'contactor'], K2: ['مشغّل', 'contactor'], K3: ['مشغّل', 'contactor']};
+  devs.forEach(d => PAIR.forEach(([a, b, k]) => {
+    const A = d + '.' + a, B = d + '.' + b; if (!ctl.flat().includes(A) || !ctl.flat().includes(B)) return;
+    const nm = NAME[d] ? NAME[d][ar ? 0 : 1] : '', kind = d[0] === 'K' && k === 'coil' ? 'coil' : k;
+    el.push({id: A + B, kind, a: A, b: B, label: d, sub: `${a}-${b} ${k === 'coil' ? (ar ? 'ملف' : 'coil') : k === 'lamp' ? nm : k.toUpperCase()}${k !== 'coil' && k !== 'lamp' && nm ? ' · ' + nm : ''}`});
+  }));
+  el.push({id: 'LN', kind: 'vac', a: 'L.a', b: 'N.a', label: 'L – N', sub: ar ? 'تغذية التحكم عبر F2' : 'control supply via F2', keep: 1});
+  const pw = w.filter(x => !ctl.includes(x));
+  return SC.fromWires(ctl, el, [['L.a', 'L.b', 'L.c', 'L.d'], ['N.a', 'N.b', 'N.c', 'N.d', 'N.e', 'N.f']], pw.length ? {notes: [ar ? 'دائرة القدرة (ثلاثية الطور):' : 'Power circuit (three-phase):'].concat(Array.from({length: Math.ceil(pw.length / 6)}, (_, i) => pw.slice(i * 6, i * 6 + 6).map(([a, b]) => `${a} → ${b}`).join('    ')))} : null);
+}
+window.XLAB.run({ circuit: circuit,
   id: 'motor', vb: [2000, 1380], init, exps: EXPS, jl, sub: 3,
   lims: {Iset: {min: 2, max: 14, step: 0.1}, t1: {min: 0.5, max: 20, step: 0.5}, t2: {min: 0.5, max: 20, step: 0.5}, load1: {min: 0, max: 150, step: 5}, valve: {min: 0, max: 6, step: 0.5}},
   fixed: () => BUS,
