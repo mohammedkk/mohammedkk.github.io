@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>لوحة الامتحانات | Exam dashboard – بوابة الهندسة الكهربائية</title>
+<title>لوحة الامتحانات الذكية | Smart Exams dashboard – بوابة الهندسة الكهربائية</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -20,9 +20,9 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
 <div class="acts"><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
 <main class="ex" style="max-width:1100px">
-<h1><span lang="ar">📊 لوحة الامتحانات</span><span lang="en">📊 Exam dashboard</span></h1>
+<h1><span lang="ar">📊 لوحة الامتحانات الذكية</span><span lang="en">📊 Smart Exams dashboard</span></h1>
 <p class="lead"><span lang="ar">أنشئ امتحاناً، اعرض باركوده على شاشة المختبر، وتابع الطلاب والدرجات مباشرة.</span><span lang="en">Create an exam, show its code on the lab screen, and follow students and marks live.</span></p>
-<p class="msg" id="no-admin" hidden><span lang="ar">👨‍🏫 لوحة الامتحانات للأساتذة المعتمدين. سجّل الدخول بكلمة سر حسابك في التطبيق، ثم املأ طلب الاعتماد أستاذاً، ويصلك الرد بعد موافقة المشرف على الموقع.</span><span lang="en">The exam dashboard is for approved teachers. Sign in with your app password, then fill in the teacher request; the site supervisor reviews it.</span></p>
+<p class="msg" id="no-admin" hidden><span lang="ar">👨‍🏫 لوحة الامتحانات الذكية للأساتذة الموثّقين. سجّل الدخول بكلمة سر حسابك في التطبيق، ثم املأ طلب التوثيق أستاذاً، ويصلك الرد بعد موافقة المشرف على الموقع.</span><span lang="en">The exam dashboard is for approved teachers. Sign in with your app password, then fill in the teacher request; the site supervisor reviews it.</span></p>
 <div id="t-auth"></div>
 
 <div id="t-app" hidden>
@@ -73,11 +73,11 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div class="card" id="c-inbox" hidden style="border-inline-start:4px solid #8a6d1f">
 <div class="row" style="align-items:center"><h2 style="margin:0;flex:1">📥 <span lang="ar">الطلبات الجديدة</span><span lang="en">New requests</span> <span id="ib-n" class="rbadge" style="display:inline-block;padding:1px 10px;border-radius:999px;font-size:.75em;color:#fff;background:#8a6d1f">…</span></h2>
 <button class="btn ghost" id="ib-ref" type="button" style="min-height:34px;padding:4px 12px">🔄 <span lang="ar">تحديث</span><span lang="en">Refresh</span></button></div>
-<p class="lead" style="margin:4px 0 8px"><span lang="ar">مسجّلون طلبوا أن يصيروا طلاباً معتمدين أو أساتذة معتمدين. اقبل أو ارفض كل طلب من هنا.</span><span lang="en">Registered users asking to become approved students or approved teachers. Accept or reject each one here.</span></p>
-<h3 style="margin:10px 0 4px">🎓 <span lang="ar">طلبات التحويل إلى طالب معتمد</span><span lang="en">Requests to become a student</span> (<span id="ib-sn">…</span>)</h3>
+<p class="lead" style="margin:4px 0 8px"><span lang="ar">مسجّلون طلبوا أن يصيروا طلاباً موثّقين أو أساتذة موثّقين. اقبل أو ارفض كل طلب من هنا.</span><span lang="en">Registered users asking to become approved students or approved teachers. Accept or reject each one here.</span></p>
+<h3 style="margin:10px 0 4px">🎓 <span lang="ar">طلبات التحويل إلى طالب موثّق</span><span lang="en">Requests to become a student</span> (<span id="ib-sn">…</span>)</h3>
 <div id="sr-rows"></div>
 <div id="ib-tch" hidden>
-<h3 style="margin:14px 0 4px">👨‍🏫 <span lang="ar">طلبات التحويل إلى أستاذ معتمد</span><span lang="en">Requests to become a teacher</span> (<span id="ib-tn">…</span>)</h3>
+<h3 style="margin:14px 0 4px">👨‍🏫 <span lang="ar">طلبات التحويل إلى أستاذ موثّق</span><span lang="en">Requests to become a teacher</span> (<span id="ib-tn">…</span>)</h3>
 <div id="rq-rows"></div>
 <details id="rq-old" hidden style="margin-top:6px"><summary><span lang="ar">طلبات أساتذة مرفوضة سابقاً</span><span lang="en">Previously rejected teacher requests</span> (<span id="ib-rn">0</span>)</summary><div id="rq-rej"></div></details>
 </div>
@@ -95,7 +95,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <label><span lang="ar">الوقت (دقيقة)</span><span lang="en">Time (min)</span><input type="number" id="f-dur" value="10" min="1" max="180"></label>
 <label><span lang="ar">نسبة الأسئلة العملية</span><span lang="en">Practical share</span><select id="f-pr"><option value="0.5">50% عملي · 50% نظري</option><option value="0.6" selected>60% عملي · 40% نظري</option><option value="0.7">70% عملي · 30% نظري</option><option value="0.8">80% عملي · 20% نظري</option><option value="1">عملي فقط</option><option value="0">نظري فقط</option></select></label>
 <label><span lang="ar">مرات الخروج المسموحة</span><span lang="en">Exits allowed</span><select id="f-x"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label>
-<label><span lang="ar">الكلاس (اختياري)</span><span lang="en">Class (optional)</span><select id="f-class"><option value="">كل الطلاب المعتمدين</option></select></label>
+<label><span lang="ar">الكلاس (اختياري)</span><span lang="en">Class (optional)</span><select id="f-class"><option value="">كل الطلاب الموثّقين</option></select></label>
 <label class="chk" style="align-self:end"><input type="checkbox" id="f-nb"> <span lang="ar">منع الرجوع إلى السؤال السابق (يستطيع الطالب تجاوز السؤال فقط)</span><span lang="en">No going back to earlier questions (students can only skip)</span></label>
 <label><span lang="ar">المرحلة</span><span lang="en">Stage</span><select id="f-stage"><option value="">—</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
 </div>
@@ -146,7 +146,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 </div>
 <div class="card" id="c-sims" hidden>
 <h2 style="margin-top:0">🎮 <span lang="ar">المحاكيات والاشتراك</span><span lang="en">Simulators and subscription</span></h2>
-<p class="lead"><span lang="ar">اختر لكل محاكاة: مجانية، أو مدفوعة (الاشتراك 1$ شهرياً)، أو ساعات مجانية ثم اشتراك. المجانية مفتوحة لكل مسجّل. المالك والأساتذة المعتمدون يدخلون الكل. تفعيل اشتراك أي شخص من عمود «الاشتراك» في قائمة المشتركين.</span><span lang="en">Tick the paid simulators ($1 a month). Unticked ones are free for every registered user. Activate a subscription from the Subscription column of the subscribers list.</span></p>
+<p class="lead"><span lang="ar">اختر لكل محاكاة: مجانية، أو مدفوعة (الاشتراك 1$ شهرياً)، أو ساعات مجانية ثم اشتراك. المجانية مفتوحة لكل مسجّل. المالك والأساتذة الموثّقون يدخلون الكل. تفعيل اشتراك أي شخص من عمود «الاشتراك» في قائمة المشتركين.</span><span lang="en">Tick the paid simulators ($1 a month). Unticked ones are free for every registered user. Activate a subscription from the Subscription column of the subscribers list.</span></p>
 <div id="sm-rows" class="chk" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 14px"></div>
 <div class="row" style="margin-top:8px"><button class="btn" id="sm-save" type="button"><span lang="ar">حفظ قائمة المدفوع</span><span lang="en">Save paid list</span></button></div>
 <p class="msg" id="sm-msg" hidden></p>
@@ -163,7 +163,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div class="row" style="flex-wrap:wrap"><label><span lang="ar">اسم المادة</span><span lang="en">Subject name</span><input type="text" id="sj-name"></label><label><span lang="ar">المرحلة</span><span lang="en">Year</span><input type="text" id="sj-stage"></label><label><span lang="ar">القسم</span><span lang="en">Department</span><input type="text" id="sj-dept"></label></div>
 <button class="btn" id="sj-add" type="button" style="margin-top:8px"><span lang="ar">تسجيل المادة</span><span lang="en">Register subject</span></button>
 <h3><span lang="ar">كلاساتي</span><span lang="en">My classes</span></h3>
-<p class="lead"><span lang="ar">لكل كلاس رمز انضمام تعطيه لطلابك. يطلب الطالب المعتمد الانضمام من «ملفي»، ويدخل بعد موافقتك.</span><span lang="en">Each class has a join code for your students. An approved student asks to join from their profile and is in after you accept.</span></p>
+<p class="lead"><span lang="ar">لكل كلاس رمز انضمام تعطيه لطلابك. يطلب الطالب الموثّق الانضمام من «ملفي»، ويدخل بعد موافقتك.</span><span lang="en">Each class has a join code for your students. An approved student asks to join from their profile and is in after you accept.</span></p>
 <div id="cl-rows"></div>
 <div class="row" style="flex-wrap:wrap"><label><span lang="ar">اسم الكلاس</span><span lang="en">Class name</span><input type="text" id="cl-name" placeholder="شعبة A"></label><label><span lang="ar">المادة</span><span lang="en">Subject</span><select id="cl-subj"></select></label></div>
 <button class="btn" id="cl-add" type="button" style="margin-top:8px"><span lang="ar">إنشاء كلاس</span><span lang="en">Create class</span></button>
@@ -193,7 +193,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 </div>
 <div class="card" id="c-qr" hidden>
 <h2>📷 <span lang="ar">باركود تسجيل الطلاب</span><span lang="en">Student sign-up QR</span></h2>
-<p class="lead"><span lang="ar">اصنع باركود وأعطه لطلابك (اعرضه على الشاشة أو اطبعه). من يمسحه وهو مسجّل الدخول يصير طالباً معتمداً فوراً، بلا طلب ولا انتظار لموافقتك. حدّد عدد الطلاب المسموح ومدة الصلاحية، وتستطيع إيقافه متى شئت.</span><span lang="en">Make a QR code and give it to your students (show it on screen or print it). Whoever scans it while signed in becomes an approved student at once, with no request to approve. Set how many students may use it and for how long; you can stop it at any time.</span></p>
+<p class="lead"><span lang="ar">اصنع باركود وأعطه لطلابك (اعرضه على الشاشة أو اطبعه). من يمسحه وهو مسجّل الدخول يصير طالباً موثّقاً فوراً، بلا طلب ولا انتظار لموافقتك. حدّد عدد الطلاب المسموح ومدة الصلاحية، وتستطيع إيقافه متى شئت.</span><span lang="en">Make a QR code and give it to your students (show it on screen or print it). Whoever scans it while signed in becomes an approved student at once, with no request to approve. Set how many students may use it and for how long; you can stop it at any time.</span></p>
 <form id="qr-f" class="row" style="flex-wrap:wrap;align-items:flex-end">
 <label style="flex:2 1 220px"><span lang="ar">اسم الدفعة أو الشعبة *</span><span lang="en">Group or class name *</span><input id="qr-label" required maxlength="80" placeholder="المرحلة الأولى – مختبر الأسس 2026"></label>
 <label style="flex:1 1 130px"><span lang="ar">المرحلة</span><span lang="en">Year</span><select id="qr-stage"><option value="">—</option><option>الأولى</option><option>الثانية</option><option>الثالثة</option><option>الرابعة</option><option>الخامسة</option><option>ماجستير</option><option>دكتوراه</option></select></label>
@@ -205,14 +205,14 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div id="qr-rows" style="margin-top:10px">…</div>
 </div>
 <div class="card" id="c-stu" hidden>
-<h2 style="margin-top:0">🎓 <span lang="ar">الطلاب المعتمدون</span><span lang="en">Approved students</span> (<span id="ap-n">…</span>)</h2>
-<p class="note"><a href="#requests" data-goib="1"><span lang="ar">📥 طلبات اعتماد الطلاب في أعلى الصفحة ←</span><span lang="en">📥 Student requests are at the top of the page →</span></a></p>
+<h2 style="margin-top:0">🎓 <span lang="ar">الطلاب الموثّقون</span><span lang="en">Verified students</span> (<span id="ap-n">…</span>)</h2>
+<p class="note"><a href="#requests" data-goib="1"><span lang="ar">📥 طلبات توثيق الطلاب في أعلى الصفحة ←</span><span lang="en">📥 Student requests are at the top of the page →</span></a></p>
 <div id="ap-direct">
-<h3><span lang="ar">اعتماد مباشر بالبريد</span><span lang="en">Approve directly by email</span></h3>
+<h3><span lang="ar">توثيق مباشر بالبريد</span><span lang="en">Approve directly by email</span></h3>
 <p class="lead"><span lang="ar">لا يدخل الامتحان إلا طالب بريده في هذه القائمة، وبنفس بريده الذي يستعمله في التطبيق. الصق البريدات (كل بريد في سطر).</span><span lang="en">Only students whose email is on this list can sit exams, with the same email they use in the app. Paste emails, one per line.</span></p>
 <textarea id="ap-list" rows="4" dir="ltr" style="width:100%" placeholder="student1@gmail.com&#10;student2@uowasit.edu.iq"></textarea>
-<div class="row" style="margin-top:8px"><button class="btn" id="ap-add" type="button"><span lang="ar">اعتماد هذه البريدات</span><span lang="en">Approve these emails</span></button>
-<button class="btn ghost" id="ap-sync" type="button" hidden><span lang="ar">اعتماد كل طلاب التطبيق</span><span lang="en">Approve every app student</span></button></div>
+<div class="row" style="margin-top:8px"><button class="btn" id="ap-add" type="button"><span lang="ar">توثيق هذه البريدات</span><span lang="en">Approve these emails</span></button>
+<button class="btn ghost" id="ap-sync" type="button" hidden><span lang="ar">توثيق كل طلاب التطبيق</span><span lang="en">Approve every app student</span></button></div>
 <p class="msg" id="ap-msg" hidden></p>
 </div>
 </div>
@@ -239,11 +239,11 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="/assets/alerts.js?v=507ad6a3"></script>
-<script src="/exam/exam-fb.js?v=e8c49b00"></script>
+<script src="/exam/exam-fb.js?v=815b7278"></script>
 <script src="/assets/bell.js?v=6d8298f1"></script>
-<script src="/exam/teacher.js?v=9064dfc0"></script>
+<script src="/exam/teacher.js?v=a890470c"></script>
 <script src="/exam/owner-live.js?v=22ab9e40"></script>
-<script src="/exam/teacher-ui.js?v=9eb8c543"></script>
+<script src="/exam/teacher-ui.js?v=b90388ac"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
 b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>

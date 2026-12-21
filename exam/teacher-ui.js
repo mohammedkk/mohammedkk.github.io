@@ -24,7 +24,7 @@
     const lab = id => $(id) ? $(id).closest("label") : null;
     const steps = [
       {t: ["لمن الامتحان؟", "Who is it for?"], h: ["👥 لمن هذا الامتحان؟", "👥 Who is this exam for?"],
-        note: ["اختر «كل الطلاب المعتمدين»، أو شُعبة معيّنة (كلاس) فلا يدخله إلا أعضاؤها. الشُّعب تُنشأ من «موادي وشُعبي».", "Choose all approved students, or one class so only its members can sit it. Classes are made under My subjects and classes."],
+        note: ["اختر «كل الطلاب الموثّقين»، أو شُعبة معيّنة (كلاس) فلا يدخله إلا أعضاؤها. الشُّعب تُنشأ من «موادي وشُعبي».", "Choose all approved students, or one class so only its members can sit it. Classes are made under My subjects and classes."],
         nodes: [lab("f-class"), lab("f-stage")]},
       {t: ["البنك والتجارب", "Bank and experiments"], h: ["🗂️ بنك الأسئلة والتجارب", "🗂️ Question bank and experiments"], nodes: [lab("f-bank"), card($("f-exps"))]},
       {t: ["السؤال العملي", "Practical question"], h: ["🧪 السؤال العملي الأول", "🧪 The first practical question"], nodes: [card($("p-on"))]},
@@ -85,7 +85,7 @@
     const all = Object.values(C).filter(Boolean);
     const nav = document.createElement("nav"); nav.className = "tnav";
     nav.innerHTML = tabs.map(([id, t]) => `<button type="button" data-tab="${id}">${bi(...t)}</button>`).join("") + `<span class="sp"></span>`
-      + (owner ? (ADMIN ? `<a href="${location.pathname}">📝 ${bi("لوحة الامتحانات", "Exam dashboard")}</a>` : `<a href="${location.pathname}?admin">🛡️ ${bi("لوحة المالك", "Owner dashboard")}</a>`) : "");
+      + (owner ? (ADMIN ? `<a href="${location.pathname}">📝 ${bi("لوحة الامتحانات الذكية", "Smart Exams dashboard")}</a>` : `<a href="${location.pathname}?admin">🛡️ ${bi("لوحة المالك", "Owner dashboard")}</a>`) : "");
     home.prepend(nav);
     const show = id => {
       const t = tabs.find(x => x[0] === id) || tabs[0];

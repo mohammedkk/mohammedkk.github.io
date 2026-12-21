@@ -90,7 +90,12 @@ service cloud.firestore {
     match /approved/{em} {
       allow read: if owner() || (teacher() && resource.data.by == email()) || (verified() && email() == em);
       allow create: if owner() || (teacher() && request.resource.data.by == email()
-        && get(/databases/$(database)/documents/studentRequests/$(em)).data.to == email());
+        && get(/databases/$(database)/documents/studentRequests/$(em)).data.to == email())
+        // a teacher verifies a student by accepting them into one of the teacher's own classes
+        || (teacher() && request.resource.data.by == email() && request.resource.data.via == 'class'
+          && request.resource.data.classId is string && request.resource.data.memberUid is string
+          && get(/databases/$(database)/documents/classes/$(request.resource.data.classId)).data.ownerEmail == email()
+          && get(/databases/$(database)/documents/classes/$(request.resource.data.classId)/members/$(request.resource.data.memberUid)).data.email == em);
       allow update: if owner() || (teacher() && resource.data.by == email()
         && request.resource.data.by == email()
         && get(/databases/$(database)/documents/studentRequests/$(em)).data.to == email());
@@ -142,7 +147,8 @@ service cloud.firestore {
       allow delete: if owner() || (teacher() && resource.data.ownerEmail == email());
       match /members/{uid} {
         allow read: if verified() && (request.auth.uid == uid || owner() || (teacher() && cl().ownerEmail == email()));
-        allow create: if participant() && request.auth.uid == uid && request.resource.data.status == 'pending'
+        // any registered (verified-email) user may ask to join with the code; the class teacher accepts
+        allow create: if verified() && request.auth.uid == uid && request.resource.data.status == 'pending'
           && request.resource.data.uid == uid && request.resource.data.email == email()
           && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'status', 'at']);
         allow update: if (owner() || (teacher() && cl().ownerEmail == email()))
@@ -164,7 +170,10 @@ service cloud.firestore {
            (resultExam().get('classId','') == '' &&
             exists(/databases/$(database)/documents/exams/$(sid)/att/$(uid))));
       }
-      allow read: if verified() && (request.auth.uid == uid || owner() || teachesResult());
+      // the class teacher also reads a student's marks of that class (the mark sheet), even after old exams are cleared
+      function teachesClass() { return teacher() && resource.data.get('classId', '') != ''
+        && get(/databases/$(database)/documents/classes/$(resource.data.classId)).data.ownerEmail == email(); }
+      allow read: if verified() && (request.auth.uid == uid || owner() || teachesClass() || teachesResult());
       allow create, update: if (owner() || teachesResult())
         && request.resource.data.sid == sid
         && request.resource.data.mark is number && request.resource.data.weight is number

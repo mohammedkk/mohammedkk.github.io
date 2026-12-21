@@ -3,14 +3,15 @@
 //   handles/{handle}: {uid} – one owner per handle, so "@ali_k" always means one person
 //   chats/{a_b}     : a private conversation between two users (uids sorted), with the last line and unread counts
 //   chats/{a_b}/m/* : its messages
-// Approved students, teachers and the owner may start a conversation; anyone may answer one opened with them.
+// Verified students, teachers and the owner may start a conversation; anyone may answer one opened with them.
 (() => {
   const X = window.EXAM, $ = id => document.getElementById(id), bi = X.bi, esc = X.esc;
   if (typeof EXA === "undefined") return;
   const db = EXA.firestore(), auth = EXA.auth(), FV = firebase.firestore.FieldValue;
   const low = s => (s || "").trim().toLowerCase();
-  const ROLE = {own: ["المالك", "Owner", "#7a2fb8"], tch: ["أستاذ", "Teacher", "#1f57c8"], stu: ["طالب", "Student", "#1f7a5a"], sub: ["مسجّل", "Registered", "#5f6b73"]};
-  const badge = r => { const x = ROLE[r] || ROLE.sub; return `<span style="display:inline-block;padding:1px 9px;border-radius:999px;font-size:.78em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
+  const ROLE = {own: ["المالك", "Owner", "#7a2fb8"], tch: ["أستاذ موثّق", "Verified teacher", "#1f57c8"], stu: ["طالب موثّق", "Verified student", "#1f7a5a"], sub: ["مسجّل", "Registered", "#5f6b73"]};
+  const VCHECK = '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" aria-label="verified" style="vertical-align:-.16em;margin-inline-end:3px"><path fill="#1d9bf0" d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91C2.63 9.33 1.75 10.57 1.75 12s.88 2.67 2.19 3.34c-.46 1.39-.2 2.9.81 3.91s2.52 1.26 3.91.81c.66 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.46 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z"/><path fill="#fff" d="M10.54 16.2 6.8 12.46l1.41-1.41 2.26 2.26 4.83-5.3 1.48 1.35z"/></svg>';
+  const badge = r => { const x = ROLE[r] || ROLE.sub; return (/^(own|tch|stu)$/.test(r) ? VCHECK : "") + `<span style="display:inline-block;padding:1px 9px;border-radius:999px;font-size:.78em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
   const L = () => document.documentElement.dataset.lang === "en" ? "en-GB" : "ar-IQ";
   const toD = t => !t ? null : t.toDate ? t.toDate() : new Date(t);
   const fmtDay = t => { const d = toD(t); return d ? new Intl.DateTimeFormat(L(), {dateStyle: "medium", timeZone: "Asia/Baghdad"}).format(d) : "—"; };
@@ -250,7 +251,7 @@
     chat.innerHTML = `<div class="card"><h2 style="margin-top:0">💬 ${bi("الرسائل الخاصة", "Private messages")} <span id="ch-tot"></span></h2>
       ${canStart() ? `<div class="row" style="margin-bottom:10px"><label style="flex:1 1 240px">${bi("مراسلة شخص باسم المستخدم (@يوزر)", "Message someone by username (@handle)")}<input type="text" id="ch-to" dir="ltr" placeholder="@username" maxlength="21"></label>
         <button class="btn" type="button" id="ch-go">${bi("فتح المحادثة", "Open chat")}</button></div><p class="msg err" id="ch-err" hidden></p>`
-      : `<p class="msg" style="margin-top:0">${bi("تستطيع بدء المراسلة بعد اعتماد حسابك طالباً أو أستاذاً. يمكنك الآن الرد على من يراسلك.", "You can start chats once your account is approved as a student or teacher. You can already answer anyone who writes to you.")}</p>`}
+      : `<p class="msg" style="margin-top:0">${bi("تستطيع بدء المراسلة بعد توثيق حسابك طالباً أو أستاذاً. يمكنك الآن الرد على من يراسلك.", "You can start chats once your account is approved as a student or teacher. You can already answer anyone who writes to you.")}</p>`}
       <div class="ch-wrap"><div class="ch-list" id="ch-list"><p style="padding:10px;opacity:.7;margin:0">${bi("لا توجد محادثات بعد.", "No chats yet.")}</p></div>
       <div class="ch-pane" id="ch-pane"><div style="margin:auto;opacity:.6;padding:20px;text-align:center">${bi("اختر محادثة أو ابدأ واحدة.", "Pick a chat or start one.")}</div></div></div></div>`;
     if (canStart()) { const go = async () => { const e = $("ch-err"); e.hidden = true;
@@ -285,7 +286,7 @@
     const pane = $("ch-pane"); if (!pane) return;
     pane.innerHTML = `<div class="ch-top">${avatar(p, 40)}<div style="flex:1;min-width:0"><b>${esc(p.name || "")}</b> ${badge(p.role)}
         <div style="font-size:.85em;opacity:.75"><a href="?u=${encodeURIComponent(p.handle || "")}" class="pf-h">@${esc(p.handle || "")}</a> · ${ago(p.lastSeen)}</div></div></div>
-      <div class="ch-msgs" id="ch-msgs">${exists ? "" : `<p style="opacity:.6;text-align:center;margin:auto">${canStart() ? bi("اكتب أول رسالة.", "Write the first message.") : bi("لا تستطيع بدء محادثة قبل اعتماد حسابك.", "You can't start a chat before your account is approved.")}</p>`}</div>
+      <div class="ch-msgs" id="ch-msgs">${exists ? "" : `<p style="opacity:.6;text-align:center;margin:auto">${canStart() ? bi("اكتب أول رسالة.", "Write the first message.") : bi("لا تستطيع بدء محادثة قبل توثيق حسابك.", "You can't start a chat before your account is approved.")}</p>`}</div>
       <div class="ch-send"><textarea id="ch-txt" rows="2" maxlength="2000" placeholder="${document.documentElement.dataset.lang === "en" ? "Message…" : "اكتب رسالتك…"}"${!exists && !canStart() ? " disabled" : ""}></textarea>
         <button class="btn" type="button" id="ch-snd"${!exists && !canStart() ? " disabled" : ""}>${bi("إرسال", "Send")}</button></div>`;
     if (unsubMsgs) unsubMsgs();

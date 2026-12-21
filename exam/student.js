@@ -18,6 +18,19 @@ let devId = LS.get("exam-dev"); if (!devId) { devId = Math.random().toString(36)
 const S = {mode: null, sid: null, cfg: null, user: null, db: null, ex: null, paper: null, ans: {}, cur: 0, exits: 0, end: 0, done: false, unsub: []};
 
 // ---------- entry ----------
+// a verified student's name and year come from the profile (approved/{email}); the fields are filled and locked
+const STAGE_NO = {"الأولى": "1", "الثانية": "2", "الثالثة": "3", "الرابعة": "4", "الخامسة": "5", "1st": "1", "2nd": "2", "3rd": "3", "4th": "4", "5th": "5"};
+async function fromProfile(u) {
+  try {
+    const d = await EXA.firestore().collection("approved").doc((u.email || "").toLowerCase()).get();
+    if (!d.exists) return;
+    const p = d.data(), nm = (p.name || "").trim(), st = STAGE_NO[(p.stage || "").trim()] || (/^[1-5]$/.test(p.stage || "") ? p.stage : "");
+    if (nm) { $("j-name").value = nm; $("j-name").readOnly = true; }
+    if (st && [...$("j-stage").options].some(o => o.value === st)) { $("j-stage").value = st; $("j-stage").disabled = true; }
+    if (nm && !$("j-prof")) $("j-name").closest("label").insertAdjacentHTML("beforebegin", `<p class="msg ok" id="j-prof" style="margin:0 0 8px">✔ ${bi("الاسم والمرحلة من ملفك الموثّق.", "Name and year come from your verified profile.")}</p>`);
+  } catch (e) {}
+}
+
 function route() {
   const h = new URLSearchParams(location.hash.slice(1));
   if (h.get("j")) return startOnline(h.get("j"));
@@ -86,7 +99,7 @@ function startOnline(sid) {
     const g = await X.examGate(u);
     if (!g.ok) { $("j-signin").hidden = false; $("j-signin").innerHTML = `<div class="card"><p class="msg err" style="margin:0">${X.gateMsg(g)}</p></div>`; $("j-form").hidden = true; return; }
     if (S.ex.classId && !X.isAdmin(u)) { const mem = await S.db.collection("classes").doc(S.ex.classId).collection("members").doc(u.uid).get().catch(() => null);
-      if (!mem || !mem.exists || mem.data().status !== "approved") { $("j-signin").hidden = false; $("j-signin").innerHTML = `<div class="card"><p class="msg err" style="margin:0">${bi("هذا الامتحان لطلاب كلاس معيّن، ولست عضواً معتمداً فيه. انضم إليه من «ملفي» برمز الانضمام من أستاذك.", "This exam is for one class and you are not an approved member. Join it from your profile with the code from your teacher.")} <a class="btn" href="/exam/me.html">👤 ${bi("ملفي", "My profile")}</a></p></div>`; $("j-form").hidden = true; return; } }
+      if (!mem || !mem.exists || mem.data().status !== "approved") { $("j-signin").hidden = false; $("j-signin").innerHTML = `<div class="card"><p class="msg err" style="margin:0">${bi("هذا الامتحان لطلاب كلاس معيّن، ولست عضواً موثّقاً فيه. انضم إليه من «ملفي» برمز الانضمام من أستاذك.", "This exam is for one class and you are not an approved member. Join it from your profile with the code from your teacher.")} <a class="btn" href="/exam/me.html">👤 ${bi("ملفي", "My profile")}</a></p></div>`; $("j-form").hidden = true; return; } }
     $("j-signin").hidden = true; $("j-form").hidden = false;
     const att = await S.db.collection("exams").doc(sid).collection("att").doc(u.uid).get().catch(() => null);
     if (att && att.exists) { const a = att.data(); if (a.done) { LS.set(draftKey(u.uid,S.sid),null); return finishedView(a); } S.name = a.name; S.stage = a.stage; const d=draft(); S.ans = {...(a.ans||{}),...(d?.ans||{})}; S.exits = Math.max(a.exits||0,d?.exits||0);
@@ -95,6 +108,7 @@ function startOnline(sid) {
     if (S.ex.status === "ended") return err("j-err", "انتهى هذا الامتحان.", "This exam has ended.");
     const saved = LS.get("exam-me") || {};
     $("j-name").value = saved.name || u.displayName || ""; $("j-stage").value = saved.stage || S.ex.stage || "";
+    await fromProfile(u);
     $("j-form").hidden = false;
   });
 }
@@ -131,7 +145,7 @@ async function startOffline(cfg) {
   const prev = LS.get("exam-off-" + cfg.s);
   if (prev && prev.done) return offlineResult(prev);
   show("join");
-  if (cfg.h && typeof EXA !== "undefined") EXA.auth().onAuthStateChanged(async u => { if (u) { const g = await X.examGate(u); S.gateOk = g.ok; if (g.ok) { $("j-signin").hidden = true; return; }
+  if (cfg.h && typeof EXA !== "undefined") EXA.auth().onAuthStateChanged(async u => { if (u) { const g = await X.examGate(u); S.gateOk = g.ok; if (g.ok) { $("j-signin").hidden = true; fromProfile(u); return; }
       $("j-signin").hidden = false; $("j-signin").innerHTML = `<div class="card"><p class="msg err" style="margin:0">${X.gateMsg(g)}<br>${bi("تستطيع دخول الامتحان، لكن نتيجتك ستُنقل بالباركود فقط.", "You can still sit the exam; your result will go by result code only.")}</p></div>`; return; }
     $("j-signin").hidden = false; X.authBox($("j-signin"), bi("اختياري: سجّل الدخول لتصل إجاباتك إلى الأستاذ تلقائياً عبر الإنترنت. بدونه تعرض له باركود النتيجة.", "Optional: sign in so your answers reach the teacher automatically. Without it, you show a result code.")); });
   $("j-title").innerHTML = bi(esc(cfg.t.ar) + " · " + X.typeName(cfg.ty)[0], esc(cfg.t.en) + " · " + X.typeName(cfg.ty)[1]);

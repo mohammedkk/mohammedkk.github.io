@@ -243,7 +243,7 @@ function joinQrUI() {
       box.querySelectorAll("[data-tog]").forEach(b => b.onclick = async () => { try { await col.doc(b.dataset.tog).update({active: !R[b.dataset.tog].active}); draw(); } catch (e) { say(esc(e.code || String(e))); } });
       box.querySelectorAll("[data-more]").forEach(b => b.onclick = async () => { const x = R[b.dataset.more], base = Math.max(Date.now(), x.until ? x.until.toMillis() : 0);
         try { await col.doc(x.id).update({until: firebase.firestore.Timestamp.fromMillis(base + 7 * 864e5), active: true}); draw(); } catch (e) { say(esc(e.code || String(e))); } });
-      box.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { if (!confirm(ar() ? "حذف هذا الباركود؟ الطلاب الذين سجّلوا به يبقون معتمدين." : "Delete this QR? Students who joined with it stay approved.")) return;
+      box.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { if (!confirm(ar() ? "حذف هذا الباركود؟ الطلاب الذين سجّلوا به يبقون موثّقين." : "Delete this QR? Students who joined with it stay approved.")) return;
         try { await col.doc(b.dataset.del).delete(); draw(); } catch (e) { say(esc(e.code || String(e))); } });
     } catch (e) { $("qr-rows").innerHTML = esc(e.code || String(e)) + (e.code === "permission-denied" ? " — " + bi("قواعد Firestore الجديدة لم تُنشر بعد.", "The new Firestore rules are not published yet.") : ""); }
   };
@@ -387,7 +387,7 @@ function mineUI() {
   // classes and their members
   const drawClasses = async () => {
     try { const q = await mineQ("classes").get(); const cls = q.docs.map(d => ({id: d.id, ...d.data()}));
-      $("f-class").innerHTML = `<option value="">${T.role === "owner" ? bi("كل الطلاب المعتمدين", "All approved students") : bi("اختر الشعبة (إلزامي)", "Choose a class (required)")}</option>` + cls.map(c => `<option value="${esc(c.id)}">${esc(c.name)} · ${esc(c.subjectName || "")}</option>`).join("");
+      $("f-class").innerHTML = `<option value="">${T.role === "owner" ? bi("كل الطلاب الموثّقين", "All approved students") : bi("اختر الشعبة (إلزامي)", "Choose a class (required)")}</option>` + cls.map(c => `<option value="${esc(c.id)}">${esc(c.name)} · ${esc(c.subjectName || "")}</option>`).join("");
       if (!cls.length) { $("cl-rows").innerHTML = `<p style="opacity:.7">${bi("لا توجد كلاسات بعد.", "No classes yet.")}</p>`; return; }
       $("cl-rows").innerHTML = cls.map(c => `<div class="card" style="margin:8px 0;padding:10px"><b>${esc(c.name)}</b> · ${esc(c.subjectName || "")} · ${bi("رمز الانضمام:", "Join code:")} <b dir="ltr" style="font-size:1.2em;letter-spacing:2px">${esc(c.code)}</b>
         <button class="btn ghost" type="button" data-cld="${esc(c.id)}" style="min-height:28px;padding:2px 8px">🗑️</button><div data-mem="${esc(c.id)}">…</div></div>`).join("");
@@ -398,9 +398,27 @@ function mineUI() {
         const pend = m.docs.filter(d => d.data().status === "pending"), ok = m.docs.filter(d => d.data().status === "approved");
         box.innerHTML = `<button class="btn ghost" type="button" data-roster="${esc(c.id)}">${bi("تصدير قائمة الشعبة", "Export class roster")}</button><small>${bi(`${ok.length} طالباً في الكلاس`, `${ok.length} students`)}${pend.length ? bi(` · ${pend.length} طلب انضمام:`, ` · ${pend.length} requests:`) : ""}</small>`
           + pend.map(d => `<div>${esc(d.data().name || "")} <span dir="ltr">${esc(d.data().email || "")}</span> <button class="btn" type="button" data-macc="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("قبول", "Accept")}</button> <button class="btn ghost" type="button" data-mrej="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("رفض", "Reject")}</button></div>`).join("")
-          + (ok.length ? `<details><summary>${bi("الأعضاء", "Members")}</summary>${ok.map(d => `<div>${esc(d.data().name || "")} <span dir="ltr">${esc(d.data().email || "")}</span> <button class="btn ghost" type="button" data-mrej="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("إخراج", "Remove")}</button></div>`).join("")}</details>` : "");
+          + (ok.length ? `<details><summary>${bi("الأعضاء", "Members")}</summary>${ok.map(d => `<div>${esc(d.data().name || "")} <span dir="ltr">${esc(d.data().email || "")}</span> <button class="btn ghost" type="button" data-msheet="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">📊 ${bi("كشف الدرجات", "Mark sheet")}</button> <button class="btn ghost" type="button" data-mrej="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("إخراج", "Remove")}</button></div>`).join("")}</details>` : "");
         box.querySelector("[data-roster]").onclick = () => X.csv([["Name","Email","Status"],...m.docs.map(d=>[d.data().name||"",d.data().email||"",d.data().status||""])], "class-roster.csv");
-        box.querySelectorAll("[data-macc]").forEach(b => b.onclick = async () => { const [ci, mi] = b.dataset.macc.split("|"); await T.db.collection("classes").doc(ci).collection("members").doc(mi).update({status: "approved"}); drawClasses(); });
+        // accepting a member also verifies the account as a student of this teacher (if it isn't verified yet)
+        box.querySelectorAll("[data-macc]").forEach(b => b.onclick = async () => { const [ci, mi] = b.dataset.macc.split("|"), md = m.docs.find(d => d.id === mi), x = md ? md.data() : {};
+          await T.db.collection("classes").doc(ci).collection("members").doc(mi).update({status: "approved"});
+          const had = x.email ? await T.db.collection("approved").doc(x.email).get().then(d => d.exists).catch(() => true) : true;
+          if (!had) await T.db.collection("approved").doc(x.email).set({name: x.name || "", email: x.email, stage: c.stage || "", by: lowE(T.user.email), via: "class", classId: ci, memberUid: mi, at: firebase.firestore.FieldValue.serverTimestamp()}).catch(() => {});
+          drawClasses(); });
+        // the student's mark sheet for this class (the class teacher and the owner may read it)
+        box.querySelectorAll("[data-msheet]").forEach(b => b.onclick = async () => { const [ci, mi] = b.dataset.msheet.split("|"), md = m.docs.find(d => d.id === mi), x = md ? md.data() : {};
+          let out = b.parentElement.querySelector(".msheet"); if (out) { out.remove(); return; }
+          out = document.createElement("div"); out.className = "msheet"; out.style.cssText = "overflow-x:auto;margin:6px 0 10px"; out.textContent = "…"; b.parentElement.appendChild(out);
+          try { const q = await T.db.collection("examResults").doc(mi).collection("r").where("classId", "==", ci).get();
+            const rows = q.docs.map(d => d.data()).sort((a, z) => ((a.at && a.at.seconds) || 0) - ((z.at && z.at.seconds) || 0));
+            if (!rows.length) { out.innerHTML = `<small style="opacity:.7">${bi("لا توجد درجات لهذا الطالب في هذا الكلاس بعد.", "No marks in this class yet.")}</small>`; return; }
+            const H = [["الامتحان", "Exam"], ["النوع", "Type"], ["التاريخ", "Date"], ["الدرجة", "Mark"], ["من", "Out of"], ["الإجابات", "Answers"]];
+            const R = rows.map(r => [(r.title && (ar() ? r.title.ar : r.title.en)) || "", X.typeName(r.type)[ar() ? 0 : 1], r.at && r.at.toDate ? r.at.toDate().toLocaleDateString(ar() ? "ar-IQ" : "en-GB") : "", r.mark ?? "", r.weight ?? "", `${r.score}/${r.total}`]);
+            out.innerHTML = `<table style="border-collapse:collapse;font-size:.9em;min-width:520px"><tr>${H.map(h => `<th style="text-align:start;padding:4px 8px;border-bottom:2px solid rgba(127,127,127,.4)">${bi(h[0], h[1])}</th>`).join("")}</tr>${R.map(r => `<tr>${r.map(v => `<td style="padding:4px 8px;border-bottom:1px solid rgba(127,127,127,.2)">${esc(v)}</td>`).join("")}</tr>`).join("")}</table>
+              <button class="btn ghost" type="button" style="min-height:28px;padding:2px 8px;margin-top:6px">📥 Excel</button>`;
+            out.querySelector("button").onclick = () => X.csv([H.map(h => ar() ? h[0] : h[1]), ...R], `marks-${(x.name || mi).replace(/\s+/g, "_")}.csv`);
+          } catch (e) { out.innerHTML = `<small class="msg err">${esc(e.code || String(e))}</small>`; } });
         box.querySelectorAll("[data-mrej]").forEach(b => b.onclick = async () => { const [ci, mi] = b.dataset.mrej.split("|"); await T.db.collection("classes").doc(ci).collection("members").doc(mi).delete(); drawClasses(); });
       }
     } catch (e) { $("cl-rows").innerHTML = esc(e.code || String(e)); }
