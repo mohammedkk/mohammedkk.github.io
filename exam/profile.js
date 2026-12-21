@@ -39,7 +39,7 @@
   const body = $("me-body"); if (body) { body.before(prof); body.after(chat); chat.after(team); }
   const style = document.createElement("style");
   style.textContent = `.pf-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.pf-meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.92em;opacity:.85;margin-top:8px}
-.pf-bio{white-space:pre-wrap;margin:10px 0 0}.pf-h{direction:ltr;unicode-bidi:isolate;opacity:.8}
+.pf-bio{white-space:pre-wrap;margin:10px 0 0}.pf-sh{margin-top:12px;padding-top:12px;border-top:1px solid rgba(127,127,127,.22)}.pf-sh .lbl{font-size:.9em;opacity:.8;margin-bottom:8px}.pf-shb{display:flex;flex-wrap:wrap;gap:8px}.pf-shb a,.pf-shb button,.pf-qrdl{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;border:1.5px solid rgba(127,127,127,.35);background:transparent;color:inherit;font:inherit;font-size:.92em;font-weight:600;cursor:pointer;text-decoration:none}.pf-shb a:hover,.pf-shb button:hover,.pf-qrdl:hover{border-color:#0b4f6c;background:rgba(11,79,108,.08)}.pf-qr{margin-top:10px;display:none;align-items:center;gap:14px;flex-wrap:wrap}.pf-qr.on{display:flex}.pf-qr .q{width:150px;background:#fff;border-radius:10px;padding:6px}.pf-link{direction:ltr;unicode-bidi:isolate;font-size:.85em;opacity:.75;word-break:break-all}.pf-h{direction:ltr;unicode-bidi:isolate;opacity:.8}
 .ch-wrap{display:grid;grid-template-columns:minmax(200px,260px) 1fr;gap:12px;min-height:360px}@media(max-width:700px){.ch-wrap{grid-template-columns:1fr}}
 .ch-list{border:1px solid rgba(127,127,127,.3);border-radius:12px;overflow:auto;max-height:460px}.ch-it{display:flex;gap:10px;align-items:center;padding:10px;cursor:pointer;border-bottom:1px solid rgba(127,127,127,.18)}
 .ch-it:hover,.ch-it.on{background:rgba(11,79,108,.10)}.ch-it .t{flex:1;min-width:0}.ch-it .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -165,6 +165,41 @@
     return {found: o, lines};
   }
 
+  // ---------- sharing the profile: copy, WhatsApp, LinkedIn, Facebook, Telegram, QR ----------
+  const pLink = p => location.origin + "/account.html?u=" + encodeURIComponent(p.handle || "");
+  const loadQR = () => window.qrcode ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "/exam/lib/qrcode.min.js"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+  function shareBox(p, mine) {
+    if (!p.handle) return "";
+    const link = pLink(p), u = encodeURIComponent(link), t = encodeURIComponent((p.name || "") + " · " + document.title);
+    const ic = (d, c) => `<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="${c}" d="${d}"/></svg>`;
+    const WA = "M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.8 14.1c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.1-1.9-.1-.4-.1-1-.3-1.7-.6-3-1.3-4.9-4.3-5.1-4.5-.1-.2-1.2-1.6-1.2-3.1s.8-2.2 1-2.5c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6.1.3.6 1.1 1.4 1.8 1 .9 1.8 1.1 2.1 1.3.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l2 .9c.3.1.5.2.5.3.1.1.1.6-.1 1.3z";
+    const LI = "M20.4 2H3.6C2.7 2 2 2.7 2 3.6v16.8c0 .9.7 1.6 1.6 1.6h16.8c.9 0 1.6-.7 1.6-1.6V3.6C22 2.7 21.3 2 20.4 2zM8 19H5V9h3v10zM6.5 7.7a1.7 1.7 0 1 1 0-3.5 1.7 1.7 0 0 1 0 3.5zM19 19h-3v-4.9c0-1.2 0-2.7-1.6-2.7s-1.9 1.3-1.9 2.6v5H9.5V9h2.9v1.4c.4-.8 1.4-1.6 2.9-1.6 3.1 0 3.7 2 3.7 4.7V19z";
+    const FB = "M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.3v7A10 10 0 0 0 22 12z";
+    const TG = "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.6 6.8-1.6 7.7c-.1.5-.4.7-.9.4l-2.5-1.8-1.2 1.1c-.1.1-.3.3-.6.3l.2-2.6 4.7-4.3c.2-.2 0-.3-.3-.1l-5.8 3.7-2.5-.8c-.5-.2-.5-.5.1-.8l9.8-3.8c.5-.1.8.1.6 1z";
+    const href = {wa: "https://wa.me/?text=" + t + "%0A" + u, li: "https://www.linkedin.com/sharing/share-offsite/?url=" + u, fb: "https://www.facebook.com/sharer/sharer.php?u=" + u, tg: "https://t.me/share/url?url=" + u + "&text=" + t};
+    const a = (k, d, c, ar, en) => `<a href="${href[k]}" target="_blank" rel="noopener">${ic(d, c)}${bi(ar, en)}</a>`;
+    return `<div class="pf-sh"><div class="lbl">${mine ? bi("شارك صفحتك", "Share your page") : bi("شارك هذه الصفحة", "Share this page")}</div>
+      <div class="pf-shb"><button type="button" class="pf-copy">🔗 ${bi("نسخ الرابط", "Copy link")}</button>
+      ${a("wa", WA, "#25d366", "واتساب", "WhatsApp")}${a("li", LI, "#0a66c2", "لينكدإن", "LinkedIn")}${a("fb", FB, "#1877f2", "فيسبوك", "Facebook")}${a("tg", TG, "#229ed9", "تيليغرام", "Telegram")}
+      <button type="button" class="pf-qrb">▦ ${bi("رمز QR", "QR code")}</button>${navigator.share ? `<button type="button" class="pf-more">📤 ${bi("خيارات أخرى", "More…")}</button>` : ""}</div>
+      <div class="pf-qr"><div class="q"></div><div><div class="pf-link">${esc(link)}</div><button type="button" class="pf-qrdl" style="margin-top:8px">⬇️ ${bi("تنزيل الرمز", "Download code")}</button></div></div></div>`;
+  }
+  function wireShare(root, p) {
+    const sh = root.querySelector(".pf-sh"); if (!sh) return; const link = pLink(p);
+    const cp = sh.querySelector(".pf-copy");
+    cp.onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(link); ok = true; } catch (e) {
+        try { const ta = document.createElement("textarea"); ta.value = link; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove(); } catch (x) {} }
+      cp.innerHTML = ok ? "✅ " + bi("تم نسخ الرابط", "Link copied") : "🔗 " + esc(link); setTimeout(() => { cp.innerHTML = "🔗 " + bi("نسخ الرابط", "Copy link"); }, 2500); };
+    const mo = sh.querySelector(".pf-more"); if (mo) mo.onclick = async () => { try { await navigator.share({title: p.name || document.title, url: link}); } catch (e) {} };
+    const box = sh.querySelector(".pf-qr"), q = box.querySelector(".q");
+    sh.querySelector(".pf-qrb").onclick = async () => { box.classList.toggle("on"); if (!box.classList.contains("on") || q.innerHTML) return;
+      try { await loadQR(); const c = qrcode(0, "M"); c.addData(link, "Byte"); c.make(); q.innerHTML = c.createSvgTag({cellSize: 5, margin: 2, scalable: true}); } catch (e) { q.innerHTML = `<small style="color:#000">${esc(link)}</small>`; } };
+    box.querySelector(".pf-qrdl").onclick = () => { const svg = q.querySelector("svg"); if (!svg) return; const img = new Image();
+      img.onload = () => { const c = document.createElement("canvas"); c.width = c.height = 600; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 600, 600); g.drawImage(img, 0, 0, 600, 600);
+        const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = "profile-" + (p.handle || "qr") + ".png"; a.click(); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg)); };
+  }
+
   // ---------- the profile card ----------
   function drawCard(el, p, mine) {
     el.innerHTML = `<div class="card"><div class="pf-head">${avatar(p, 92)}<div style="flex:1;min-width:200px">
@@ -172,18 +207,15 @@
       <div class="pf-h">@${esc(p.handle || "—")}</div>
       <div class="pf-meta"><span>🗓️ ${bi("سجّل في التطبيق:", "Joined:")} <b>${fmtDay(p.joined)}</b></span><span>🟢 ${bi("آخر ظهور:", "Last seen:")} <b>${ago(p.lastSeen)}</b></span><span id="pf-visits"></span></div>
       ${acad(p) ? `<div class="pf-meta" style="margin-top:4px">🎓 ${esc(acad(p))}</div>` : ""}</div>
-      <div class="row" style="gap:8px">${mine ? `<button class="btn ghost" type="button" id="pf-edit">✏️ ${bi("تعديل الملف", "Edit profile")}</button>
-        <button class="btn ghost" type="button" id="pf-share">🔗 ${bi("رابط صفحتي", "My page link")}</button>`
+      <div class="row" style="gap:8px">${mine ? `<button class="btn ghost" type="button" id="pf-edit">✏️ ${bi("تعديل الملف", "Edit profile")}</button>`
         : `<button class="btn" type="button" id="pf-msg">💬 ${bi("مراسلة", "Message")}</button>`}</div></div>
       ${p.bio ? `<p class="pf-bio">${esc(p.bio)}</p>` : mine ? `<p class="pf-bio" style="opacity:.6">${bi("أضف نبذة عنك من «تعديل الملف».", "Add a short bio from “Edit profile”.")}</p>` : ""}
-      ${mine ? missBox(p) : ""}${strength(p, mine)}
+      ${mine ? missBox(p) : ""}${strength(p, mine)}${shareBox(p, mine)}
       <div id="pf-dlg"></div></div>`;
-    showVisits(p, mine);
+    showVisits(p, mine); wireShare(el, p);
     if (mine) { cacheMe(p);
       const fx = $("pf-fix"); if (fx) fx.onclick = () => editDlg(p);
       $("pf-edit").onclick = () => editDlg(p);
-      $("pf-share").onclick = async () => { const link = location.origin + "/account.html?u=" + encodeURIComponent(p.handle);
-        try { if (navigator.share) await navigator.share({title: p.name, url: link}); else { await navigator.clipboard.writeText(link); $("pf-share").textContent = "✓ " + link; } } catch (e) {} };
     } else $("pf-msg").onclick = () => { openChatWith(p.uid, p); chat.scrollIntoView({behavior: "smooth"}); };
   }
   // photo: cut to a square, shrink to 256 px JPEG, keep it under 80 KB in the profile document
