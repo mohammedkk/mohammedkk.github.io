@@ -200,6 +200,27 @@
       img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg)); };
   }
 
+  // a list to pick from, with «غير ذلك» to type a value that is not on it
+  const OTHER = "__other";
+  const inList = (k, v) => ((window.PROFILE_LISTS || {})[k] || []).some(g => g[1].includes(v));
+  function pickField(k, a, e, v) {
+    const L = (window.PROFILE_LISTS || {})[k]; if (!L) return `<label>${bi(a, e)}<input type="text" data-ac="${k}" maxlength="100" value="${esc(v)}"></label>`;
+    const other = v && !inList(k, v);
+    return `<label>${bi(a, e)}<select data-pick="${k}"><option value="">${document.documentElement.dataset.lang === "en" ? "— choose —" : "— اختر —"}</option>
+      ${L.map(([g, items]) => `<optgroup label="${esc(g)}">${items.map(x => `<option${x === v ? " selected" : ""}>${esc(x)}</option>`).join("")}</optgroup>`).join("")}
+      <option value="${OTHER}"${other ? " selected" : ""}>✏️ ${document.documentElement.dataset.lang === "en" ? "Other (type it)" : "غير ذلك (اكتبه)"}</option></select>
+      <input type="text" data-ac="${k}" maxlength="100" value="${esc(v)}" placeholder="${document.documentElement.dataset.lang === "en" ? "Type it" : "اكتبه هنا"}" style="margin-top:4px${other ? "" : ";display:none"}"></label>`;
+  }
+  function wirePicks(root) {
+    root.querySelectorAll("select[data-pick]").forEach(sel => { const inp = root.querySelector(`input[data-ac="${sel.dataset.pick}"]`);
+      sel.onchange = () => { if (sel.value === OTHER) { inp.style.display = ""; inp.value = ""; inp.focus(); } else { inp.style.display = "none"; inp.value = sel.value; } }; });
+  }
+  // after the ID photo fills a field: choose it on the list, or show it under «غير ذلك»
+  function syncPick(k, v) {
+    const sel = document.querySelector(`#pf-dlg select[data-pick="${k}"]`), inp = document.querySelector(`#pf-dlg input[data-ac="${k}"]`); if (!inp) return; inp.value = v;
+    if (!sel) return; if (inList(k, v)) { sel.value = v; inp.style.display = "none"; } else { sel.value = OTHER; inp.style.display = ""; }
+  }
+
   // ---------- the profile card ----------
   function drawCard(el, p, mine) {
     el.innerHTML = `<div class="card"><div class="pf-head">${avatar(p, 92)}<div style="flex:1;min-width:200px">
@@ -239,10 +260,11 @@
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:6px">
         ${[["univ", p.role === "tch" ? "الجامعة أو المؤسسة" : "الجامعة", "University"], ["college", "الكلية", "College"], ["dept", "القسم", "Department"], ["spec", "التخصص", "Specialisation"]]
           .concat(p.role === "tch" ? [["title", "اللقب العلمي", "Academic title"]] : [["stage", "المرحلة", "Year"], ["section", "الشعبة", "Group"], ["sno", "الرقم الجامعي", "Student number"]])
-          .map(([k, a, e]) => `<label>${bi(a, e)}<input type="text" data-ac="${k}" maxlength="100" value="${esc(p[k] || "")}"></label>`).join("")}</div>
+          .map(([k, a, e]) => pickField(k, a, e, p[k] || "")).join("")}</div>
       <label style="margin-top:10px">${bi("النبذة (بايو)", "Bio")}<textarea id="pf-bio" rows="3" maxlength="300">${esc(p.bio || "")}</textarea></label>
       <div class="row" style="margin-top:10px"><button class="btn" type="button" id="pf-save">${bi("حفظ", "Save")}</button><button class="btn ghost" type="button" id="pf-cancel">${bi("إلغاء", "Cancel")}</button></div>
       <p class="msg" id="pf-m" hidden></p></div>`;
+    wirePicks($("pf-dlg"));
     const say = (h, ok) => { const m = $("pf-m"); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
     $("pf-file").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { photo = await shrink(f); $("pf-av").innerHTML = avatar({photo, name: p.name}, 72); } catch (x) { say(bi("تعذّرت قراءة الصورة.", "Could not read the image.")); } };
     $("pf-nophoto").onclick = () => { photo = ""; $("pf-av").innerHTML = avatar({name: p.name}, 72); };
@@ -260,7 +282,7 @@
     }).catch(() => {});
     $("pf-id").onchange = async e => { const f = e.target.files[0]; if (!f) return; const m = $("pf-idm"); m.hidden = false; m.className = "msg"; m.innerHTML = "⏳ " + bi("جارٍ قراءة الهوية… (أول مرة قد تأخذ دقيقة)", "Reading the ID… (the first time may take a minute)");
       try { await loadOCR(); const r = await Tesseract.recognize(f, "ara+eng"); const {found, lines} = parseID(r.data.text || ""); const ks = Object.keys(found);
-        ks.forEach(k => { if (k === "name") $("pf-name").value = found.name; else { const i = document.querySelector(`[data-ac="${k}"]`); if (i) i.value = found[k]; } });
+        ks.forEach(k => { if (k === "name") $("pf-name").value = found.name; else syncPick(k, found[k]); });
         m.className = ks.length ? "msg ok" : "msg err";
         m.innerHTML = (ks.length ? "✅ " + bi(`مُلئ ${ks.length} حقل. راجعها قبل الحفظ.`, `${ks.length} fields filled. Check them before saving.`) : bi("لم أتعرّف على الحقول. هذا ما قرأته، انسخ منه:", "Could not find the fields. This is what was read; copy from it:"))
           + `<details style="margin-top:6px"${ks.length ? "" : " open"}><summary>${bi("النص المقروء", "Text read")}</summary><div style="white-space:pre-wrap;font-size:.9em;max-height:180px;overflow:auto">${esc(lines.join("\n"))}</div></details>`;
