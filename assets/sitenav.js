@@ -5,6 +5,7 @@ const MENU = [
   {ar: "الرئيسية", en: "Home", items: [
     ["/", "الصفحة الرئيسية", "Home page"],
     ["/#about", "عن المُعِدّ", "About the editor"],
+    ["/team/", "مجاميع العمل المشتركة", "Work groups"],
     ["/app.html", "تطبيق البوابة", "The hub app"],
     ["/#contact", "تواصل", "Contact"]]},
   {ar: "المختبرات", en: "Labs", items: [
@@ -132,7 +133,13 @@ function presence() {
     const a = firebase.auth(), d = firebase.firestore(); let last = 0;
     const beat = force => { const u = a.currentUser; if (!u || document.visibilityState !== "visible") return;
       if (!force && Date.now() - last < 110e3) return; last = Date.now();
-      d.collection("users").doc(u.uid).set({email: u.email || "", lastSeen: firebase.firestore.FieldValue.serverTimestamp()}, {merge: true}).catch(() => {}); };
+      // the time in the app goes up by 2 minutes per beat; one beat per 2 minutes per person, whatever the open tabs
+      const FV = firebase.firestore.FieldValue, prev = +LS.get("mhk-beat") || 0, add = Date.now() - prev > 115e3;
+      const x = {email: u.email || "", lastSeen: FV.serverTimestamp()}; if (add) { x.usageMin = FV.increment(2); x.beatAt = FV.serverTimestamp(); LS.set("mhk-beat", String(Date.now())); }
+      d.collection("users").doc(u.uid).set(x, {merge: true}).catch(() => { if (add) d.collection("users").doc(u.uid).set({email: x.email, lastSeen: FV.serverTimestamp()}, {merge: true}).catch(() => {}); });
+      // work groups this person belongs to show the same online dot to the other members
+      let gs = []; try { gs = JSON.parse(LS.get("mhk-groups:" + u.uid) || "[]"); } catch (e) {}
+      gs.slice(0, 10).forEach(g => d.collection("groups").doc(g).collection("members").doc(u.uid).update({lastSeen: FV.serverTimestamp()}).catch(() => {})); };
     a.onAuthStateChanged(u => { LS.set("mhk-signed", u ? "1" : ""); if (u) beat(true); });
     setInterval(beat, 120e3);
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") beat(Date.now() - last > 60e3); });
@@ -163,7 +170,21 @@ function updates() {
   addEventListener("load", check);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
 }
-window.SiteNav = {MENU, html, wire, mount, closeAll};
+// ---------- levels: students and teachers rise with their total time in the app (users/{uid}.usageMin) ----------
+// 1 new (under 1 h) · 2 (1 h+) · 3 (10 h+) · 4 distinguished (40 h+). From level 2 a student may open a work group.
+const LEVEL_MIN = [0, 60, 600, 2400];
+const LEVELS = {
+  stu: [["🌱", "طالب جديد", "New student", "#16a34a"], ["⚡", "طالب نشِط", "Active student", "#2563eb"], ["🚀", "طالب متقدّم", "Advanced student", "#7c3aed"], ["🏆", "طالب مميّز", "Distinguished student", "#c58a00"]],
+  tch: [["🌱", "أستاذ جديد", "New teacher", "#16a34a"], ["⚡", "أستاذ نشِط", "Active teacher", "#2563eb"], ["🎓", "أستاذ خبير", "Expert teacher", "#7c3aed"], ["🏆", "أستاذ مميّز", "Distinguished teacher", "#c58a00"]]
+};
+const levelOf = min => LEVEL_MIN.reduce((l, m, i) => (min || 0) >= m ? i : l, 0);
+const level = (role, min) => { const L = LEVELS[role]; if (!L) return null; const i = levelOf(min), x = L[i];
+  return {n: i + 1, icon: x[0], ar: x[1], en: x[2], color: x[3], next: LEVEL_MIN[i + 1] || null, min: min || 0}; };
+const usageText = min => { min = Math.round(min || 0); const h = Math.floor(min / 60), m = min % 60;
+  return h ? bi(`${h} ساعة${m ? ` و${m} د` : ""}`, `${h} h${m ? ` ${m} min` : ""}`) : bi(`${m} دقيقة`, `${m} min`); };
+const levelBadge = (role, min) => { const l = level(role, min); if (!l) return "";
+  return `<span class="lvl" title="${l.ar}" style="display:inline-block;padding:1px 9px;border-radius:999px;font-size:.8em;font-weight:700;color:#fff;background:${l.color};white-space:nowrap">${l.icon} ${bi(l.ar, l.en)}</span>`; };
+window.SiteNav = {MENU, html, wire, mount, closeAll, LEVELS, LEVEL_MIN, level, levelBadge, usageText};
 if (typeof document !== "undefined") {
   const go = () => { const links = document.getElementById("navlinks");
     if (links) { if (!links.querySelector("[data-about]")) links.insertAdjacentHTML("beforeend", `<a href="#about-app" data-about>${bi("ℹ️ حول التطبيق", "ℹ️ About")}</a>`); wire(links); } else mount(); };

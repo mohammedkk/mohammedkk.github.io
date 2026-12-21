@@ -70,7 +70,7 @@
     const tabs = ADMIN ? [
       ["req", ["📥 الطلبات", "📥 Requests"], [C.inbox]],
       ["alerts", ["🚨 التنبيهات", "🚨 Alerts"], [C.alerts]],
-      ["users", ["👥 المشتركون", "👥 Subscribers"], [C.users]],
+      ["users", ["👥 المستخدمون", "👥 Users"], [C.users]],
       ["stu", ["🎓 الطلاب", "🎓 Students"], [C.stu]],
       ["qr", ["📷 باركود التسجيل", "📷 Sign-up QR"], [C.qr]],
       ["staff", ["👨‍🏫 الأساتذة والصلاحيات", "👨‍🏫 Teachers and permissions"], [C.staff]],

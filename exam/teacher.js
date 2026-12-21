@@ -277,7 +277,7 @@ async function vouchersUI() {
 
 // ---------- every subscriber and their role (owner only) ----------
 // online now (the app reports every 2 minutes while it is on screen) or how long ago they were last seen
-const ONLINE_MS = 5 * 60e3;
+const ONLINE_MS = 5 * 60e3, SN = () => window.SiteNav;
 const agoText = ms => { const m = Math.max(1, Math.round((Date.now() - ms) / 60e3)), h = Math.round(m / 60), d = Math.round(m / 1440);
   return m < 60 ? bi(`منذ ${m} دقيقة`, `${m} min ago`) : h < 24 ? bi(`منذ ${h} ساعة`, `${h} h ago`) : d < 31 ? bi(`منذ ${d} يوم`, `${d} days ago`) : fmtDate(ms); };
 const seenCell = ms => !ms ? `<span style="opacity:.6">${bi("لم يتصل بعد", "Never")}</span>`
@@ -286,16 +286,16 @@ const seenCell = ms => !ms ? `<span style="opacity:.6">${bi("لم يتصل بع�
 function usersUI() {
   const say = (h, ok) => { const m = $("us-msg"); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
   let rows = [];
-  const ROLE = {sub: ["مشترك", "Subscriber"], stu: ["طالب", "Student"], tch: ["أستاذ", "Teacher"], ban: ["محظور", "Banned"]};
+  const ROLE = {sub: ["مستخدم", "User"], stu: ["طالب", "Student"], tch: ["أستاذ", "Teacher"], ban: ["محظور", "Banned"]};
   const load = async () => {
     const su = await X.siteUser;
-    if (!su || !X.isAdmin(su)) { $("us-rows").innerHTML = `<tr><td colspan="4">${bi("سجّل الدخول في التطبيق بحساب المُعِدّ ليظهر المشتركون.", "Sign in to the app with the owner account to list subscribers.")}</td></tr>`; return; }
+    if (!su || !X.isAdmin(su)) { $("us-rows").innerHTML = `<tr><td colspan="4">${bi("سجّل الدخول في التطبيق بحساب المُعِدّ ليظهر المستخدمون.", "Sign in to the app with the owner account to list subscribers.")}</td></tr>`; return; }
     try {
       const subs = {}; try { (await firebase.firestore().collection("subs").get()).forEach(d => { const u = d.data().until; if (u) subs[d.id] = u.toMillis(); }); } catch (e) {}
       T.subs = subs;
       const [us, ap, tc, bl, sbl] = await Promise.all([firebase.firestore().collection("users").get(), T.db.collection("approved").get(), T.db.collection("teachers").get(), T.db.collection("blocked").get(), firebase.firestore().collection("blocked").get().catch(() => ({docs: []}))]);
       const A = new Set(ap.docs.map(d => d.id)), Tc = new Set(tc.docs.map(d => d.id)), Bl = new Set([...bl.docs.map(d => d.id), ...sbl.docs.map(d => d.id)]);
-      rows = us.docs.map(d => { const x = d.data(), em = lowE(x.email); return {em, name: x.name || "", seen: x.lastSeen ? x.lastSeen.toMillis() : 0,
+      rows = us.docs.map(d => { const x = d.data(), em = lowE(x.email); return {em, name: x.name || "", seen: x.lastSeen ? x.lastSeen.toMillis() : 0, use: x.usageMin || 0,
         role: X.ADMINS.includes(em) ? "own" : Bl.has(em) ? "ban" : Tc.has(em) ? "tch" : A.has(em) ? "stu" : "sub"}; }).filter(r => r.em).sort((a, b) => b.seen - a.seen);
       $("us-n").textContent = rows.length; const on = rows.filter(r => Date.now() - r.seen < ONLINE_MS).length;
       $("us-on").innerHTML = `🟢 ${bi("متصل الآن", "online now")}: <b>${on}</b>`; draw();
@@ -303,12 +303,13 @@ function usersUI() {
   };
   const draw = () => {
     const q = lowE($("us-q").value), f = $("us-f").value;
-    const list = rows.filter(r => (!f || r.role === f || (f === "on" && Date.now() - r.seen < ONLINE_MS)) && (!q || r.em.includes(q) || r.name.toLowerCase().includes(q))).slice(0, 300);
+    const list = rows.filter(r => (!f || r.role === f || (f === "on" && Date.now() - r.seen < ONLINE_MS) || (f === "lv" && r.role === "stu" && r.use >= 60)) && (!q || r.em.includes(q) || r.name.toLowerCase().includes(q))).slice(0, 300);
     $("us-rows").innerHTML = list.map(r => `<tr><td>${esc(r.name)}</td><td dir="ltr">${esc(r.em)}</td><td>${seenCell(r.seen)}</td><td>${r.role === "own" ? bi("المالك", "Owner")
       : `<select data-em="${esc(r.em)}">${Object.keys(ROLE).map(k => `<option value="${k}"${k === r.role ? " selected" : ""}>${ROLE[k][ar() ? 0 : 1]}</option>`).join("")}</select>`}</td>
+      <td style="white-space:nowrap">${SN() ? SN().usageText(r.use) : r.use + " min"}${(r.role === "stu" || r.role === "tch") && SN() ? "<br>" + SN().levelBadge(r.role, r.use) : ""}</td>
       <td>${(T.subs || {})[r.em] > Date.now() ? `✅ ${bi("حتى", "until")} ${fmtDate((T.subs || {})[r.em])}` : (T.subs || {})[r.em] ? `<span style="opacity:.7">${bi("منتهٍ", "ended")}</span>` : "—"}
         <button class="btn ghost" type="button" data-sub="${esc(r.em)}|1" style="min-height:26px;padding:0 8px">+1 ${bi("شهر", "mo")}</button>${(T.subs || {})[r.em] > Date.now() ? ` <button class="btn ghost" type="button" data-sub="${esc(r.em)}|0" style="min-height:26px;padding:0 8px">${bi("إلغاء", "End")}</button>` : ""}</td></tr>`).join("")
-      || `<tr><td colspan="5">${bi("لا نتائج.", "No results.")}</td></tr>`;
+      || `<tr><td colspan="6">${bi("لا نتائج.", "No results.")}</td></tr>`;
     $("us-rows").querySelectorAll("select[data-em]").forEach(s => s.onchange = () => setRole(s.dataset.em, s.value, s));
     $("us-rows").querySelectorAll("[data-sub]").forEach(b => b.onclick = async () => {
       const [em, n] = b.dataset.sub.split("|"), cur = (T.subs || {})[em] || 0, base = Math.max(cur, Date.now());

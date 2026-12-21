@@ -311,7 +311,7 @@ const acc = $("acc");
 // the account's current role (owner, teacher, student, pending, banned or subscriber), read from the exam project
 const OWNERS = ["mhmdhmazahkut@gmail.com", "mohammad.hamzah@uowasit.edu.iq"];
 const ROLES = {own: ["المالك", "Owner", "#7a2fb8"], tch: ["أستاذ", "Teacher", "#1f57c8"], stu: ["طالب", "Student", "#1f7a5a"], pst: ["طالب · قيد الموافقة", "Student · pending", "#8a6d1f"],
-  ptc: ["أستاذ · قيد الموافقة", "Teacher · pending", "#8a6d1f"], ban: ["محظور", "Banned", "#b3261e"], sub: ["مشترك", "Subscriber", "#5f6b73"]};
+  ptc: ["أستاذ · قيد الموافقة", "Teacher · pending", "#8a6d1f"], ban: ["محظور", "Banned", "#b3261e"], sub: ["مستخدم", "User", "#5f6b73"]};
 const roleBadge = r => { if (!r || r === "sub" || !ROLES[r]) return ""; const x = ROLES[r]; return `<span class="rbadge" style="display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;font-size:.78em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
 const roleKey = u => "mhk-role:" + (u.email || "").toLowerCase();
 // the exam project (exam-test2026) keeps roles, requests and marks; its sign-in uses the same email
@@ -535,13 +535,15 @@ function roleCard(u) {
   const join = `<div class="rjoin">${J("/exam/me.html?scan=1", "📷", "مسح باركود التسجيل", "Scan a sign-up QR", "عندك باركود من أستاذك؟ امسحه وتصير طالباً معتمداً فوراً دون انتظار الموافقة.", "Got a QR from your teacher? Scan it and you are an approved student at once.")}${J("/exam/me.html#student", "🎓", "طلب الانضمام كطالب", "Join as a student", "تملأ: الجامعة، الكلية، القسم، التخصص، المرحلة، الرقم الجامعي. بعد الموافقة تدخل امتحانات المختبر وتصلك درجاتك.", "University, college, department, specialisation, year, student number. Once approved you sit lab exams and get your marks.")}${J("/exam/teacher.html#request", "👨‍🏫", "طلب الانضمام كأستاذ", "Join as a teacher", "تملأ: المؤسسة التي تعمل بها، الكلية والقسم، اللقب العلمي، الاختصاص العام والدقيق، المادة. بعد الموافقة تُنشئ امتحاناتك وصفوفك.", "Institution, college and department, academic title, general and exact specialisation, subject. Once approved you build your own exams and classes.")}</div>
     <p class="note" style="margin:10px 0 0">${bi("صفحة الطلب تطلب الدخول مرة واحدة بنفس حسابك (البريد نفسه)، ثم يراجع المُعِدّ طلبك.", "The request page asks you to sign in once with the same account (same email); the owner then reviews your request.")}</p>`;
   const draw = r => {
-    const head = `<p style="margin:0 0 6px">${bi("صفتك الحالية:", "Your status:")} ${roleBadge(r)}</p>`;
+    const head = `<p style="margin:0 0 6px">${bi("صفتك الحالية:", "Your status:")} ${roleBadge(r)} <span id="a-lvl"></span></p>`;
+    if ((r === "stu" || r === "tch") && db) setTimeout(() => db.collection("users").doc(u.uid).get().then(d => { const SN = window.SiteNav, el = $("a-lvl"), min = (d.data() || {}).usageMin || 0;
+      if (SN && el) el.innerHTML = SN.levelBadge(r, min) + ` <small style="opacity:.8">· ${bi("وقتك في التطبيق:", "Time in app:")} ${SN.usageText(min)}</small>`; }).catch(() => {}), 50);
     if (r === "own") box.innerHTML = head + `<div class="rjoin">${J("/exam/teacher.html", "📝", "لوحة الامتحانات", "Exams dashboard", "البنوك، الامتحانات، طلبات الطلاب والأساتذة، والمشتركون.", "Banks, exams, student and teacher requests, subscribers.")}${J("/admin.html", "📊", "لوحة الموقع", "Site dashboard", "إحصاءات الزوار والتقدّم.", "Visitors and progress.")}</div>`;
     else if (r === "tch") box.innerHTML = head + `<div class="rjoin">${J("/exam/teacher.html", "👨‍🏫", "لوحة الأستاذ", "Teacher dashboard", "امتحاناتك وصفوفك ودرجات طلابك.", "Your exams, classes and marks.")}${J("/exam/me.html", "🪪", "ملفي", "My profile", "معلوماتك المعتمدة.", "Your approved details.")}</div>`;
     else if (r === "stu") box.innerHTML = head + `<div class="rjoin">${J("/exam/me.html", "🎓", "ملفي وامتحاناتي", "My profile and exams", "صفوفك ونتائج امتحاناتك ورسائل أساتذتك.", "Your classes, exam results and teachers' messages.")}${J("/exam/", "📝", "دخول امتحان", "Sit an exam", "امسح رمز الامتحان المعروض في المختبر.", "Scan the exam code shown in the lab.")}</div>`;
     else if (r === "pst" || r === "ptc") box.innerHTML = head + `<p class="msg ok" style="margin:6px 0">⏳ ${bi("طلبك قيد المراجعة. ستتغير صفتك حين يوافق المُعِدّ.", "Your request is under review. Your status changes once the owner approves it.")}</p><a class="tbtn ghost" href="${r === "pst" ? "/exam/me.html#student" : "/exam/teacher.html#request"}">${bi("عرض الطلب أو تعديله", "View or edit the request")}</a>`;
     else if (r === "ban") box.innerHTML = head + `<p class="msg err" style="margin:6px 0">${bi("هذا الحساب موقوف من قِبل المُعِدّ.", "This account has been suspended by the owner.")}</p>`;
-    else box.innerHTML = head + `<p style="margin:4px 0 0">${bi("أنت مشترك: تستفيد من الملازم والمحاكيات والاختبارات. لدخول امتحانات المختبر أو إنشائها، اطلب الانضمام:", "You are a subscriber: manuals, simulators and quizzes are yours. To sit or build lab exams, ask to join:")}</p>` + join;
+    else box.innerHTML = head + `<p style="margin:4px 0 0">${bi("أنت مستخدم: تستفيد من الملازم والمحاكيات والاختبارات. لدخول امتحانات المختبر أو إنشائها، اطلب الانضمام:", "You are a subscriber: manuals, simulators and quizzes are yours. To sit or build lab exams, ask to join:")}</p>` + join;
   };
   let cached = "sub"; try { cached = localStorage.getItem(roleKey(u)) || (OWNERS.includes((u.email || "").toLowerCase()) ? "own" : "sub"); } catch (e) {}
   draw(cached);
@@ -581,7 +583,7 @@ auth.onAuthStateChanged(async u => {
 auth.onAuthStateChanged(u => {
   if (!u || !db) return; let k = "mhk-seen-" + u.uid;
   try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch (e) {}
-  db.collection("users").doc(u.uid).set({name: nameOf(u).slice(0, 60), email: u.email || "", lastSeen: TS()}).catch(() => {});
+  db.collection("users").doc(u.uid).set({name: nameOf(u).slice(0, 60), email: u.email || "", lastSeen: TS()}, {merge: true}).catch(() => {});   // merge keeps usageMin
 });
 
 /* ---------- owner dashboard ---------- */

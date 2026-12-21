@@ -15,12 +15,57 @@ service cloud.firestore {
         && request.auth.token.email.lower() in ['mhmdhmazahkut@gmail.com', 'mohammad.hamzah@uowasit.edu.iq'];
     }
 
-    // Student profile (name, email, last visit): the student writes it; the site owner can read it.
+    // Profile (name, email, last visit, time in the app, work groups): the person writes it; the site owner reads it.
+    // usageMin (minutes in the app) only grows by 2 per beat, at most one beat per 100 s, so the levels cannot be faked.
+    function profileOk(d) {
+      return d.keys().hasOnly(['name', 'email', 'lastSeen', 'usageMin', 'beatAt', 'groups'])
+        && (!('name' in d) || (d.name is string && d.name.size() <= 60))
+        && (!('groups' in d) || (d.groups is list && d.groups.size() <= 20))
+        && (!('usageMin' in d) || d.usageMin is int);
+    }
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || admin());
-      allow create, update: if signedIn() && notBlocked() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'email', 'lastSeen'])
-        && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+      allow create: if signedIn() && notBlocked() && request.auth.uid == uid && profileOk(request.resource.data)
+        && request.resource.data.get('usageMin', 0) <= 2;
+      allow update: if signedIn() && notBlocked() && request.auth.uid == uid && profileOk(request.resource.data)
+        && (request.resource.data.get('usageMin', 0) == resource.data.get('usageMin', 0)
+          || (request.resource.data.usageMin == resource.data.get('usageMin', 0) + 2
+            && request.resource.data.beatAt == request.time
+            && request.time > resource.data.get('beatAt', timestamp.value(0)) + duration.value(100, 's')))
+        && (request.resource.data.get('beatAt', null) == resource.data.get('beatAt', null) || request.resource.data.beatAt == request.time);
+    }
+
+    // Work groups: opened by someone with an hour or more in the app (or the owner); members join with the invite code,
+    // chat, and see each other's online dot (members/{uid}.lastSeen, written only by that member).
+    function member(g) { return signedIn() && exists(/databases/$(database)/documents/groups/$(g)/members/$(request.auth.uid)); }
+    function groupOf(g) { return get(/databases/$(database)/documents/groups/$(g)).data; }
+    match /groups/{g} {
+      allow read: if member(g) || admin();
+      allow create: if verified() && notBlocked() && request.resource.data.by == request.auth.uid
+        && request.resource.data.keys().hasOnly(['name', 'by', 'byName', 'code', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.code is string && request.resource.data.code.size() == 10
+        && (admin() || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('usageMin', 0) >= 60);
+      allow update: if signedIn() && resource.data.by == request.auth.uid && request.resource.data.by == resource.data.by
+        && request.resource.data.keys().hasOnly(['name', 'by', 'byName', 'code', 'at']);
+      allow delete: if (signedIn() && resource.data.by == request.auth.uid) || admin();
+      match /members/{m} {
+        allow read: if member(g) || admin();
+        allow create: if verified() && notBlocked() && m == request.auth.uid
+          && request.resource.data.keys().hasOnly(['name', 'email', 'code', 'lastSeen', 'at'])
+          && request.resource.data.code == getAfter(/databases/$(database)/documents/groups/$(g)).data.code;
+        allow update: if signedIn() && m == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen', 'name']);
+        allow delete: if signedIn() && (m == request.auth.uid || groupOf(g).by == request.auth.uid) || admin();
+      }
+      match /msgs/{id} {
+        allow read: if member(g) || admin();
+        allow create: if notBlocked() && member(g) && request.resource.data.uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'at'])
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
+          && request.resource.data.at == request.time;
+        allow delete: if signedIn() && (resource.data.uid == request.auth.uid || groupOf(g).by == request.auth.uid) || admin();
+      }
     }
 
     // The site owner's dashboard reads every student's progress and quiz scores (never their notes).
