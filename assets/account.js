@@ -177,10 +177,47 @@ window.mhkSimGate = async key => {
   if (!a.ok) lockPaid(u, a.until, {panel: !a.need, trialOver: a.trialOver, hours: a.hours, need: a.need, linked: a.linked});
   return a.ok;
 };
+/* ---------- capture guard on simulators: a moving name/email watermark, and a black screen whenever a
+   screenshot or recording may be starting (page hidden or out of focus, Win/Cmd key held, Print Screen,
+   printing). A web page cannot block the phone's own screenshot, so the watermark names whoever shared it. */
+let guardOn = false;
+function simGuard(u) {
+  if (guardOn || !u) return; guardOn = true;
+  const css = document.createElement("style");
+  css.textContent = `.mhk-wm{position:fixed;inset:0;pointer-events:none;z-index:2147483000;overflow:hidden}
+.mhk-wm span{position:absolute;white-space:nowrap;font:700 15px system-ui,sans-serif;color:rgba(128,128,128,.28);transform:rotate(-24deg);user-select:none}
+.mhk-shield{position:fixed;inset:0;background:#000;z-index:2147483600;display:none;align-items:center;justify-content:center;color:#888;font:600 16px system-ui,sans-serif;text-align:center;padding:20px}
+html.mhk-cap .mhk-shield{display:flex}
+@media print{body{visibility:hidden!important}body::after{content:"🔒";visibility:visible}}
+canvas,img,svg{-webkit-user-drag:none;-webkit-touch-callout:none}`;
+  document.head.appendChild(css);
+  const em = u.email || "", who = `${nameOf(u)} · ${em}`;
+  const wm = document.createElement("div"); wm.className = "mhk-wm"; wm.setAttribute("aria-hidden", "true");
+  const sh = document.createElement("div"); sh.className = "mhk-shield";
+  sh.innerHTML = bi("🔒 المحاكاة محمية من التصوير والتسجيل. ارجع إلى الصفحة لتكمل.", "🔒 The simulator is protected from screenshots and recording. Return to the page to continue.");
+  const draw = () => { const t = new Date().toLocaleString("en-GB", {timeZone: "Asia/Baghdad", hour12: false}).slice(0, 17), w = innerWidth, h = innerHeight; let html = "";
+    for (let y = 40; y < h + 120; y += 150) for (let x = -80; x < w + 120; x += 330) html += `<span style="left:${x + ((y / 150) % 2) * 160 + Math.random() * 30}px;top:${y}px">${esc(who)} · ${t}</span>`;
+    wm.innerHTML = html; };
+  const place = () => { const host = document.fullscreenElement || document.webkitFullscreenElement || document.body; host.appendChild(wm); host.appendChild(sh); };
+  draw(); place(); setInterval(draw, 20000); addEventListener("resize", draw);
+  document.addEventListener("fullscreenchange", place); document.addEventListener("webkitfullscreenchange", place);
+  const H = document.documentElement, on = () => H.classList.add("mhk-cap");
+  let offT = null; const off = (ms = 300) => { clearTimeout(offT); offT = setTimeout(() => { if (!document.hidden && document.hasFocus()) H.classList.remove("mhk-cap"); }, ms); };
+  document.addEventListener("visibilitychange", () => document.hidden ? on() : off());
+  addEventListener("blur", on); addEventListener("focus", () => off()); addEventListener("pagehide", on);
+  addEventListener("beforeprint", on); addEventListener("afterprint", () => off(800));
+  // Windows key (Win+Shift+S, Win+G, Win+Alt+R), Mac Cmd+Shift (3/4/5), Print Screen
+  addEventListener("keydown", e => { if (e.key === "Meta" || e.key === "OS" || e.metaKey || e.key === "PrintScreen" || (e.ctrlKey && e.key === "p")) { on(); if (e.ctrlKey && e.key === "p") e.preventDefault(); } }, true);
+  addEventListener("keyup", e => { if (e.key === "PrintScreen") { on(); try { navigator.clipboard.writeText("🔒"); } catch (x) {} off(1500); } else if (e.key === "Meta" || e.key === "OS") off(1200); }, true);
+  document.addEventListener("contextmenu", e => { if (e.target.closest("canvas,svg,img,#ml,#dl,#fl,#xl,#vl,#nl,#clab,main")) e.preventDefault(); }, true);
+  document.addEventListener("dragstart", e => { if (e.target.closest("canvas,svg,img")) e.preventDefault(); }, true);
+  if (document.hidden || !document.hasFocus()) on();
+}
+
 function gate(u) {
   try { if (u) localStorage.setItem(SEEN, "1"); else if (navigator.onLine) localStorage.removeItem(SEEN); } catch (e) {}
   if (SIM) { if (!u) { lockSim("out"); return; }
-    simAccess(u).then(a => { if (!a.ok) return lockPaid(u, a.until, a); closeOverlay(); if (a.trial) trackUse(u, SIM_KEY, a.trial.used, a.trial.limit); }).catch(() => closeOverlay()); return; }
+    simAccess(u).then(a => { if (!a.ok) return lockPaid(u, a.until, a); closeOverlay(); if (!OWNERS.includes((u.email || "").toLowerCase()) || /[?&]guard=1/.test(location.search)) simGuard(u); if (a.trial) trackUse(u, SIM_KEY, a.trial.used, a.trial.limit); }).catch(() => closeOverlay()); return; }
   if (NO_NAG) return;
   if (u) nagStop(); else if (!nagT && !nagOn) nagSchedule(NAG_FIRST);
 }
