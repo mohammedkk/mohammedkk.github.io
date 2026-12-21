@@ -220,7 +220,7 @@ canvas,img,svg{-webkit-user-drag:none;-webkit-touch-callout:none}`;
 function siteMark() {
   if (SIM || /^\/(login|account|admin)\.html$|^\/exam\//.test(PATH) || document.querySelector(".mhk-sm")) return;
   const css = document.createElement("style");
-  css.textContent = `.mhk-sm{position:fixed;inset:0;pointer-events:none;z-index:2147482000;overflow:hidden;opacity:.09;transition:opacity .15s}
+  css.textContent = `.mhk-sm{position:fixed;inset:0;pointer-events:none;z-index:2147482000;overflow:hidden;opacity:.14;transition:opacity .15s}
 .mhk-sm span{position:absolute;white-space:nowrap;font:700 14px system-ui,sans-serif;color:#7f8c95;transform:rotate(-24deg);user-select:none}
 html.mhk-snap .mhk-sm{opacity:.45}@media print{.mhk-sm{opacity:.3!important}}`;
   document.head.appendChild(css);
