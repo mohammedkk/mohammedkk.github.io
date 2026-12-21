@@ -284,9 +284,11 @@ async function vouchersUI() {
 const ONLINE_MS = 5 * 60e3, SN = () => window.SiteNav;
 const agoText = ms => { const m = Math.max(1, Math.round((Date.now() - ms) / 60e3)), h = Math.round(m / 60), d = Math.round(m / 1440);
   return m < 60 ? bi(`منذ ${m} دقيقة`, `${m} min ago`) : h < 24 ? bi(`منذ ${h} ساعة`, `${h} h ago`) : d < 31 ? bi(`منذ ${d} يوم`, `${d} days ago`) : fmtDate(ms); };
-const seenCell = ms => !ms ? `<span style="opacity:.6">${bi("لم يتصل بعد", "Never")}</span>`
-  : Date.now() - ms < ONLINE_MS ? `<span style="white-space:nowrap;color:#1f9d55;font-weight:700"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.25);vertical-align:middle"></span> ${bi("متصل الآن", "Online now")}</span>`
-  : `<span style="white-space:nowrap"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#9aa5ab;vertical-align:middle"></span> ${bi("آخر اتصال", "Last seen")} ${agoText(ms)}</span><br><small style="opacity:.6">${fmtDate(ms)}</small>`;
+const seenCell = ms => !ms ? `<span style="opacity:.6;white-space:nowrap">⚪ ${bi("لم يتصل", "Never")}</span>`
+  : Date.now() - ms < ONLINE_MS ? `<span style="white-space:nowrap;color:#1f9d55;font-weight:700"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.25);vertical-align:middle"></span> ${bi("متصل", "Online")}</span>`
+  : `<span style="white-space:nowrap" title="${esc(fmtDate(ms))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#9aa5ab;vertical-align:middle"></span> ${agoShort(ms)}</span>`;
+const agoShort = ms => { const m = Math.max(1, Math.round((Date.now() - ms) / 60e3)), h = Math.round(m / 60), d = Math.round(m / 1440);
+  return m < 60 ? bi(`${m} د`, `${m}m`) : h < 24 ? bi(`${h} س`, `${h}h`) : d < 31 ? bi(`${d} يوم`, `${d}d`) : fmtDate(ms).split(",")[0]; };
 function usersUI() {
   const say = (h, ok) => { const m = $("us-msg"); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
   let rows = [];
@@ -310,9 +312,21 @@ function usersUI() {
     } catch (e) { $("us-rows").innerHTML = `<tr><td colspan="4">${esc(e.code || String(e))}</td></tr>`; }
   };
   const draw = () => {
-    const q = lowE($("us-q").value), f = $("us-f").value;
-    const list = rows.filter(r => (!f || r.role === f || (f === "on" && Date.now() - r.seen < ONLINE_MS) || (f === "lv" && r.role === "stu" && r.use >= 60)) && (!q || r.em.includes(q) || r.name.toLowerCase().includes(q))).slice(0, 300);
-    $("us-rows").innerHTML = list.map(r => `<tr><td>${esc(r.name)}</td><td dir="ltr">${esc(r.em)}</td><td>${seenCell(r.seen)}</td><td>${r.role === "own" ? bi("المالك", "Owner")
+    const q = lowE($("us-q").value), f = $("us-f").value, now = Date.now(), v = id => ($(id) || {}).value || "";
+    const fn = lowE(v("uf-name")), fe = lowE(v("uf-em")), fs = v("uf-seen"), fr = v("uf-role"), fu = v("uf-use"), fb = v("uf-sub");
+    const subOf = r => { const t = (T.subs || {})[r.em]; return t > now ? "act" : t ? "end" : "none"; };
+    const lvOf = r => r.use >= 2400 ? "4" : r.use >= 600 ? "3" : r.use >= 60 ? "2" : "1";
+    const seenOk = r => !fs || (fs === "on" ? now - r.seen < ONLINE_MS : fs === "never" ? !r.seen : fs === "day" ? r.seen && now - r.seen < 864e5 : fs === "week" ? r.seen && now - r.seen < 7 * 864e5 : r.seen && now - r.seen >= 7 * 864e5);
+    const useOk = r => !fu || (fu === "h1" ? r.use >= 60 : fu === "zero" ? !r.use : lvOf(r) === fu);
+    let list = rows.filter(r => (!f || r.role === f || (f === "on" && now - r.seen < ONLINE_MS) || (f === "lv" && r.role === "stu" && r.use >= 60))
+      && (!q || r.em.includes(q) || r.name.toLowerCase().includes(q)) && (!fn || r.name.toLowerCase().includes(fn)) && (!fe || r.em.includes(fe))
+      && seenOk(r) && (!fr || r.role === fr) && useOk(r) && (!fb || subOf(r) === fb));
+    const S = usersUI.sort || {k: "seen", d: -1}, key = {name: r => r.name.toLowerCase(), em: r => r.em, seen: r => r.seen, role: r => r.role, use: r => r.use, sub: r => (T.subs || {})[r.em] || 0}[S.k];
+    list.sort((a, b) => { const x = key(a), y = key(b); return (x > y ? 1 : x < y ? -1 : 0) * S.d; });
+    document.querySelectorAll("#c-users th[data-sort] .srt").forEach(e => e.textContent = e.parentElement.dataset.sort === S.k ? (S.d > 0 ? "▲" : "▼") : "");
+    $("us-shown").textContent = (ar() ? "المعروض: " : "Shown: ") + list.length;
+    list = list.slice(0, 400);
+    $("us-rows").innerHTML = list.map(r => `<tr><td class="nm" title="${esc(r.name)}">${esc(r.name)}</td><td class="em" title="${esc(r.em)}">${esc(r.em)}</td><td>${seenCell(r.seen)}</td><td>${r.role === "own" ? bi("المالك", "Owner")
       : `<select data-em="${esc(r.em)}">${Object.keys(ROLE).map(k => `<option value="${k}"${k === r.role ? " selected" : ""}>${ROLE[k][ar() ? 0 : 1]}</option>`).join("")}</select>`}</td>
       <td style="white-space:nowrap">${SN() ? SN().usageText(r.use) : r.use + " min"}${(r.role === "stu" || r.role === "tch") && SN() ? "<br>" + SN().levelBadge(r.role, r.use) : ""}</td>
       <td>${(T.subs || {})[r.em] > Date.now() ? `✅ ${bi("حتى", "until")} ${fmtDate((T.subs || {})[r.em])}` : (T.subs || {})[r.em] ? `<span style="opacity:.7">${bi("منتهٍ", "ended")}</span>` : "—"}
@@ -343,6 +357,10 @@ function usersUI() {
     } catch (e) { sel.value = prev; say(esc(e.code || String(e))); }
   };
   $("us-q").oninput = draw; $("us-f").onchange = draw; $("us-load").onclick = load;
+  ["uf-name", "uf-em"].forEach(id => $(id).oninput = draw); ["uf-seen", "uf-role", "uf-use", "uf-sub"].forEach(id => $(id).onchange = draw);
+  $("us-clr").onclick = () => { ["us-q", "uf-name", "uf-em", "uf-seen", "uf-role", "uf-use", "uf-sub", "us-f"].forEach(id => $(id).value = ""); draw(); };
+  document.querySelectorAll("#c-users th[data-sort]").forEach(th => th.onclick = () => { const k = th.dataset.sort, S = usersUI.sort || {k: "seen", d: -1};
+    usersUI.sort = {k, d: S.k === k ? -S.d : (k === "name" || k === "em" || k === "role" ? 1 : -1)}; draw(); });
   load();
   // keep the online dots current while the list is on screen
   setInterval(() => { const c = $("c-users"); if (document.visibilityState === "visible" && c && !c.hidden && !c.classList.contains("tab-off") && !document.querySelector("#us-rows select:focus")) load(); }, 60e3);
