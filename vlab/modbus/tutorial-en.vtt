@@ -1,0 +1,73 @@
+WEBVTT
+
+1
+00:00:00.100 --> 00:00:11.800
+Welcome! In this video you will learn to use the Industrial networks lab: Modbus and RS-485 on the Electrical Engineering portal of the University of Wasit.
+
+2
+00:00:11.900 --> 00:00:28.763
+An energy meter, sensor, VFD and I/O module on an RS-485 bus: real Modbus RTU frames with CRC, function codes 01–16, exceptions, broadcast, floats, termination and bias, and polling time.
+
+3
+00:00:28.863 --> 00:00:35.223
+This is the bench. Every jack, switch and knob on it works, just like the real equipment.
+
+4
+00:00:35.493 --> 00:00:41.725
+Full screen gives the bench the whole screen, and the plus and minus buttons zoom in and out.
+
+5
+00:00:43.725 --> 00:00:52.992
+The lab has 15 experiments. Pick one from this list. We will take experiment 5: Input registers FC04 and scaling.
+
+6
+00:00:53.092 --> 00:00:56.892
+The aim and a short note on the theory appear here.
+
+7
+00:00:57.209 --> 00:01:04.173
+The easiest way to learn is Step by step. Every press on Next does one step for you, and Back undoes it.
+
+8
+00:01:04.273 --> 00:01:08.442
+Press SEND. Record. Next records the reading in the table.
+
+9
+00:01:08.542 --> 00:01:12.754
+Set the temperature to −5 degreesC. Press SEND.
+
+10
+00:01:12.854 --> 00:01:16.021
+Record. Next records the reading in the table.
+
+11
+00:01:16.121 --> 00:01:22.852
+The results table compares each reading with theory. A green tick means you are within the accepted error.
+
+12
+00:01:22.952 --> 00:01:26.964
+The checklist ticks every connection and check as it is done.
+
+13
+00:01:27.064 --> 00:01:38.188
+Experiment report builds a full report: theory, the practical circuit, pictures of each stage, results, calculations and discussion, as PDF, Word or Excel.
+
+14
+00:01:38.288 --> 00:01:45.523
+You can also work by hand. Remove cords clears the bench, and Auto-wire builds the whole circuit at once.
+
+15
+00:01:47.523 --> 00:01:54.807
+To run a cord yourself, tap one jack and then another. Drag a knob, or use its arrows, to change a value.
+
+16
+00:01:54.907 --> 00:02:00.954
+Mistakes behave like the real lab, and the status line under the bench tells you what happened.
+
+17
+00:02:01.054 --> 00:02:09.213
+At the bottom of the page you will find the lab manual in Arabic and English, with every experiment, its circuit and its questions.
+
+18
+00:02:09.313 --> 00:02:16.355
+That's it! Try each experiment step by step, then do it yourself, and export your report. Good luck!

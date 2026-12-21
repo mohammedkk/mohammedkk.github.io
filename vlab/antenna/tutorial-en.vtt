@@ -1,0 +1,97 @@
+WEBVTT
+
+1
+00:00:00.100 --> 00:00:08.518
+Welcome! In this video you will learn to use the Antennas lab on the Electrical Engineering portal of the University of Wasit.
+
+2
+00:00:08.618 --> 00:00:24.286
+An antenna range with a turntable and a VNA: dipole, monopole, Yagi, arrays and beam steering, horn, patch, loop, radiation patterns, S11, VSWR and matching, gain, Friis, polarisation and the far field.
+
+3
+00:00:24.386 --> 00:00:30.746
+This is the bench. Every jack, switch and knob on it works, just like the real equipment.
+
+4
+00:00:31.032 --> 00:00:37.264
+Full screen gives the bench the whole screen, and the plus and minus buttons zoom in and out.
+
+5
+00:00:39.264 --> 00:00:48.361
+The lab has 15 experiments. Pick one from this list. We will take experiment 1: Half-wave dipole radiation pattern (E-plane).
+
+6
+00:00:48.461 --> 00:00:52.261
+The aim and a short note on the theory appear here.
+
+7
+00:00:52.586 --> 00:00:59.551
+The easiest way to learn is Step by step. Every press on Next does one step for you, and Back undoes it.
+
+8
+00:00:59.651 --> 00:01:04.268
+Sweep the turntable 360 degrees. Wait for the sweep.
+
+9
+00:01:04.368 --> 00:01:07.592
+Turntable at 0 degrees. Wait.
+
+10
+00:01:08.506 --> 00:01:13.678
+Record. Turntable at 20 degrees. Next records the reading in the table.
+
+11
+00:01:13.778 --> 00:01:17.807
+Wait. Record. Next records the reading in the table.
+
+12
+00:01:17.907 --> 00:01:21.429
+Turntable at 39 degrees. Wait.
+
+13
+00:01:22.054 --> 00:01:27.376
+Record. Turntable at 60 degrees. Next records the reading in the table.
+
+14
+00:01:27.476 --> 00:01:31.516
+Wait. Record. Next records the reading in the table.
+
+15
+00:01:31.616 --> 00:01:34.861
+Turntable at 90 degrees. Wait.
+
+16
+00:01:35.775 --> 00:01:38.942
+Record. Next records the reading in the table.
+
+17
+00:01:39.042 --> 00:01:45.774
+The results table compares each reading with theory. A green tick means you are within the accepted error.
+
+18
+00:01:45.874 --> 00:01:49.901
+The checklist ticks every connection and check as it is done.
+
+19
+00:01:50.001 --> 00:02:01.126
+Experiment report builds a full report: theory, the practical circuit, pictures of each stage, results, calculations and discussion, as PDF, Word or Excel.
+
+20
+00:02:01.226 --> 00:02:08.460
+You can also work by hand. Remove cords clears the bench, and Auto-wire builds the whole circuit at once.
+
+21
+00:02:10.460 --> 00:02:17.745
+To run a cord yourself, tap one jack and then another. Drag a knob, or use its arrows, to change a value.
+
+22
+00:02:17.845 --> 00:02:23.891
+Mistakes behave like the real lab, and the status line under the bench tells you what happened.
+
+23
+00:02:23.991 --> 00:02:32.150
+At the bottom of the page you will find the lab manual in Arabic and English, with every experiment, its circuit and its questions.
+
+24
+00:02:32.250 --> 00:02:39.293
+That's it! Try each experiment step by step, then do it yourself, and export your report. Good luck!

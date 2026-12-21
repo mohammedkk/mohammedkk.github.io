@@ -1,0 +1,81 @@
+WEBVTT
+
+1
+00:00:00.100 --> 00:00:09.539
+Welcome! In this video you will learn to use the Power systems and protection lab on the Electrical Engineering portal of the University of Wasit.
+
+2
+00:00:09.639 --> 00:00:24.667
+An 11 kV network with an OLTC transformer, feeders, a ring and capacitors; load flow; symmetrical and unsymmetrical faults; IDMT, instantaneous and distance relays; and a 400 kV line test set.
+
+3
+00:00:24.767 --> 00:00:31.127
+This is the bench. Every jack, switch and knob on it works, just like the real equipment.
+
+4
+00:00:31.542 --> 00:00:37.774
+Full screen gives the bench the whole screen, and the plus and minus buttons zoom in and out.
+
+5
+00:00:39.774 --> 00:00:47.975
+The lab has 15 experiments. Pick one from this list. We will take experiment 1: Voltage drop on a radial feeder.
+
+6
+00:00:48.075 --> 00:00:51.875
+The aim and a short note on the theory appear here.
+
+7
+00:00:52.291 --> 00:00:59.255
+The easiest way to learn is Step by step. Every press on Next does one step for you, and Back undoes it.
+
+8
+00:00:59.355 --> 00:01:08.880
+Open the tie L3 and the spur L4 (B3 load alone). B3 load = 1 MW and 0.5 MVAR.
+
+9
+00:01:08.980 --> 00:01:16.776
+Record. B3 load = 3 MW and 1.5 MVAR. Next records the reading in the table.
+
+10
+00:01:16.876 --> 00:01:24.693
+Record. B3 load = 5 MW and 2.5 MVAR. Next records the reading in the table.
+
+11
+00:01:24.793 --> 00:01:32.659
+Record. B3 load = 7 MW and 3.5 MVAR. Next records the reading in the table.
+
+12
+00:01:32.759 --> 00:01:35.926
+Record. Next records the reading in the table.
+
+13
+00:01:36.026 --> 00:01:42.756
+The results table compares each reading with theory. A green tick means you are within the accepted error.
+
+14
+00:01:42.856 --> 00:01:46.891
+The checklist ticks every connection and check as it is done.
+
+15
+00:01:47.089 --> 00:01:58.214
+Experiment report builds a full report: theory, the practical circuit, pictures of each stage, results, calculations and discussion, as PDF, Word or Excel.
+
+16
+00:01:58.314 --> 00:02:05.548
+You can also work by hand. Remove cords clears the bench, and Auto-wire builds the whole circuit at once.
+
+17
+00:02:07.548 --> 00:02:14.832
+To run a cord yourself, tap one jack and then another. Drag a knob, or use its arrows, to change a value.
+
+18
+00:02:14.932 --> 00:02:20.979
+Mistakes behave like the real lab, and the status line under the bench tells you what happened.
+
+19
+00:02:21.079 --> 00:02:29.238
+At the bottom of the page you will find the lab manual in Arabic and English, with every experiment, its circuit and its questions.
+
+20
+00:02:29.338 --> 00:02:36.381
+That's it! Try each experiment step by step, then do it yourself, and export your report. Good luck!
