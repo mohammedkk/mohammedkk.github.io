@@ -1,6 +1,6 @@
 /* Owner live view (owner only).
    - Alerts tab of the owner dashboard: the private alerts list (ee-hub "alerts"), live; mark read, delete, filter by kind;
-     setup for phone push (ntfy), email (config/alerts.mail) and notifications on this device; a test alert.
+     setup for email and phone (the owner's Apps Script mailer, config/alerts.hook) and notifications on this device; a test alert.
    - The owner lists refresh themselves: requests (student and teacher) and subscribers redraw the moment their data
      changes (Firestore listeners), checked again every 5 seconds; nothing redraws while the owner is typing in that list.
    - New alerts and new requests ring and show a notification on this device while a dashboard page is open.
@@ -133,35 +133,33 @@
     setupBox(sdb);
   }
 
-  /* ---- setup: phone (ntfy), email (FormSubmit), this device ---- */
+  /* ---- setup: email and phone (Gmail through the owner's Apps Script mailer), this device ---- */
   function setupBox(sdb) {
-    const T = MHKA.TOPIC, sub = `https://ntfy.sh/${T}`, box = $("al-setup-b");
+    const box = $("al-setup-b");
     box.innerHTML = `
-      <h3 style="margin:4px 0">📱 ${bi("الموبايل", "Phone")}</h3>
-      <ol style="margin:4px 0;padding-inline-start:20px">
-        <li>${bi("نزّل تطبيق <b>ntfy</b> المجاني (Google Play أو App Store).", "Install the free <b>ntfy</b> app (Google Play or App Store).")}</li>
-        <li>${bi("افتحه واضغط <b>+</b> ثم اكتب اسم القناة التالي بالضبط، أو امسح الباركود بكاميرا الموبايل:", "Open it, tap <b>+</b> and type this topic exactly, or scan the QR with the phone camera:")}</li></ol>
-      <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap"><code dir="ltr" style="font-size:1.05em;padding:4px 8px;background:#0001;border-radius:6px;user-select:all">${esc(T)}</code>
-        <button class="btn ghost" type="button" id="al-cp" style="min-height:30px;padding:0 10px">📋 ${bi("نسخ", "Copy")}</button><a class="btn ghost" href="${sub}" target="_blank" rel="noopener" style="min-height:30px;padding:0 10px">🌐 ${bi("فتح القناة", "Open topic")}</a></div>
-      <div id="al-qr" style="margin:8px 0;background:#fff;display:inline-block;padding:6px;border-radius:8px"></div>
-      <p class="note" style="margin:2px 0 10px">${bi("الإشعار على الموبايل يحمل الاسم ونوع التنبيه فقط، بلا إيميلات. اسم القناة سري؛ لا تنشره.", "Phone pushes carry the name and the kind only, no emails. Keep the topic name to yourself.")}</p>
-      <h3 style="margin:4px 0">✉️ ${bi("الإيميل", "Email")}</h3>
-      <div class="row" style="flex-wrap:wrap;gap:6px;align-items:end"><label>${bi("يصل التنبيه إلى", "Send alerts to")} <input type="email" id="al-mail" dir="ltr" style="min-width:240px"></label>
-        <button class="btn" type="button" id="al-msave">${bi("حفظ", "Save")}</button></div>
-      <p class="note" id="al-mnote" style="margin:4px 0 10px">${bi("أول تنبيه يرسل لك رسالة من FormSubmit فيها زر <b>Activate Form</b>؛ اضغطه مرة واحدة، وبعدها تصل كل التنبيهات. انظر في البريد غير المرغوب أيضاً.", "The first alert sends you a FormSubmit message with an <b>Activate Form</b> button; press it once and every alert arrives after that. Check spam too.")}</p>
+      <h3 style="margin:4px 0">✉️📱 ${bi("الإيميل والموبايل", "Email and phone")}</h3>
+      <p style="margin:2px 0 6px">${bi("كل تنبيه يصل إلى بريدك في Gmail، وتطبيق Gmail على الموبايل يُظهره إشعاراً فورياً. الإرسال يتم من سكربت صغير في حسابك على Google، فلا يُخزَّن بريدك في الموقع.", "Every alert reaches your Gmail, and the Gmail app on your phone shows it as an instant notification. A small script in your own Google account sends it, so your address is not stored on the site.")}</p>
+      <div class="row" style="flex-wrap:wrap;gap:6px;align-items:end"><label>${bi("رابط سكربت الإرسال (Web app URL)", "Mailer web app URL")} <input type="url" id="al-hook" dir="ltr" style="min-width:320px" placeholder="https://script.google.com/macros/s/…/exec"></label>
+        <button class="btn" type="button" id="al-hsave">${bi("حفظ", "Save")}</button><span id="al-hst"></span></div>
+      <details style="margin:6px 0"><summary>${bi("طريقة إنشاء السكربت (مرة واحدة، دقيقتان)", "How to make the script (once, two minutes)")}</summary>
+        <ol style="margin:6px 0;padding-inline-start:20px">
+          <li>${bi("افتح <a href=\"https://script.google.com/home/projects/create\" target=\"_blank\" rel=\"noopener\">script.google.com ← مشروع جديد</a> بحسابك.", "Open <a href=\"https://script.google.com/home/projects/create\" target=\"_blank\" rel=\"noopener\">script.google.com → New project</a> with your account.")}</li>
+          <li>${bi("امسح ما فيه والصق الكود (زر «نسخ الكود»).", "Replace its content with the code (Copy code button).")}</li>
+          <li>${bi("Deploy ← New deployment ← Web app. ‏Execute as: <b>Me</b>، ‏Who has access: <b>Anyone</b> ← Deploy ← اسمح بالصلاحيات.", "Deploy → New deployment → Web app. Execute as: <b>Me</b>, Who has access: <b>Anyone</b> → Deploy → allow.")}</li>
+          <li>${bi("انسخ Web app URL والصقه في الخانة أعلاه واضغط حفظ، ثم «إرسال تنبيه تجريبي».", "Copy the Web app URL into the box above, Save, then Send a test alert.")}</li></ol>
+        <button class="btn ghost" type="button" id="al-code" style="min-height:30px;padding:0 10px">📋 ${bi("نسخ الكود", "Copy code")}</button></details>
+      <p class="note" style="margin:2px 0 10px">${bi("على الموبايل: فعّل إشعارات تطبيق Gmail لهذا الحساب.", "On the phone: turn on Gmail notifications for this account.")}</p>
       <h3 style="margin:4px 0">💻 ${bi("هذا الجهاز", "This device")}</h3>
       <button class="btn ghost" type="button" id="al-perm">🔔 ${bi("تفعيل إشعارات هذا الجهاز", "Turn on notifications on this device")}</button>
       <span id="al-pst" style="margin-inline-start:8px;font-size:.9em"></span>
-      <p class="note" style="margin:4px 0 0">${bi("تعمل ما دامت لوحة المالك أو ملفك مفتوحاً (حتى في الخلفية)، ومعها نغمة تنبيه.", "Works while the owner dashboard or your profile is open, even in the background, with a chime.")}</p>`;
-    try { if (window.QRCode) new QRCode($("al-qr"), {text: sub, width: 132, height: 132}); else $("al-qr").remove(); } catch (e) {}
-    $("al-cp").onclick = () => { try { navigator.clipboard.writeText(T); $("al-cp").textContent = "✓"; } catch (e) {} };
-    const cfg = sdb.collection("config").doc("alerts");
-    cfg.get().then(d => { if (d.exists && d.data().mail) $("al-mail").value = d.data().mail; }).catch(() => {});
-    $("al-msave").onclick = async () => { const v = $("al-mail").value.trim().toLowerCase();
-      if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { $("al-mnote").innerHTML = bi("اكتب إيميلاً صحيحاً.", "Type a valid email."); return; }
-      try { await cfg.set({mail: v, at: firebase.firestore.FieldValue.serverTimestamp()}, {merge: true});
-        $("al-mnote").innerHTML = "✅ " + bi("حُفظ. اضغط «إرسال تنبيه تجريبي» ثم افتح بريدك واضغط Activate Form.", "Saved. Press “Send a test alert”, then open your email and press Activate Form."); }
-      catch (x) { $("al-mnote").innerHTML = esc(x.code || String(x)); } };
+      <p class="note" style="margin:4px 0 0">${bi("تعمل ما دامت لوحة المالك أو ملفك مفتوحاً (حتى في الخلفية، وفي تطبيق الموقع على الموبايل)، ومعها نغمة تنبيه.", "Works while the owner dashboard or your profile is open, even in the background and in the site app on the phone, with a chime.")}</p>`;
+    const cfg = sdb.collection("config").doc("alerts"), ok = h => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(h);
+    const hst = (h) => { $("al-hst").innerHTML = h ? (ok(h) ? "✅ " + bi("مُعَدّ", "Set") : "⚠️") : "⚪ " + bi("غير مُعَدّ بعد", "not set yet"); };
+    cfg.get().then(d => { const h = d.exists ? d.data().hook || "" : ""; $("al-hook").value = h; hst(h); }).catch(() => hst(""));
+    $("al-hsave").onclick = async () => { const v = $("al-hook").value.trim();
+      if (v && !ok(v)) { $("al-hst").innerHTML = "⚠️ " + bi("الرابط يجب أن يبدأ بـ https://script.google.com/macros/s/ وينتهي بـ /exec", "Must start with https://script.google.com/macros/s/ and end with /exec"); return; }
+      try { await cfg.set({hook: v, at: firebase.firestore.FieldValue.serverTimestamp()}, {merge: true}); hst(v); } catch (x) { $("al-hst").innerHTML = esc(x.code || String(x)); } };
+    $("al-code").onclick = async () => { try { const t = await fetch("/assets/alerts-mailer.gs").then(r => r.text()); await navigator.clipboard.writeText(t); $("al-code").innerHTML = "✓ " + bi("نُسخ", "Copied"); } catch (e) { window.open("/assets/alerts-mailer.gs", "_blank"); } };
     const pst = () => { const p = "Notification" in window ? Notification.permission : "unsupported";
       $("al-pst").innerHTML = p === "granted" ? "✅ " + bi("مفعّلة", "On") : p === "denied" ? "⛔ " + bi("مرفوضة من المتصفح؛ فعّلها من إعدادات الموقع (رمز القفل).", "Blocked by the browser; allow it in site settings (padlock).") : p === "unsupported" ? bi("المتصفح لا يدعمها", "Not supported") : ""; };
     pst();

@@ -4,18 +4,17 @@
    an exam student leaving the exam window, or a non-owner opening an owner page.
    Each report goes three ways:
      1. the private "alerts" list in Firestore (project ee-hub; only the owner reads it), shown live in the owner dashboard;
-     2. a phone push through ntfy (app "ntfy", subscribe to the topic below) — short text, no email addresses;
-     3. an email through FormSubmit to the address the owner saves in the dashboard (config/alerts.mail);
-        the first email asks the owner to press "Activate" once.
+     2. an email to the owner through his own Google Apps Script mailer (assets/alerts-mailer.gs; its web-app URL is
+        saved in the dashboard as config/alerts.hook). Gmail on the phone shows it as a push notification;
+     3. the owner's open dashboard or profile rings and shows a notification on that device (exam/owner-live.js).
    The owner's own actions never raise alerts (owners are recognised by a hash of their email, so no address sits here).
    Repeats of one kind from one page are held back for a while. */
 (function () {
   "use strict";
   if (window.MHKA) return;
   const OWNER_H = ["0914ccba8b14847d89959aca", "ff7fc5cb33b97221bd9e26d6"];   // sha-256 of the owner emails, first 24 hex
-  const TOPIC = "mhk-ee-rxpol8rl9m5r8fnww6";
   const DASH = "https://mohammedkk.github.io/exam/teacher.html?admin#tab=alerts";
-  // kind: [Arabic title, English title, ntfy priority 1..5, ntfy tag, minutes between repeats from one page, email?]
+  // kind: [Arabic title, English title, priority 1..5, tag, minutes between repeats from one page, email?]
   const KINDS = {
     req:      ["📥 طلب انضمام طالب جديد", "New student request", 4, "inbox_tray", 0, 1],
     treq:     ["👨‍🏫 طلب أستاذ جديد", "New teacher request", 4, "inbox_tray", 0, 1],
@@ -42,9 +41,10 @@
     return false;
   };
   const clip = (s, n) => String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, n);
-  let mailP = null;   // the owner's alert address, read once per page from config/alerts
-  const mailTo = () => mailP || (mailP = (async () => { try { const f = fb(); if (!f || !f.firestore) return "";
-    const d = await f.app().firestore().collection("config").doc("alerts").get(); return d.exists ? String(d.data().mail || "") : ""; } catch (e) { return ""; } })());
+  let hookP = null;   // the owner's mailer URL, read once per page from config/alerts
+  const hook = () => hookP || (hookP = (async () => { try { const f = fb(); if (!f || !f.firestore) return "";
+    const d = await f.app().firestore().collection("config").doc("alerts").get(); const h = d.exists ? String(d.data().hook || "") : "";
+    return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(h) ? h : ""; } catch (e) { return ""; } })());
 
   async function send(kind, detail, opt) {
     opt = opt || {};
@@ -62,20 +62,16 @@
         kind, detail: d, page, name, email: clip(u.email, 120), uid: u.uid, ua: clip(navigator.userAgent, 160), seen: false,
         at: f.firestore.FieldValue.serverTimestamp()}).catch(() => {});
     } catch (e) {}
-    // 2. phone push: a plain POST (no custom headers, so no CORS preflight), options in the query
-    try { const q = new URLSearchParams({title: k[0], priority: String(k[2]), tags: k[3], click: DASH});
-      fetch(`https://ntfy.sh/${TOPIC}?${q}`, {method: "POST", body: `${name} · ${d || page}`.slice(0, 200), keepalive: true}).catch(() => {});
-    } catch (e) {}
-    // 3. email
-    if (k[5]) try { const to = await mailTo();
-      if (to) fetch("https://formsubmit.co/ajax/" + encodeURIComponent(to), {method: "POST", headers: {"Content-Type": "application/json", Accept: "application/json"}, keepalive: true,
-        body: JSON.stringify({_subject: `${k[0]} | ${k[1]} — بوابة الهندسة الكهربائية`, _template: "table", _captcha: "false",
+    // 2. email through the owner's mailer (text/plain + no-cors: a simple request, no CORS preflight; the reply is not read)
+    if (k[5]) try { const to = await hook();
+      if (to) fetch(to, {method: "POST", mode: "no-cors", keepalive: true, headers: {"Content-Type": "text/plain;charset=utf-8"},
+        body: JSON.stringify({subject: `${k[0]} | ${name} — بوابة الهندسة الكهربائية`, fields: {
           "النوع / Kind": `${k[0]} (${k[1]})`, "الشخص / Who": name + (u ? ` <${u.email}>` : ""), "التفاصيل / Detail": d || "—",
-          "الصفحة / Page": location.origin + page, "الوقت (بغداد) / Time": when, "لوحة التنبيهات / Dashboard": DASH})}).catch(() => {});
+          "الصفحة / Page": location.origin + page, "الوقت (بغداد) / Time": when, "لوحة التنبيهات / Dashboard": DASH}})}).catch(() => {});
     } catch (e) {}
   }
 
-  window.MHKA = {send, KINDS, TOPIC, isOwner};
+  window.MHKA = {send, KINDS, isOwner};
 
   /* ---- watchers on every page that loads this file ---- */
   addEventListener("keydown", e => {

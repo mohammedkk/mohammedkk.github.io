@@ -62,7 +62,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div class="card" id="c-alerts" hidden style="border-inline-start:4px solid #b3261e">
 <div class="row" style="align-items:center;flex-wrap:wrap;gap:8px"><h2 style="margin:0;flex:1">🚨 <span lang="ar">التنبيهات</span><span lang="en">Alerts</span> <span id="al-n" class="rbadge" style="display:inline-block;padding:1px 10px;border-radius:999px;font-size:.75em;color:#fff;background:#b3261e">…</span></h2>
 <span id="al-live" style="font-size:.85em;opacity:.8"></span></div>
-<p class="lead" style="margin:4px 0 8px"><span lang="ar">كل ما يستحق انتباهك يصل هنا لحظة حدوثه: الطلبات الجديدة، ومحاولات التصوير والطباعة، وفتح أدوات المطوّر، والإجراءات المرفوضة، ودخول غيرك صفحات المالك، والحسابات المحظورة، والخروج من نافذة الامتحان. يصلك أيضاً إشعار على الموبايل وبالإيميل.</span><span lang="en">Everything that needs your attention lands here as it happens: new requests, capture and print attempts, developer tools, refused actions, others opening owner pages, banned accounts and students leaving the exam window. You also get a phone push and an email.</span></p>
+<p class="lead" style="margin:4px 0 8px"><span lang="ar">كل ما يستحق انتباهك يصل هنا لحظة حدوثه: الطلبات الجديدة، ومحاولات التصوير والطباعة، وفتح أدوات المطوّر، والإجراءات المرفوضة، ودخول غيرك صفحات المالك، والحسابات المحظورة، والخروج من نافذة الامتحان. يصلك أيضاً إيميل يظهر إشعاراً على الموبايل.</span><span lang="en">Everything that needs your attention lands here as it happens: new requests, capture and print attempts, developer tools, refused actions, others opening owner pages, banned accounts and students leaving the exam window. You also get an email that shows on your phone as a notification.</span></p>
 <details id="al-setup" class="card" style="margin:6px 0;padding:10px"><summary><b>⚙️ <span lang="ar">إعداد الإشعارات (الموبايل، الإيميل، هذا الجهاز)</span><span lang="en">Notification setup (phone, email, this device)</span></b></summary><div id="al-setup-b" style="margin-top:8px"></div></details>
 <div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0"><label><span lang="ar">النوع</span><span lang="en">Kind</span> <select id="al-f"></select></label>
 <button class="btn ghost" id="al-read" type="button" style="min-height:32px;padding:2px 10px">✓ <span lang="ar">تعليم الكل كمقروء</span><span lang="en">Mark all read</span></button>
@@ -238,10 +238,10 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="/assets/alerts.js?v=3b8154af"></script>
+<script src="/assets/alerts.js?v=1b658485"></script>
 <script src="/exam/exam-fb.js?v=eed7ca6e"></script>
 <script src="/exam/teacher.js?v=0d26e73b"></script>
-<script src="/exam/owner-live.js?v=6e452980"></script>
+<script src="/exam/owner-live.js?v=40c24f6a"></script>
 <script src="/exam/teacher-ui.js?v=38c23610"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
 b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
