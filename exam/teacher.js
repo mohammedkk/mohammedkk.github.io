@@ -289,6 +289,17 @@ const seenCell = ms => !ms ? `<span style="opacity:.6;white-space:nowrap">⚪ ${
   : `<span style="white-space:nowrap" title="${esc(fmtDate(ms))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#9aa5ab;vertical-align:middle"></span> ${agoShort(ms)}</span>`;
 const agoShort = ms => { const m = Math.max(1, Math.round((Date.now() - ms) / 60e3)), h = Math.round(m / 60), d = Math.round(m / 1440);
   return m < 60 ? bi(`${m} د`, `${m}m`) : h < 24 ? bi(`${h} س`, `${h}h`) : d < 31 ? bi(`${d} يوم`, `${d}d`) : fmtDate(ms).split(",")[0]; };
+// open someone's profile page (account.html?u=@handle) in a new tab: by exam uid (class members) or by email (owner's list)
+async function openProfile(uid, em) {
+  const w = window.open("about:blank", "_blank");
+  try {
+    let p = null;
+    if (uid) { const d = await T.db.collection("profiles").doc(uid).get(); p = d.exists ? d.data() : null; }
+    if (!p && em) { const q = await T.db.collection("profiles").where("email", "==", lowE(em)).limit(1).get(); p = q.empty ? null : q.docs[0].data(); }
+    if (p && p.handle) { if (w) w.location.href = "/account.html?u=" + encodeURIComponent(p.handle); else location.href = "/account.html?u=" + encodeURIComponent(p.handle); return; }
+    if (w) w.close(); alert(ar() ? "لم يفتح هذا الشخص صفحته الشخصية بعد، فلا يوجد له ملف." : "This person has not opened their profile page yet.");
+  } catch (e) { if (w) w.close(); alert(e.code || String(e)); }
+}
 function usersUI() {
   const say = (h, ok) => { const m = $("us-msg"); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
   let rows = [];
@@ -317,22 +328,23 @@ function usersUI() {
     const subOf = r => { const t = (T.subs || {})[r.em]; return t > now ? "act" : t ? "end" : "none"; };
     const lvOf = r => r.use >= 2400 ? "4" : r.use >= 600 ? "3" : r.use >= 60 ? "2" : "1";
     const seenOk = r => !fs || (fs === "on" ? now - r.seen < ONLINE_MS : fs === "never" ? !r.seen : fs === "day" ? r.seen && now - r.seen < 864e5 : fs === "week" ? r.seen && now - r.seen < 7 * 864e5 : r.seen && now - r.seen >= 7 * 864e5);
-    const useOk = r => !fu || (fu === "h1" ? r.use >= 60 : fu === "zero" ? !r.use : lvOf(r) === fu);
+    const useOk = r => !fu || (fu === "most" ? r.use > 0 : fu === "h1" ? r.use >= 60 : fu === "zero" ? !r.use : lvOf(r) === fu);
     let list = rows.filter(r => (!f || r.role === f || (f === "on" && now - r.seen < ONLINE_MS) || (f === "lv" && r.role === "stu" && r.use >= 60))
       && (!q || r.em.includes(q) || r.name.toLowerCase().includes(q)) && (!fn || r.name.toLowerCase().includes(fn)) && (!fe || r.em.includes(fe))
       && seenOk(r) && (!fr || r.role === fr) && useOk(r) && (!fb || subOf(r) === fb));
-    const S = usersUI.sort || {k: "seen", d: -1}, key = {name: r => r.name.toLowerCase(), em: r => r.em, seen: r => r.seen, role: r => r.role, use: r => r.use, sub: r => (T.subs || {})[r.em] || 0}[S.k];
+    const S = fu === "most" ? {k: "use", d: -1} : (usersUI.sort || {k: "seen", d: -1}), key = {name: r => r.name.toLowerCase(), em: r => r.em, seen: r => r.seen, role: r => r.role, use: r => r.use, sub: r => (T.subs || {})[r.em] || 0}[S.k];
     list.sort((a, b) => { const x = key(a), y = key(b); return (x > y ? 1 : x < y ? -1 : 0) * S.d; });
     document.querySelectorAll("#c-users th[data-sort] .srt").forEach(e => e.textContent = e.parentElement.dataset.sort === S.k ? (S.d > 0 ? "▲" : "▼") : "");
     $("us-shown").textContent = (ar() ? "المعروض: " : "Shown: ") + list.length;
     list = list.slice(0, 400);
-    $("us-rows").innerHTML = list.map(r => `<tr><td class="nm" title="${esc(r.name)}">${esc(r.name)}</td><td class="em" title="${esc(r.em)}">${esc(r.em)}</td><td>${seenCell(r.seen)}</td><td>${r.role === "own" ? bi("المالك", "Owner")
+    $("us-rows").innerHTML = list.map(r => `<tr><td class="nm" title="${esc(r.name)}"><a href="#" data-prof="${esc(r.em)}" style="color:inherit">${esc(r.name || r.em.split("@")[0])}</a></td><td class="em" title="${esc(r.em)}">${esc(r.em)}</td><td>${seenCell(r.seen)}</td><td>${r.role === "own" ? bi("المالك", "Owner")
       : `<select data-em="${esc(r.em)}">${Object.keys(ROLE).map(k => `<option value="${k}"${k === r.role ? " selected" : ""}>${ROLE[k][ar() ? 0 : 1]}</option>`).join("")}</select>`}</td>
       <td style="white-space:nowrap">${SN() ? SN().usageText(r.use) : r.use + " min"}${(r.role === "stu" || r.role === "tch") && SN() ? "<br>" + SN().levelBadge(r.role, r.use) : ""}</td>
       <td>${(T.subs || {})[r.em] > Date.now() ? `✅ ${bi("حتى", "until")} ${fmtDate((T.subs || {})[r.em])}` : (T.subs || {})[r.em] ? `<span style="opacity:.7">${bi("منتهٍ", "ended")}</span>` : "—"}
         <button class="btn ghost" type="button" data-sub="${esc(r.em)}|1" style="min-height:26px;padding:0 8px">+1 ${bi("شهر", "mo")}</button>${(T.subs || {})[r.em] > Date.now() ? ` <button class="btn ghost" type="button" data-sub="${esc(r.em)}|0" style="min-height:26px;padding:0 8px">${bi("إلغاء", "End")}</button>` : ""}</td></tr>`).join("")
       || `<tr><td colspan="6">${bi("لا نتائج.", "No results.")}</td></tr>`;
     $("us-rows").querySelectorAll("select[data-em]").forEach(s => s.onchange = () => setRole(s.dataset.em, s.value, s));
+    $("us-rows").querySelectorAll("[data-prof]").forEach(a => a.onclick = e => { e.preventDefault(); openProfile("", a.dataset.prof); });
     $("us-rows").querySelectorAll("[data-sub]").forEach(b => b.onclick = async () => {
       const [em, n] = b.dataset.sub.split("|"), cur = (T.subs || {})[em] || 0, base = Math.max(cur, Date.now());
       const until = +n ? new Date(base + 30 * 864e5) : new Date(Date.now() - 1000);
@@ -397,8 +409,9 @@ function mineUI() {
         const box = $("cl-rows").querySelector(`[data-mem="${c.id}"]`), m = await T.db.collection("classes").doc(c.id).collection("members").get();
         const pend = m.docs.filter(d => d.data().status === "pending"), ok = m.docs.filter(d => d.data().status === "approved");
         box.innerHTML = `<button class="btn ghost" type="button" data-roster="${esc(c.id)}">${bi("تصدير قائمة الشعبة", "Export class roster")}</button><small>${bi(`${ok.length} طالباً في الكلاس`, `${ok.length} students`)}${pend.length ? bi(` · ${pend.length} طلب انضمام:`, ` · ${pend.length} requests:`) : ""}</small>`
-          + pend.map(d => `<div>${esc(d.data().name || "")} <span dir="ltr">${esc(d.data().email || "")}</span> <button class="btn" type="button" data-macc="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("قبول", "Accept")}</button> <button class="btn ghost" type="button" data-mrej="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("رفض", "Reject")}</button></div>`).join("")
-          + (ok.length ? `<details><summary>${bi("الأعضاء", "Members")}</summary>${ok.map(d => `<div>${esc(d.data().name || "")} <span dir="ltr">${esc(d.data().email || "")}</span> <button class="btn ghost" type="button" data-msheet="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">📊 ${bi("كشف الدرجات", "Mark sheet")}</button> <button class="btn ghost" type="button" data-mrej="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("إخراج", "Remove")}</button></div>`).join("")}</details>` : "");
+          + pend.map(d => `<div><a href="#" data-mprof="${esc(d.id)}" style="color:inherit;font-weight:600">${esc(d.data().name || "")}</a> <span dir="ltr">${esc(d.data().email || "")}</span> <button class="btn" type="button" data-macc="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("قبول", "Accept")}</button> <button class="btn ghost" type="button" data-mrej="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("رفض", "Reject")}</button></div>`).join("")
+          + (ok.length ? `<details><summary>${bi("الأعضاء", "Members")}</summary>${ok.map(d => `<div><a href="#" data-mprof="${esc(d.id)}" style="color:inherit;font-weight:600">${esc(d.data().name || "")}</a> <span dir="ltr">${esc(d.data().email || "")}</span> <button class="btn ghost" type="button" data-msheet="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">📊 ${bi("كشف الدرجات", "Mark sheet")}</button> <button class="btn ghost" type="button" data-mrej="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("إخراج", "Remove")}</button></div>`).join("")}</details>` : "");
+        box.querySelectorAll("[data-mprof]").forEach(a => a.onclick = e => { e.preventDefault(); const md = m.docs.find(d => d.id === a.dataset.mprof); openProfile(a.dataset.mprof, md && md.data().email); });
         box.querySelector("[data-roster]").onclick = () => X.csv([["Name","Email","Status"],...m.docs.map(d=>[d.data().name||"",d.data().email||"",d.data().status||""])], "class-roster.csv");
         // accepting a member also verifies the account as a student of this teacher (if it isn't verified yet)
         box.querySelectorAll("[data-macc]").forEach(b => b.onclick = async () => { const [ci, mi] = b.dataset.macc.split("|"), md = m.docs.find(d => d.id === mi), x = md ? md.data() : {};
