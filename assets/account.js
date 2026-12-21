@@ -639,12 +639,18 @@ const linkOn = () => LINK_ON || (LINK_ON = fetch("https://www.googleapis.com/ide
   .then(r => r.ok ? r.json() : null).then(j => new Set(["google.com"].concat(j && Array.isArray(j.idpConfig) ? j.idpConfig.filter(x => x.enabled).map(x => x.provider) : [])))
   .catch(() => new Set(["google.com"])));
 async function linkedCard(u) {
-  let c = $("a-links"); const anchor = $("a-role");
-  if (!c) { if (!anchor) return; c = document.createElement("div"); c.id = "a-links"; c.className = "card own-only"; c.style.marginTop = "14px"; anchor.after(c); }
+  // a button in the top card opens the list in a window, so it takes no room on the page
+  const btn = $("a-lkb"); if (!btn) return;
+  let dlg = $("a-lkdlg");
+  if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "a-lkdlg"; dlg.style.cssText = "width:min(560px,94vw);max-height:86vh;overflow:auto;box-sizing:border-box;padding:18px;border:1px solid var(--line,rgba(127,127,127,.35));border-radius:16px;background:var(--bg,#fff);color:inherit";
+    dlg.innerHTML = `<button type="button" aria-label="Close" style="float:inline-end;font:inherit;font-size:20px;line-height:1;background:transparent;border:0;color:inherit;cursor:pointer;padding:6px">✕</button><div id="a-links"></div>`;
+    dlg.firstChild.onclick = () => dlg.close(); dlg.onclick = e => { if (e.target === dlg) dlg.close(); }; document.body.appendChild(dlg); }
+  const c = $("a-links"); btn.onclick = () => dlg.showModal();
   const on = await linkOn();
   const draw = (msg, ok) => {
     const have = new Map((u.providerData || []).map(d => [d.providerId, d]));
     const ids = Object.keys(LINKP).filter(id => on.has(id) || have.has(id));
+    btn.hidden = false; btn.innerHTML = `🔗 ${bi(`حساباتي<span class="lkw"> المرتبطة</span>`, `<span class="lkw">Linked </span>accounts`)} (${ids.filter(id => have.has(id)).length})`;
     const rows = ids.map(id => { const [n, col] = LINKP[id], d = have.get(id);
       return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line,rgba(127,127,127,.2))">
         <span style="width:10px;height:10px;border-radius:50%;background:${col};flex:none"></span><b style="min-width:86px">${n}</b>
@@ -672,7 +678,7 @@ async function linkedCard(u) {
 
 function phoneCard(u) {
   let c = $("a-phone");
-  if (!c) { const r = $("a-role"); if (!r) return; c = document.createElement("div"); c.className = "card"; c.id = "a-phone"; c.style.marginTop = "14px"; r.after(c); }
+  if (!c) { const r = document.querySelector(".ahead"); if (!r) return; c = document.createElement("div"); c.className = "card"; c.id = "a-phone"; c.style.marginTop = "14px"; r.after(c); }
   const H = `<h2 style="margin-top:0">📱 ${bi("توثيق الحساب برقم الهاتف", "Phone number")} <small style="font-weight:500;color:var(--mute)">${bi("(اختياري)", "(optional)")}</small></h2>`;
   const chip = h => { const v = $("a-ver"); if (v) { const o = v.querySelector(".phchip"); if (o) o.remove(); v.insertAdjacentHTML("beforeend", ` <span class="chip phchip">${h}</span>`); } };
   const open = (pre, note) => { phonePanel(c, u, {phone: pre || "", ok: v => { if (!v) setTimeout(() => phoneCard(u), 1500); }}); if (note) c.insertAdjacentHTML("afterbegin", note); };
@@ -694,13 +700,12 @@ function phoneCard(u) {
 
 /* ---------- account page: the account's status and the way to become a student or a teacher ---------- */
 function roleCard(u) {
-  const box = $("a-rolebody"); if (!box) return;
+  const tag = $("a-role"), box = $("a-rolenote"); if (!tag || !box) return;   // the badge sits beside the name; a line appears only when it matters
   const draw = r => {
-    const head = `<p style="margin:0">${bi("صفتك الحالية:", "Your status:")} ${roleBadge(r) || `<span class="chip">${bi("مستخدم", "User")}</span>`}</p>`;
-    if (r === "pst" || r === "ptc") box.innerHTML = head + `<p class="msg ok" style="margin:6px 0 0">⏳ ${bi("طلبك قيد المراجعة. ستتغير صفتك حين يوافق المُعِدّ.", "Your request is under review. Your status changes once the owner approves it.")}</p>`;
-    else if (r === "ban") box.innerHTML = head + `<p class="msg err" style="margin:6px 0 0">${bi("هذا الحساب موقوف من قِبل المُعِدّ.", "This account has been suspended by the owner.")}</p>`;
-    else if (r === "sub") box.innerHTML = head + `<p style="margin:6px 0 0">${bi("تستفيد من الملازم والمحاكيات والاختبارات. لدخول امتحانات المختبر أو إنشائها اطلب التوثيق من القسم أدناه.", "Manuals, simulators and quizzes are yours. To sit or build lab exams, ask for approval in the section below.")}</p>`;
-    else box.innerHTML = head;
+    tag.innerHTML = roleBadge(r) || `<span class="chip" style="margin:0">${bi("مستخدم", "User")}</span>`;
+    if (r === "pst" || r === "ptc") box.innerHTML = `<p class="msg ok" style="margin:6px 0 0">⏳ ${bi("طلبك قيد المراجعة. ستتغير صفتك حين يوافق المُعِدّ.", "Your request is under review. Your status changes once the owner approves it.")}</p>`;
+    else if (r === "ban") box.innerHTML = `<p class="msg err" style="margin:6px 0 0">${bi("هذا الحساب موقوف من قِبل المُعِدّ.", "This account has been suspended by the owner.")}</p>`;
+    else box.innerHTML = "";
   };
   let cached = "sub"; try { cached = localStorage.getItem(roleKey(u)) || (OWNERS.includes((u.email || "").toLowerCase()) ? "own" : "sub"); } catch (e) {}
   draw(cached);

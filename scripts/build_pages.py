@@ -493,9 +493,8 @@ def account_page(teach):
     body = f"""<div id="acct-root">
 <div id="a-out"><h1>{bi('صفحتي', 'My page')}</h1><p>{bi('سجّل دخولك لترى تقدّمك وملاحظاتك.', 'Sign in to see your progress and notes.')}</p><a class="tbtn" href="/login.html?next=/account.html">{bi('دخول / اشتراك', 'Sign in / Join')}</a></div>
 <div id="a-in" hidden>
-<div class="card ahead own-only"><div class="aav" id="a-av"></div><div class="ahm"><h1 id="a-name"></h1><p id="a-mail" dir="ltr"></p><div id="a-ver"></div></div>
+<div class="card ahead own-only"><div class="aav" id="a-av"></div><div class="ahm"><div class="anm"><h1 id="a-name"></h1><span id="a-role"></span></div><p id="a-mail" dir="ltr"></p><div id="a-ver" style="display:inline"></div> <button class="chip lg-btn" type="button" id="a-lkb" hidden></button><div id="a-rolenote"></div></div>
 <button class="tbtn ghost aout" type="button" id="a-signout">{bi('تسجيل الخروج', 'Sign out')}</button></div>
-<div class="card own-only" id="a-role" style="margin-top:14px"><h2 style="margin-top:0">{bi('صفتي في البوابة', 'My status')}</h2><div id="a-rolebody" class="note">…</div></div>
 <div class="ex" id="me-wrap"><div id="me-qrjoin"></div><div id="me-auth"></div><div id="me-body"></div><div id="me-sub"></div></div>
 <div class="card own-only" style="margin-top:14px"><h2 style="margin-top:0">{bi('تقدّمي في المختبرات', 'My lab progress')}</h2><p id="a-sum" style="font-weight:700;margin:0 0 6px"></p><div class="prb" style="height:12px;margin-bottom:14px"><i id="a-sumbar" style="width:0"></i></div><div id="a-prog" class="prl"></div><button class="tbtn ghost" type="button" id="a-more" hidden style="margin-top:10px"></button></div>
 <div class="card own-only" style="margin-top:14px"><h2 style="margin-top:0">{bi('ملاحظاتي', 'My notes')}</h2><div id="a-notes"></div></div>

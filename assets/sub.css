@@ -105,7 +105,7 @@ textarea{width:100%;font:inherit;font-size:15.5px;color:var(--ink);background:va
 
 .ahead{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.ahead .ahm{flex:1 1 220px;min-width:0}.ahead h1{margin:0;font-size:clamp(20px,5vw,28px);overflow-wrap:anywhere}.ahead #a-mail{margin:2px 0 6px;color:var(--mute);text-align:start;overflow-wrap:anywhere}
 .aav{width:64px;height:64px;border-radius:50%;background:var(--cu);color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;overflow:hidden;flex:none}.aav img{width:100%;height:100%;object-fit:cover}
-.aout{margin-inline-start:auto}.rjoin{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
+.ahead .anm{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap}.ahead .anm #a-role{white-space:nowrap}.aout{margin-inline-start:auto}.rjoin{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
 .rjoin a{display:block;text-decoration:none;color:inherit;border:2px solid var(--line);border-radius:14px;padding:16px;transition:border-color .2s}.rjoin a:hover{border-color:var(--cu)}
 .rjoin b{display:block;font-size:18px;color:var(--cu);margin-bottom:4px}.rjoin small{color:var(--mute);line-height:1.8}
 
@@ -114,7 +114,7 @@ textarea{width:100%;font:inherit;font-size:15.5px;color:var(--ink);background:va
 #acc .accb{max-width:170px}#lng{align-self:center}
 .ahead .aout{flex-basis:100%;max-width:max-content}
 @media(max-width:480px){.top .w{gap:8px}.top .acts{gap:6px;width:100%}#acc .accb{max-width:140px;padding:0 10px}}
-@media(max-width:600px){.ahead{flex-direction:column;text-align:center;gap:10px}.ahead .ahm{flex:none;width:100%}.ahead #a-mail{text-align:center!important}.ahead .aout{margin:0 auto}}
+@media(max-width:600px){.ahead{flex-direction:column;text-align:center;gap:10px}.ahead .ahm{flex:none;width:100%}.ahead #a-mail{text-align:center!important}.ahead .anm{justify-content:center}.ahead{gap:8px}.ahead .anm{line-height:1.3}.ahead .lkw{display:none}.ahead .aout{margin:0 auto}}
 #acc .accb{gap:5px}
 
 .sso-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.sso-g .sso{justify-content:center;gap:8px;color:var(--ink);border-color:var(--line);background:var(--pet2)}.sso-g .sso:hover{border-color:var(--cu)}.sso-n{font-size:13px;color:var(--mute);margin:8px 0 0;text-align:center}
