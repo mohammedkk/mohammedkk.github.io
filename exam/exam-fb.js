@@ -116,7 +116,7 @@
   const badge = r => { if (!r || r === "sub") return ""; const x = ROLES[r]; return (/^(own|tch|stu)$/.test(r) ? VCHECK : "") + `<span class="rbadge" style="display:inline-block;padding:1px 8px;border-radius:999px;font-size:.85em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
   X.roleOf = async u => {
     const em = low(u.email); if (X.ADMINS.includes(em)) return "own";
-    const d = ea.firestore(), g = c => d.collection(c).doc(em).get().then(x => x.exists ? x.data() : null).catch(() => null);
+    const d = ea.firestore(), g = c => d.collection(c).doc(em).get().then(x => x.exists ? x.data() : null);   // no connection: throws, the saved role stays
     const [bl, tc, ap, sr, tr] = await Promise.all([g("blocked"), g("teachers"), g("approved"), g("studentRequests"), g("teacherRequests")]);
     return bl ? "ban" : tc ? "tch" : ap ? "stu" : (tr && tr.status === "pending") ? "ptc" : (sr && sr.status === "pending") ? "pst" : "sub";
   };

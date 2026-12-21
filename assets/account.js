@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=507ad6a3"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=6d8298f1"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=f974edc6"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = ["mhmdhmazahkut@gmail.com", "mohammad.hamzah@uowasit.edu.iq"];
@@ -337,7 +337,8 @@ async function roleOf(u) {
   const eu = await new Promise(res => { const off = ea.auth().onAuthStateChanged(x => { off(); res(x); }, () => res(null)); });
   roleLinked = !!eu && (eu.email || "").toLowerCase() === em;
   if (!roleLinked || !navigator.onLine) { try { const c = localStorage.getItem("mhk-role:" + em); if (c && c !== "own") return c; } catch (e) {} return "sub"; }   // no exam sign-in here yet: the last role seen on this device
-  const d = ea.firestore(), g = c => d.collection(c).doc(em).get().then(x => x.exists ? x.data() : null).catch(() => null);
+  // a read that fails (no internet, or lab Wi-Fi with no internet) throws: the caller keeps the role saved on this device
+  const d = ea.firestore(), g = c => d.collection(c).doc(em).get().then(x => x.exists ? x.data() : null);
   const [bl, tc, ap, sr, tr] = await Promise.all([g("blocked"), g("teachers"), g("approved"), g("studentRequests"), g("teacherRequests")]);
   if (bl) MHKA("banned", location.pathname);
   return bl ? "ban" : tc ? "tch" : ap ? "stu" : (tr && tr.status === "pending") ? "ptc" : (sr && sr.status === "pending") ? "pst" : "sub";

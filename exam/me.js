@@ -101,6 +101,9 @@
           <div class="row"><input id="me-vc" dir="ltr" maxlength="14" placeholder="XXXXXXXXXX" style="text-transform:uppercase;letter-spacing:2px"><button class="btn" type="button" id="me-vcb">${bi("تفعيل", "Activate")}</button></div><p class="msg" id="me-vcm" hidden></p>`);
     } catch (e) { return ""; }
   };
+  let OFF = false;   // showing what this device kept, with no connection
+  const offNote = () => OFF ? `<p class="msg" style="margin:0 0 8px">📴 ${bi("بدون اتصال: هذه آخر نسخة محفوظة على جهازك، وتتحدث حين يعود النت.", "Offline: this is the last copy kept on your device; it updates when the connection is back.")}</p>` : "";
+  const keep = (k, h) => { try { localStorage.setItem(k, h); } catch (e) {} }, kept = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
   EXA.auth().onAuthStateChanged(async u => {
     JOIN = {u: null, em: "", state: ""};
     if (!u) { scanBox(); $("me-body").innerHTML = ""; X.authBox($("me-auth"), bi("سجّل الدخول بنفس بريدك في التطبيق لترى ملفك.", "Sign in with the same email as in the app to see your profile.")); return; }
@@ -124,7 +127,17 @@
       b.onclick = async () => { const m = $("me-vcm"); m.hidden = false;
         try { const t = await redeem($("me-vc").value); m.className = "msg ok"; m.innerHTML = bi(`✅ فُعّل اشتراكك حتى ${new Date(t).toLocaleDateString("ar-IQ")}.`, `✅ Subscribed until ${new Date(t).toLocaleDateString("en-GB")}.`); }
         catch (e) { m.className = "msg err"; m.innerHTML = redeemErr(e); } }; });
-    const [t, a] = await Promise.all([db.collection("teachers").doc(em).get().catch(() => null), db.collection("approved").doc(em).get().catch(() => null)]);
+    // the approval records, kept on this device: with no connection a student or teacher still sees their own page, never the request forms
+    const KR = "mhk-appr:" + em, doc = x => ({exists: !!x, data: () => x});
+    let t, a;
+    try { const g = c => db.collection(c).doc(em).get().then(x => x.exists ? x.data() : null);
+      const [tx, ax] = await Promise.all([g("teachers"), g("approved")]); t = doc(tx); a = doc(ax);
+      try { localStorage.setItem(KR, JSON.stringify({t: tx, a: ax})); } catch (e) {}
+    } catch (e) {
+      let c = null; try { c = JSON.parse(localStorage.getItem(KR) || "null"); } catch (x) {}
+      if (!c) { $("me-body").innerHTML = card(`<p class="msg err" style="margin:0">📴 ${bi("لا يوجد اتصال بالإنترنت. افتح هذه الصفحة مرة والنت شغّال لتُحفظ على جهازك وتعمل بعدها بدون نت.", "No internet connection. Open this page once while online so it is saved on your device and works offline afterwards.")}</p>`); return; }
+      t = doc(c.t); a = doc(c.a); OFF = true;
+    }
     JOIN = {u, em, state: (t && t.exists) || (a && a.exists) ? "has" : "free"};
     joinFlow();
     if (t && t.exists) return teacherView(t.data());
@@ -173,11 +186,11 @@
     showLevel("stu");
     const drawCls = async () => {
       try { const q = await db.collectionGroup("members").where("uid", "==", u.uid).get();
-        if (q.empty) { $("me-cls").innerHTML = `<p style="opacity:.75;margin:0">${bi("لم تنضم إلى كلاس بعد. اطلب رمز الانضمام من أستاذك.", "No classes yet. Ask your teacher for the join code.")}</p>`; return; }
+        if (q.empty) { keep("mhk-cls-html:" + u.uid, ""); $("me-cls").innerHTML = `<p style="opacity:.75;margin:0">${bi("لم تنضم إلى كلاس بعد. اطلب رمز الانضمام من أستاذك.", "No classes yet. Ask your teacher for the join code.")}</p>`; return; }
         const rows = await Promise.all(q.docs.map(async d => { const c = await d.ref.parent.parent.get().catch(() => null), x = c && c.exists ? c.data() : {};
           return `<div style="margin:6px 0">${d.data().status === "approved" ? "✅" : "⏳"} <b>${esc(x.name || "")}</b> · ${esc(x.subjectName || "")} · ${esc(x.teacher || "")} ${d.data().status === "approved" ? "" : `<small>${bi("(بانتظار موافقة الأستاذ)", "(waiting for the teacher)")}</small>`}</div>`; }));
-        $("me-cls").innerHTML = rows.join("");
-      } catch (e) { $("me-cls").innerHTML = esc(e.code || String(e)); }
+        $("me-cls").innerHTML = rows.join(""); keep("mhk-cls-html:" + u.uid, $("me-cls").innerHTML);
+      } catch (e) { const h = kept("mhk-cls-html:" + u.uid); $("me-cls").innerHTML = h ? offNote() || `<p class="msg" style="margin:0 0 8px">📴 ${bi("بدون اتصال: آخر نسخة محفوظة.", "Offline: last saved copy.")}</p>` + h : esc(e.code || String(e)); }
     };
     drawCls();
     $("me-join").onclick = async () => {
@@ -194,10 +207,12 @@
     };
     const CLS_OF = {};
     const seen = (() => { try { return JSON.parse(localStorage.getItem("exam-seen-msgs") || "{}"); } catch (e) { return {}; } })();
+    const KM = "mhk-marks:" + u.uid;
+    { const h = kept(KM); if (h) { try { const o = JSON.parse(h); $("me-msgs").innerHTML = `<p class="msg" style="margin:0 0 8px">📴 ${bi("آخر نسخة محفوظة على جهازك؛ تتحدث حين يتصل الجهاز بالنت.", "Last copy kept on your device; it updates once online.")}</p>` + o.m; $("me-sheet").innerHTML = o.s; $("me-sum").innerHTML = o.u; } catch (e) {} } }
     db.collection("examResults").doc(u.uid).collection("r").orderBy("at", "desc").limit(100).onSnapshot(q => {
       $("me-export").disabled = q.empty;
       $("me-export").onclick = () => X.csv([["Exam","Score","Total","Mark","Weight"],...q.docs.map(d=>{const r=d.data();return [r.title?.ar||r.title?.en||"",r.score,r.total,r.mark,r.weight];})], "my-marks.csv");
-      if (q.empty) { $("me-msgs").innerHTML = `<p style="opacity:.75">${bi("لا توجد درجات بعد. ستصلك هنا رسالة بعد كل امتحان يصحّحه أستاذك.", "No marks yet. A message arrives here after each exam your teacher marks.")}</p>`; $("me-sum").innerHTML = ""; return; }
+      if (q.empty) { keep(KM, ""); $("me-msgs").innerHTML = `<p style="opacity:.75">${bi("لا توجد درجات بعد. ستصلك هنا رسالة بعد كل امتحان يصحّحه أستاذك.", "No marks yet. A message arrives here after each exam your teacher marks.")}</p>`; $("me-sum").innerHTML = ""; return; }
       let sumPct = 0, n = 0;
       // marks grouped by class: each result carries classId (older ones: read it from the exam)
       const one = d => { const r = d.data(), ty = X.typeName(r.type), t = r.title || {}, isNew = !seen[d.id];
@@ -228,10 +243,11 @@
         $("me-msgs").innerHTML = Object.keys(groups).sort((x, y) => (x ? 0 : 1) - (y ? 0 : 1)).map(c => `<div style="margin:14px 0 4px;font-weight:700">${c
           ? `🏫 ${esc(names[c].name || "")}${names[c].subjectName ? " · " + esc(names[c].subjectName) : ""}${names[c].teacher ? ` <small style="opacity:.7">(${esc(names[c].teacher)})</small>` : ""}`
           : `📄 ${bi("امتحانات خارج الكلاسات", "Exams outside classes")}`}</div>${groups[c].join("")}`).join("");
+        keep(KM, JSON.stringify({m: $("me-msgs").innerHTML, s: $("me-sheet").innerHTML.replace(/<p style="margin:10px 0 0"><button[^]*?<\/p>/, ""), u: $("me-sum").innerHTML}));
       })();
       $("me-sum").innerHTML = `<p>${bi(`عدد الامتحانات: <b>${q.size}</b> · معدّل الإجابات الصحيحة: <b>${n ? Math.round(sumPct / n * 100) : 0}%</b>`, `Exams: <b>${q.size}</b> · average correct: <b>${n ? Math.round(sumPct / n * 100) : 0}%</b>`)}</p>`;
       q.docs.forEach(d => seen[d.id] = 1); try { localStorage.setItem("exam-seen-msgs", JSON.stringify(seen)); } catch (e) {}
-    }, e => { $("me-msgs").innerHTML = esc(e.code || String(e)); });
+    }, e => { if (!kept(KM)) $("me-msgs").innerHTML = esc(e.code || String(e)); });
   }
 
   async function chooseView(u, em) {

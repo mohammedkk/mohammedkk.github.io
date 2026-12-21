@@ -210,10 +210,26 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
   }
   addEventListener("click", () => { if (panel) { panel.remove(); panel = null; } });
 
+  /* ---------- no connection: a thin bar says the app is working from what the device kept ---------- */
+  function offBar() {
+    let b = $("mhk-off");
+    if (navigator.onLine) { if (b) b.remove(); return; }
+    if (b) return;
+    b = document.createElement("div"); b.id = "mhk-off"; b.setAttribute("role", "status");
+    b.style.cssText = "position:fixed;z-index:99989;bottom:0;inset-inline:0;padding:7px 12px;background:#5f6b73;color:#fff;font:600 13.5px/1.4 system-ui,sans-serif;text-align:center";
+    b.innerHTML = `📴 ${bi("بدون اتصال بالإنترنت: المحاكيات والملازم وصفحتك تعمل من النسخة المحفوظة على جهازك، والرسائل والطلبات تنتظر عودة النت.", "Offline: simulators, manuals and your page run from the copy kept on this device; messages and requests wait for the connection.")}`;
+    document.body.appendChild(b);
+  }
+  addEventListener("online", offBar); addEventListener("offline", offBar);
+  // what a signed-in person's page keeps on the device (profile, marks, classes, approval) leaves with them on sign-out: lab computers are shared
+  const wipeKept = () => { try { Object.keys(localStorage).filter(k => /^mhk-(prof|marks|cls-html|appr|me):/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {} };
+
   /* ---------- start ---------- */
   function start() {
-    const auth = firebase.auth(); let stop = null;
+    const auth = firebase.auth(); let stop = null, was = false;
+    offBar();
     auth.onAuthStateChanged(async u => {
+      if (!u && was) wipeKept(); was = !!u;
       SU = u; if (stop) { stop(); stop = null; } SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
       if (!u) { placeBell(); return; }
       const em = low(u.email);

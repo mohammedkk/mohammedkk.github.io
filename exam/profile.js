@@ -77,8 +77,18 @@
     return "";
   }
   // make or refresh my profile: role, name, joined (from the app account), last seen
+  // the last copy of my profile kept on this device, for when there is no connection
+  const KP = uid => "mhk-prof:" + uid;
+  const keptProf = u => { let c = null; try { c = JSON.parse(localStorage.getItem(KP(u.uid)) || "null"); } catch (e) {}
+    if (c) { c.joined = c.joined ? new Date(c.joined) : null; c.lastSeen = new Date(); c.offline = true; return c; }
+    return {email: low(u.email), name: u.displayName || low(u.email).split("@")[0], handle: "", bio: "", role: "sub", offline: true}; };
+  const keepProf = (uid, p) => { const c = Object.assign({}, p, {joined: (toD(p.joined) || new Date()).getTime(), lastSeen: Date.now()});
+    try { localStorage.setItem(KP(uid), JSON.stringify(c)); } catch (e) { try { delete c.photo; localStorage.setItem(KP(uid), JSON.stringify(c)); } catch (x) {} } };
   async function ensureMine(u) {
-    const ref = db.collection("profiles").doc(u.uid), d = await ref.get().catch(() => null), old = d && d.exists ? d.data() : null;
+    const ref = db.collection("profiles").doc(u.uid), d = await ref.get().catch(() => "x");
+    // unreadable (offline): writing now would replace the saved profile (bio, @username, photo) with an empty one once back online
+    if (d === "x") return keptProf(u);
+    const old = d && d.exists ? d.data() : null;
     const role = await myRole(u), su = await X.siteUser.catch(() => null);
     let name = (old && old.name) || "";
     if (!name) { const em = low(u.email);
@@ -101,7 +111,9 @@
     if (!p.photo) delete p.photo;
     // until the new rules are published, fall back to the older set of fields
     const BASE = ["email", "name", "handle", "bio", "photo", "role", "joined", "lastSeen"];
-    await ref.set(p).catch(() => ref.set(Object.fromEntries(Object.entries(p).filter(([k]) => BASE.includes(k))))).catch(e => console.warn("profile", e.code || e));
+    keepProf(u.uid, p);
+    // not awaited: if the connection drops here the page still opens; the write goes out when it comes back
+    ref.set(p).catch(() => ref.set(Object.fromEntries(Object.entries(p).filter(([k]) => BASE.includes(k))))).catch(e => console.warn("profile", e.code || e));
     return Object.assign({}, p, {lastSeen: new Date(), min}, !p.photo && g ? {gphoto: g} : {});
   }
 
