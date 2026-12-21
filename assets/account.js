@@ -214,6 +214,28 @@ canvas,img,svg{-webkit-user-drag:none;-webkit-touch-callout:none}`;
   if (document.hidden || !document.hasFocus()) on();
 }
 
+/* ---------- site mark on the other pages (labs, explanations, articles): a faint repeated
+   "Electrical Engineering Hub · site · channel" behind the content, so every screenshot carries it; it grows
+   darker when a desktop capture key is pressed (Win/Cmd, Print Screen) and is always printed */
+function siteMark() {
+  if (SIM || /^\/(login|account|admin)\.html$|^\/exam\//.test(PATH) || document.querySelector(".mhk-sm")) return;
+  const css = document.createElement("style");
+  css.textContent = `.mhk-sm{position:fixed;inset:0;pointer-events:none;z-index:2147482000;overflow:hidden;opacity:.09;transition:opacity .15s}
+.mhk-sm span{position:absolute;white-space:nowrap;font:700 14px system-ui,sans-serif;color:#7f8c95;transform:rotate(-24deg);user-select:none}
+html.mhk-snap .mhk-sm{opacity:.45}@media print{.mhk-sm{opacity:.3!important}}`;
+  document.head.appendChild(css);
+  const el = document.createElement("div"); el.className = "mhk-sm"; el.setAttribute("aria-hidden", "true");
+  const txt = "بوابة الهندسة الكهربائية · mohammedkk.github.io · YouTube @electricallab4472";
+  const draw = () => { let h = ""; for (let y = 60; y < innerHeight + 160; y += 190) for (let x = -120; x < innerWidth + 200; x += 520) h += `<span style="left:${x + ((y / 190) % 2) * 250}px;top:${y}px">${txt}</span>`; el.innerHTML = h; };
+  draw(); document.body.appendChild(el); addEventListener("resize", draw);
+  const H = document.documentElement; let t = null;
+  const pop = ms => { H.classList.add("mhk-snap"); clearTimeout(t); t = setTimeout(() => H.classList.remove("mhk-snap"), ms); };
+  addEventListener("keydown", e => { if (e.key === "Meta" || e.key === "OS" || e.metaKey || e.key === "PrintScreen") pop(4000); }, true);
+  addEventListener("keyup", e => { if (e.key === "PrintScreen") pop(1500); }, true);
+  addEventListener("blur", () => pop(2500));
+}
+if (document.body) siteMark(); else document.addEventListener("DOMContentLoaded", siteMark);
+
 function gate(u) {
   try { if (u) localStorage.setItem(SEEN, "1"); else if (navigator.onLine) localStorage.removeItem(SEEN); } catch (e) {}
   if (SIM) { if (!u) { lockSim("out"); return; }
