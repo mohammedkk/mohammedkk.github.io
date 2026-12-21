@@ -107,15 +107,21 @@ function trackUse(u, key, used, limit) {
   }, 15000);
   addEventListener("pagehide", save);
 }
+// who may open a simulator:
+//   the owner: all of them; an approved teacher: all of them; anyone with a paid subscription: all of them;
+//   an approved student: the free ones, the free hours of a trial one, and the paid ones only with a subscription;
+//   a registered visitor (no approval yet, or a request still pending): none, until approved or subscribed
 async function simAccess(u, key = SIM_KEY) {
   if (!key) return {ok: true};
-  const em = (u.email || "").toLowerCase(), cfg = await simConfig();
-  const paid = (cfg.paid || []).includes(key), hours = (cfg.trial || {})[key];
-  if (!paid && !hours) return {ok: true};
-  if (OWNERS.includes(em)) return {ok: true};
-  try { if (localStorage.getItem("mhk-role:" + em) === "tch") return {ok: true}; } catch (e) {}
+  const em = (u.email || "").toLowerCase(), ver = u.emailVerified || (u.providerData || []).some(p => p.providerId === "google.com");
+  if (OWNERS.includes(em) && ver) return {ok: true};
   const until = await subUntil(em);
   if (until > Date.now()) return {ok: true};
+  let r = "sub"; try { r = await roleOf(u); try { localStorage.setItem("mhk-role:" + em, r); } catch (e) {} } catch (e) { try { r = localStorage.getItem("mhk-role:" + em) || "sub"; } catch (x) {} }
+  if (r === "tch") return {ok: true};
+  if (r !== "stu") return {ok: false, until, need: r, linked: roleLinked};
+  const cfg = await simConfig(), paid = (cfg.paid || []).includes(key), hours = (cfg.trial || {})[key];
+  if (!paid && !hours) return {ok: true};
   if (hours) { const used = await usedSec(u, key), limit = hours * 3600;
     if (used < limit) return {ok: true, trial: {used, limit}};
     return {ok: false, until, trialOver: true, hours}; }
@@ -124,12 +130,18 @@ async function simAccess(u, key = SIM_KEY) {
 function lockPaid(u, until, o = {}) {
   document.documentElement.classList.add("mhk-locked");
   const em = u.email || "", msg = encodeURIComponent(`أرغب بالاشتراك في محاكيات بوابة الهندسة الكهربائية (${PRICE[0]}). بريدي في التطبيق: ${em}`);
-  overlay(`<div class="mhk-ic">🔐</div><h2>${o.panel ? bi("هذه اللوحة ضمن الاشتراك", "This panel is for subscribers") : bi("هذه المحاكاة ضمن الاشتراك", "This simulator is for subscribers")}</h2>
+  const need = o.need ? (o.need === "ban" ? bi("هذا الحساب محظور من المالك.", "This account is banned by the owner.")
+    : (o.need === "pst" || o.need === "ptc") ? bi("طلبك قيد المراجعة. تُفتح المحاكيات بعد أن يُعتمد حسابك، أو فوراً إذا اشتركت.", "Your request is under review. The simulators open once your account is approved, or at once with a subscription.")
+    : bi("حسابك تجريبي (مسجّل فقط). لتفتح المحاكيات اجعل حسابك معتمداً: اطلب من صفحة «ملفي» أن تُعتمد <b>طالباً</b> أو <b>أستاذاً</b>، أو اشترك بـ <b>" + PRICE[0] + "</b>. المختبرات ومقاطعها على يوتيوب مفتوحة لك.", "Your account is a trial (registered only). To open the simulators, get approved as a <b>student</b> or <b>teacher</b> from “My profile”, or subscribe for <b>" + PRICE[1] + "</b>. The labs and their YouTube videos are open to you.")
+      + (o.linked ? "" : "<br><small>" + bi("إذا كان حسابك معتمداً من قبل، افتح «ملفي» وسجّل الدخول فيه مرة واحدة على هذا الجهاز.", "Already approved? Open “My profile” and sign in there once on this device.") + "</small>")) : "";
+  overlay(`<div class="mhk-ic">🔐</div>${need ? `<h2>${bi("المحاكيات للحسابات المعتمدة", "Simulators are for approved accounts")}</h2><p>${need}</p>
+    <div class="mhk-bt">${o.need === "ban" ? "" : `<a class="mhk-go" href="/exam/me.html">${bi("👤 ملفي: اطلب الاعتماد", "👤 My profile: ask for approval")}</a>`}<a class="mhk-lt" href="/">${bi("المختبرات (الرئيسية)", "Labs (home)")}</a></div>` : ""}<h2${need ? ' style="font-size:1.05em;margin-top:14px"' : ""}>${o.need ? bi("أو اشترك", "Or subscribe") : o.panel ? bi("هذه اللوحة ضمن الاشتراك", "This panel is for subscribers") : bi("هذه المحاكاة ضمن الاشتراك", "This simulator is for subscribers")}</h2>
     <p>${o.trialOver ? bi(`انتهت ساعاتك المجانية${o.hours ? ` (${o.hours})` : ""} في هذه المحاكاة. اشترك بـ <b>${PRICE[0]}</b> لتكمل.`, `Your free hours here are used up. Subscribe for <b>${PRICE[1]}</b> to continue.`)
       : until ? bi(`انتهى اشتراكك في ${new Date(until).toLocaleDateString("ar-IQ")}. جدّده لتستمر.`, `Your subscription ended on ${new Date(until).toLocaleDateString("en-GB")}. Renew to continue.`)
-      : bi(`الاشتراك <b>${PRICE[0]}</b> ويفتح كل المحاكيات المدفوعة. بعض المحاكيات مجانية للجميع.`, `The subscription is <b>${PRICE[1]}</b> and opens every paid simulator. Some simulators are free for everyone.`)}</p>
+      : o.need ? bi(`الاشتراك <b>${PRICE[0]}</b> ويفتح كل المحاكيات.`, `The subscription is <b>${PRICE[1]}</b> and opens every simulator.`)
+      : bi(`الاشتراك <b>${PRICE[0]}</b> ويفتح كل المحاكيات المدفوعة. بعض المحاكيات مجانية للطلاب المعتمدين.`, `The subscription is <b>${PRICE[1]}</b> and opens every paid simulator. Some simulators are free for approved students.`)}</p>
     <div class="mhk-bt"><a class="mhk-go" href="https://wa.me/${WA}?text=${msg}" target="_blank" rel="noopener">${bi("اشترك عبر واتساب", "Subscribe on WhatsApp")}</a>
-    ${o.panel ? `<button type="button" class="mhk-lt" id="mhk-back">${bi("رجوع إلى الجزء المجاني", "Back to the free part")}</button>` : `<a class="mhk-lt" href="/vlab/">${bi("المحاكيات المجانية", "Free simulators")}</a><a class="mhk-lt" href="/">${bi("الرئيسية", "Home")}</a>`}</div>
+    ${o.need ? "" : o.panel ? `<button type="button" class="mhk-lt" id="mhk-back">${bi("رجوع إلى الجزء المجاني", "Back to the free part")}</button>` : `<a class="mhk-lt" href="/vlab/">${bi("المحاكيات المجانية", "Free simulators")}</a><a class="mhk-lt" href="/">${bi("الرئيسية", "Home")}</a>`}</div>
     <p style="font-size:13px;margin:12px 0 6px">${bi("طريقة الاشتراك: حوّل 1$ عبر كي كارد، وأرسل صورة الإيصال على واتساب، فيصلك كود التفعيل. اكتبه هنا:", "How: pay $1 by Qi Card, send the receipt on WhatsApp, and you receive an activation code. Type it here:")}</p>
     <div class="mhk-bt"><input id="mhk-code" dir="ltr" maxlength="14" placeholder="XXXXXXXXXX" style="font:inherit;font-size:16px;letter-spacing:2px;text-transform:uppercase;padding:8px 10px;border:2px solid #c2571a;border-radius:10px;width:170px;text-align:center">
     <button type="button" class="mhk-go" id="mhk-redeem">${bi("تفعيل", "Activate")}</button></div><p id="mhk-rmsg" style="font-size:14px;margin:8px 0 0"></p>`);
@@ -162,7 +174,7 @@ window.mhkSimGate = async key => {
   const u = await new Promise(res => { const off = auth.onAuthStateChanged(x => { off(); res(x); }); });
   if (!u) return true;                                   // the page's own sign-in gate handles visitors
   const a = await simAccess(u, key).catch(() => ({ok: true}));
-  if (!a.ok) lockPaid(u, a.until, {panel: true, trialOver: a.trialOver, hours: a.hours});
+  if (!a.ok) lockPaid(u, a.until, {panel: !a.need, trialOver: a.trialOver, hours: a.hours, need: a.need, linked: a.linked});
   return a.ok;
 };
 function gate(u) {
@@ -238,14 +250,16 @@ const acc = $("acc");
 const OWNERS = ["mhmdhmazahkut@gmail.com", "mohammad.hamzah@uowasit.edu.iq"];
 const ROLES = {own: ["المالك", "Owner", "#7a2fb8"], tch: ["أستاذ", "Teacher", "#1f57c8"], stu: ["طالب", "Student", "#1f7a5a"], pst: ["طالب · قيد الموافقة", "Student · pending", "#8a6d1f"],
   ptc: ["أستاذ · قيد الموافقة", "Teacher · pending", "#8a6d1f"], ban: ["محظور", "Banned", "#b3261e"], sub: ["مشترك", "Subscriber", "#5f6b73"]};
-const roleBadge = r => { if (!r || r === "sub") return ""; const x = ROLES[r]; return `<span class="rbadge" style="display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;font-size:.78em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
+const roleBadge = r => { if (!r || r === "sub" || !ROLES[r]) return ""; const x = ROLES[r]; return `<span class="rbadge" style="display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;font-size:.78em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
 const roleKey = u => "mhk-role:" + (u.email || "").toLowerCase();
+let roleLinked = false;
 async function roleOf(u) {
   const em = (u.email || "").toLowerCase();
   if (OWNERS.includes(em)) return "own";
   let ea; try { ea = firebase.app("exam"); } catch (e) { try { ea = firebase.initializeApp({apiKey: "AIzaSyC3b99ygVIeJUlly9amj1MCodZhj5eA4iA", authDomain: "exam-test2026.firebaseapp.com", projectId: "exam-test2026", storageBucket: "exam-test2026.firebasestorage.app", messagingSenderId: "150655928165", appId: "1:150655928165:web:cfb84e17d973b42aac038c"}, "exam"); } catch (x) { return "sub"; } }
   const eu = await new Promise(res => { const off = ea.auth().onAuthStateChanged(x => { off(); res(x); }, () => res(null)); });
-  if (!eu || (eu.email || "").toLowerCase() !== em) return "sub";   // no exam account with this email yet
+  roleLinked = !!eu && (eu.email || "").toLowerCase() === em;
+  if (!roleLinked || !navigator.onLine) { try { const c = localStorage.getItem("mhk-role:" + em); if (c && c !== "own") return c; } catch (e) {} return "sub"; }   // no exam sign-in here yet: the last role seen on this device
   const d = ea.firestore(), g = c => d.collection(c).doc(em).get().then(x => x.exists ? x.data() : null).catch(() => null);
   const [bl, tc, ap, sr, tr] = await Promise.all([g("blocked"), g("teachers"), g("approved"), g("studentRequests"), g("teacherRequests")]);
   return bl ? "ban" : tc ? "tch" : ap ? "stu" : (tr && tr.status === "pending") ? "ptc" : (sr && sr.status === "pending") ? "pst" : "sub";
