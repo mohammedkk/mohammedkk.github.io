@@ -123,6 +123,10 @@ def sync_sitenav():
     for f in ["assets/app.js", "index.html", "exam/me.html", "exam/teacher.html", "hub/index.html"]:
         p = ROOT / f; t = p.read_text(encoding="utf-8"); t2 = re.sub(r"/assets/sitenav\.js\?v=\w+", "/assets/sitenav.js?v=" + v, t)
         if t2 != t: p.write_text(t2, encoding="utf-8")
+    # the hub's own scripts and styles carry their version too, so a change reaches visitors at once
+    hp = ROOT / "hub" / "index.html"; t = hp.read_text(encoding="utf-8")
+    t2 = re.sub(r'((?:src|href)="/hub/([\w-]+\.(?:js|css)))(?:\?v=\w+)?"', lambda m: m.group(1) + "?v=" + ver("hub/" + m.group(2)) + '"', t)
+    if t2 != t: hp.write_text(t2, encoding="utf-8")
     js = "global.window={};require(process.argv[1]);process.stdout.write(window.SiteNav.html(true))"
     items = subprocess.run(["node", "-e", js, str(ROOT / "assets" / "sitenav.js")], capture_output=True, text=True, check=True).stdout
     ix = ROOT / "index.html"; t = ix.read_text(encoding="utf-8")
