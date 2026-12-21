@@ -292,12 +292,15 @@ function loginPage() {
     apple: ["apple.com", () => { const p = new firebase.auth.OAuthProvider("apple.com"); p.addScope("email"); p.addScope("name"); return p; }],
     github: ["github.com", () => { const p = new firebase.auth.GithubAuthProvider(); p.addScope("user:email"); return p; }],
     x: ["twitter.com", () => new firebase.auth.TwitterAuthProvider()]};
+  // providers switched on in the Firebase console (add the id here after switching one on; the config check below also finds them)
+  const SSO_ON = ["google.com"];
   const NAME = {google: "Google", microsoft: "Microsoft", facebook: "Facebook", apple: "Apple", github: "GitHub", x: "X"};
   const btns = [...document.querySelectorAll("#lsso .sso")];
   const show = on => btns.forEach(b => { b.hidden = !on.has(SSO[b.dataset.p][0]); });
+  show(new Set(SSO_ON));
   if (/[?&]sso=all\b/.test(location.search)) show(new Set(Object.values(SSO).map(v => v[0])));
   else fetch("https://www.googleapis.com/identitytoolkit/v3/relyingparty/getProjectConfig?key=" + CFG.apiKey)
-    .then(r => r.ok ? r.json() : null).then(j => { if (j && Array.isArray(j.idpConfig)) show(new Set(j.idpConfig.filter(x => x.enabled).map(x => x.provider).concat("google.com"))); }).catch(() => {});
+    .then(r => r.ok ? r.json() : null).then(j => { if (j && Array.isArray(j.idpConfig)) show(new Set(j.idpConfig.filter(x => x.enabled).map(x => x.provider).concat(SSO_ON))); }).catch(() => {});
   // the same email already has an account made another way: keep this provider's credential and link it after the person signs in the old way
   let pending = null;
   const linkPending = async u => { if (!pending || !u) return; const pc = pending; pending = null;
