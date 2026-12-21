@@ -27,6 +27,11 @@ service cloud.firestore {
       allow read: if owner() || (verified() && email() == em);
       allow write: if owner();
     }
+    // Public directory of approved teachers (name, title, institution, subject; never phone or notes).
+    match /teacherDir/{em} {
+      allow read: if signedIn();
+      allow write: if owner();
+    }
     // A teacher's request for access, with their profile; the owner reviews it.
     match /teacherRequests/{em} {
       allow read: if owner() || (verified() && email() == em);
@@ -35,18 +40,23 @@ service cloud.firestore {
         || owner();
       allow delete: if owner();
     }
-    // A user's request to be recognised as a student (university, college, department, year); the owner reviews it.
+    // A user's request to be recognised as a student, sent to the owner (to == '') or to one approved teacher (to == their email).
     match /studentRequests/{em} {
-      allow read: if owner() || (verified() && email() == em);
+      allow read: if owner() || (verified() && email() == em) || (teacher() && resource.data.to == email());
       allow create, update: if (verified() && email() == em && request.resource.data.status == 'pending'
-          && request.resource.data.email == em && request.resource.data.size() <= 12)
-        || owner();
+          && request.resource.data.email == em && request.resource.data.size() <= 13
+          && (request.resource.data.to == '' || exists(/databases/$(database)/documents/teacherDir/$(request.resource.data.to))))
+        || owner()
+        || (teacher() && resource.data.to == email() && request.resource.data.to == email()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']));
       allow delete: if owner();
     }
-    // Approved students and their profile (by email): only the owner approves.
+    // Approved students and their profile (by email): the owner, or the teacher the student asked.
     match /approved/{em} {
       allow read: if staff() || (verified() && email() == em);
-      allow write: if owner();
+      allow create, update: if owner() || (teacher() && request.resource.data.by == email()
+        && get(/databases/$(database)/documents/studentRequests/$(em)).data.to == email());
+      allow delete: if owner();
     }
     // Question banks WITH answers: the owner; a teacher for the banks given to them and the ones they built.
     match /examBanks/{id} {

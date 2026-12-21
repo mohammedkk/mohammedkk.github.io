@@ -52,6 +52,17 @@ service cloud.firestore {
       allow delete: if signedIn() && (resource.data.uid == request.auth.uid || admin());
     }
 
+    // Which simulators are paid (read by every page); only the owner edits it.
+    match /config/{id} {
+      allow read: if true;
+      allow write: if admin();
+    }
+    // Simulator subscriptions by email: the subscriber can read their own; only the owner grants or ends them.
+    match /subs/{em} {
+      allow read: if admin() || (signedIn() && request.auth.token.email != null && request.auth.token.email.lower() == em);
+      allow write: if admin();
+    }
+
     // Accounts the owner has banned: they can no longer write anything.
     match /blocked/{em} {
       allow read: if admin() || (signedIn() && request.auth.token.email != null && request.auth.token.email.lower() == em);

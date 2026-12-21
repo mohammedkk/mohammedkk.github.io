@@ -68,9 +68,39 @@ function nagShow() {
 }
 const SEEN = "mhk-signed";
 const seen = () => { try { return localStorage.getItem(SEEN) === "1"; } catch (e) { return false; } };
+/* ---------- simulator subscriptions ----------
+   The owner marks some simulators as paid (config/sims.paid in the portal project). A paid simulator opens for the owner,
+   approved teachers and accounts whose subscription (subs/{email}.until) has not ended; everyone else sees the offer.
+   The list and the subscription are kept on the device, so a subscriber keeps access offline. */
+const SIM_KEY = (() => { const m = PATH.match(/^\/(vlab)\/([^/]+)\//) || PATH.match(/^\/(sim)\/([^/.]+)/); return m ? m[1] + "/" + m[2] : ""; })();
+const WA = "9647809908166", PRICE = ["1$ شهرياً", "$1 a month"];
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+async function simAccess(u) {
+  if (!SIM_KEY) return {ok: true};
+  const em = (u.email || "").toLowerCase();
+  let paid = lsGet("mhk-paid");
+  if (db && navigator.onLine) { try { const c = await db.collection("config").doc("sims").get(); paid = (c.exists && c.data().paid) || []; lsSet("mhk-paid", paid); } catch (e) {} }
+  if (!paid || !paid.includes(SIM_KEY)) return {ok: true};
+  if (OWNERS.includes(em)) return {ok: true};
+  try { if (localStorage.getItem("mhk-role:" + em) === "tch") return {ok: true}; } catch (e) {}
+  let until = lsGet("mhk-sub:" + em) || 0;
+  if (db && navigator.onLine) { try { const s = await db.collection("subs").doc(em).get(); until = s.exists && s.data().until ? s.data().until.toMillis() : 0; lsSet("mhk-sub:" + em, until); } catch (e) {} }
+  return until > Date.now() ? {ok: true} : {ok: false, until};
+}
+function lockPaid(u, until) {
+  document.documentElement.classList.add("mhk-locked");
+  const em = u.email || "", msg = encodeURIComponent(`أرغب بالاشتراك في محاكيات بوابة الهندسة الكهربائية (${PRICE[0]}). بريدي في التطبيق: ${em}`);
+  overlay(`<div class="mhk-ic">🔐</div><h2>${bi("هذه المحاكاة ضمن الاشتراك", "This simulator is for subscribers")}</h2>
+    <p>${until ? bi(`انتهى اشتراكك في ${new Date(until).toLocaleDateString("ar-IQ")}. جدّده لتستمر.`, `Your subscription ended on ${new Date(until).toLocaleDateString("en-GB")}. Renew to continue.`)
+      : bi(`الاشتراك <b>${PRICE[0]}</b> ويفتح كل المحاكيات المدفوعة. بعض المحاكيات مجانية للجميع.`, `The subscription is <b>${PRICE[1]}</b> and opens every paid simulator. Some simulators are free for everyone.`)}</p>
+    <div class="mhk-bt"><a class="mhk-go" href="https://wa.me/${WA}?text=${msg}" target="_blank" rel="noopener">${bi("اشترك عبر واتساب", "Subscribe on WhatsApp")}</a>
+    <a class="mhk-lt" href="/vlab/">${bi("المحاكيات المجانية", "Free simulators")}</a><a class="mhk-lt" href="/">${bi("الرئيسية", "Home")}</a></div>
+    <p style="font-size:13px;margin-top:12px">${bi("بعد الدفع يفعّل المُعِدّ اشتراكك على بريدك، فتفتح المحاكاة مباشرة.", "After payment the owner activates it on your email.")}</p>`);
+}
 function gate(u) {
   try { if (u) localStorage.setItem(SEEN, "1"); else if (navigator.onLine) localStorage.removeItem(SEEN); } catch (e) {}
-  if (SIM) { if (u) closeOverlay(); else lockSim("out"); return; }
+  if (SIM) { if (!u) { lockSim("out"); return; } simAccess(u).then(a => a.ok ? closeOverlay() : lockPaid(u, a.until)).catch(() => closeOverlay()); return; }
   if (NO_NAG) return;
   if (u) nagStop(); else if (!nagT && !nagOn) nagSchedule(NAG_FIRST);
 }
@@ -138,7 +168,7 @@ const acc = $("acc");
 const OWNERS = ["mhmdhmazahkut@gmail.com", "mohammad.hamzah@uowasit.edu.iq"];
 const ROLES = {own: ["المالك", "Owner", "#7a2fb8"], tch: ["أستاذ", "Teacher", "#1f57c8"], stu: ["طالب", "Student", "#1f7a5a"], pst: ["طالب · قيد الموافقة", "Student · pending", "#8a6d1f"],
   ptc: ["أستاذ · قيد الموافقة", "Teacher · pending", "#8a6d1f"], ban: ["محظور", "Banned", "#b3261e"], sub: ["مشترك", "Subscriber", "#5f6b73"]};
-const roleBadge = r => { const x = ROLES[r] || ROLES.sub; return `<span class="rbadge" style="display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;font-size:.78em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
+const roleBadge = r => { if (!r || r === "sub") return ""; const x = ROLES[r]; return `<span class="rbadge" style="display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;font-size:.78em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
 const roleKey = u => "mhk-role:" + (u.email || "").toLowerCase();
 async function roleOf(u) {
   const em = (u.email || "").toLowerCase();

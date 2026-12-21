@@ -99,7 +99,7 @@
   (document.querySelector("main") || document.body).prepend(bar);
   const ROLES = {own: ["المالك", "Owner", "#7a2fb8"], tch: ["أستاذ", "Teacher", "#1f57c8"], stu: ["طالب", "Student", "#1f7a5a"], pst: ["طالب · قيد الموافقة", "Student · pending", "#8a6d1f"],
     ptc: ["أستاذ · قيد الموافقة", "Teacher · pending", "#8a6d1f"], ban: ["محظور", "Banned", "#b3261e"], sub: ["مشترك", "Subscriber", "#5f6b73"]};
-  const badge = r => { const x = ROLES[r] || ROLES.sub; return `<span class="rbadge" style="display:inline-block;padding:1px 8px;border-radius:999px;font-size:.85em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
+  const badge = r => { if (!r || r === "sub") return ""; const x = ROLES[r]; return `<span class="rbadge" style="display:inline-block;padding:1px 8px;border-radius:999px;font-size:.85em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
   X.roleOf = async u => {
     const em = low(u.email); if (X.ADMINS.includes(em)) return "own";
     const d = ea.firestore(), g = c => d.collection(c).doc(em).get().then(x => x.exists ? x.data() : null).catch(() => null);
