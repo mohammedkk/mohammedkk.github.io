@@ -32,7 +32,7 @@ service cloud.firestore {
     match /users/{uid}/{col}/{lab} {
       allow read, delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && notBlocked() && request.auth.uid == uid
-        && col in ['progress', 'notes'] && lab.size() <= 20
+        && col in ['progress', 'notes', 'usage'] && lab.size() <= 20
         && (col != 'notes' || (request.resource.data.text is string && request.resource.data.text.size() <= 5000));
     }
 
