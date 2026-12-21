@@ -857,6 +857,14 @@ def write_sw(teach):
             if hp.exists():
                 assets += re.findall(r'(?:src|href)="(/hub/[\w-]+\.(?:js|css)\?v=\w+)"', hp.read_text(encoding="utf-8"))
         assets = list(dict.fromkeys(assets))
+    # every file a saved page asks for, exactly as it asks for it (with its ?v= stamp), so each page opens complete
+    # with no connection: My page with its profile sections, the exam pages, work groups, ...
+    for u in pages:
+        hp = ROOT / (u.lstrip("/") + ("index.html" if u.endswith("/") else ""))
+        if not hp.exists(): continue
+        for a in re.findall(r'(?:src|href)="(/[^"#?]+\.(?:js|css|png|webp|jpg|svg|json)(?:\?v=\w+)?)"', hp.read_text(encoding="utf-8")):
+            if (ROOT / a.split("?")[0].lstrip("/")).exists(): assets.append(a)
+    assets = list(dict.fromkeys(assets))
     urls = pages + assets
     h = hashlib.sha1()
     for u in pages[1:]: h.update((ROOT / (u.lstrip("/") + ("index.html" if u.endswith("/") else ""))).read_bytes())
@@ -900,8 +908,8 @@ self.addEventListener('fetch',e=>{
   }
   const cdn=['fonts.googleapis.com','fonts.gstatic.com','www.gstatic.com'].includes(u.hostname);
   if(u.origin===location.origin||cdn){
-    // saved copy at once, refreshed in the background
-    e.respondWith(caches.match(r).then(hit=>{const net=fetch(r).then(res=>put(r,res)).catch(()=>hit);return hit||net}));
+    // saved copy at once, refreshed in the background; with no connection and no exact copy, the same file saved under another ?v= stamp
+    e.respondWith(caches.match(r).then(hit=>{const net=fetch(r).then(res=>put(r,res)).catch(()=>hit||caches.match(r,{ignoreSearch:true}).then(x=>x||Response.error()));return hit||net}));
   }
 });
 """ % (json.dumps(cache), json.dumps({"n": vd["n"], "date": vd.get("date", "")}), json.dumps(urls, ensure_ascii=False))
