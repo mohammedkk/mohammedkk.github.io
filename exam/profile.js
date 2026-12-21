@@ -235,6 +235,8 @@
 
   // ---------- the profile card ----------
   function drawCard(el, p, mine) {
+    // my own card carries my name and photo: the account card above keeps only email, badges and sign-out
+    if (mine) { const h = document.querySelector(".ahead"); if (h) h.classList.add("ahead-slim"); }
     el.innerHTML = `<div class="card"><div class="pf-head">${avatar(p, 92)}<div style="flex:1;min-width:200px">
       <h2 style="margin:0">${esc(p.name || "")} ${badge(p.role)}</h2>
       <div class="pf-h">@${esc(p.handle || "—")}</div>
@@ -274,9 +276,11 @@
           .concat(p.role === "tch" ? [["title", "اللقب العلمي", "Academic title"]] : [["stage", "المرحلة", "Year"], ["section", "الشعبة", "Group"], ["sno", "الرقم الجامعي", "Student number"]])
           .map(([k, a, e]) => pickField(k, a, e, p[k] || "")).join("")}</div>
       <label style="margin-top:10px">${bi("النبذة (بايو)", "Bio")}<textarea id="pf-bio" rows="3" maxlength="300">${esc(p.bio || "")}</textarea></label>
+      <div id="pf-phone"></div>
       <div class="row" style="margin-top:10px"><button class="btn" type="button" id="pf-save">${bi("حفظ", "Save")}</button><button class="btn ghost" type="button" id="pf-cancel">${bi("إلغاء", "Cancel")}</button></div>
       <p class="msg" id="pf-m" hidden></p></div>`;
     wirePicks($("pf-dlg"));
+    if (window.MHKPhone) window.MHKPhone.row($("pf-phone"));
     const say = (h, ok) => { const m = $("pf-m"); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
     $("pf-file").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { photo = await shrink(f); $("pf-av").innerHTML = avatar({photo, name: p.name}, 72); } catch (x) { say(bi("تعذّرت قراءة الصورة.", "Could not read the image.")); } };
     $("pf-nophoto").onclick = () => { photo = ""; $("pf-av").innerHTML = avatar({name: p.name}, 72); };

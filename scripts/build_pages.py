@@ -513,7 +513,7 @@ def account_page(teach):
     # one personal page: the old "My profile" (exam/me.html) now lives here, each section shown by the account's role
     head = f'''<meta name="robots" content="noindex">
 <link rel="stylesheet" href="/exam/exam.css?v={ver('exam/exam.css')}">
-<style>#ex-acct{{display:none}}#me-wrap.ex{{max-width:none;margin:0;padding:0}}#acct-root .card{{background:var(--bg);margin:14px 0 0}}#me-wrap>div:not(:empty),#me-prof:not(:empty),#me-chat:not(:empty),#me-team:not(:empty){{margin-top:14px}}</style>
+<style>#ex-acct{{display:none}}.ahead.ahead-slim #a-av,.ahead.ahead-slim .anm{{display:none}}.ahead.ahead-slim{{padding:12px 18px}}#me-wrap.ex{{max-width:none;margin:0;padding:0}}#acct-root .card{{background:var(--bg);margin:14px 0 0}}#me-wrap>div:not(:empty),#me-prof:not(:empty),#me-chat:not(:empty),#me-team:not(:empty){{margin-top:14px}}</style>
 '''
     return page("account.html", "صفحتي | My page – بوابة الهندسة الكهربائية", "Your page: profile, role, messages, classes, marks, lab progress and notes.", body, None,
                 [("الرئيسية", "Home", "/"), ("صفحتي", "My page", None)], head)

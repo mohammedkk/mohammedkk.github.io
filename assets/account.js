@@ -682,8 +682,8 @@ function phoneCard(u) {
   const H = `<h2 style="margin-top:0">📱 ${bi("توثيق الحساب برقم الهاتف", "Phone number")} <small style="font-weight:500;color:var(--mute)">${bi("(اختياري)", "(optional)")}</small></h2>`;
   const chip = h => { const v = $("a-ver"); if (v) { const o = v.querySelector(".phchip"); if (o) o.remove(); v.insertAdjacentHTML("beforeend", ` <span class="chip phchip">${h}</span>`); } };
   const open = (pre, note) => { phonePanel(c, u, {phone: pre || "", ok: v => { if (!v) setTimeout(() => phoneCard(u), 1500); }}); if (note) c.insertAdjacentHTML("afterbegin", note); };
-  const ok = (p, via) => { c.innerHTML = H + `<p style="margin:0">${bi("رقمك موثَّق ✓", "Your number is confirmed ✓")} <bdi dir="ltr">${esc(p)}</bdi> <small style="color:var(--mute)">(${via === "wa" ? "WhatsApp" : "SMS"})</small></p><button class="lnk" type="button" id="a-phch">${bi("تغيير الرقم", "Change number")}</button>`;
-    chip(bi("الهاتف موثَّق ✓", "Phone verified ✓")); $("a-phch").onclick = () => open(""); };
+  // confirmed: no card, the "Phone verified" chip beside the email says it; the number is changed from "Edit profile"
+  const ok = (p, via) => { c.remove(); chip(`<span title="${esc(p)} (${via === "wa" ? "WhatsApp" : "SMS"})">${bi("الهاتف موثَّق ✓", "Phone verified ✓")}</span>`); };
   if (u.phoneNumber) { ok(u.phoneNumber, "sms"); return; }
   if (!db) { open(""); return; }
   c.innerHTML = H + `<p class="note">…</p>`;
@@ -697,6 +697,19 @@ function phoneCard(u) {
     else open(x ? x.phone : "", x && x.status === "no" ? `<p class="msg err" style="margin:0 0 8px">${bi("لم يُقبل طلب التوثيق السابق. تأكد أن الرسالة تُرسَل من الرقم نفسه ثم أعد المحاولة.", "Your last check wasn't accepted. Make sure the message comes from the same number, then try again.")}</p>` : "");
   }).catch(() => open(""));
 }
+
+// the phone line inside "Edit profile": shows the number and lets it be changed; a new number is confirmed again (SMS or WhatsApp)
+window.MHKPhone = {async row(el) {
+  const u = auth.currentUser; if (!u || !el) return;
+  let cur = u.phoneNumber || "", st = cur ? "ok" : "";
+  if (!cur && db) try { const d = await db.collection("phones").doc(u.uid).get(); if (d.exists) { cur = d.data().phone || ""; st = d.data().status || ""; } } catch (e) {}
+  const state = st === "ok" ? `<span style="color:#1f8a4c">✓ ${bi("موثَّق", "verified")}</span>` : st === "pending" ? `⏳ ${bi("قيد التوثيق", "being checked")}` : st === "no" ? bi("لم يُقبل", "not accepted") : "";
+  el.innerHTML = `<div class="row" style="margin-top:14px;align-items:center;flex-wrap:wrap;gap:8px"><b style="flex:1">📱 ${bi("رقم الهاتف", "Phone number")} <small style="font-weight:500;opacity:.75">${bi("(اختياري)", "(optional)")}</small>: ${cur ? `<bdi dir="ltr">${esc(cur)}</bdi> ${state}` : bi("لا يوجد", "none")}</b>
+    <button class="btn ghost" type="button" id="pf-phb" style="flex:none">${cur ? bi("تغيير الرقم", "Change number") : bi("إضافة رقم وتوثيقه", "Add and confirm a number")}</button></div>
+    <p class="note" style="margin:4px 0 0">${bi("الرقم الجديد يُوثَّق من جديد برسالة SMS أو عبر واتساب، وتبقى علامة «الهاتف موثَّق» حين يُقبل.", "A new number is confirmed again by SMS or WhatsApp; the “Phone verified” mark shows once accepted.")}</p><div id="pf-php"></div>`;
+  el.querySelector("#pf-phb").onclick = () => { const h = el.querySelector("#pf-php"); h.style.marginTop = "10px";
+    phonePanel(h, u, {phone: "", ok: v => setTimeout(() => { phoneCard(u); if (!v) window.MHKPhone.row(el); }, 1200)}); };
+}};
 
 /* ---------- account page: the account's status and the way to become a student or a teacher ---------- */
 function roleCard(u) {
