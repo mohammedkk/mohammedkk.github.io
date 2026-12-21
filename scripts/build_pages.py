@@ -148,6 +148,9 @@ def sync_sitenav():
         t2 = re.sub(r"/assets/alerts\.js\?v=\w+", "/assets/alerts.js?v=" + ver("assets/alerts.js"), t2)
         t2 = re.sub(r"/assets/bell\.js\?v=\w+", "/assets/bell.js?v=" + ver("assets/bell.js"), t2)
         if t2 != t: p.write_text(t2, encoding="utf-8")
+    ix0 = ROOT / "index.html"; t = ix0.read_text(encoding="utf-8")
+    t2 = re.sub(r"/assets/challenges\.js\?v=\w+", "/assets/challenges.js?v=" + ver("assets/challenges.js"), t)
+    if t2 != t: ix0.write_text(t2, encoding="utf-8")
     js = "global.window={};require(process.argv[1]);process.stdout.write(window.SiteNav.html(true))"
     items = subprocess.run(["node", "-e", js, str(ROOT / "assets" / "sitenav.js")], capture_output=True, text=True, check=True).stdout
     ix = ROOT / "index.html"; t = ix.read_text(encoding="utf-8")
@@ -516,6 +519,14 @@ def account_page(teach):
                 [("الرئيسية", "Home", "/"), ("صفحتي", "My page", None)], head)
 
 
+def challenges_page():
+    body = f"""<h1>🏆 <span lang="ar">التحديات والجوائز والمشاكل العالمية</span><span lang="en">Challenges, prizes and global problems</span></h1>
+<p class="lead"><span lang="ar">مسابقات وجوائز تطرحها شركات ومؤسسات في الكهرباء والإلكترونيك والطاقة والاتصالات، ومسابقات طلابية، ومشاكل عالمية رُصدت لها جوائز مالية. القائمة تُحدَّث تلقائياً كل يوم من صفحات الشركات والمنصات.</span><span lang="en">Competitions and prizes from companies and institutions in electrical, electronic, energy and communications engineering, student competitions, and global problems with cash prizes. Updated automatically every day.</span></p>
+<div id="chx-root"><p>…</p></div>
+<script defer src="/assets/challenges.js?v={ver('assets/challenges.js')}"></script>"""
+    return page("challenges/", "التحديات والجوائز | Challenges and prizes – بوابة الهندسة الكهربائية", "Open challenges, prizes and global problems in electrical and electronic engineering, checked daily.", body, None,
+                [("الرئيسية", "Home", "/"), ("التحديات والجوائز", "Challenges and prizes", None)], "")
+
 def team_page():
     body = f"""<div id="team-root"><div class="card"><p>…</p></div></div>
 <script defer src="/exam/lib/qrcode.min.js"></script>
@@ -835,8 +846,8 @@ def del003_page():
 
 def write_sw(teach):
     arts = load_articles()
-    pages = ["/", "/team/", "/exam/", "/exam/teacher.html", "/exam/me.html", "/vlab/", "/vlab/machines/", "/vlab/comm/", "/vlab/del003/", "/vlab/net/", "/vlab/fund/"] + [f"/vlab/{x[0]}/" for x in XLABS if x[1]] + ["/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
-    assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/bell.js?v={ver('assets/bell.js')}", f"/assets/alerts.js?v={ver('assets/alerts.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", f"/assets/sitenav.js?v={ver('assets/sitenav.js')}", f"/assets/vlab-engine.js?v={ver('assets/vlab-engine.js')}", f"/assets/vlab-logic.js?v={ver('assets/vlab-logic.js')}", f"/assets/mlab.js?v={ver('assets/mlab.js')}", f"/assets/clab.js?v={ver('assets/clab.js')}", f"/assets/dlab.js?v={ver('assets/dlab.js')}", f"/assets/flab.js?v={ver('assets/flab.js')}", f"/assets/nlab.js?v={ver('assets/nlab.js')}", f"/assets/xlab-core.js?v={ver('assets/xlab-core.js')}", f"/assets/xlab-report.js?v={ver('assets/xlab-report.js')}", f"/assets/schem.js?v={ver('assets/schem.js')}"] + [f"/assets/{x[1]}.js?v={ver('assets/' + x[1] + '.js')}" for x in XLABS if x[1]] + [
+    pages = ["/", "/team/", "/challenges/", "/exam/", "/exam/teacher.html", "/exam/me.html", "/vlab/", "/vlab/machines/", "/vlab/comm/", "/vlab/del003/", "/vlab/net/", "/vlab/fund/"] + [f"/vlab/{x[0]}/" for x in XLABS if x[1]] + ["/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
+    assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/bell.js?v={ver('assets/bell.js')}", f"/assets/alerts.js?v={ver('assets/alerts.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", f"/assets/sitenav.js?v={ver('assets/sitenav.js')}", f"/assets/challenges.js?v={ver('assets/challenges.js')}", "/assets/challenges.json", f"/assets/vlab-engine.js?v={ver('assets/vlab-engine.js')}", f"/assets/vlab-logic.js?v={ver('assets/vlab-logic.js')}", f"/assets/mlab.js?v={ver('assets/mlab.js')}", f"/assets/clab.js?v={ver('assets/clab.js')}", f"/assets/dlab.js?v={ver('assets/dlab.js')}", f"/assets/flab.js?v={ver('assets/flab.js')}", f"/assets/nlab.js?v={ver('assets/nlab.js')}", f"/assets/xlab-core.js?v={ver('assets/xlab-core.js')}", f"/assets/xlab-report.js?v={ver('assets/xlab-report.js')}", f"/assets/schem.js?v={ver('assets/schem.js')}"] + [f"/assets/{x[1]}.js?v={ver('assets/' + x[1] + '.js')}" for x in XLABS if x[1]] + [
               f"/assets/search-index.json?v={ver('assets/search-index.json')}", "/manifest.webmanifest",
               "/icons/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/icons/qr-android.svg", "/icons/qr-ios.svg", FONT_CSS] + FB_SDK
     # pictures the simulators and their cards draw, so the simulators look the same with no connection
@@ -935,6 +946,7 @@ def main():
     (ROOT / "admin.html").write_text(admin_page(teach), encoding="utf-8")
     (ROOT / "app.html").write_text(app_page(), encoding="utf-8")
     (ROOT / "account.html").write_text(account_page(teach), encoding="utf-8")
+    (ROOT / "challenges").mkdir(exist_ok=True); (ROOT / "challenges" / "index.html").write_text(challenges_page(), encoding="utf-8")
     (ROOT / "team").mkdir(exist_ok=True); (ROOT / "team" / "index.html").write_text(team_page(), encoding="utf-8")
     # Course list on the home page points at the lab pages.
     idx = (ROOT / "index.html").read_text(encoding="utf-8")
@@ -949,6 +961,7 @@ def main():
     if (ROOT / "hub" / "index.html").exists():
         urls += [("hub/", "0.9", "weekly")] + [("hub/" + q.name + "/", "0.8", "weekly") for q in sorted((ROOT / "hub").iterdir()) if q.is_dir() and (q / "index.html").exists()]
     if (ROOT / "sim" / "advanced.html").exists(): urls.append(("sim/advanced.html", "0.7", "monthly"))
+    urls.append(("challenges/", "0.8", "daily"))
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
         f"  <url><loc>{SITE}/{u}</loc><lastmod>{TODAY}</lastmod><changefreq>{f}</changefreq><priority>{p}</priority></url>\n" for u, p, f in urls) + "</urlset>\n"
     (ROOT / "sitemap.xml").write_text(sm, encoding="utf-8")

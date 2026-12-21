@@ -26,6 +26,8 @@ const MENU = [
     ["/#journals", "المجلات العلمية", "Scientific journals"],
     ["/#comms", "بحوث الاتصالات", "Communications research"],
     ["/#discoveries", "أحدث الاكتشافات", "Latest discoveries"],
+    ["/challenges/", "🏆 التحديات والجوائز", "🏆 Challenges & prizes"],
+    ["/challenges/#problems", "🌍 مشاكل عالمية تنتظر حلاً", "🌍 Global problems to solve"],
     ["/hub/#references", "المراجع العلمية", "Scientific references"],
     ["/library.html", "المكتبة", "Library"],
     ["/articles/", "المقالات", "Articles"],
