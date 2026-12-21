@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=507ad6a3"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=f974edc6"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=206dcd00"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = ["mhmdhmazahkut@gmail.com", "mohammad.hamzah@uowasit.edu.iq"];
@@ -328,6 +328,13 @@ async function linkExam(em, pw) {
   catch (e) { if (!/invalid-credential|user-not-found|invalid-login/.test((e && e.code) || "")) return; }
   try { const c = await a.createUserWithEmailAndPassword(em, pw); await c.user.sendEmailVerification({url: location.origin + "/account.html"}).catch(() => {}); } catch (e) {}
 }
+// Google: the same Google access token signs in the exam account too, so the person has one sign-in and a profile page from the start
+async function linkExamGoogle(c) {
+  try { const t = c && c.credential && c.credential.accessToken, ea = examApp(); if (!t || !ea || c.credential.providerId !== "google.com") return;
+    const r = await ea.auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(null, t));
+    if ((r.user.email || "").toLowerCase() !== (c.user.email || "").toLowerCase()) await ea.auth().signOut(); } catch (e) {}
+}
+const linkExamGoogleSoon = c => Promise.race([linkExamGoogle(c), new Promise(r => setTimeout(r, 6000))]);
 const linkExamSoon = (em, pw) => Promise.race([linkExam(em, pw).catch(() => {}), new Promise(r => setTimeout(r, 6000))]);
 let roleLinked = false;
 async function roleOf(u) {
@@ -491,7 +498,7 @@ function loginPage() {
     try { await u.linkWithCredential(pc.cred); say(bi("تم ربط حساب " + pc.n + " بحسابك. من الآن تستطيع الدخول بأيٍّ منهما.", "Your " + pc.n + " account is now linked; you can sign in with either."), true); } catch (x) { if (x && x.code !== "auth/provider-already-linked") say(errMsg(x)); } };
   const go = async k => {
     const p = SSO[k][1](); say(bi("جارٍ فتح نافذة " + NAME[k] + "…", "Opening " + NAME[k] + "…"), true);
-    try { const c = await auth.signInWithPopup(p); const had = !!pending; await linkPending(c.user);
+    try { const c = await auth.signInWithPopup(p); await linkExamGoogleSoon(c); const had = !!pending; await linkPending(c.user);
       if (c.additionalUserInfo && c.additionalUserInfo.isNewUser && !c.user.phoneNumber) { say(bi("أهلاً بك! تم إنشاء حسابك.", "Welcome! Your account is ready."), true); phoneStep(c.user); return; }
       setTimeout(() => location.href = nextUrl(), had ? 2200 : 0); }
     catch (x) {
@@ -510,7 +517,7 @@ function loginPage() {
     }
   };
   btns.forEach(b => b.onclick = () => go(b.dataset.p));
-  auth.getRedirectResult().then(async c => { if (!c || !c.user) return; await linkPending(c.user);
+  auth.getRedirectResult().then(async c => { if (!c || !c.user) return; await linkExamGoogleSoon(c); await linkPending(c.user);
     if (c.additionalUserInfo && c.additionalUserInfo.isNewUser && !c.user.phoneNumber) phoneStep(c.user); }).catch(x => { if (x && x.code) say(errMsg(x)); });
   auth.onAuthStateChanged(u => { $("lsigned").hidden = !u || phoneOn; $("lform").hidden = !!u; if (u) $("lwho").textContent = nameOf(u) + " · " + (u.email || ""); });
   $("lout").onclick = () => auth.signOut();

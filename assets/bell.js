@@ -49,6 +49,36 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
   const boot = () => { if (!ready()) return setTimeout(boot, 400); start(); };
   function examApp() { try { return firebase.app("exam"); } catch (e) { try { return firebase.initializeApp(EXAMCFG, "exam"); } catch (x) { return null; } } }
 
+  /* ---------- a page for everyone ----------
+     The profile (profiles/{uid}, read by the owner's lists, classes, groups and chats) used to be made only when the person
+     opened «صفحتي». Now it is made on any page the first time they are signed in, so a click on any user opens their page.
+     Opening «صفحتي» later fills in the rest (photo, academic details, hours and level). */
+  const OWN = ["mhmdhmazahkut@gmail.com", "mohammad.hamzah@uowasit.edu.iq"];
+  let made = false;
+  async function makeProfile(ea, eu, su) {
+    if (made || !navigator.onLine) return; made = true;
+    const db = ea.firestore(), em = low(eu.email), FV = firebase.firestore.FieldValue;
+    try {
+      const [t, a] = await Promise.all([db.collection("teachers").doc(em).get().catch(() => null), db.collection("approved").doc(em).get().catch(() => null)]);
+      const role = OWN.includes(em) ? "own" : t && t.exists ? "tch" : a && a.exists ? "stu" : "sub";
+      const rec = role === "tch" ? t.data() : role === "stu" ? a.data() : {};
+      let name = String((rec && rec.name) || (() => { try { return localStorage.getItem("mhk-pname:" + em) || ""; } catch (e) { return ""; } })() || su.displayName || eu.displayName || em.split("@")[0]).trim().slice(0, 80);
+      const base = autoHandle(em);
+      let handle = "";
+      for (let i = 0; i < 6 && !handle; i++) {
+        const h = i ? (base.slice(0, 15) + Math.floor(Math.random() * 9000 + 1000)).slice(0, 20) : base, ref = db.collection("handles").doc(h);
+        try { if (await db.runTransaction(async tx => { const d = await tx.get(ref); if (d.exists) return d.data().uid === eu.uid; tx.set(ref, {uid: eu.uid}); return true; })) handle = h; } catch (e) {}
+      }
+      const created = su.metadata && su.metadata.creationTime ? new Date(su.metadata.creationTime) : new Date();
+      const p = {email: em, name, handle, bio: "", role, joined: created, lastSeen: FV.serverTimestamp()};
+      const MAP = {univ: ["univ", "inst", "institution"], college: ["college"], dept: ["dept"], spec: ["spec"], stage: ["stage"], section: ["section"], sno: ["sno"], title: ["title"]};
+      Object.keys(MAP).forEach(k => { const v = rec && MAP[k].map(x => rec[x]).find(Boolean); if (v) p[k] = String(v).slice(0, 100); });
+      const ref = db.collection("profiles").doc(eu.uid);
+      // only if it still does not exist (another tab may have made it meanwhile)
+      await db.runTransaction(async tx => { const d = await tx.get(ref); if (!d.exists) tx.set(ref, p); });
+    } catch (e) { console.warn("profile", e && e.code || e); }
+  }
+
   /* ---------- who I am: label and photo ---------- */
   const autoHandle = em => low(em).split("@")[0].replace(/[^a-z0-9_.]/g, "").slice(0, 16).padEnd(3, "0");
   // a handle the person chose (not the one made from the email at first sign-in)
@@ -240,7 +270,8 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
       const eu = await new Promise(res => { const off = ea.auth().onAuthStateChanged(x => { off(); res(x); }, () => res(null)); });
       if (!eu || low(eu.email) !== em || SU !== u) { placeBell(); return; }
       EU = eu; linked = true;
-      try { const p = (await ea.firestore().collection("profiles").doc(eu.uid).get()).data() || {};
+      try { const pd = await ea.firestore().collection("profiles").doc(eu.uid).get(); if (!pd.exists) makeProfile(ea, eu, u);
+        const p = pd.data() || {};
         const label = chosen(p.handle, em) ? "@" + p.handle : shortName(p.name || u.displayName || em.split("@")[0]);
         setMe(label, (typeof p.photo === "string" && /^data:image\//.test(p.photo) ? p.photo : "") || gPhoto(u));
       } catch (e) {}

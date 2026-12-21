@@ -301,8 +301,28 @@ async function openProfile(uid, em) {
     if (uid) { const d = await T.db.collection("profiles").doc(uid).get(); p = d.exists ? d.data() : null; }
     if (!p && em) { const q = await T.db.collection("profiles").where("email", "==", lowE(em)).limit(1).get(); p = q.empty ? null : q.docs[0].data(); }
     if (p && p.handle) { if (w) w.location.href = "/account.html?u=" + encodeURIComponent(p.handle); else location.href = "/account.html?u=" + encodeURIComponent(p.handle); return; }
-    if (w) w.close(); alert(ar() ? "لم يفتح هذا الشخص صفحته الشخصية بعد، فلا يوجد له ملف." : "This person has not opened their profile page yet.");
+    if (w) w.close(); basicCard(em);
   } catch (e) { if (w) w.close(); alert(e.code || String(e)); }
+}
+// no profile yet (made the next time they open any page signed in): show what the app account already knows
+function basicCard(em) {
+  em = lowE(em || ""); const r = (T.urows || []).find(x => x.em === em) || {em, name: "", seen: 0, use: 0, role: "sub"};
+  const RL = {own: bi("المالك", "Owner"), tch: bi("أستاذ", "Teacher"), stu: bi("طالب", "Student"), sub: bi("مستخدم", "User"), ban: bi("محظور", "Banned")};
+  const sub = (T.subs || {})[em], lv = (r.role === "stu" || r.role === "tch") && SN() ? SN().levelBadge(r.role, r.use) : "";
+  const old = $("mhk-basic"); if (old) old.remove();
+  document.body.insertAdjacentHTML("beforeend", `<div id="mhk-basic" style="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px">
+  <div class="card" style="max-width:420px;width:100%;margin:0;position:relative">
+    <button type="button" class="btn ghost" data-x style="position:absolute;top:8px;inset-inline-end:8px;min-height:30px;padding:0 10px">✕</button>
+    <div style="display:flex;gap:12px;align-items:center"><span style="width:54px;height:54px;border-radius:50%;background:#0b4f6c;color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800">${esc((r.name || em)[0].toUpperCase())}</span>
+      <div><h3 style="margin:0">${esc(r.name || em.split("@")[0])}</h3><div style="opacity:.75;direction:ltr;text-align:start">${esc(em)}</div></div></div>
+    <table style="width:100%;margin-top:12px;border-collapse:collapse">
+      <tr><td style="opacity:.7;padding:4px 0">${bi("الصفة", "Role")}</td><td><b>${RL[r.role] || r.role}</b> ${lv}</td></tr>
+      <tr><td style="opacity:.7;padding:4px 0">${bi("الاتصال", "Online")}</td><td>${seenCell(r.seen)}</td></tr>
+      <tr><td style="opacity:.7;padding:4px 0">${bi("وقت الاستعمال", "Time in app")}</td><td>${SN() ? SN().usageText(r.use) : r.use + " min"}</td></tr>
+      <tr><td style="opacity:.7;padding:4px 0">${bi("الاشتراك", "Subscription")}</td><td>${sub > Date.now() ? bi("فعّال حتى ", "Active until ") + fmtDate(sub) : sub ? bi("منتهٍ", "Ended") : "—"}</td></tr></table>
+    <p class="msg" style="margin:12px 0 0">${bi("لم تُنشأ صفحته الشخصية بعد. تُنشأ تلقائياً أول مرة يفتح فيها أي صفحة من الموقع أو التطبيق وهو مسجّل الدخول، وبعدها يفتح اسمه صفحته الكاملة.", "Their profile page does not exist yet. It is made automatically the next time they open any page while signed in.")}</p>
+  </div></div>`);
+  const m = $("mhk-basic"); m.onclick = e => { if (e.target === m || e.target.closest("[data-x]")) m.remove(); };
 }
 function usersUI() {
   const say = (h, ok) => { const m = $("us-msg"); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
@@ -326,7 +346,7 @@ function usersUI() {
       fix(ap, "approved"); fix(tc, "teachers");
       try { const td = await T.db.collection("teacherDir").get(); fix(td, "teacherDir"); } catch (e) {}
       rows = us.docs.map(d => { const x = d.data(), em = lowE(x.email); return {em, name: PN.em[em] || x.name || "", seen: x.lastSeen ? x.lastSeen.toMillis() : 0, use: x.usageMin || 0,
-        role: X.ADMINS.includes(em) ? "own" : Bl.has(em) ? "ban" : Tc.has(em) ? "tch" : A.has(em) ? "stu" : "sub"}; }).filter(r => r.em).sort((a, b) => b.seen - a.seen);
+        role: X.ADMINS.includes(em) ? "own" : Bl.has(em) ? "ban" : Tc.has(em) ? "tch" : A.has(em) ? "stu" : "sub"}; }).filter(r => r.em).sort((a, b) => b.seen - a.seen); T.urows = rows;
       $("us-n").textContent = rows.length; const on = rows.filter(r => Date.now() - r.seen < ONLINE_MS).length;
       $("us-on").innerHTML = `🟢 ${bi("متصل الآن", "online now")}: <b>${on}</b>`; draw();
     } catch (e) { $("us-rows").innerHTML = `<tr><td colspan="4">${esc(e.code || String(e))}</td></tr>`; }
