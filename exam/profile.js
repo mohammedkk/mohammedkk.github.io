@@ -49,9 +49,16 @@
 .ch-b.me{align-self:flex-end;background:#0b4f6c;color:#fff;border-end-end-radius:4px}.ch-b.them{align-self:flex-start;background:rgba(127,127,127,.16);border-end-start-radius:4px}
 .ch-send{display:flex;gap:8px;padding:10px;border-top:1px solid rgba(127,127,127,.2)}.ch-send textarea{flex:1;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid rgba(127,127,127,.4);resize:none;background:transparent;color:inherit}
 .pf-dlg textarea,.pf-dlg input[type=text]{font:inherit;font-size:16px;padding:9px 11px;border-radius:10px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;width:100%;box-sizing:border-box}`;
+  style.textContent += `.lg-btn{font:inherit;font-size:.9em;font-weight:700;cursor:pointer;background:transparent;margin-inline-start:4px}
+.lg-dlg{width:min(640px,94vw);max-height:86vh;padding:0;border:1px solid rgba(127,127,127,.35);border-radius:16px;background:var(--card,var(--bg,#fff));color:inherit}.lg-dlg::backdrop{background:rgba(0,0,0,.55)}
+.lg-in{display:flex;flex-direction:column;max-height:86vh}.lg-top{display:flex;gap:10px;align-items:center;padding:14px 16px 8px}.lg-top h2{margin:0;flex:1;border:0;padding:0;font-size:1.15em}
+.lg-x{font:inherit;font-size:20px;line-height:1;background:transparent;border:0;color:inherit;cursor:pointer;padding:8px}.lg-tabs{display:flex;gap:8px;padding:0 16px 10px;flex-wrap:wrap}
+.lg-tabs button{font:inherit;font-size:.92em;padding:6px 14px;border-radius:999px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;cursor:pointer}.lg-tabs button.on{background:#0b4f6c;border-color:#0b4f6c;color:#fff}
+.lg-list{overflow:auto;border-top:1px solid rgba(127,127,127,.25);min-height:120px}.lg-it{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:start;font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px solid rgba(127,127,127,.18);padding:11px 16px;cursor:pointer}
+.lg-it:hover{background:rgba(127,127,127,.12)}.lg-it .t{flex:1;min-width:0}.lg-it .x{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:3px}.lg-d{font-size:.8em;font-weight:700;border-radius:999px;padding:1px 8px;color:#fff;white-space:nowrap}.lg-d.in{background:#1f7a5a}.lg-d.out{background:#1f57c8}`;
   document.head.appendChild(style);
 
-  let ME = null, MYP = null, unsubChats = null, unsubMsgs = null, seenT = null, openId = "";
+  let CHATS = [], ME = null, MYP = null, unsubChats = null, unsubMsgs = null, seenT = null, openId = "";
 
   // ---------- my role, worked out from the lists the rules check ----------
   async function myRole(u) {
@@ -169,13 +176,14 @@
     if (unsubChats) unsubChats();
     unsubChats = db.collection("chats").where("members", "array-contains", ME.uid).onSnapshot(async q => {
       const docs = q.docs.map(d => Object.assign({id: d.id}, d.data())).sort((a, b) => (toD(b.at) || 0) - (toD(a.at) || 0));
-      let tot = 0;
+      let tot = 0; CHATS = docs;
       const items = await Promise.all(docs.map(async c => { const other = c.members.find(x => x !== ME.uid), p = await profOf(other), n = (c.unread && c.unread[ME.uid]) || 0; tot += n;
         return `<div class="ch-it${c.id === openId ? " on" : ""}" data-u="${esc(other)}">${avatar(p, 40)}<div class="t"><div><b>${esc(p.name || "")}</b></div>
           <div style="opacity:.7;font-size:.88em">${c.by === ME.uid ? bi("أنت: ", "You: ") : ""}${esc((c.last || "").slice(0, 60))}</div></div>${n ? `<span class="ch-n">${n}</span>` : ""}</div>`; }));
       const list = $("ch-list"); if (!list) return;
       if (items.length) list.innerHTML = items.join("");
       list.querySelectorAll(".ch-it").forEach(it => it.onclick = () => openChatWith(it.dataset.u));
+      logBtn(tot);
       $("ch-tot").innerHTML = tot ? `<span class="ch-n">${tot}</span>` : "";
       try { document.title = (tot ? `(${tot}) ` : "") + document.title.replace(/^\(\d+\) /, ""); } catch (e) {}
     }, e => console.warn("chats", e.code || e));
@@ -217,6 +225,36 @@
     }, e => console.warn("msgs", e.code || e));
   }
 
+  // ---------- message log: the icon beside «البريد مؤكَّد / الهاتف موثَّق» lists every message, received and sent ----------
+  const LOG_CHATS = 25, LOG_EACH = 40;   // newest chats, and newest messages of each: keeps the reads small
+  function logBtn(n) {
+    const v = $("a-ver"); if (!v) return;
+    let b = $("lg-btn");
+    if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "lg-btn"; b.className = "chip lg-btn"; b.onclick = openLog; v.style.display = "inline"; v.after(" ", b); }
+    b.innerHTML = `✉️ ${bi("سجل الرسائل", "Message log")}${n ? ` <span class="ch-n">${n}</span>` : ""}`;
+  }
+  async function openLog() {
+    let d = $("lg-dlg"); if (d) d.remove();
+    d = document.createElement("dialog"); d.id = "lg-dlg"; d.className = "lg-dlg";
+    d.innerHTML = `<div class="lg-in"><div class="lg-top"><h2>✉️ ${bi("سجل الرسائل", "Message log")}</h2><button class="lg-x" type="button" aria-label="Close">✕</button></div>
+      <div class="lg-tabs"><button type="button" data-k="all" class="on">${bi("الكل", "All")}</button><button type="button" data-k="in">${bi("الواردة", "Received")}</button><button type="button" data-k="out">${bi("الصادرة", "Sent")}</button></div>
+      <div class="lg-list" id="lg-list"><p style="padding:16px;margin:0;opacity:.7">…</p></div></div>`;
+    document.body.appendChild(d); d.showModal();
+    d.querySelector(".lg-x").onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); }; d.onclose = () => d.remove();
+    const me = ME.uid; let failed = 0;
+    const rows = (await Promise.all(CHATS.slice(0, LOG_CHATS).map(async c => { const other = c.members.find(x => x !== me), p = await profOf(other);
+      try { const q = await db.collection("chats").doc(c.id).collection("m").orderBy("at", "desc").limit(LOG_EACH).get();
+        return q.docs.map(x => Object.assign({other, p, out: x.data().from === me}, x.data())); } catch (e) { failed++; return []; } }))).flat().sort((a, b) => (toD(b.at) || 0) - (toD(a.at) || 0));
+    const draw = k => { const list = d.querySelector("#lg-list"), rs = rows.filter(r => k === "all" || (k === "out") === r.out);
+      list.innerHTML = (failed ? `<p class="msg err" style="margin:10px 16px">${bi("تعذّر تحميل بعض المحادثات. تحقق من الاتصال ثم أعد الفتح.", "Some chats could not be loaded. Check your connection and open this again.")}</p>` : "")
+        + (rs.map(r => `<button class="lg-it" type="button" data-u="${esc(r.other)}">${avatar(r.p, 38)}<span class="t"><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="lg-d ${r.out ? "out" : "in"}">${r.out ? bi("صادرة", "Sent") : bi("واردة", "Received")}</span>
+          <b>${r.out ? bi("إلى", "To") : bi("من", "From")} ${esc(r.p.name || "")}</b><small style="opacity:.65;margin-inline-start:auto">${fmtTime(r.at)}</small></span><span class="x" style="display:block">${esc((r.text || "").slice(0, 400))}</span></span></button>`).join("")
+        || (failed ? "" : `<p style="padding:22px 16px;margin:0;opacity:.7;text-align:center">${bi("لا توجد رسائل بعد.", "No messages yet.")}</p>`));
+      list.querySelectorAll(".lg-it").forEach(b => b.onclick = () => { d.close(); openChatWith(b.dataset.u); chat.scrollIntoView({behavior: "smooth"}); }); };
+    d.querySelectorAll(".lg-tabs button").forEach(b => b.onclick = () => { d.querySelectorAll(".lg-tabs button").forEach(x => x.classList.toggle("on", x === b)); draw(b.dataset.k); });
+    draw((d.querySelector(".lg-tabs .on") || {dataset: {k: "all"}}).dataset.k);
+  }
+
   // ---------- teams: next update ----------
   const drawTeam = () => { team.innerHTML = `<div class="card" style="opacity:.85"><h2 style="margin-top:0">👥 ${bi("فِرَق العمل", "Teams")} <span class="tag">${bi("قريباً", "Coming soon")}</span></h2>
     <p style="margin:0">${bi("في التحديث القادم: طلاب المرحلة الثانية فما فوق يُنشئون فِرق عمل ويضيفون زملاءهم، وتظهر فرقك هنا.", "Next update: students from the second year up create teams and add classmates; your teams appear here.")}</p></div>`; };
@@ -244,7 +282,7 @@
   }
   auth.onAuthStateChanged(async u => {
     if (unsubChats) unsubChats(); if (unsubMsgs) unsubMsgs(); clearInterval(seenT); unsubChats = unsubMsgs = null;
-    prof.innerHTML = chat.innerHTML = team.innerHTML = ""; ME = MYP = null;
+    prof.innerHTML = chat.innerHTML = team.innerHTML = ""; ME = MYP = null; CHATS = []; if ($("lg-btn")) $("lg-btn").remove(); if ($("lg-dlg")) $("lg-dlg").close();
     if (!u) return;
     const ver = u.emailVerified || (u.providerData || []).some(p => p.providerId === "google.com"); if (!ver) return;
     const su = await X.siteUser.catch(() => null); if (!su || low(su.email) !== low(u.email)) return;
