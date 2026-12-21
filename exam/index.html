@@ -92,13 +92,13 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 
 <script src="/exam/lib/qrcode.min.js"></script>
 <script src="/exam/lib/jsQR.min.js"></script>
-<script src="/exam/exam-core.js?v=c8de506d"></script>
+<script src="/exam/exam-core.js?v=37fef7f0"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="/assets/alerts.js?v=507ad6a3"></script>
-<script src="/exam/exam-fb.js?v=d7ae9a82"></script>
-<script src="/exam/student.js?v=61c6b71d"></script>
+<script src="/exam/exam-fb.js?v=6a215bde"></script>
+<script src="/exam/student.js?v=f5a7ab09"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
 b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>

@@ -356,6 +356,8 @@ const drawBar = u => {
    WhatsApp: the person sends a 6-digit code from that number to the owner's WhatsApp; the owner confirms it in admin.html.
    Saved in phones/{uid} (see firestore.rules). */
 const OWNER_WA = "9647809908166";
+// the WhatsApp text: code and email for the owner to check, and a link that opens this very request in his dashboard
+const waMsg = (code, em, uid) => `توثيق حسابي في بوابة الهندسة الكهربائية\nالرمز: ${code}\nالبريد: ${em || ""}\n\nللمُعِدّ — قبول بضغطة:\n${location.origin}/admin.html?ph=${uid}#ad-ph`;
 const normPhone = s => { let d = String(s || "").replace(/[^\d+]/g, "");
   if (d.startsWith("00")) d = "+" + d.slice(2);
   if (/^0?7\d{9}$/.test(d)) d = "+964" + d.replace(/^0/, "");   // Iraqi mobile written locally: 07XX XXX XXXX
@@ -421,11 +423,11 @@ ${o.skip ? `<button class="lnk" type="button" id="ph-skip">${o.skip}</button>` :
     const b = q("ph-wa"); b.disabled = true;
     try {
       await db.collection("phones").doc(u.uid).set({phone: p, via: "wa", status: "pending", code, name: nameOf(u).slice(0, 60), email: (u.email || "").slice(0, 100), at: TS()});
-      const msg = `توثيق حسابي في بوابة الهندسة الكهربائية\nVerify my Electrical Engineering Hub account\nالرمز / Code: ${code}\nالبريد / Email: ${u.email || ""}`;
+      const msg = waMsg(code, u.email, u.uid);
       const w = q("ph-wbox"); w.hidden = false;
       w.innerHTML = `<p style="margin:10px 0 6px">${bi(`الخطوة الأخيرة: اضغط الزر وأرسل الرسالة كما هي <b>من الرقم نفسه</b> <bdi dir="ltr">${esc(p)}</bdi>. يتأكد المُعِدّ من الرقم ثم تظهر علامة ✓ في «صفحتي».`, `Last step: tap the button and send the message as it is <b>from the same number</b> <bdi>${esc(p)}</bdi>. The owner checks it and a ✓ then shows on “My page”.`)}</p>
 <a class="tbtn" style="background:#1f8a4c;border-color:#1f8a4c;justify-content:center;width:100%" target="_blank" rel="noopener" href="https://wa.me/${OWNER_WA}?text=${encodeURIComponent(msg)}">🟢 ${bi("افتح واتساب وأرسل الرمز", "Open WhatsApp and send the code")} <bdi dir="ltr">${code}</bdi></a>`;
-      say(bi("طلبك محفوظ وبانتظار رسالتك على واتساب.", "Saved; waiting for your WhatsApp message."), true);
+      say(bi("✅ حُفظ طلبك. أرسل رسالة الواتساب، ثم ينتظر طلبك موافقة المُعِدّ (يدوياً، عادة خلال ساعات). لا داعي لإعادة المحاولة؛ ستظهر علامة ✓ في «صفحتي» حين يُقبل.", "✅ Saved. Send the WhatsApp message; your request then waits for the owner to accept it (by hand, usually within hours). No need to retry; a ✓ shows on “My page” once accepted."), true);
       MHKA("phone", p + " · " + code); if (o.ok) o.ok("wa");
     } catch (x) { say(errMsg(x)); }
     b.disabled = false;
@@ -637,8 +639,8 @@ function phoneCard(u) {
   db.collection("phones").doc(u.uid).get().then(d => { const x = d.exists ? d.data() : null;
     if (x && x.status === "ok") ok(x.phone, x.via);
     else if (x && x.status === "pending" && x.via === "wa") {
-      const msg = `توثيق حسابي في بوابة الهندسة الكهربائية\nVerify my Electrical Engineering Hub account\nالرمز / Code: ${x.code}\nالبريد / Email: ${u.email || ""}`;
-      c.innerHTML = H + `<p class="msg ok" style="margin:0 0 8px">⏳ ${bi(`طلب توثيق الرقم <bdi dir="ltr">${esc(x.phone)}</bdi> عبر واتساب قيد المراجعة. إن لم ترسل الرسالة بعد فأرسلها من الرقم نفسه.`, `Your WhatsApp check for <bdi>${esc(x.phone)}</bdi> is under review. If you haven't sent the message yet, send it from that same number.`)}</p>
+      const msg = waMsg(x.code, u.email, u.uid);
+      c.innerHTML = H + `<p class="msg ok" style="margin:0 0 8px">⏳ ${bi(`طلبك لتوثيق الرقم <bdi dir="ltr">${esc(x.phone)}</bdi> وصل، وهو <b>بانتظار موافقة المُعِدّ</b>، فلا داعي لإعادته. إن لم ترسل رسالة الواتساب بعد فأرسلها من الرقم نفسه بالزر أدناه.`, `Your WhatsApp check for <bdi>${esc(x.phone)}</bdi> is under review. If you haven't sent the message yet, send it from that same number.`)}</p>
 <a class="tbtn" style="background:#1f8a4c;border-color:#1f8a4c" target="_blank" rel="noopener" href="https://wa.me/${OWNER_WA}?text=${encodeURIComponent(msg)}">🟢 ${bi("أرسل الرمز عبر واتساب", "Send the code on WhatsApp")} <bdi dir="ltr">${esc(x.code)}</bdi></a> <button class="lnk" type="button" id="a-phch">${bi("رقم آخر أو رسالة SMS", "Another number or SMS")}</button>`;
       chip(bi("الهاتف قيد التوثيق ⏳", "Phone check pending ⏳")); $("a-phch").onclick = () => open(x.phone); }
     else open(x ? x.phone : "", x && x.status === "no" ? `<p class="msg err" style="margin:0 0 8px">${bi("لم يُقبل طلب التوثيق السابق. تأكد أن الرسالة تُرسَل من الرقم نفسه ثم أعد المحاولة.", "Your last check wasn't accepted. Make sure the message comes from the same number, then try again.")}</p>` : "");
@@ -726,9 +728,18 @@ async function phoneBox() {
   const fmt = t => t && t.toDate ? new Intl.DateTimeFormat(ar() ? "ar-IQ" : "en-GB", {dateStyle: "medium", timeStyle: "short"}).format(t.toDate()) : "—";
   const draw = async () => { try {
     const s = await db.collection("phones").where("status", "==", "pending").get();
-    box.innerHTML = s.empty ? `<p style="margin:0;opacity:.7">${bi("لا توجد طلبات توثيق.", "No number checks waiting.")}</p>`
+    const want = new URLSearchParams(location.search).get("ph") || "";
+    let top = "";
+    if (want) { const d = await db.collection("phones").doc(want).get().catch(() => null), x = d && d.exists ? d.data() : null;
+      top = !x ? "" : x.status !== "pending" ? `<p class="msg ok" style="margin:0 0 10px">${bi("هذا الطلب حُسم مسبقاً:", "This request was already decided:")} <bdi dir="ltr">${esc(x.phone)}</bdi> → ${x.status === "ok" ? "✓" : "✗"}</p>`
+        : `<div class="card" style="border:2px solid #1f8a4c;margin:0 0 12px"><p style="margin:0 0 6px"><b>${esc(x.name)}</b> · <span dir="ltr">${esc(x.email)}</span></p>
+          <p style="margin:0 0 6px">${bi("الرقم المطلوب توثيقه:", "Number to confirm:")} <b dir="ltr">${esc(x.phone)}</b> · ${bi("الرمز:", "Code:")} <b dir="ltr">${esc(x.code)}</b></p>
+          <p class="note" style="margin:0 0 8px">${bi("قارن الرقم أعلاه برقم المرسل في محادثة الواتساب، والرمز بالرمز في الرسالة. إذا تطابقا اضغط «قبول».", "Compare the number above with the WhatsApp sender's number, and the code with the code in the message. If both match, accept.")}</p>
+          <button class="tbtn" type="button" data-ph="ok" data-id="${esc(want)}">✓ ${bi("قبول", "Accept")}</button> <button class="tbtn ghost" type="button" data-ph="no" data-id="${esc(want)}">✗ ${bi("رفض", "Reject")}</button></div>`; }
+    box.innerHTML = top + (s.empty ? `<p style="margin:0;opacity:.7">${bi("لا توجد طلبات توثيق.", "No number checks waiting.")}</p>`
       : `<p class="note" style="margin:0 0 8px">${bi("اقبل الطلب فقط إذا وصلتك رسالة واتساب من الرقم نفسه وفيها الرمز نفسه.", "Accept only if a WhatsApp message came from that same number with the same code.")}</p><div style="overflow-x:auto"><table class="tbl"><tr><th>${bi("الاسم", "Name")}</th><th>${bi("البريد", "Email")}</th><th>${bi("الرقم", "Number")}</th><th>${bi("الرمز", "Code")}</th><th>${bi("الوقت", "Time")}</th><th></th></tr>`
-        + s.docs.map(d => { const x = d.data(); return `<tr><td>${esc(x.name)}</td><td dir="ltr">${esc(x.email)}</td><td dir="ltr"><a href="https://wa.me/${esc(String(x.phone).replace(/\D/g, ""))}" target="_blank" rel="noopener">${esc(x.phone)}</a></td><td dir="ltr"><b>${esc(x.code)}</b></td><td>${fmt(x.at)}</td><td style="white-space:nowrap"><button class="tbtn" type="button" data-ph="ok" data-id="${d.id}">✓ ${bi("قبول", "Accept")}</button> <button class="tbtn ghost" type="button" data-ph="no" data-id="${d.id}">✗ ${bi("رفض", "Reject")}</button></td></tr>`; }).join("") + `</table></div>`;
+        + s.docs.map(d => { const x = d.data(); return `<tr${d.id === want ? ' style="outline:2px solid #1f8a4c"' : ""}><td>${esc(x.name)}</td><td dir="ltr">${esc(x.email)}</td><td dir="ltr"><a href="https://wa.me/${esc(String(x.phone).replace(/\D/g, ""))}" target="_blank" rel="noopener">${esc(x.phone)}</a></td><td dir="ltr"><b>${esc(x.code)}</b></td><td>${fmt(x.at)}</td><td style="white-space:nowrap"><button class="tbtn" type="button" data-ph="ok" data-id="${d.id}">✓ ${bi("قبول", "Accept")}</button> <button class="tbtn ghost" type="button" data-ph="no" data-id="${d.id}">✗ ${bi("رفض", "Reject")}</button></td></tr>`; }).join("") + `</table></div>`);
+    if (want) box.scrollIntoView({behavior: "smooth", block: "start"});
   } catch (x) { box.innerHTML = errMsg(x) + `<br><small>${bi("إن ظهر خطأ صلاحية فانشر قواعد firestore.rules الجديدة في Firebase.", "A permission error means the new firestore.rules still need publishing in Firebase.")}</small>`; } };
   box.onclick = async e => { const b = e.target.closest("[data-ph]"); if (!b) return; b.disabled = true;
     try { await db.collection("phones").doc(b.dataset.id).update({status: b.dataset.ph, okAt: TS()}); draw(); } catch (x) { alert(x.code || x.message); b.disabled = false; } };
