@@ -35,6 +35,19 @@ service cloud.firestore {
         && (request.resource.data.get('beatAt', null) == resource.data.get('beatAt', null) || request.resource.data.beatAt == request.time);
     }
 
+    // Teachers (copied here by the owner's dashboard from the exam project) may open work groups from the start.
+    match /staff/{em} {
+      allow read: if signedIn();
+      allow write: if admin();
+    }
+    // Invitations to a work group, kept under the invitee's email: any member may invite; the invitee reads and removes them.
+    match /invites/{em}/g/{g} {
+      allow read, delete: if (signedIn() && request.auth.token.email != null && request.auth.token.email.lower() == em) || admin();
+      allow create, update: if notBlocked() && member(g) && em == em.lower()
+        && request.resource.data.keys().hasOnly(['name', 'code', 'byName', 'at'])
+        && request.resource.data.code == get(/databases/$(database)/documents/groups/$(g)).data.code
+        && request.resource.data.at == request.time;
+    }
     // Work groups: opened by someone with an hour or more in the app (or the owner); members join with the invite code,
     // chat, and see each other's online dot (members/{uid}.lastSeen, written only by that member).
     function member(g) { return signedIn() && exists(/databases/$(database)/documents/groups/$(g)/members/$(request.auth.uid)); }
@@ -45,7 +58,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['name', 'by', 'byName', 'code', 'at'])
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
         && request.resource.data.code is string && request.resource.data.code.size() == 10
-        && (admin() || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('usageMin', 0) >= 60);
+        && (admin() || exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower()))
+          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('usageMin', 0) >= 60);
       allow update: if signedIn() && resource.data.by == request.auth.uid && request.resource.data.by == resource.data.by
         && request.resource.data.keys().hasOnly(['name', 'by', 'byName', 'code', 'at']);
       allow delete: if (signedIn() && resource.data.by == request.auth.uid) || admin();

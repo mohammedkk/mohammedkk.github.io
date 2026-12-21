@@ -294,6 +294,10 @@ function usersUI() {
       const subs = {}; try { (await firebase.firestore().collection("subs").get()).forEach(d => { const u = d.data().until; if (u) subs[d.id] = u.toMillis(); }); } catch (e) {}
       T.subs = subs;
       const [us, ap, tc, bl, sbl] = await Promise.all([firebase.firestore().collection("users").get(), T.db.collection("approved").get(), T.db.collection("teachers").get(), T.db.collection("blocked").get(), firebase.firestore().collection("blocked").get().catch(() => ({docs: []}))]);
+      // teachers may open work groups on the site from the start: keep the site's staff/{email} list in step
+      try { const sf = firebase.firestore().collection("staff"), cur = new Set((await sf.get()).docs.map(d => d.id)), want = new Set(tc.docs.map(d => d.id));
+        want.forEach(em => { if (!cur.has(em)) sf.doc(em).set({at: firebase.firestore.FieldValue.serverTimestamp()}).catch(() => {}); });
+        cur.forEach(em => { if (!want.has(em)) sf.doc(em).delete().catch(() => {}); }); } catch (e) {}
       const A = new Set(ap.docs.map(d => d.id)), Tc = new Set(tc.docs.map(d => d.id)), Bl = new Set([...bl.docs.map(d => d.id), ...sbl.docs.map(d => d.id)]);
       rows = us.docs.map(d => { const x = d.data(), em = lowE(x.email); return {em, name: x.name || "", seen: x.lastSeen ? x.lastSeen.toMillis() : 0, use: x.usageMin || 0,
         role: X.ADMINS.includes(em) ? "own" : Bl.has(em) ? "ban" : Tc.has(em) ? "tch" : A.has(em) ? "stu" : "sub"}; }).filter(r => r.em).sort((a, b) => b.seen - a.seen);
