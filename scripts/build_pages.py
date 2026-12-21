@@ -919,7 +919,7 @@ self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);
   if(u.pathname==='/assets/version.json')return;   // always the server's copy: it tells whether an update exists
-  if(r.headers.has('range')||/\.(mp4|webm|vtt)$/.test(u.pathname))return;   // videos stream from the network (range requests cannot be cached)
+  if(r.headers.has('range')||/\\.(mp4|webm|vtt)$/.test(u.pathname))return;   // videos stream from the network (range requests cannot be cached)
   if(r.mode==='navigate'&&u.origin===location.origin){
     const key=(u.pathname==='/index.html')?'/':u.pathname;
     // network first (4 s, always revalidated so a new version shows at once), then the saved copy, then the home page
