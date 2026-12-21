@@ -76,31 +76,75 @@ const SIM_KEY = (() => { const m = PATH.match(/^\/(vlab)\/([^/]+)\//) || PATH.ma
 const WA = "9647809908166", PRICE = ["1$ شهرياً", "$1 a month"];
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-async function simAccess(u) {
-  if (!SIM_KEY) return {ok: true};
-  const em = (u.email || "").toLowerCase();
-  let paid = lsGet("mhk-paid");
-  if (db && navigator.onLine) { try { const c = await db.collection("config").doc("sims").get(); paid = (c.exists && c.data().paid) || []; lsSet("mhk-paid", paid); } catch (e) {} }
-  if (!paid || !paid.includes(SIM_KEY)) return {ok: true};
-  if (OWNERS.includes(em)) return {ok: true};
-  try { if (localStorage.getItem("mhk-role:" + em) === "tch") return {ok: true}; } catch (e) {}
+// config/sims = {paid: [keys], trial: {key: hours}}; a key is "vlab/fund", "sim/units" or a panel inside a page, "vlab/machines:nv7012"
+async function simConfig() {
+  let c = lsGet("mhk-simcfg") || {paid: lsGet("mhk-paid") || [], trial: {}};
+  if (db && navigator.onLine) { try { const d = await db.collection("config").doc("sims").get(); c = d.exists ? {paid: d.data().paid || [], trial: d.data().trial || {}} : {paid: [], trial: {}}; lsSet("mhk-simcfg", c); } catch (e) {} }
+  return c;
+}
+async function subUntil(em) {
   let until = lsGet("mhk-sub:" + em) || 0;
   if (db && navigator.onLine) { try { const s = await db.collection("subs").doc(em).get(); until = s.exists && s.data().until ? s.data().until.toMillis() : 0; lsSet("mhk-sub:" + em, until); } catch (e) {} }
-  return until > Date.now() ? {ok: true} : {ok: false, until};
+  return until;
 }
-function lockPaid(u, until) {
+// seconds already used on a free-trial simulator: the larger of this device's count and the account's saved count
+const useId = key => key.replace(/[^a-z0-9]+/gi, "-").slice(0, 20);
+async function usedSec(u, key) {
+  const loc = lsGet("mhk-use:" + u.uid + ":" + key) || 0; let rem = 0;
+  if (db && navigator.onLine) { try { const d = await db.collection("users").doc(u.uid).collection("usage").doc(useId(key)).get(); rem = d.exists ? d.data().sec || 0 : 0; } catch (e) {} }
+  return Math.max(loc, rem);
+}
+let useTimer = null;
+function trackUse(u, key, used, limit) {
+  if (useTimer) return;
+  let sec = used, lastSave = Date.now();
+  const save = () => { lsSet("mhk-use:" + u.uid + ":" + key, sec); if (db) db.collection("users").doc(u.uid).collection("usage").doc(useId(key)).set({sec, key, at: firebase.firestore.FieldValue.serverTimestamp()}).catch(() => {}); lastSave = Date.now(); };
+  useTimer = setInterval(() => {
+    if (document.hidden) return;                       // only time spent looking at the simulator counts
+    sec += 15; lsSet("mhk-use:" + u.uid + ":" + key, sec);
+    if (Date.now() - lastSave > 120000) save();
+    if (sec >= limit) { save(); clearInterval(useTimer); useTimer = null; lockPaid(u, 0, {trialOver: true}); }
+  }, 15000);
+  addEventListener("pagehide", save);
+}
+async function simAccess(u, key = SIM_KEY) {
+  if (!key) return {ok: true};
+  const em = (u.email || "").toLowerCase(), cfg = await simConfig();
+  const paid = (cfg.paid || []).includes(key), hours = (cfg.trial || {})[key];
+  if (!paid && !hours) return {ok: true};
+  if (OWNERS.includes(em)) return {ok: true};
+  try { if (localStorage.getItem("mhk-role:" + em) === "tch") return {ok: true}; } catch (e) {}
+  const until = await subUntil(em);
+  if (until > Date.now()) return {ok: true};
+  if (hours) { const used = await usedSec(u, key), limit = hours * 3600;
+    if (used < limit) return {ok: true, trial: {used, limit}};
+    return {ok: false, until, trialOver: true, hours}; }
+  return {ok: false, until};
+}
+function lockPaid(u, until, o = {}) {
   document.documentElement.classList.add("mhk-locked");
   const em = u.email || "", msg = encodeURIComponent(`أرغب بالاشتراك في محاكيات بوابة الهندسة الكهربائية (${PRICE[0]}). بريدي في التطبيق: ${em}`);
-  overlay(`<div class="mhk-ic">🔐</div><h2>${bi("هذه المحاكاة ضمن الاشتراك", "This simulator is for subscribers")}</h2>
-    <p>${until ? bi(`انتهى اشتراكك في ${new Date(until).toLocaleDateString("ar-IQ")}. جدّده لتستمر.`, `Your subscription ended on ${new Date(until).toLocaleDateString("en-GB")}. Renew to continue.`)
+  overlay(`<div class="mhk-ic">🔐</div><h2>${o.panel ? bi("هذه اللوحة ضمن الاشتراك", "This panel is for subscribers") : bi("هذه المحاكاة ضمن الاشتراك", "This simulator is for subscribers")}</h2>
+    <p>${o.trialOver ? bi(`انتهت ساعاتك المجانية${o.hours ? ` (${o.hours})` : ""} في هذه المحاكاة. اشترك بـ <b>${PRICE[0]}</b> لتكمل.`, `Your free hours here are used up. Subscribe for <b>${PRICE[1]}</b> to continue.`)
+      : until ? bi(`انتهى اشتراكك في ${new Date(until).toLocaleDateString("ar-IQ")}. جدّده لتستمر.`, `Your subscription ended on ${new Date(until).toLocaleDateString("en-GB")}. Renew to continue.`)
       : bi(`الاشتراك <b>${PRICE[0]}</b> ويفتح كل المحاكيات المدفوعة. بعض المحاكيات مجانية للجميع.`, `The subscription is <b>${PRICE[1]}</b> and opens every paid simulator. Some simulators are free for everyone.`)}</p>
     <div class="mhk-bt"><a class="mhk-go" href="https://wa.me/${WA}?text=${msg}" target="_blank" rel="noopener">${bi("اشترك عبر واتساب", "Subscribe on WhatsApp")}</a>
-    <a class="mhk-lt" href="/vlab/">${bi("المحاكيات المجانية", "Free simulators")}</a><a class="mhk-lt" href="/">${bi("الرئيسية", "Home")}</a></div>
+    ${o.panel ? `<button type="button" class="mhk-lt" id="mhk-back">${bi("رجوع إلى الجزء المجاني", "Back to the free part")}</button>` : `<a class="mhk-lt" href="/vlab/">${bi("المحاكيات المجانية", "Free simulators")}</a><a class="mhk-lt" href="/">${bi("الرئيسية", "Home")}</a>`}</div>
     <p style="font-size:13px;margin-top:12px">${bi("بعد الدفع يفعّل المُعِدّ اشتراكك على بريدك، فتفتح المحاكاة مباشرة.", "After payment the owner activates it on your email.")}</p>`);
+  const b = document.getElementById("mhk-back"); if (b) b.onclick = closeOverlay;
 }
+// a page with free and paid panels asks before opening a paid one: await window.mhkSimGate("vlab/machines:nv7012")
+window.mhkSimGate = async key => {
+  const u = await new Promise(res => { const off = auth.onAuthStateChanged(x => { off(); res(x); }); });
+  if (!u) return true;                                   // the page's own sign-in gate handles visitors
+  const a = await simAccess(u, key).catch(() => ({ok: true}));
+  if (!a.ok) lockPaid(u, a.until, {panel: true, trialOver: a.trialOver, hours: a.hours});
+  return a.ok;
+};
 function gate(u) {
   try { if (u) localStorage.setItem(SEEN, "1"); else if (navigator.onLine) localStorage.removeItem(SEEN); } catch (e) {}
-  if (SIM) { if (!u) { lockSim("out"); return; } simAccess(u).then(a => a.ok ? closeOverlay() : lockPaid(u, a.until)).catch(() => closeOverlay()); return; }
+  if (SIM) { if (!u) { lockSim("out"); return; }
+    simAccess(u).then(a => { if (!a.ok) return lockPaid(u, a.until, a); closeOverlay(); if (a.trial) trackUse(u, SIM_KEY, a.trial.used, a.trial.limit); }).catch(() => closeOverlay()); return; }
   if (NO_NAG) return;
   if (u) nagStop(); else if (!nagT && !nagOn) nagSchedule(NAG_FIRST);
 }
