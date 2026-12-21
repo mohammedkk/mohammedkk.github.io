@@ -106,8 +106,23 @@ nav.open .links{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px 0
 nav.open .links a{background:rgba(255,255,255,.08);padding:12px;border-radius:8px;font-size:15px}
 nav .me{font-size:15px}#acct{padding:0 11px}#acct .mt{display:none}.lfull{display:none}.lshort{display:inline}#mode .mt,#menu .mt{display:none}#mode{padding:0 10px}#lang,#menu{padding:0 11px;font-size:14px;min-height:40px}.stats{display:grid!important;grid-template-columns:1fr 1fr}.hero .chips{display:none}.hero .role{font-size:16.5px}.hero h1{font-size:34px}.moon{top:60px!important}}
 </style>
+<style>
+/* Preserve the original home; extend its existing navigation only. */
+nav .hub-brand{display:flex;align-items:center;gap:9px;margin-inline-end:0}
+nav .hub-brand strong,nav .hub-brand small{display:block;line-height:1.3}
+nav .hub-brand small{font-size:11px;font-weight:500;opacity:.85}
+nav .hub-brand img{border-radius:8px;flex:none}
+nav .hub-top-search{flex:1 1 280px;display:flex;align-items:stretch;min-width:0;max-width:540px;margin-inline-end:auto;gap:0;border:1px solid rgba(255,255,255,.65);border-radius:8px;overflow:hidden;background:rgba(255,255,255,.09)}
+nav .hub-top-search input{background:transparent;color:white;border:0;padding:10px;min-width:0;flex:1;outline-offset:-3px;font:inherit;font-size:14px}
+nav .hub-top-search input::placeholder{color:#d9e8ee;opacity:1}
+nav .hub-top-search button{background:rgba(255,255,255,.16);color:#fff;border:0;border-inline-start:1px solid rgba(255,255,255,.35);cursor:pointer;font:inherit;font-weight:700;padding:0 15px}
+nav .hub-top-search button:hover{background:rgba(255,255,255,.3)}
+nav .links{flex:1 1 100%;min-width:0}
+@media(max-width:700px){nav .hub-top-search{order:2;flex:1 1 100%;max-width:none}nav .hub-brand{margin-inline-end:auto}nav .hub-brand strong{font-size:14px}nav .hub-brand small{font-size:10px}nav .hub-brand img{width:30px;height:30px}}
+</style>
 <nav><div class="wrap">
-  <a class="me" href="#" style="color:#fff;text-decoration:none"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
+  <a class="me hub-brand" href="/" style="color:#fff;text-decoration:none"><img src="/icons/icon-192.png" width="36" height="36" alt=""><span><strong dir="rtl">بوابة الهندسة الكهربائية</strong><small dir="ltr">Electrical Engineering Hub</small></span></a>
+  <form class="hub-top-search" role="search" action="/hub/" method="get"><input type="search" name="q" required maxlength="150" aria-label="البحث الهندسي الشامل / Engineering search" placeholder="ابحث في القوانين والمختبرات والمشاريع…"><button type="submit"><span lang="ar">بحث</span><span lang="en">Search</span></button></form>
   <button id="acct" type="button" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg> <span class="mt" id="acctl"><span lang="ar">دخول / اشتراك</span><span lang="en">Sign in / Join</span></span></button>
   <button id="mode" type="button" aria-label="Day or night mode"></button>
   <button id="lang" type="button" aria-label="Switch language">English</button>
@@ -128,25 +143,26 @@ nav .me{font-size:15px}#acct{padding:0 11px}#acct .mt{display:none}.lfull{displa
           <p><span lang="ar">أسئلة في الدوائر والقوانين والمختبرات، مع النتيجة والتصحيح فوراً.</span><span lang="en">Questions on circuits, laws and labs, with your score and corrections at once.</span></p>
           <a class="qbtn" href="/quiz.html"><span lang="ar">ابدأ الاختبار ←</span><span lang="en">Start the quiz →</span></a></div>
       </div></div>
-    <a href="#news"><span lang="ar">أخبار الطاقة</span><span lang="en">Power news</span></a>
-    <a href="#discoveries"><span lang="ar">اكتشافات</span><span lang="en">Discoveries</span></a>
-    <a href="#depts"><span lang="ar">أخبار الأقسام</span><span lang="en">Department news</span></a>
+    <a href="/hub/#labs"><span lang="ar">المختبرات</span><span lang="en">Labs</span></a>
+    <a href="/hub/#calculators"><span lang="ar">الحاسبات</span><span lang="en">Calculators</span></a>
+    <a href="/hub/#components"><span lang="ar">المكونات والأجهزة</span><span lang="en">Components &amp; devices</span></a>
+    <a href="/hub/#research"><span lang="ar">البحث العلمي</span><span lang="en">Research</span></a>
+    <a href="/hub/#assistant"><span lang="ar">المساعد الهندسي</span><span lang="en">Engineering assistant</span></a>
+    <a href="/hub/#projects"><span lang="ar">المشاريع</span><span lang="en">Projects</span></a>
+    <a href="/hub/#classroom"><span lang="ar">التدريسي</span><span lang="en">Instructor</span></a>
+    <a href="/hub/#news"><span lang="ar">الأخبار</span><span lang="en">News</span></a>
     <a href="#deptdir"><span lang="ar">دليل الأقسام</span><span lang="en">Department guide</span></a>
-    <div class="nsub" id="nsub2"><button class="ddb" id="ddb2" type="button" aria-expanded="false" aria-controls="ddm2"><span lang="ar">المختبرات</span><span lang="en">Labs</span> <span aria-hidden="true">▾</span></button>
-      <div class="ddm lm" id="ddm2" hidden></div></div>
     <div class="nsub" id="nsub3"><button class="ddb" id="ddb3" type="button" aria-expanded="false" aria-controls="ddm3"><span lang="ar">قوانين الكهرباء</span><span lang="en">Laws</span> <span aria-hidden="true">▾</span></button>
       <div class="ddm lm" id="ddm3" hidden></div></div>
     <a href="#grants"><span lang="ar">منح دراسية</span><span lang="en">Scholarships</span></a>
-    <a href="#teaching"><span lang="ar">ملازم</span><span lang="en">Lab manuals</span></a>
     <a href="#videos"><span lang="ar">فيديوهات</span><span lang="en">Videos</span></a>
     <a href="#about"><span lang="ar">عن المُعِدّ</span><span lang="en">About the editor</span></a>
-    <a href="/sim/engineer.html"><span lang="ar">🛠️ حاسبات المهندس</span><span lang="en">🛠️ Engineer tools</span></a>
     <a href="/articles/"><span lang="ar">📰 مقالات</span><span lang="en">📰 Articles</span></a>
     <a href="/library.html"><span lang="ar">📚 المكتبة</span><span lang="en">📚 Library</span></a>
     <a href="/curriculum.html"><span lang="ar">🎓 منهج القسم</span><span lang="en">🎓 Curriculum</span></a>
-    <a href="/search.html"><span lang="ar">🔍 بحث</span><span lang="en">🔍 Search</span></a>
   </div>
 </div></nav>
+<script>(()=>{const input=document.querySelector('.hub-top-search input');const sync=()=>{input.placeholder=document.documentElement.lang==='en'?'Search laws, labs, projects…':'ابحث في القوانين والمختبرات والمشاريع…'};sync();new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})})();</script>
 
 <style>
 .hero{background:var(--pet);color:#fff;padding:clamp(32px,5vw,72px) max(5vw,16px) 0;overflow:hidden}
