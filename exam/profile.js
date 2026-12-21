@@ -19,8 +19,14 @@
     if (s < 180) return bi("متصل الآن", "online now"); if (s < 3600) return bi(`قبل ${Math.round(s / 60)} دقيقة`, `${Math.round(s / 60)} min ago`);
     if (s < 86400) return bi(`قبل ${Math.round(s / 3600)} ساعة`, `${Math.round(s / 3600)} h ago`); return fmtTime(d); };
   const okPhoto = p => typeof p === "string" && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(p) ? p : "";
-  const avatar = (p, size = 84) => { const src = okPhoto(p && p.photo), n = (p && p.name || "?").trim();
-    return src ? `<img src="${src}" alt="" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;flex:none;border:2px solid rgba(127,127,127,.35)">`
+  // no photo of one's own: the email account's (Google) photo stands as the profile photo
+  const gUrl = u => { const x = u && (u.photoURL || (u.providerData || []).map(d => d.photoURL).find(Boolean)) || ""; return /^https:\/\/[\w.-]+\.googleusercontent\.com\//.test(x) ? x.replace(/=s\d+-c$/, "=s256-c") : ""; };
+  const fromUrl = url => new Promise((res, rej) => { const im = new Image(); im.crossOrigin = "anonymous"; im.referrerPolicy = "no-referrer"; im.onerror = rej;
+    im.onload = () => { try { const s = Math.min(im.width, im.height), c = document.createElement("canvas"); c.width = c.height = 256;
+      c.getContext("2d").drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, 256, 256); res(c.toDataURL("image/jpeg", .85)); } catch (e) { rej(e); } };
+    im.src = url; });
+  const avatar = (p, size = 84) => { const src = okPhoto(p && p.photo) || (p && /^https:\/\//.test(p.gphoto || "") ? esc(p.gphoto) : ""), n = (p && p.name || "?").trim();
+    return src ? `<img src="${src}" alt="" referrerpolicy="no-referrer" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;flex:none;border:2px solid rgba(127,127,127,.35)">`
       : `<span style="width:${size}px;height:${size}px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;background:#0b4f6c;color:#fff;font-weight:700;font-size:${Math.round(size / 2.4)}px">${esc(n.slice(0, 1))}</span>`; };
   const HANDLE = /^[a-z0-9_.]{3,20}$/;
   const chatId = (a, b) => a < b ? a + "_" + b : b + "_" + a;
@@ -75,8 +81,11 @@
     const joined = (su && su.metadata && su.metadata.creationTime) ? new Date(su.metadata.creationTime) : (old && old.joined) || new Date();
     const p = {email: low(u.email), name: String(name).slice(0, 80), handle: handle || "", bio: (old && old.bio) || "", role, joined: old && old.joined ? old.joined : joined, lastSeen: FV.serverTimestamp()};
     if (old && old.photo) p.photo = old.photo;
+    const g = gUrl(su) || gUrl(u);
+    if (!p.photo && g) p.photo = await fromUrl(g).catch(() => "");   // saved, so others see it too
+    if (!p.photo) delete p.photo;
     await ref.set(p).catch(e => console.warn("profile", e.code || e));
-    return Object.assign({}, p, {lastSeen: new Date()});
+    return Object.assign({}, p, {lastSeen: new Date()}, !p.photo && g ? {gphoto: g} : {});
   }
 
   // ---------- the profile card ----------

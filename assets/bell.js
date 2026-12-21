@@ -1,0 +1,201 @@
+/* The account corner of the header on every page: a small photo, the @username (or the name when none was chosen),
+   and a 🔔 notifications button with a count.
+   Photo: the profile photo, otherwise the photo of the email account (Google) as it is.
+   Notifications (read from the exam project, exam-test2026, with the same email's sign-in):
+     • unread private messages (chats/{id}.unread[uid]);
+     • new marks from a teacher (examResults/{uid}/r, "new" until opened in "My profile", same list as exam/me.js);
+     • a class request accepted or refused (classes/{cid}/members/{uid}.status).
+   Something new plays a short sound, vibrates the phone and shows a device notification when it is allowed.
+   Device notifications reach the phone while the site or app is open (also in the background); with everything
+   closed they need a push server, which this static site does not have. */
+(() => {
+  "use strict";
+  if (window.MHKBell) return; window.MHKBell = 1;
+  const EXAMCFG = {apiKey: "AIzaSyC3b99ygVIeJUlly9amj1MCodZhj5eA4iA", authDomain: "exam-test2026.firebaseapp.com", projectId: "exam-test2026", storageBucket: "exam-test2026.firebasestorage.app", messagingSenderId: "150655928165", appId: "1:150655928165:web:cfb84e17d973b42aac038c"};
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const bi = (a, e) => `<span lang="ar">${a}</span><span lang="en">${e}</span>`;
+  const en = () => document.documentElement.dataset.lang === "en";
+  const low = s => String(s || "").trim().toLowerCase();
+  const ls = {get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
+  const ON_ME = /^\/exam\/me\.html$/.test(location.pathname);
+
+  /* ---------- style ---------- */
+  const st = document.createElement("style");
+  st.textContent = `.mhk-av{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:none;display:inline-flex;align-items:center;justify-content:center;background:#0b4f6c;color:#fff;font-size:12px;font-weight:700;border:1.5px solid rgba(255,255,255,.7);box-sizing:border-box}
+:where(.accb.mhk-me){display:inline-flex;align-items:center;min-height:36px;padding:0 12px 0 5px;border-radius:20px;background:#e48a52;color:#10202a;text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap;max-width:170px;overflow:hidden}
+#acc{display:inline-flex;align-items:center;gap:6px}#acc .accb.mhk-me,#acct.in{gap:6px}#acc .accb.mhk-me{padding-inline-start:5px}
+#acct.in .mt{display:inline-block!important;max-width:110px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+#acct.in>svg{display:none}
+.mhk-bell{position:relative;display:inline-flex;align-items:center;justify-content:center;width:38px;height:36px;flex:none;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);color:#fff;font-size:17px;cursor:pointer;padding:0;align-self:center}
+.mhk-bell b{position:absolute;top:-5px;inset-inline-end:-5px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#d93025;color:#fff;font:700 11px/18px system-ui,sans-serif;text-align:center}
+.mhk-bell.ring{animation:mhkring .9s ease 2}@keyframes mhkring{0%,100%{transform:rotate(0)}20%{transform:rotate(-18deg)}40%{transform:rotate(16deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(6deg)}}
+.mhk-np{position:fixed;z-index:99990;top:58px;inset-inline-end:10px;width:min(370px,calc(100vw - 20px));max-height:min(70vh,520px);overflow:auto;background:#fff;color:#14202b;border-radius:14px;box-shadow:0 14px 44px rgba(0,0,0,.35);font-size:14.5px;line-height:1.55}
+html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
+.mhk-np h3{margin:0;padding:12px 14px;font-size:16px;border-bottom:1px solid rgba(127,127,127,.25);display:flex;align-items:center;gap:8px}
+.mhk-np a.it{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;text-decoration:none;color:inherit;border-bottom:1px solid rgba(127,127,127,.14)}
+.mhk-np a.it:hover{background:rgba(11,79,108,.08)}.mhk-np a.it.nw{background:rgba(217,105,46,.09)}
+.mhk-np .ic{font-size:20px;flex:none;width:32px;text-align:center}.mhk-np .ic img{width:32px;height:32px;border-radius:50%;object-fit:cover}
+.mhk-np small{display:block;opacity:.7;font-size:12px}.mhk-np .t{flex:1;min-width:0}.mhk-np .t div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mhk-np .em{padding:16px 14px;opacity:.7;margin:0}.mhk-np .ft{padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px}
+.mhk-np .ft button,.mhk-np .ft a{font:inherit;font-size:13px;font-weight:700;border-radius:10px;padding:6px 12px;border:1.5px solid #c2571a;background:transparent;color:#c2571a;cursor:pointer;text-decoration:none}
+.mhk-np .ft .go{background:#c2571a;color:#fff}
+@media(max-width:480px){.mhk-bell{width:34px;height:34px;font-size:15px}.mhk-np{top:52px}#acct.in .mt{max-width:84px}}`;
+  document.head.appendChild(st);
+
+  /* ---------- firebase ---------- */
+  const ready = () => window.firebase && firebase.apps && firebase.apps.length && firebase.auth;
+  const boot = () => { if (!ready()) return setTimeout(boot, 400); start(); };
+  function examApp() { try { return firebase.app("exam"); } catch (e) { try { return firebase.initializeApp(EXAMCFG, "exam"); } catch (x) { return null; } } }
+
+  /* ---------- who I am: label and photo ---------- */
+  const autoHandle = em => low(em).split("@")[0].replace(/[^a-z0-9_.]/g, "").slice(0, 16).padEnd(3, "0");
+  // a handle the person chose (not the one made from the email at first sign-in)
+  const chosen = (h, em) => { if (!h) return false; const a = autoHandle(em); return h !== a && !(new RegExp("^" + a.slice(0, 15).replace(/\./g, "\\.") + "\\d{4}$").test(h)); };
+  const shortName = n => { const w = String(n || "").trim().split(/\s+/); let t = w[0] || ""; if (w[1] && (t + " " + w[1]).length <= 14) t += " " + w[1]; return t.length > 14 ? t.slice(0, 13) + "…" : t; };
+  const gPhoto = u => { const p = u && u.photoURL || (u && (u.providerData || []).map(x => x.photoURL).find(Boolean)) || ""; return /^https:\/\//.test(p) ? p.replace(/=s\d+-c$/, "=s128-c") : ""; };
+  let SU = null, ME = {label: "", photo: ""};
+  const avHtml = () => ME.photo ? `<img class="mhk-av" src="${esc(ME.photo)}" alt="" referrerpolicy="no-referrer">`
+    : `<span class="mhk-av">${esc((ME.label.replace(/^@/, "")[0] || "?").toUpperCase())}</span>`;
+  function paint() {
+    if (!SU) return;
+    const acc = $("acc"), acct = $("acct");
+    if (acc) {
+      let a = acc.querySelector("a.accb");
+      if (!a) { a = document.createElement("a"); a.className = "accb"; a.href = "/account.html"; acc.prepend(a); }
+      const html = avHtml() + `<bdi>${esc(ME.label)}</bdi>`;
+      if (a.dataset.me !== html) { a.dataset.me = html; a.innerHTML = html; a.classList.add("mhk-me"); a.title = SU.displayName || SU.email || ""; }
+    }
+    if (acct && acct.classList.contains("in")) {
+      let i = acct.querySelector(".mhk-av"); if (i) i.remove(); acct.insertAdjacentHTML("afterbegin", avHtml());
+      const l = $("acctl"); if (l && l.textContent !== ME.label) l.textContent = ME.label;
+    }
+    placeBell();
+  }
+  const setMe = (label, photo) => { ME = {label: label || ME.label, photo: photo || ""}; if (SU) ls.set("mhk-me:" + low(SU.email), ME); paint(); };
+
+  /* ---------- the bell ---------- */
+  let bell = null, panel = null, items = [], count = 0, EU = null, linked = false;
+  function placeBell() {
+    if (!SU) { if (bell) bell.remove(); bell = null; return; }
+    const acc = $("acc"), acct = $("acct"), host = acc || acct; if (!host) return;
+    if (!bell) { bell = document.createElement("button"); bell.type = "button"; bell.className = "mhk-bell"; bell.onclick = e => { e.stopPropagation(); toggle(); }; }
+    bell.title = en() ? "Notifications" : "الإشعارات"; bell.setAttribute("aria-label", bell.title);
+    bell.innerHTML = "🔔" + (count ? `<b>${count > 99 ? "99+" : count}</b>` : "");
+    if (acc) { if (bell.parentNode !== acc || acc.firstChild !== bell) acc.prepend(bell); }
+    else if (bell.nextSibling !== acct) acct.before(bell);
+  }
+  // a short two-tone chime, made on the spot (no sound file to download)
+  let AC = null;
+  const unlock = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) {} };
+  ["pointerdown", "keydown", "touchstart"].forEach(t => addEventListener(t, unlock, {once: true, passive: true}));
+  function chime() {
+    try { unlock(); if (!AC) return; const t = AC.currentTime;
+      [[880, 0], [1318.5, .14]].forEach(([f, d]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.22, t + d + .02); g.gain.exponentialRampToValueAtTime(.001, t + d + .45);
+        o.connect(g).connect(AC.destination); o.start(t + d); o.stop(t + d + .5); }); } catch (e) {}
+    try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) {}
+  }
+  async function deviceNote(it) {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const title = it.title, opt = {body: it.body || "", icon: "/icons/icon-192.png", badge: "/icons/icon-192.png", tag: it.key, renotify: true, data: {url: it.url}};
+    try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) { await r.showNotification(title, opt); return; } } catch (e) {}
+    try { const n = new Notification(title, opt); n.onclick = () => { focus(); location.href = it.url; }; } catch (e) {}
+  }
+  // the three sources each keep their list; together they make the bell
+  const SRC = {chat: [], mark: [], cls: []};
+  const t0 = x => x && x.toMillis ? x.toMillis() : 0;
+  const PRIMED = {};   // a source rings only from its second reading on: what was already waiting shows as a count, without a burst of sounds
+  function merge(src) {
+    const old = new Set(items.filter(i => i.nw).map(i => i.key)), loud = !src || PRIMED[src]; if (src) PRIMED[src] = true;
+    items = [].concat(SRC.chat, SRC.mark, SRC.cls).sort((a, b) => b.at - a.at);
+    const fresh = items.filter(i => i.nw && !old.has(i.key));
+    count = items.filter(i => i.nw).reduce((a, i) => a + (i.n || 1), 0);
+    placeBell();
+    if (!ON_ME) try { document.title = (count ? `(${count}) ` : "") + document.title.replace(/^\(\d+\+?\) /, ""); } catch (e) {}
+    if (panel) drawPanel();
+    if (loud && src && fresh.length) { chime(); if (bell) { bell.classList.remove("ring"); void bell.offsetWidth; bell.classList.add("ring"); } fresh.slice(0, 3).forEach(deviceNote); }
+  }
+  const PC = {};
+  const profOf = (db, uid) => PC[uid] || (PC[uid] = db.collection("profiles").doc(uid).get().then(d => d.exists ? d.data() : {}).catch(() => ({})));
+  function listen(ea, eu) {
+    const db = ea.firestore(), un = [];
+    un.push(db.collection("chats").where("members", "array-contains", eu.uid).onSnapshot(async q => {
+      SRC.chat = await Promise.all(q.docs.map(async d => { const c = d.data(), n = (c.unread && c.unread[eu.uid]) || 0; if (!n) return null;
+        const o = (c.members || []).find(x => x !== eu.uid), p = await profOf(db, o);
+        return {key: "c:" + d.id + ":" + t0(c.at), nw: true, n, at: t0(c.at), ic: p.photo || "", em: "💬",
+          title: (p.name || (en() ? "New message" : "رسالة جديدة")) + (n > 1 ? ` (${n})` : ""), body: c.last || "",
+          url: "/exam/me.html" + (p.handle ? "?chat=" + encodeURIComponent(p.handle) : "") + "#me-chat"}; })).then(a => a.filter(Boolean));
+      merge("chat"); }, () => {}));
+    un.push(db.collection("examResults").doc(eu.uid).collection("r").orderBy("at", "desc").limit(20).onSnapshot(q => {
+      const seen = ls.get("exam-seen-msgs", {});
+      SRC.mark = q.docs.map(d => { const r = d.data(), t = r.title || {}; const nm = (en() ? t.en : t.ar) || t.ar || t.en || "";
+        return {key: "m:" + d.id, nw: !seen[d.id], at: t0(r.at), em: "📝", title: (en() ? "New mark" : "درجة جديدة") + (nm ? ": " + nm : ""),
+          body: `${r.from ? (en() ? "From " : "من ") + r.from + " · " : ""}${r.mark ?? "—"} / ${r.weight ?? "—"}`, url: "/exam/me.html#me-msgs"}; }).filter(i => i.nw);
+      merge("mark"); }, () => {}));
+    un.push(db.collectionGroup("members").where("uid", "==", eu.uid).onSnapshot(async q => {
+      const k = "mhk-cls:" + eu.uid, first = ls.get(k, null) == null, seen = ls.get(k, {});
+      if (first) { q.docs.forEach(d => seen[d.ref.parent.parent.id] = d.data().status); ls.set(k, seen); }
+      SRC.cls = (await Promise.all(q.docs.map(async d => { const m = d.data(), cid = d.ref.parent.parent.id;
+        if (m.status === "pending" || seen[cid] === m.status) return null;
+        const c = await d.ref.parent.parent.get().then(x => x.data() || {}).catch(() => ({})), ok = m.status === "approved";
+        return {key: "k:" + cid + ":" + m.status, nw: true, at: t0(m.at) || Date.now(), em: ok ? "✅" : "❌", cid, st: m.status,
+          title: ok ? (en() ? "Class request accepted" : "قُبل طلب انضمامك إلى الصف") : (en() ? "Class request refused" : "رُفض طلب انضمامك إلى الصف"),
+          body: [c.name, c.subjectName, c.teacher].filter(Boolean).join(" · "), url: "/exam/me.html"}; }))).filter(Boolean);
+      merge("cls"); }, () => {}));
+    return () => un.forEach(f => f());
+  }
+  function seeAll() {   // opening the panel marks marks and class news as seen; chats clear when the chat is read
+    if (EU) { const k = "mhk-cls:" + EU.uid, s = ls.get(k, {}); SRC.cls.forEach(i => s[i.cid] = i.st); ls.set(k, s); }
+    SRC.cls = []; merge();
+  }
+  function drawPanel() {
+    const perm = "Notification" in window ? Notification.permission : "na";
+    const list = !linked
+      ? `<p class="em">${bi("لتصلك إشعارات الرسائل والدرجات والصفوف افتح «ملفي» مرة واحدة بنفس الحساب.", "To get message, mark and class notifications, open “My profile” once with the same account.")}</p>`
+      : items.length ? items.map(i => `<a class="it${i.nw ? " nw" : ""}" href="${esc(i.url)}"><span class="ic">${i.ic && /^data:image\//.test(i.ic) ? `<img src="${i.ic}" alt="">` : i.em}</span><span class="t"><div><b>${esc(i.title)}</b></div><div style="opacity:.8">${esc(i.body)}</div><small>${i.at ? new Intl.DateTimeFormat(en() ? "en-GB" : "ar-IQ", {dateStyle: "short", timeStyle: "short", timeZone: "Asia/Baghdad"}).format(new Date(i.at)) : ""}</small></span></a>`).join("")
+      : `<p class="em">${bi("لا توجد إشعارات جديدة.", "No new notifications.")}</p>`;
+    panel.innerHTML = `<h3>🔔 ${bi("الإشعارات", "Notifications")}</h3>${list}<div class="ft">
+      ${perm === "default" ? `<button type="button" class="go" id="mhk-perm">${bi("تفعيل إشعارات الجهاز", "Turn on device notifications")}</button>` : perm === "denied" ? `<small style="opacity:.75">${bi("إشعارات الجهاز محظورة من إعدادات المتصفح لهذا الموقع.", "Device notifications are blocked in this site's browser settings.")}</small>` : ""}
+      <a href="/exam/me.html#me-chat">${bi("الرسائل", "Messages")}</a><a href="/exam/me.html">${bi("ملفي", "My profile")}</a></div>`;
+    const p = $("mhk-perm"); if (p) p.onclick = async () => { unlock(); try { await Notification.requestPermission(); } catch (e) {} drawPanel(); };
+  }
+  function toggle() {
+    unlock();
+    if (panel) { panel.remove(); panel = null; return; }
+    panel = document.createElement("div"); panel.className = "mhk-np"; panel.setAttribute("role", "dialog");
+    panel.onclick = e => e.stopPropagation();
+    const r = bell.getBoundingClientRect(); panel.style.top = Math.round(r.bottom + 8) + "px";
+    document.body.appendChild(panel); drawPanel();
+    setTimeout(seeAll, 1200);
+  }
+  addEventListener("click", () => { if (panel) { panel.remove(); panel = null; } });
+
+  /* ---------- start ---------- */
+  function start() {
+    const auth = firebase.auth(); let stop = null;
+    auth.onAuthStateChanged(async u => {
+      SU = u; if (stop) { stop(); stop = null; } SRC.chat = []; SRC.mark = []; SRC.cls = []; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
+      if (!u) { placeBell(); return; }
+      const em = low(u.email);
+      const c = ls.get("mhk-me:" + em, null);
+      setMe(c && c.label || shortName(u.displayName || em.split("@")[0]), (c && c.photo) || gPhoto(u));
+      if (!firebase.firestore) return;
+      const ea = examApp(); if (!ea) return;
+      const eu = await new Promise(res => { const off = ea.auth().onAuthStateChanged(x => { off(); res(x); }, () => res(null)); });
+      if (!eu || low(eu.email) !== em || SU !== u) { placeBell(); return; }
+      EU = eu; linked = true;
+      try { const p = (await ea.firestore().collection("profiles").doc(eu.uid).get()).data() || {};
+        const label = chosen(p.handle, em) ? "@" + p.handle : shortName(p.name || u.displayName || em.split("@")[0]);
+        setMe(label, (typeof p.photo === "string" && /^data:image\//.test(p.photo) ? p.photo : "") || gPhoto(u));
+      } catch (e) {}
+      stop = listen(ea, eu); merge();
+    });
+    // account.js and the home page redraw the header on their own: put the photo and the bell back when they do
+    const mo = new MutationObserver(() => { mo.disconnect(); paint(); obs(); });
+    const obs = () => { ["acc", "acct"].forEach(id => { const e = $(id); if (e) mo.observe(e, {childList: true, subtree: true, characterData: true}); }); };
+    obs();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();
