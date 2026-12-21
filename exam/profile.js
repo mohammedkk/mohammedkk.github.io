@@ -98,7 +98,9 @@
     const g = gUrl(su) || gUrl(u);
     if (!p.photo && g) p.photo = await fromUrl(g).catch(() => "");   // saved, so others see it too
     if (!p.photo) delete p.photo;
-    await ref.set(p).catch(e => console.warn("profile", e.code || e));
+    // until the new rules are published, fall back to the older set of fields
+    const BASE = ["email", "name", "handle", "bio", "photo", "role", "joined", "lastSeen"];
+    await ref.set(p).catch(() => ref.set(Object.fromEntries(Object.entries(p).filter(([k]) => BASE.includes(k))))).catch(e => console.warn("profile", e.code || e));
     return Object.assign({}, p, {lastSeen: new Date(), min}, !p.photo && g ? {gphoto: g} : {});
   }
 
