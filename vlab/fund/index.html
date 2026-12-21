@@ -54,7 +54,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
  <section class="card"><h3>✅ <span lang="ar">خطوات التوصيل والضبط</span><span lang="en">Wiring and settings</span> <b id="fprog"></b></h3><ol class="mchk" id="fchk"></ol>
   <p class="note"><span lang="ar">اضغط على مقبس ثم على آخر لتمد سلكاً (المقبس يقبل أكثر من سلك). لتغيير الجهد أو حد التيار أو المقاومة المتغيرة: اسحب المقبض للأعلى أو للأسفل، أو استخدم ▲▼، أو اضغط على شاشة المجهز واكتب القيمة. لتغيير تدريج الملتيميتر اضغط على نقطة التدريج حول المفتاح أو على ↺ ↻. غيّر الأسلاك وOUTPUT مطفأ.</span><span lang="en">Tap a jack, then another, to run a cord (a jack takes several). To change voltage, current limit or the pot: drag the knob up or down, use ▲▼, or tap the supply display and type. To change a meter range tap its dot around the dial or ↺ ↻. Change cords with OUTPUT off.</span></p></section>
  <section class="card"><h3>📋 <span lang="ar">جدول القراءات</span><span lang="en">Readings</span></h3>
-  <div class="ta" style="margin:0 0 8px"><button type="button" class="tbtn" id="frec">➕ <span lang="ar">سجّل القراءة</span><span lang="en">Record reading</span></button><button type="button" class="tbtn ghost" id="fcsv">⬇️ CSV</button><button type="button" class="tbtn ghost" id="frst">↺ <span lang="ar">مسح</span><span lang="en">Clear</span></button></div>
+  <div class="ta" style="margin:0 0 8px"><button type="button" class="tbtn" id="frec">➕ <span lang="ar">سجّل القراءة</span><span lang="en">Record reading</span></button><button type="button" class="tbtn ghost" id="fcsv">📊 Excel</button><button type="button" class="tbtn ghost" data-xr="snap">📸 <span lang="ar">لقطة</span><span lang="en">Snapshot</span> <small class="xshotn"></small></button><button type="button" class="tbtn" data-xr="rep" style="background:#1f7a4d">📄 <span lang="ar">تقرير التجربة</span><span lang="en">Experiment report</span></button><button type="button" class="tbtn ghost" id="frst">↺ <span lang="ar">مسح</span><span lang="en">Clear</span></button></div>
   <div style="overflow:auto"><table class="mtab" id="ftab"></table></div><p class="note"><span lang="ar">العمود «النظري» يحسب القيمة من القانون بالقيم الاسمية: ✅ ضمن 5%، ❌ مع نسبة الخطأ. المقاومات الحقيقية تختلف قليلاً عن ترميزها، والملتيميتر له مقاومة داخلية، فالفرق الصغير طبيعي.</span><span lang="en">The “Theory” column applies the law with nominal values: ✅ within 5 %, ❌ with the error. Real resistors differ slightly from their colour code and meters load the circuit, so a small difference is normal.</span></p></section>
 </div>
 </div>
@@ -72,7 +72,8 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 #fl .mtab{border-collapse:collapse;width:100%;font-size:14px}#fl .mtab th,#fl .mtab td{border:1px solid var(--line);padding:4px 7px;text-align:center}
 </style>
 <script src="/assets/vlab-engine.js?v=da3308b3"></script>
-<script src="/assets/flab.js?v=9867b65f"></script>
+<script src="/assets/xlab-report.js?v=a00dbd78"></script>
+<script src="/assets/flab.js?v=3832271d"></script>
 
 </main>
 <footer><span lang="ar">بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، قسم الهندسة الكهربائية، جامعة واسط</span><span lang="en">Electrical Engineering Hub · by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit</span></footer>

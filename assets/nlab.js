@@ -2539,6 +2539,7 @@ function icon(type) {
 const MODEL = { rt: '2911', sw: '2960-24TT', pc: 'PC-PT', server: 'Server-PT' };
 
 function nlabInit(root) {
+  setTimeout(nAdapter, 0);
   root.innerHTML = `
   <div class="nl-top">
     <button class="nl-b" id="nlSeries">📚 ${L('سلسلة التجارب', 'Experiments')}</button>
@@ -2900,7 +2901,7 @@ function topoState(e) {
 }
 function loadExp(id, build) {
   clearNet();
-  const e = EXPS.find(x => x.id === id); UI.exp = e || null; UI.build = !!(e && build);
+  const e = EXPS.find(x => x.id === id); UI.exp = e || null; UI.build = !!(e && build); UI.chk = null; if (window.XLABR) setTimeout(() => window.XLABR.onExp(), 0);
   if (e) {
     if (!UI.build) { buildTopo(e); if (e.init) e.init(); }
     for (const st of e.steps) st.done = false;
@@ -2937,7 +2938,7 @@ function sideView() {
   ${UI.build ? buildBlock(e) : `<p class="nl-mode">⚡ ${L('الشبكة مبنية جاهزة.', 'The topology is pre-built.')} <a href="#" id="nlToBuild">🧱 ${L('أريد بناءها بنفسي', 'I want to build it myself')}</a></p>`}
   <details class="nl-th"><summary>${L('الفكرة النظرية باختصار', 'Theory in brief')}</summary><p>${L(e.thAr, e.thEn || e.thAr)}</p></details>
   <details class="nl-th" open><summary>${L('جدول العناوين', 'Addressing table')}</summary>${tbl}</details>
-  <div class="nl-acts"><button class="nl-b" id="nlAll">⚡ ${L('تطبيق كل الخطوات', 'Apply all steps')}</button><button class="nl-b" id="nlChk">✔ ${L('تحقّق من النتائج', 'Check results')}</button></div>
+  <div class="nl-acts"><button class="nl-b" id="nlAll">⚡ ${L('تطبيق كل الخطوات', 'Apply all steps')}</button><button class="nl-b" id="nlChk">✔ ${L('تحقّق من النتائج', 'Check results')}</button><button class="nl-b" data-xr="snap">📸 ${L('لقطة', 'Snapshot')} <small class="xshotn"></small></button><button class="nl-b" data-xr="xls">📊 Excel</button><button class="nl-b" data-xr="rep" style="background:#1f7a4d;color:#fff">📄 ${L('تقرير التجربة', 'Experiment report')}</button></div>
   <ol class="nl-steps">${e.steps.map((st, i) => `<li data-i="${i}" class="${st.done ? 'done' : ''}"><div class="st"><b>${L(st.ar, st.en || st.ar)}</b>${st.cli || st.cmd ? `<details class="nl-cmds"><summary dir="ltr">${esc(st.dev)}: ${esc([].concat(st.cli || st.cmd).filter(c => c !== '').slice(0, 3).join(' · '))}${[].concat(st.cli || st.cmd).length > 3 ? ' …' : ''}</summary><pre dir="ltr">${esc([].concat(st.cli || st.cmd).map(c => c === '' ? '(Enter)' : c).join('\n'))}</pre><button class="nl-cp" data-i="${i}">📋 ${L('نسخ الأوامر', 'Copy commands')}</button><small>${L('اكتبها بنفسك في نافذة الجهاز، أو الصقها كلها مرة واحدة.', 'Type them yourself in the device window, or paste them all at once.')}</small></details>` : ''}${st.nAr ? `<small>${L(st.nAr, st.nEn || st.nAr)}</small>` : ''}</div><button class="nl-go">▶ ${L('تطبيق', 'Apply')}</button></li>`).join('')}</ol>
   <h4>${L('التحقق', 'Verification')}</h4><ul class="nl-ver">${(e.checks || []).map((c, i) => `<li data-c="${i}"><span class="mk">○</span> ${L(c.ar, c.en || c.ar)}</li>`).join('')}</ul>
   ${e.qAr ? `<details class="nl-th"><summary>${L('أسئلة المناقشة', 'Discussion questions')}</summary><ol>${e.qAr.map(q => `<li>${q}</li>`).join('')}</ol></details>` : ''}`;
@@ -2977,8 +2978,28 @@ async function runStep(i) {
   } catch (err) { console.error(err); }
   li && li.classList.remove('cur'); UI.busy = false; render();
 }
+
+/* ----- experiment report (assets/xlab-report.js) ----- */
+UI.chk = null;
+function nAdapter() {
+  if (!window.XLABR) return;
+  window.XLABR.use({
+    id: 'net', eid: () => UI.exp ? 'e' + UI.exp.id : 'free', idx: () => UI.exp ? EXPS.indexOf(UI.exp) + 1 : 0, urlq: () => '',
+    title: () => UI.exp ? [UI.exp.ar, UI.exp.en] : ['مساحة عمل حرّة', 'Free workspace'],
+    aim: () => UI.exp ? [UI.exp.goalAr, UI.exp.goalEn || UI.exp.goalAr] : '', theory: () => UI.exp ? [UI.exp.thAr, UI.exp.thEn || UI.exp.thAr] : '',
+    steps: () => UI.exp ? UI.exp.steps.map(st => { const c = [].concat(st.cli || st.cmd || []).filter(Boolean), tail = c.length ? ` [${st.dev}: ${c.join(' ; ')}]` : ''; return [(st.ar || '') + tail, (st.en || st.ar || '') + tail]; }) : [],
+    conn: () => UI.exp && UI.exp.links ? UI.exp.links.map(([a, ap, b, bp]) => `${a} ${ap} ↔ ${b} ${bp}`) : [],
+    cols: () => [{h: ['التحقق', 'Check']}, {h: ['النتيجة', 'Result'], th: true}],
+    rows: () => UI.exp && UI.chk ? (UI.exp.checks || []).map((c, i) => [[[c.ar, c.en || c.ar], null], [UI.chk[i] ? ['✔ ناجح', '✔ pass'] : ['✖ فاشل', '✖ fail'], ['✔ ناجح', '✔ pass']]]) : [],
+    extra: () => UI.exp && UI.exp.addr ? [{h: ['جدول العناوين', 'Addressing table'], head: [['الجهاز', 'Device'], ['المنفذ', 'Interface'], 'IP / Prefix', ['البوابة', 'Gateway']], rows: UI.exp.addr}] : [],
+    tasks: () => UI.exp ? UI.exp.steps.map(st => ({ok: !!st.done, t: [st.ar || '', st.en || st.ar || '']})) : [],
+    q: () => UI.exp && UI.exp.qAr ? UI.exp.qAr.map((q, i) => [q, (UI.exp.qEn || [])[i] || q]) : null,
+    parts: () => [$('#nlSvg', UI.root)]
+  });
+}
 function runChecks() {
   const e = UI.exp; if (!e) return;
+  UI.chk = [];
   (e.checks || []).forEach((c, i) => {
     let ok = false;
     try {
@@ -2986,8 +3007,10 @@ function runChecks() {
       else if (c.ping6) { const [a, ip] = c.ping6; ok = ping6Once(devByName(a), ip).ok === (c.expect !== false); }
       else if (c.fn) ok = !!c.fn();
     } catch (x) { console.error(x); }
+    (UI.chk = UI.chk || [])[i] = ok;
     const li = UI.root.querySelector(`.nl-ver li[data-c="${i}"]`); li.classList.toggle('ok', ok); li.classList.toggle('bad', !ok); $('.mk', li).textContent = ok ? '✔' : '✖';
   });
+  if (window.XLABR) window.XLABR.snapAs(['نتيجة التحقق من الشبكة', 'Network verification']);
 }
 window.nlabInit = nlabInit;
 if(window.NLAB_DEBUG)window.__nlab={NET,UI,compute,devByName,EXPS,runStep,runChecks,openWin,loadExp,TERMS,delLink,addLink,linkAt,render};})();

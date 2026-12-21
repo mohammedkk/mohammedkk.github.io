@@ -403,6 +403,7 @@ function record() {
   if (!S.power || !R) return;
   const i = E.ins.map(x => S.sw[+x.slice(1) - 1]), o = E.outs.map(x => (R.val(x) === 1 ? 1 : 0)), th = E.fx ? E.fx(i) : null;
   rows.push({e: E.id, i, o, th, ok: th ? th.every((v, k) => v === o[k]) : true}); save(); table();
+  if (window.XLABR && !bulk) { const n = rows.filter(r => r.e === E.id).length; window.XLABR.onRecord(n); }
 }
 function renderAll() {
   $('dexp').innerHTML = EXPS.map(x => `<option value="${x.id}"${x === E ? ' selected' : ''}>${(L() ? x.t[1] : x.t[0])}</option>`).join('');
@@ -440,13 +441,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const f1 = nets(J, cords), b1 = E.w.filter(([a, c]) => f1(a) === f1(c)).length; snd(b1 === E.w.length && b1 > b0 ? 'done' : b1 > b0 ? 'ok' : 'plug'); } pick = null;
   });
   $('ddel').onclick = () => { if (S.power) return warn(); if (selCord >= 0) { cords.splice(selCord, 1); snd('unplug'); selCord = -1; $('ddel').hidden = true; save(); } };
-  $('dexp').onchange = e => { E = EXPS.find(x => x.id === e.target.value); save(); renderAll(); };
+  $('dexp').onchange = e => { E = EXPS.find(x => x.id === e.target.value); save(); renderAll(); if (window.XLABR) window.XLABR.onExp(); };
   $('dauto').onclick = () => { if (S.power) return warn(); if (E.setup) Object.assign(S.tb, E.setup); Object.keys(FFST).forEach(k => delete FFST[k]); J = jacksFor(S); cords = autoCords(E.w); snd('plug'); setTimeout(() => snd('plug'), 90); save(); renderAll(); };
   $('dclear').onclick = () => { if (S.power) return warn(); if (!cords.length || !confirm(tx('إزالة كل الأسلاك؟', 'Remove all cords?'))) return; cords = []; snd('unplug'); save(); draw(); };
   $('drec').onclick = record;
-  $('dall').onclick = () => { if (!S.power) return; const n = E.ins.length, keep = S.sw.slice(); for (let v = 0; v < (1 << n); v++) { E.ins.forEach((x, k) => { S.sw[+x.slice(1) - 1] = (v >> (n - 1 - k)) & 1; }); R = evaluate(S, J, cords); R = evaluate(S, J, cords); record(); } S.sw = keep; };
-  $('drst').onclick = () => { rows = rows.filter(r => r.e !== E.id); save(); table(); };
-  $('dcsv').onclick = () => { const R2 = rows.filter(r => r.e === E.id), csv = [[...E.ins, ...E.outs, 'theory'].join(',')].concat(R2.map(r => [...r.i, ...r.o, r.th ? r.th.join('') : ''].join(','))).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], {type: 'text/csv'})); a.download = 'del003-' + E.id + '.csv'; a.click(); };
+  $('dall').onclick = () => { if (!S.power) return; const n = E.ins.length, keep = S.sw.slice(); bulk = true; for (let v = 0; v < (1 << n); v++) { E.ins.forEach((x, k) => { S.sw[+x.slice(1) - 1] = (v >> (n - 1 - k)) & 1; }); R = evaluate(S, J, cords); R = evaluate(S, J, cords); record(); } bulk = false; S.sw = keep; R = evaluate(S, J, cords); draw(); if (window.XLABR) window.XLABR.snapAs(['جدول الصدق لكل الحالات', 'Truth table for all combinations']); };
+  $('drst').onclick = () => { rows = rows.filter(r => r.e !== E.id); save(); table(); if (window.XLABR) window.XLABR.onClear(); };
+  $('dcsv').onclick = () => { if (window.XLABR) return window.XLABR.excel(); const R2 = rows.filter(r => r.e === E.id), csv = [[...E.ins, ...E.outs, 'theory'].join(',')].concat(R2.map(r => [...r.i, ...r.o, r.th ? r.th.join('') : ''].join(','))).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], {type: 'text/csv'})); a.download = 'del003-' + E.id + '.csv'; a.click(); };
   const sb = () => { $('dsnd').innerHTML = (SND.on ? '🔊 ' : '🔇 ') + bi('الصوت', 'Sound'); }; sb();
   $('dsnd').onclick = () => { SND.on = SND.on ? 0 : 1; store.set('mhk-dlab-snd', SND.on); if (SND.on) { sndInit(); if (S.power) humStart(); snd('sw'); } else humStop(); sb(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) humStop(); else if (S.power && SND.on && SND.ac) humStart(); });
@@ -454,6 +455,22 @@ document.addEventListener('DOMContentLoaded', () => {
   $('dzout').onclick = () => { viewK = Math.max(1, viewK / 1.25); $('dpanel').style.width = (100 * viewK) + '%'; };
   new MutationObserver(renderAll).observe(document.documentElement, {attributes: true, attributeFilter: ['data-lang']});
   renderAll(); requestAnimationFrame(tick);
+});
+
+/* ---------------- experiment report (assets/xlab-report.js) ---------------- */
+let bulk = false;
+if (window.XLABR) window.XLABR.use({
+  id: 'del003', eid: () => E.id, idx: () => EXPS.indexOf(E) + 1, title: () => E.t,
+  aim: () => [`التحقق عملياً من عمل «${E.t[0]}» على جهاز التدريب DEL 003، وبناء جدول الصدق ومقارنته بالجدول النظري.`, `Check "${E.t[1]}" on the DEL 003 trainer, build its truth table and compare it with the theoretical table.`],
+  theory: () => [`${E.note[0]} المستوى المنطقي 1 في TTL يعني جهداً قرب 5 V، و0 يعني جهداً قرب 0 V، والمدخل غير الموصول يُقرأ 1.`, `${E.note[1]} In TTL a logic 1 is near 5 V and a 0 near 0 V; an unconnected input reads 1.`],
+  steps: () => [['أطفئ POWER واختر الشرائح المطلوبة على لوحة الاختبار إن وجدت.', 'Switch POWER off and fit the chips the experiment needs on the test board.']]
+    .concat(E.w.map(([a, b]) => [`وصّل ${lab(a)} ← ${lab(b)}`, `Connect ${lab(a)} → ${lab(b)}`]))
+    .concat([['شغّل POWER.', 'Switch POWER on.'], E.ins.length ? [`غيّر المفاتيح ${E.ins.join('، ')} لكل التركيبات، وسجّل حالة المخارج ${E.outs.join('، ')} بعد كل تغيير (أو اضغط «كل الحالات»).`, `Set switches ${E.ins.join(', ')} through every combination and record outputs ${E.outs.join(', ')} each time (or press All combinations).`] : ['راقب المخارج مع نبضات الساعة وسجّل الحالات.', 'Watch the outputs with the clock and record the states.'], ['قارن الجدول العملي بالنظري.', 'Compare the measured table with theory.']]),
+  conn: () => E.w.map(([a, b]) => `${lab(a)} ↔ ${lab(b)}`),
+  cols: () => E.ins.map(i => ({h: i})).concat(E.outs.map(o => ({h: o, th: !!E.fx}))),
+  rows: () => rows.filter(r => r.e === E.id).map(r => r.i.map(v => [String(v), null]).concat(r.o.map((v, k) => [String(v), r.th ? String(r.th[k]) : null]))),
+  tasks: () => [...document.querySelectorAll('#dchk li')].map(li => ({ok: li.classList.contains('ok'), t: li.textContent.replace(/^\s*\S+\s*/, '')})),
+  parts: () => [$('dpanel')]
 });
 window.DLAB = {SND,EXPS, BLOCKS, evaluate, jacksFor, nets, get S() { return S; }, get R() { return R; }, get cords() { return cords; }};
 })();

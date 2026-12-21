@@ -1351,6 +1351,8 @@ function build(root) {
       <div class="cl-sauto" id="clSauto"></div>
       <div class="cl-sctl" id="clSctl" hidden></div>
       <table class="cl-meas" id="clMeas"></table>
+      <div class="cl-rec"><button type="button" class="cl-t hi" id="clRec">➕ ${L('سجّل قياس هذه الخطوة', 'Record this step')}</button><button type="button" class="cl-t" data-xr="snap">📸 ${L('لقطة', 'Snapshot')} <small class="xshotn"></small></button><button type="button" class="cl-t" data-xr="xls">📊 Excel</button><button type="button" class="cl-t hi" data-xr="rep" style="background:#1f7a4d;color:#fff">📄 ${L('تقرير التجربة', 'Experiment report')}</button><button type="button" class="cl-t" id="clRecClr">↺ ${L('مسح القياسات', 'Clear readings')}</button></div>
+      <table class="cl-meas" id="clRows"></table>
     </section>
   </div>`;
   const tabs = $('#clTabs');
@@ -1954,6 +1956,7 @@ function renderPb() {
   if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; b.querySelectorAll('[data-go]').forEach(x => x.onclick = () => setTrainer(x.dataset.go)); }
 }
 function renderMeas(m) {
+  UI.lastM = m;
   const t = $('#clMeas'); if (!t) return;
   const row = (i) => { const x = m[i]; if (!x) return `<tr class="ch${i + 1}"><th>CH${i + 1}</th><td colspan="5">—</td></tr>`; return `<tr class="ch${i + 1}"><th>CH${i + 1}</th><td>Vpp ${fmtV(x.vpp)}</td><td>Max ${fmtV(x.vmax)}</td><td>Min ${fmtV(x.vmin)}</td><td>Mean ${fmtV(x.mean)}</td><td>Freq ${fmtF(x.f)}</td></tr>` + (x.env ? `<tr class="ch${i + 1} env"><th></th><td colspan="5">${L('الغلاف', 'Envelope')}: Vmax(p-p) ${fmtV(x.env.max)} · Vmin(p-p) ${fmtV(x.env.min)} · m = ${x.env.m.toFixed(2)}</td></tr>` : ''); };
   let cr = '';
@@ -1998,6 +2001,49 @@ function loop(ts) {
   const m = drawScope(cv, tNow); SC.meas = m;
   if (++fc % 4 === 0) { renderMeas(m); renderPb(); }
 }
+
+/* ----- recorded readings and the experiment report (assets/xlab-report.js) ----- */
+const CTH = {
+  1: ['DSB-AM: s(t) = Ac [1 + m cos(2π fm t)] cos(2π fc t). معامل التضمين m = (Vmax − Vmin) / (Vmax + Vmin) يُقاس من الغلاف. عندما m > 1 يحدث تضمين زائد ويتشوه الغلاف فلا يصلح كاشف الغلاف. عرض النطاق 2 fm، والقدرة الكلية Pc (1 + m²/2).', 'DSB-AM: s(t) = Ac [1 + m cos(2π fm t)] cos(2π fc t). The modulation index m = (Vmax − Vmin) / (Vmax + Vmin) is read from the envelope. With m > 1 the signal is over-modulated and the envelope distorts, so an envelope detector fails. Bandwidth is 2 fm and total power Pc (1 + m²/2).'],
+  2: ['المستقبل السوبرهيتروداين يخلط إشارة RF مع مذبذب محلي fLO = fc + fIF فينقلها إلى تردد وسيط ثابت 455 kHz يُضخَّم ويُرشَّح بانتقائية عالية، ثم يكشف الغلاف الصوت. التردد الصوري fc + 2 fIF يُرفض بمرشح RF قبل الخالط.', 'The superheterodyne receiver mixes RF with a local oscillator fLO = fc + fIF to move it to a fixed 455 kHz IF that is amplified and filtered sharply; an envelope detector then recovers the audio. The image at fc + 2 fIF is rejected by the RF filter before the mixer.'],
+  3: ['SSB يحذف الحامل ونطاقاً جانبياً واحداً فيحتاج عرض نطاق fm فقط ويوفر القدرة. يُولَّد بالمرشح أو بطريقة الطور، ويُستقبل بكاشف حاصل الضرب مع مذبذب BFO بتردد الحامل.', 'SSB removes the carrier and one sideband, so it needs only fm of bandwidth and saves power. It is made with a filter or by the phasing method and received with a product detector and a BFO at the carrier frequency.'],
+  4: ['FM: انحراف التردد Δf = kf Am، ومعامل التضمين β = Δf / fm، وعرض النطاق بقاعدة كارسون BW ≈ 2 (Δf + fm). السعة ثابتة فالضوضاء على السعة تُزال بالمحدد، ويُكشف بالمميز أو PLL أو الكاشف التربيعي.', 'FM: frequency deviation Δf = kf Am, index β = Δf / fm, and Carson bandwidth BW ≈ 2 (Δf + fm). The amplitude is constant, so a limiter removes amplitude noise; detection uses a discriminator, a PLL or a quadrature detector.'],
+  5: ['التضمين النبضي: تؤخذ عينات بتردد fs ≥ 2 fm (نايكويست). PAM تتغير سعة النبضة مع العينة، وPWM يتغير عرضها، وPPM يتغير موقعها. الاسترجاع بمرشح تمرير منخفض.', 'Pulse modulation samples at fs ≥ 2 fm (Nyquist). PAM varies the pulse amplitude with the sample, PWM its width and PPM its position. A low-pass filter recovers the message.'],
+  6: ['تضمين دلتا يرسل بتاً واحداً لكل عينة يبين صعود أو هبوط الإشارة بخطوة Δ. يحدث تحميل الميل الزائد إذا كان Δ·fs أصغر من أقصى ميل للإشارة، وضوضاء حبيبية إذا كانت Δ كبيرة. دلتا المتكيّف يغيّر الخطوة، وسيجما-دلتا يكامل الإشارة قبل المكمّم.', 'Delta modulation sends one bit per sample saying whether the signal rose or fell by a step Δ. Slope overload appears when Δ·fs is below the steepest slope of the signal; granular noise when Δ is large. Adaptive delta changes the step; sigma-delta integrates before the quantiser.'],
+  7: ['QPSK يحمل بتين لكل رمز بأربع أطوار (45° و135° و225° و315°) فيضاعف معدل البيانات بنفس عرض النطاق. OQPSK يؤخر القناة Q بزمن بت واحد فيمنع قفزات 180°، وDQPSK يرمّز فرق الطور فلا يحتاج طوراً مرجعياً مطلقاً.', 'QPSK carries two bits per symbol on four phases (45°, 135°, 225°, 315°), doubling the data rate in the same bandwidth. OQPSK delays Q by one bit to avoid 180° jumps; DQPSK codes the phase difference, so no absolute phase reference is needed.'],
+  8: ['ASK يفتح ويغلق الحامل، وFSK يستعمل ترددين للصفر والواحد، وBPSK يقلب طور الحامل 180°. BPSK أقل احتمال خطأ بنفس طاقة البت، وFSK أقوى أمام تغير السعة.', 'ASK keys the carrier on and off, FSK uses two frequencies for 0 and 1, and BPSK flips the carrier phase by 180°. BPSK has the lowest error rate for a given bit energy; FSK copes best with amplitude changes.'],
+  9: ['PCM: أخذ عينات ثم تكميم إلى 2ⁿ مستوى ثم ترميز n بت. معدل البت = n · fs · عدد القنوات في TDM، ونسبة إشارة التكميم ≈ 6.02 n + 1.76 dB. إشارة تزامن الإطار تفصل القنوات عند المستقبل.', 'PCM samples, quantises to 2ⁿ levels and codes n bits. Bit rate = n · fs · number of channels in TDM, and the quantisation SNR ≈ 6.02 n + 1.76 dB. A frame-sync word lets the receiver separate the channels.']
+};
+const CROWS = (() => { try { return JSON.parse(localStorage.getItem('clab-rows') || '{}'); } catch (e) { return {}; } })();
+const crows = () => { const e = curExp(); return e ? (CROWS[e.n] = CROWS[e.n] || []) : []; };
+const csave = () => { try { localStorage.setItem('clab-rows', JSON.stringify(CROWS)); } catch (e) { } };
+const cpick = x => x ? { vpp: x.vpp, f: x.f, m: x.env ? x.env.m : null } : null;
+function cRecord() {
+  const e = curExp(), m = UI.lastM; if (!e || !m) return;
+  const st = e.steps[UI.step] || null;
+  crows().push({ st: UI.step + 1, a: cpick(m[0]), b: cpick(m[1]), chk: st && st.chk ? [st.chk.ar, st.chk.en] : null });
+  csave(); cTable(); if (window.XLABR) window.XLABR.onRecord(crows().length);
+}
+const nfmt = (v, k) => v == null || !isFinite(v) ? '—' : (k ? +(+v).toPrecision(4) : +(+v).toFixed(3));
+function cTable() {
+  const t = $('#clRows'); if (!t) return; const R = crows();
+  t.innerHTML = `<tr><th>#</th><th>${L('الخطوة', 'Step')}</th><th>CH1 Vpp</th><th>CH1 f (Hz)</th><th>CH2 Vpp</th><th>CH2 f (Hz)</th><th>m</th><th>${L('المتوقع', 'Expected')}</th></tr>` + (R.map((r, i) => `<tr><td>${i + 1}</td><td>${r.st}</td><td>${nfmt(r.a && r.a.vpp)}</td><td>${nfmt(r.a && r.a.f, 1)}</td><td>${nfmt(r.b && r.b.vpp)}</td><td>${nfmt(r.b && r.b.f, 1)}</td><td>${nfmt((r.b && r.b.m) ?? (r.a && r.a.m))}</td><td style="font-family:inherit">${r.chk ? L(r.chk[0], r.chk[1]) : '—'}</td></tr>`).join('') || `<tr><td colspan="8">${L('سجّل قياس الخطوة لتبني جدول النتائج.', 'Record a step to build the results table.')}</td></tr>`);
+}
+function cAdapter() {
+  if (!window.XLABR) return;
+  window.XLABR.use({
+    id: 'comm', noIdx: true, noChart: true, eid: () => { const e = curExp(); return e ? 'e' + e.n : 'none'; }, idx: () => { const e = curExp(); return e ? e.n : 0; }, title: () => { const e = curExp(); return e ? [e.ar, e.en] : ''; },
+    urlq: () => '',
+    aim: () => { const e = curExp(); return e ? [`تنفيذ «${e.ar}» على جهاز التدريب، وقياس الإشارات بالأوسيلوسكوب في كل مرحلة ومقارنتها بالقيم المتوقعة.`, `Carry out "${e.en}" on the trainer, measure the signals with the oscilloscope at each stage and compare them with the expected values.`] : ''; },
+    theory: () => { const e = curExp(); return e && CTH[e.n] ? CTH[e.n] : ''; },
+    steps: () => { const e = curExp(); return e ? e.steps.map(s => [s.ar + (s.chk ? ` (المتوقع: ${s.chk.ar})` : ''), s.en + (s.chk ? ` (expected: ${s.chk.en})` : '')]) : []; },
+    cols: () => [{ h: ['الخطوة', 'Step'], d: 0 }, { h: 'CH1 Vpp', u: 'V', d: 3 }, { h: 'CH1 f', u: 'Hz' }, { h: 'CH2 Vpp', u: 'V', d: 3 }, { h: 'CH2 f', u: 'Hz' }, { h: 'm', d: 3 }, { h: ['المتوقع', 'Expected'] }],
+    rows: () => crows().map(r => [[r.st, null], [r.a ? r.a.vpp : null, null], [r.a ? +(+r.a.f).toPrecision(5) : null, null], [r.b ? r.b.vpp : null, null], [r.b ? +(+r.b.f).toPrecision(5) : null, null], [(r.b && r.b.m) ?? (r.a && r.a.m) ?? null, null], [r.chk || '—', null]]),
+    tasks: () => { const e = curExp(); return e ? e.steps.map((s, i) => ({ ok: i <= UI.step, t: [s.ar, s.en] })) : []; },
+    parts: () => [$('#clPanel'), $('#clScope')],
+    step: () => { const e = curExp(); const s = e && e.steps[UI.step]; return s ? [s.ar, s.en] : null; }
+  });
+}
 function clabInit(root) {
   for (const k in S) DEF[k] = JSON.stringify(S[k]);
   loadState();
@@ -2007,7 +2053,11 @@ function clabInit(root) {
   if (ex) { UI.probes = [null, null]; $('#clExp').value = ex.n; setTrainer(ex.tr); goStep(0); }
   else if (UI.savedEx && EXPS.find(x => x.n == UI.savedEx)) { $('#clExp').value = UI.savedEx; UI.step = UI.savedStep; renderSteps(); }
   else if (!UI.probes[0] && !UI.probes[1]) goStep(0);
-  document.getElementById('lng') && document.getElementById('lng').addEventListener('click', () => setTimeout(() => { fillExp(); renderPanel(); renderSteps(); }, 0));
+  document.getElementById('lng') && document.getElementById('lng').addEventListener('click', () => setTimeout(() => { fillExp(); renderPanel(); renderSteps(); cTable(); }, 0));
+  $('#clRec').onclick = cRecord;
+  $('#clRecClr').onclick = () => { const e = curExp(); if (!e) return; CROWS[e.n] = []; csave(); cTable(); if (window.XLABR) window.XLABR.onClear(); };
+  $('#clExp').addEventListener('change', () => { cTable(); if (window.XLABR) window.XLABR.onExp(); });
+  cAdapter(); cTable();
   requestAnimationFrame(loop);
 }
 window.clabInit=clabInit;if(window.CLAB_DEBUG)window.__clab={SON,UI,SC,S,measure,probeSig,G,sonUpdate};})();

@@ -20,27 +20,84 @@ async function idbGet(k) { const d = await db(); if (!d) return null; return new
 async function idbSet(k, v) { const d = await db(); if (!d) return; try { d.transaction('s', 'readwrite').objectStore('s').put(v, k); } catch (e) {} }
 
 const cur = () => window.XLAB && window.XLAB.cur;
-const key = () => { const c = cur(); return `${c.lab.id}:${c.E.id}`; };
+/* A lab plugs in with XLABR.use(adapter). The adapter returns plain data; strings may be [ar, en] pairs.
+   {id, eid(), idx(), title(), aim(), theory(), steps(), conn(), cols(), rows(), tasks(), extra(), parts(), tol} */
+let AD = null;
+function xlabAdapter() {
+  const c = cur(); if (!c) return null;
+  return {
+    id: c.lab.id, eid: () => c.E.id, idx: () => c.lab.exps.indexOf(c.E) + 1, title: () => c.E.t, aim: () => c.E.aim, theory: () => c.E.note, tol: c.E.tol,
+    steps: () => { const out = []; c.steps().forEach(s => { const t = strip(tx(s.t)); if (s.rec) { if (out.length) out[out.length - 1] += T(' ← ثم سجّل القراءة', ' → then record the reading'); else out.push(t); } else if (!(s.wait && t.length < 16)) out.push(t); }); return out; },
+    conn: () => (c.E.w || []).map(([a, b]) => `${strip(c.lab.jl(a)[L()])} ↔ ${strip(c.lab.jl(b)[L()])}`),
+    cols: () => c.E.cols || [], rows: () => c.rows[c.E.id] || [],
+    tasks: () => { c.checklist(); return liTasks('#xchk li'); }, parts: () => [document.getElementById('xpanel')],
+    step: () => { const st = c.steps()[Math.max(0, c.gi - 1)]; return st ? st.t : null; }
+  };
+}
+function liTasks(sel) { return [...document.querySelectorAll(sel)].map(li => ({ok: li.classList.contains('ok'), t: li.textContent.replace(/^\s*[✅⬜⚙️❌☑️✔️]+\s*/u, '').trim()})); }
+function A() { return AD || xlabAdapter(); }
+const call = (f, d) => { try { const v = f ? f() : d; return v == null ? d : v; } catch (e) { return d; } };
+function D() {
+  const a = A(); if (!a) return null;
+  return {a, id: a.id, eid: call(a.eid, ''), idx: call(a.idx, 1), title: call(a.title, ''), aim: call(a.aim, ''), theory: call(a.theory, ''), steps: call(a.steps, []), conn: call(a.conn, []),
+    cols: call(a.cols, []), rows: call(a.rows, []), tasks: call(a.tasks, []), extra: call(a.extra, []), tol: a.tol != null ? a.tol : 0.05, q: call(a.q, null),
+    url: `mohammedkk.github.io${location.pathname}${a.urlq ? call(a.urlq, '') : (a.eid ? '?e=' + call(a.eid, '') : '')}`};
+}
+const key = () => { const a = A(); return a ? `${a.id}:${call(a.eid, '')}` : ''; };
 let shots = [], shotsKey = '';
-async function load() { const k = key(); if (k === shotsKey) return; shotsKey = k; shots = []; const v = await idbGet(k); if (shotsKey === k && v) shots = v; badge(); }
-function svgText() {
-  const svg = document.getElementById('xpanel'), c = svg.cloneNode(true), vb = cur().lab.vb;
-  c.setAttribute('width', vb[0]); c.setAttribute('height', vb[1]); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.removeAttribute('style');
+async function load() { const k = key(); if (!k || k === shotsKey) return; shotsKey = k; shots = []; const v = await idbGet(k); if (shotsKey === k && v) shots = v; badge(); }
+/* pictures of the live drawing: SVG with computed styles and embedded images, or a canvas */
+const imgCache = new Map();
+async function dataUrl(href) {
+  if (!href || href.startsWith('data:')) return href;
+  if (imgCache.has(href)) return imgCache.get(href);
+  const p = fetch(href).then(r => r.blob()).then(b => new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(href); fr.readAsDataURL(b); })).catch(() => href);
+  imgCache.set(href, p); return p;
+}
+const STY = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linecap', 'stroke-opacity', 'opacity', 'fill-opacity', 'font-size', 'font-weight', 'text-anchor', 'dominant-baseline', 'paint-order', 'display', 'visibility'];
+async function svgString(el) {
+  const vb = el.viewBox && el.viewBox.baseVal && el.viewBox.baseVal.width ? el.viewBox.baseVal : null;
+  const w = vb ? vb.width : el.clientWidth || 1000, h = vb ? vb.height : el.clientHeight || 600;
+  const c = el.cloneNode(true), src = el.querySelectorAll('*'), dst = c.querySelectorAll('*');
+  for (let i = 0; i < src.length; i++) if (src[i].getAttribute && src[i].getAttribute('class')) { const cs = getComputedStyle(src[i]); STY.forEach(k => { const v = cs.getPropertyValue(k); if (v) dst[i].style.setProperty(k, v); }); }
+  for (const im of c.querySelectorAll('image')) { const hr = im.getAttribute('href') || im.getAttribute('xlink:href'); if (hr && !hr.startsWith('data:')) { im.setAttribute('href', await dataUrl(new URL(hr, location.href).href)); im.removeAttribute('xlink:href'); } }
+  c.setAttribute('width', w); c.setAttribute('height', h); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.removeAttribute('style');
   c.querySelectorAll('.sel').forEach(e => e.classList.remove('sel'));
   const st = document.createElementNS('http://www.w3.org/2000/svg', 'style'); st.textContent = 'text{font-family:Tahoma,"Segoe UI",Arial,"Noto Sans Arabic",sans-serif}'; c.insertBefore(st, c.firstChild);
-  return new XMLSerializer().serializeToString(c);
+  return {s: new XMLSerializer().serializeToString(c), w, h};
+}
+function loadImg(src) { return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
+async function grab() {
+  const parts = (call(A().parts, []) || []).filter(Boolean), out = 1500, pics = [];
+  for (const el of parts) {
+    if (el.tagName && el.tagName.toLowerCase() === 'canvas') { try { const i = await loadImg(el.toDataURL('image/png')); if (i) pics.push(i); } catch (e) {} }
+    else if (el.tagName && el.tagName.toLowerCase() === 'svg') { const g = await svgString(el), url = URL.createObjectURL(new Blob([g.s], {type: 'image/svg+xml'})); const i = await loadImg(url); URL.revokeObjectURL(url); if (i) { i._w = g.w; i._h = g.h; pics.push(i); } }
+  }
+  if (!pics.length) return null;
+  const hs = pics.map(i => Math.round(out * (i._h || i.height) / (i._w || i.width))), cv = document.createElement('canvas');
+  cv.width = out; cv.height = hs.reduce((a, b) => a + b, 0) + 12 * (pics.length - 1);
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+  let y = 0; pics.forEach((i, k) => { g.drawImage(i, 0, y, out, hs[k]); y += hs[k] + 12; });
+  return {img: cv.toDataURL('image/jpeg', 0.86), w: cv.width, h: cv.height};
 }
 function capRow(n) {
-  const c = cur(), cols = c.E.cols || [], r = (c.rows[c.E.id] || [])[n - 1]; if (!r) return '';
-  return cols.slice(0, 4).map((col, k) => `${strip(tx(col.h))} = ${fmt(r[k][0], col.d)}${col.u ? ' ' + col.u : ''}`).join(' · ');
+  const d = D(); if (!d) return ''; const r = d.rows[n - 1]; if (!r) return '';
+  return d.cols.slice(0, 4).map((col, k) => `${strip(tx(col.h))} = ${fmt(r[k][0], col.d)}${col.u ? ' ' + col.u : ''}`).join(' · ');
 }
+let snapQ = Promise.resolve();
 function snap(cap) {
-  const c = cur(); if (!c) return;
-  const s = {svg: svgText(), cap: cap || [`لقطة ${shots.length + 1}`, `Snapshot ${shots.length + 1}`], step: c.steps()[Math.max(0, c.gi - 1)] ? c.steps()[Math.max(0, c.gi - 1)].t : null, t: Date.now()};
-  shots.push(s); if (shots.length > MAXS) shots.splice(1, 1);
-  idbSet(key(), shots); badge();
+  const a = A(); if (!a) return;
+  const k = key(), step = call(a.step, null);
+  snapQ = snapQ.then(async () => {
+    const g = await grab(); if (!g) return;
+    if (k !== shotsKey) { shotsKey = k; shots = (await idbGet(k)) || []; }
+    shots.push({img: g.img, w: g.w, h: g.h, cap: cap || [`لقطة ${shots.length + 1}`, `Snapshot ${shots.length + 1}`], step, t: Date.now()});
+    if (shots.length > MAXS) shots.splice(1, 1);
+    idbSet(k, shots); badge();
+  });
+  return snapQ;
 }
-function badge() { const b = document.getElementById('xshotn'); if (b) b.textContent = shots.length ? `(${shots.length})` : ''; }
+function badge() { document.querySelectorAll('.xshotn').forEach(b => { b.textContent = shots.length ? `(${shots.length})` : ''; }); const b = document.getElementById('xshotn'); if (b) b.textContent = shots.length ? `(${shots.length})` : ''; }
 
 /* ---------- pictures ---------- */
 function toJpeg(svgStr, w, h, out) {
@@ -76,11 +133,11 @@ function chartSvg(cols, rs) {
 
 /* ---------- report content ---------- */
 const T = (ar, en) => (L() ? en : ar);
-function labTitle() { const h = document.querySelector('h1'); if (!h) return cur().lab.id; const sp = h.querySelector(`span[lang="${L() ? 'en' : 'ar'}"]`); return strip(((h.firstChild && h.firstChild.nodeType === 3 ? h.firstChild.textContent : '') + (sp ? sp.textContent : h.textContent))).trim(); }
+function labTitle() { const h = document.querySelector('h1'); if (!h) return (A() || {}).id || ''; const sp = h.querySelector(`span[lang="${L() ? 'en' : 'ar'}"]`); return strip(((h.firstChild && h.firstChild.nodeType === 3 ? h.firstChild.textContent : '') + (sp ? sp.textContent : h.textContent))).trim(); }
 function info() { try { return JSON.parse(localStorage.getItem('mhk-x-student') || '{}'); } catch (e) { return {}; } }
-function stats(c) {
-  const cols = c.E.cols || [], rs = c.rows[c.E.id] || [];
-  const tol = col => (col.tol != null ? col.tol : (c.E.tol != null ? c.E.tol : 0.05));
+function stats(d) {
+  const cols = d.cols, rs = d.rows;
+  const tol = col => (col.tol != null ? col.tol : d.tol);
   let n = 0, ok = 0, mx = 0, sum = 0, cnt = 0;
   const per = cols.map(col => ({col, errs: []}));
   rs.forEach(r => cols.forEach((col, k) => {
@@ -88,22 +145,23 @@ function stats(c) {
     if (typeof v === 'number' && typeof th === 'number') { n++; const e = th ? Math.abs(v - th) / Math.abs(th) * 100 : Math.abs(v - th); const good = Math.abs(v - th) <= tol(col) * Math.abs(th) + (col.ta || 0); if (good) ok++; per[k].errs.push(e); if (isFinite(e)) { mx = Math.max(mx, e); sum += e; cnt++; } }
     else { n++; if (tx(v) === tx(th)) ok++; }
   }));
-  return {n, ok, mx, mean: cnt ? sum / cnt : 0, per, tol};
+  return {n, ok, mx, cnt, mean: cnt ? sum / cnt : 0, per, tol};
 }
 async function model() {
-  const c = cur(), E = c.E, lab = c.lab, cols = E.cols || [], rs = c.rows[E.id] || [], st = stats(c), me = info();
-  const M = {rtl: !L(), lab: labTitle(), sub: (() => { const e = document.querySelector('p.sub'); if (!e) return ''; const sp = e.querySelector(`span[lang="${L() ? 'en' : 'ar'}"]`); return strip((sp || e).textContent).trim(); })(), idx: lab.exps.indexOf(E) + 1, et: strip(tx(E.t)), name: `${lab.id}-${E.id}-report`, url: `mohammedkk.github.io/vlab/${lab.id}/?e=${E.id}`};
+  await snapQ;
+  const d = D(), cols = d.cols, rs = d.rows, st = stats(d), me = info();
+  const M = {rtl: !L(), lab: labTitle(), sub: (() => { const e = document.querySelector('p.sub'); if (!e) return ''; const sp = e.querySelector(`span[lang="${L() ? 'en' : 'ar'}"]`); return strip((sp || e).textContent).trim(); })(), idx: d.idx, et: strip(tx(d.title)), name: `${d.id}-${d.eid || 'lab'}-report`, url: d.url};
   M.uni = T('جامعة واسط — كلية الهندسة — قسم الهندسة الكهربائية', 'University of Wasit — College of Engineering — Department of Electrical Engineering');
-  M.head = `${T('تقرير التجربة', 'Experiment report')} ${M.idx}: ${M.et}`;
+  M.head = d.a.noIdx ? `${T('تقرير التجربة', 'Experiment report')}: ${M.et}` : `${T('تقرير التجربة', 'Experiment report')} ${M.idx}: ${M.et}`;
   M.meta = [[T('اسم الطالب', 'Student name'), me.name || '', T('الرقم / الشعبة', 'ID / group'), me.id || ''], [T('المرحلة', 'Stage'), me.stage || '', T('التاريخ', 'Date'), new Date().toLocaleDateString(L() ? 'en-GB' : 'ar-IQ')], [T('المشرف', 'Supervisor'), me.sup || '', T('المختبر', 'Lab'), M.lab]];
-  M.aim = strip(tx(E.aim)); M.note = strip(tx(E.note));
-  M.conn = (E.w || []).map(([a, b]) => `${strip(lab.jl(a)[L()])} ↔ ${strip(lab.jl(b)[L()])}`);
-  M.steps = []; c.steps().forEach(s => { const t = strip(tx(s.t)); if (s.rec) { if (M.steps.length) M.steps[M.steps.length - 1] += T(' ← ثم سجّل القراءة', ' → then record the reading'); else M.steps.push(t); } else if (!(s.wait && t.length < 16)) M.steps.push(t); });
-  const vb = lab.vb, list = shots.concat([{svg: svgText(), cap: ['الحالة النهائية للمنضدة', 'Final state of the bench']}]);
+  M.aim = strip(tx(d.aim)); M.note = strip(tx(d.theory));
+  M.conn = d.conn.map(x => strip(tx(x))); M.steps = d.steps.map(x => strip(tx(x)));
+  const fin = await grab(), list = shots.concat(fin ? [{img: fin.img, w: fin.w, h: fin.h, cap: ['الحالة النهائية للمنضدة', 'Final state of the bench']}] : []);
   M.shots = [];
-  for (const sh of list) { const d = await toJpeg(sh.svg, vb[0], vb[1], 1500); if (d) M.shots.push({src: d, w: 1500, h: Math.round(1500 * vb[1] / vb[0]), cap: strip(tx(sh.cap)) + (sh.step ? ` — ${strip(tx(sh.step))}` : '')}); }
-  const ch = chartSvg(cols, rs); M.chart = ch ? {src: await toJpeg(ch, 900, 460, 900), w: 900, h: 460} : null;
-  M.thead = ['#']; cols.forEach(col => { M.thead.push(strip(tx(col.h)) + (col.u ? ` (${col.u})` : '')); if (col.th) M.thead.push(T('النظري', 'Theory'), T('الخطأ %', 'Error %')); });
+  for (const sh of list) { let src = sh.img, w = sh.w, h = sh.h; if (!src && sh.svg) { const vb = (sh.svg.match(/width="(\d+)" height="(\d+)"/) || [0, 2000, 1330]); w = 1500; h = Math.round(1500 * vb[2] / vb[1]); src = await toJpeg(sh.svg, +vb[1], +vb[2], 1500); } if (src) M.shots.push({src, w, h, cap: strip(tx(sh.cap)) + (sh.step ? ` — ${strip(tx(sh.step))}` : '')}); }
+  M.extra = (d.extra || []).map(x => ({h: strip(tx(x.h)), head: x.head.map(v => strip(tx(v))), rows: x.rows.map(r => r.map(v => strip(tx(v))))}));
+  const ch = d.a.noChart ? null : chartSvg(cols, rs); M.chart = ch ? {src: await toJpeg(ch, 900, 460, 900), w: 900, h: 460} : null;
+  M.thead = ['#']; cols.forEach(col => { M.thead.push(strip(tx(col.h)) + (col.u ? ` (${col.u})` : '')); if (col.th) { const k = cols.indexOf(col), str = rs.some(r => r[k] && r[k][1] != null && typeof r[k][1] !== 'number'); M.thead.push(str ? T('المتوقع', 'Expected') : T('النظري', 'Theory'), str ? T('المطابقة', 'Match') : T('الخطأ %', 'Error %')); } });
   M.trows = rs.map((r, i) => { const row = [{v: String(i + 1)}]; cols.forEach((col, k) => { const v = r[k][0], th = r[k][1]; row.push({v: fmt(v, col.d)}); if (col.th) { let e = '—', bad = false; if (typeof v === 'number' && typeof th === 'number' && th) { e = (Math.abs(v - th) / Math.abs(th) * 100).toFixed(2); bad = !(Math.abs(v - th) <= st.tol(col) * Math.abs(th) + (col.ta || 0)); } else if (th != null) { bad = tx(v) !== tx(th); e = bad ? '✗' : '✓'; } row.push({v: fmt(th, col.d)}, {v: e, bad, ok: !bad}); } }); return row; });
   M.calc = [];
   st.per.filter(p => p.col.th && p.errs.length).forEach(p => {
@@ -112,10 +170,11 @@ async function model() {
     M.calc.push({h: nm, eq: r0 ? `Error % = |${nm}(meas) − ${nm}(th)| / |${nm}(th)| × 100 = |${fmt(r0[k][0], p.col.d)} − ${fmt(r0[k][1], p.col.d)}| / ${fmt(Math.abs(r0[k][1]), p.col.d)} × 100 = ${(Math.abs(r0[k][0] - r0[k][1]) / Math.abs(r0[k][1] || 1) * 100).toFixed(2)} %` : '',
       p: T(`متوسط الخطأ النسبي لـ ${nm} = ${mean.toFixed(2)}%، وأكبر خطأ = ${mx.toFixed(2)}%، وحدّ القبول = ${(st.tol(p.col) * 100).toFixed(1)}%${p.col.ta ? ` + ${p.col.ta}${u}` : ''}.`, `Mean relative error of ${nm} = ${mean.toFixed(2)} %, largest = ${mx.toFixed(2)} %, acceptance limit = ${(st.tol(p.col) * 100).toFixed(1)} %${p.col.ta ? ` + ${p.col.ta}${u}` : ''}.`)});
   });
-  c.checklist(); M.tasks = [...document.querySelectorAll('#xchk li')].map(li => ({ok: li.className === 'ok', t: li.textContent.replace(/^[✅⬜]\s*/, '')}));
+  if (!M.calc.length && st.n) M.calc.push({h: T('مطابقة النتائج العملية بالمتوقعة', 'Measured against expected'), eq: '', p: T(`قورنت ${st.n} قيمة عملية بقيمها المتوقعة نظرياً، فطابقت منها ${st.ok} (${Math.round(100 * st.ok / st.n)}%).${st.ok < st.n ? ' الصفوف غير المطابقة مؤشرة في جدول النتائج ويجب مراجعة التوصيل أو الحالة عندها.' : ''}`, `${st.n} measured values were compared with their expected values; ${st.ok} matched (${Math.round(100 * st.ok / st.n)} %).${st.ok < st.n ? ' Mismatching rows are marked in the results table; check the wiring or the state there.' : ''}`)});
+  M.tasks = d.tasks.map(t => ({ok: !!t.ok, t: strip(tx(t.t))}));
   const pct = st.n ? Math.round(100 * st.ok / st.n) : null, td = M.tasks.filter(t => t.ok).length;
-  M.concl = rs.length ? T(`سُجّلت ${rs.length} قراءة. ${st.n ? `قورنت ${st.n} قيمة بالحساب النظري، منها ${st.ok} ضمن حدود الخطأ المقبول (${pct}%)، بمتوسط خطأ ${st.mean.toFixed(2)}% وأكبر خطأ ${st.mx.toFixed(2)}%.` : ''} أُنجزت ${td} من ${M.tasks.length} مهام التحقق.`, `${rs.length} readings were recorded. ${st.n ? `${st.n} values were compared with theory, ${st.ok} within the accepted error (${pct} %), mean error ${st.mean.toFixed(2)} % and largest ${st.mx.toFixed(2)} %.` : ''} ${td} of ${M.tasks.length} check tasks were completed.`) : T('لم تُسجّل قراءات بعد.', 'No readings were recorded yet.');
-  M.q = [T('قارن النتائج العملية بالنظرية، وفسّر سبب أي فرق.', 'Compare the measured and theoretical results and explain any difference.'), T('ما مصادر الخطأ المحتملة لو أُجريت التجربة على أجهزة حقيقية؟', 'What error sources would a real bench add?'), T('ماذا تستنتج من المخطط البياني؟', 'What do you conclude from the chart?')];
+  M.concl = rs.length ? T(`سُجّلت ${rs.length} قراءة. ${st.n ? `قورنت ${st.n} قيمة بالحساب النظري، منها ${st.ok} ضمن حدود الخطأ المقبول (${pct}%)${st.cnt ? `، بمتوسط خطأ ${st.mean.toFixed(2)}% وأكبر خطأ ${st.mx.toFixed(2)}%` : ''}.` : ''} أُنجزت ${td} من ${M.tasks.length} مهام التحقق.`, `${rs.length} readings were recorded. ${st.n ? `${st.n} values were compared with theory, ${st.ok} within the accepted error (${pct} %)${st.cnt ? `, mean error ${st.mean.toFixed(2)} % and largest ${st.mx.toFixed(2)} %` : ''}.` : ''} ${td} of ${M.tasks.length} check tasks were completed.`) : T('لم تُسجّل قراءات بعد.', 'No readings were recorded yet.');
+  M.q = d.q && d.q.length ? d.q.map(x => strip(tx(x))) : [T('قارن النتائج العملية بالنظرية، وفسّر سبب أي فرق.', 'Compare the measured and theoretical results and explain any difference.'), T('ما مصادر الخطأ المحتملة لو أُجريت التجربة على أجهزة حقيقية؟', 'What error sources would a real bench add?'), T('ماذا تستنتج من المخطط البياني؟', 'What do you conclude from the chart?')];
   M.H = [T('الهدف', 'Aim'), T('الأساس النظري', 'Theory'), M.conn.length ? T('الدائرة والتوصيلات', 'Circuit and connections') : T('الأجهزة', 'Equipment'), T('خطوات العمل', 'Procedure'), T('صور مراحل العمل', 'Pictures of the work stages'), T('النتائج', 'Results'), T('الحسابات', 'Calculations'), T('مهام التحقق', 'Check tasks'), T('المناقشة والاستنتاج', 'Discussion and conclusion')];
   M.equip = T('المحاكي الافتراضي للمختبر بالأجهزة الظاهرة في الصور أدناه.', 'The virtual lab simulator, with the equipment shown in the pictures below.');
   M.nocalc = T('لا توجد قيم نظرية للمقارنة في هذه التجربة؛ نوقشت النتائج بالمشاهدة ومهام التحقق.', 'This experiment has no theoretical values to compare; results are discussed through observation and the task list.');
@@ -145,7 +204,8 @@ function html(M) {
   b += `<h2>${n(2)}</h2>` + (M.conn.length ? `<ol>${M.conn.map(x => `<li>${e(x)}</li>`).join('')}</ol>` : `<p>${e(M.equip)}</p>`);
   b += `<h2>${n(3)}</h2><ol>${M.steps.map(x => `<li>${e(x)}</li>`).join('')}</ol>`;
   b += `<h2>${n(4)}</h2>` + M.shots.map((s, i) => `<figure><img src="${s.src}" width="640" alt=""><figcaption>${e(M.fig)} ${i + 1}: ${e(s.cap)}</figcaption></figure>`).join('');
-  b += `<h2>${n(5)}</h2>` + (M.trows.length ? `<table><tr>${M.thead.map(h => `<th>${e(h)}</th>`).join('')}</tr>${M.trows.map(r => `<tr>${r.map(cl => `<td class="${cl.bad ? 'bad' : cl.ok ? 'ok' : ''}">${e(cl.v)}</td>`).join('')}</tr>`).join('')}</table>` : `<p>${e(M.norows)}</p>`);
+  b += `<h2>${n(5)}</h2>` + (M.trows.length ? `<table><tr>${M.thead.map(h => `<th>${e(h)}</th>`).join('')}</tr>${M.trows.map(r => `<tr>${r.map(cl => `<td class="${cl.bad ? 'bad' : cl.ok ? 'ok' : ''}">${e(cl.v)}</td>`).join('')}</tr>`).join('')}</table>` : (M.extra.length ? '' : `<p>${e(M.norows)}</p>`));
+  M.extra.forEach(x => { b += `<h4>${e(x.h)}</h4><table><tr>${x.head.map(h => `<th>${e(h)}</th>`).join('')}</tr>${x.rows.map(r => `<tr>${r.map(v => `<td>${e(v)}</td>`).join('')}</tr>`).join('')}</table>`; });
   if (M.chart && M.chart.src) b += `<figure><img src="${M.chart.src}" width="640" alt=""><figcaption>${e(M.chcap)}</figcaption></figure>`;
   b += `<h2>${n(6)}</h2>` + (M.calc.length ? M.calc.map(cx => `<h4>${e(cx.h)}</h4>${cx.eq ? `<p class="eq">${e(cx.eq)}</p>` : ''}<p>${e(cx.p)}</p>`).join('') : `<p>${e(M.nocalc)}</p>`);
   b += `<h2>${n(7)}</h2><ul>${M.tasks.map(t => `<li>${t.ok ? '✅' : '⬜'} ${e(t.t)}</li>`).join('')}</ul>`;
@@ -185,7 +245,8 @@ function docx(M) {
   b += H2(n(2)) + (M.conn.length ? M.conn.map((c, i) => P(`${i + 1}. ${c}`, {ind: 300})).join('') : P(M.equip));
   b += H2(n(3)) + M.steps.map((s, i) => P(`${i + 1}. ${s}`, {ind: 300})).join('');
   b += H2(n(4)) + M.shots.map((s, i) => img(s.src, s.w, s.h, `${M.fig} ${i + 1}: ${s.cap}`)).join('');
-  b += H2(n(5)) + (M.trows.length ? table([tr(M.thead.map(h => cell(h, {b: true, fill: 'E3EDF3'})))].concat(M.trows.map(r => tr(r.map(c => cell(c.v, {col: c.bad ? 'B4261B' : c.ok ? '1F7A4D' : null, b: c.bad})))))) : P(M.norows));
+  b += H2(n(5)) + (M.trows.length ? table([tr(M.thead.map(h => cell(h, {b: true, fill: 'E3EDF3'})))].concat(M.trows.map(r => tr(r.map(c => cell(c.v, {col: c.bad ? 'B4261B' : c.ok ? '1F7A4D' : null, b: c.bad})))))) : (M.extra.length ? '' : P(M.norows)));
+  M.extra.forEach(xt => { b += P(xt.h, {b: true}) + table([tr(xt.head.map(h => cell(h, {b: true, fill: 'E3EDF3'})))].concat(xt.rows.map(r => tr(r.map(v => cell(v)))))); });
   if (M.chart && M.chart.src) b += img(M.chart.src, M.chart.w, M.chart.h, M.chcap);
   b += H2(n(6)) + (M.calc.length ? M.calc.map(c => P(c.h, {b: true}) + (c.eq ? para(run(c.eq, {ltr: true, sz: 20}), {bidi: false, shade: 'F4F6F8', jc: 'left'}) : '') + P(c.p)).join('') : P(M.nocalc));
   b += H2(n(7)) + M.tasks.map(t => P(`${t.ok ? '✅' : '⬜'} ${t.t}`)).join('');
@@ -225,14 +286,16 @@ function sheet(rows, rtl, widths, boldFirst) {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"${rtl ? ' rightToLeft="1"' : ''}/></sheetViews>${cols}<sheetData>${r}</sheetData></worksheet>`;
 }
 function excel() {
-  const c = cur(), E = c.E, cols = E.cols || [], rs = c.rows[E.id] || [], st = stats(c), me = info(), rtl = !L();
+  const d = D(), cols = d.cols, rs = d.rows, st = stats(d), me = info(), rtl = !L();
   const head = ['#']; cols.forEach(col => { head.push(strip(tx(col.h)) + (col.u ? ` (${col.u})` : '')); if (col.th) head.push(T('النظري', 'Theory'), T('الخطأ %', 'Error %'), T('الحالة', 'Status')); });
-  const data = [head].concat(rs.map((r, i) => { const row = [i + 1]; cols.forEach((col, k) => { const v = r[k][0], th = r[k][1]; row.push(typeof v === 'number' ? +v.toPrecision(10) : fmt(v)); if (col.th) { if (typeof v === 'number' && typeof th === 'number') { row.push(+th.toPrecision(10), th ? +(Math.abs(v - th) / Math.abs(th) * 100).toFixed(3) : ''); row.push(Math.abs(v - th) <= st.tol(col) * Math.abs(th) + (col.ta || 0) ? T('مقبول', 'OK') : T('خارج الحد', 'Out of limit')); } else row.push(fmt(th), '', tx(v) === tx(th) ? T('مطابق', 'Match') : T('غير مطابق', 'Mismatch')); } }); return row; }));
+  const data = [head].concat(rs.map((r, i) => { const row = [i + 1]; cols.forEach((col, k) => { const v = r[k][0], th = r[k][1]; row.push(typeof v === 'number' ? +v.toPrecision(10) : fmt(v)); if (col.th) { if (typeof v === 'number' && typeof th === 'number') { row.push(+th.toPrecision(10), th ? +(Math.abs(v - th) / Math.abs(th) * 100).toFixed(3) : ''); row.push(Math.abs(v - th) <= st.tol(col) * Math.abs(th) + (col.ta || 0) ? T('مقبول', 'OK') : T('خارج الحد', 'Out of limit')); } else if (th == null) row.push('', '', ''); else row.push(fmt(th), '', tx(v) === tx(th) ? T('مطابق', 'Match') : T('غير مطابق', 'Mismatch')); } }); return row; }));
+  if (!cols.length && d.extra && d.extra.length) { data.length = 0; d.extra.forEach(x => { data.push([strip(tx(x.h))], x.head.map(v => strip(tx(v)))); x.rows.forEach(r => data.push(r.map(v => strip(tx(v))))); data.push([]); }); }
+  if (d.tasks.length) { data.push([], [T('مهام التحقق', 'Check tasks'), T('الحالة', 'Status')]); d.tasks.forEach(t => data.push([strip(tx(t.t)), t.ok ? T('منجزة', 'done') : T('غير منجزة', 'not done')])); }
   const title = labTitle();
-  const inf = [[T('البند', 'Item'), T('القيمة', 'Value')], [T('المختبر', 'Lab'), title], [T('التجربة', 'Experiment'), `${c.lab.exps.indexOf(E) + 1}: ${strip(tx(E.t))}`], [T('الهدف', 'Aim'), strip(tx(E.aim))], [T('الأساس النظري', 'Theory'), strip(tx(E.note))],
+  const inf = [[T('البند', 'Item'), T('القيمة', 'Value')], [T('المختبر', 'Lab'), title], [T('التجربة', 'Experiment'), d.a.noIdx ? strip(tx(d.title)) : `${d.idx}: ${strip(tx(d.title))}`], [T('الهدف', 'Aim'), strip(tx(d.aim))], [T('الأساس النظري', 'Theory'), strip(tx(d.theory))],
     [T('اسم الطالب', 'Student'), me.name || ''], [T('الرقم / الشعبة', 'ID / group'), me.id || ''], [T('المرحلة', 'Stage'), me.stage || ''], [T('التاريخ', 'Date'), new Date().toISOString().slice(0, 10)],
     [T('عدد القراءات', 'Readings'), rs.length], [T('قيم ضمن الحد', 'Values within limit'), `${st.ok} / ${st.n}`], [T('متوسط الخطأ %', 'Mean error %'), +st.mean.toFixed(3)], [T('أكبر خطأ %', 'Largest error %'), +st.mx.toFixed(3)]];
-  const steps = [[T('الخطوة', 'Step'), T('الوصف', 'Description')]].concat(c.steps().map((s, i) => [i + 1, strip(tx(s.t))]));
+  const steps = [[T('الخطوة', 'Step'), T('الوصف', 'Description')]].concat(d.steps.map((x, i) => [i + 1, strip(tx(x))]));
   const names = [T('النتائج', 'Results'), T('معلومات', 'Info'), T('الخطوات', 'Procedure')];
   const files = [
     ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${[1, 2, 3].map(i => `<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
@@ -244,13 +307,13 @@ function excel() {
     ['xl/worksheets/sheet2.xml', sheet(inf, rtl, [24, 90], true)],
     ['xl/worksheets/sheet3.xml', sheet(steps, rtl, [8, 100], true)]
   ];
-  save(zip(files), `${c.lab.id}-${E.id}-results.xlsx`);
+  save(zip(files), `${d.id}-${d.eid || 'lab'}-results.xlsx`);
 }
 function save(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
 
 /* ---------- dialog ---------- */
 function dialog() {
-  const c = cur(); if (!c) return;
+  if (!A()) return; load();
   let d = document.getElementById('xrepdlg');
   if (!d) {
     d = document.createElement('div'); d.id = 'xrepdlg';
@@ -277,13 +340,15 @@ function dialog() {
   const me = info(); ['name', 'id', 'stage', 'sup'].forEach(f => { document.getElementById('xr-' + f).value = me[f] || ''; });
   summary(); d.classList.add('on');
 }
-function summary() { const c = cur(), el = document.getElementById('xr-sum'); if (!el) return; const n = (c.rows[c.E.id] || []).length; el.textContent = T(`التجربة ${c.lab.exps.indexOf(c.E) + 1}: ${strip(tx(c.E.t))} — ${n} قراءة، ${shots.length} صورة`, `Experiment ${c.lab.exps.indexOf(c.E) + 1}: ${strip(tx(c.E.t))} — ${n} readings, ${shots.length} pictures`); }
+function summary() { const d = D(), el = document.getElementById('xr-sum'); if (!el || !d) return; const n = d.rows.length; el.textContent = T(`${d.a.noIdx ? '' : 'التجربة ' + d.idx + ': '}${strip(tx(d.title))} — ${n} قراءة، ${shots.length} صورة`, `${d.a.noIdx ? '' : 'Experiment ' + d.idx + ': '}${strip(tx(d.title))} — ${n} readings, ${shots.length} pictures`); }
 
 window.XLABR = {
+  use: ad => { AD = ad; shotsKey = ''; setTimeout(load, 0); },
   onRecord: n => snap([`القراءة ${n}: ${capRow(n)}`, `Reading ${n}: ${capRow(n)}`]),
   onExp: () => { shotsKey = ''; load(); },
   onClear: () => { shots = []; idbSet(key(), shots); badge(); },
-  snap: () => snap(null), dialog, excel, word, openPrint, get shots() { return shots; }
+  snap: () => snap(null), snapAs: cap => snap(cap), dialog, excel, word, openPrint, get shots() { return shots; }
 };
-setTimeout(() => { if (cur()) load(); }, 0);
+setTimeout(() => { if (A()) load(); }, 0);
+document.addEventListener('click', e => { const b = e.target.closest('[data-xr]'); if (!b || !A()) return; const k = b.dataset.xr; if (k === 'snap') snap(null); else if (k === 'rep') dialog(); else if (k === 'xls') excel(); });
 })();

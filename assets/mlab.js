@@ -726,7 +726,7 @@ const TRAINERS = [NV7006, NV7012, MG5212, MG5214];
 let T = TRAINERS[0], E = T.exps[0], S = T.init(), cords = [], pick = null, selCord = -1, rows = [], last = 0, RD = null, viewK = 1;
 const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
 const save = () => store.set('mhk-mlab2-' + T.id, {cords, e: E.id, rows});
-function load(tr) { SND.prev = {}; T = tr; S = T.init(); const d = store.get('mhk-mlab2-' + T.id, {}); cords = (d.cords || []).filter(([a, b]) => jackXY(a) && jackXY(b)); E = T.exps.find(x => x.id === d.e) || T.exps[0]; rows = d.rows || []; pick = null; selCord = -1; RD = null; renderAll(); }
+function load(tr) { SND.prev = {}; T = tr; S = T.init(); const d = store.get('mhk-mlab2-' + T.id, {}); cords = (d.cords || []).filter(([a, b]) => jackXY(a) && jackXY(b)); E = T.exps.find(x => x.id === d.e) || T.exps[0]; rows = d.rows || []; pick = null; selCord = -1; RD = null; renderAll(); if (window.XLABR) window.XLABR.onExp(); }
 const jackXY = id => T.jacks.find(j => j.id === id);
 const jacksAll = () => T.jacks;
 const nodeJacks = n => T.jacks.filter(j => (j.n || j.id) === n);
@@ -823,7 +823,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const t = TRAINERS.find(x => x.id === b.dataset.tr);
     if (t !== TRAINERS[0] && window.mhkSimGate && !(await window.mhkSimGate('vlab/machines:' + t.id))) return;   // panels after the first may be paid
     load(t); });
-  $('mexp').addEventListener('change', e => { E = T.exps.find(x => x.id === e.target.value); save(); renderAll(); });
+  $('mexp').addEventListener('change', e => { E = T.exps.find(x => x.id === e.target.value); save(); renderAll(); if (window.XLABR) window.XLABR.onExp(); });
   $('mpanel').addEventListener('pointerdown', e => {
     const ac = e.target.closest('[data-act]'); if (ac && ac.dataset.act !== 'mcb') { if (T.act) T.act(S, ac.dataset.act); draw(); return; }
     if (e.target.closest('.mcb') || (ac && ac.dataset.act === 'mcb')) { if (S.trip) { S.trip = 0; S.tripT = 0; } S.mcb = S.mcb ? 0 : 1; draw(); return; }
@@ -838,9 +838,9 @@ document.addEventListener('DOMContentLoaded', () => {
   $('mdel').onclick = () => { if (S.mcb) return; if (selCord >= 0) { cords.splice(selCord, 1); selCord = -1; $('mdel').hidden = true; save(); draw(); } };
   $('mauto').onclick = () => { if (S.mcb) return; cords = autoCords(E.w); if (E.setup) Object.assign(S, E.setup); save(); renderAll(); };
   $('mclear').onclick = () => { if (S.mcb || !cords.length || !confirm(tx('إزالة كل الأسلاك؟', 'Remove all cords?'))) return; cords = []; save(); draw(); };
-  $('mrec').onclick = () => { if (!RD || !S.mcb) return; const r = T.row(RD, E); r._e = E.id; rows.push(r); save(); table(); };
-  $('mrst').onclick = () => { rows = rows.filter(r => r._e !== E.id); save(); table(); };
-  $('mcsv').onclick = () => { const cols = E.cols, R = rows.filter(r => r._e === E.id), csv = [cols.map(c => c[1]).join(',')].concat(R.map(r => cols.map(c => typeof r[c[0]] === 'number' ? r[c[0]].toFixed(3) : r[c[0]]).join(','))).join('\n');
+  $('mrec').onclick = () => { if (!RD || !S.mcb) return; const r = T.row(RD, E); r._e = E.id; rows.push(r); save(); table(); if (window.XLABR) window.XLABR.onRecord(rows.filter(x => x._e === E.id).length); };
+  $('mrst').onclick = () => { rows = rows.filter(r => r._e !== E.id); save(); table(); if (window.XLABR) window.XLABR.onClear(); };
+  $('mcsv').onclick = () => { if (window.XLABR) return window.XLABR.excel(); const cols = E.cols, R = rows.filter(r => r._e === E.id), csv = [cols.map(c => c[1]).join(',')].concat(R.map(r => cols.map(c => typeof r[c[0]] === 'number' ? r[c[0]].toFixed(3) : r[c[0]]).join(','))).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], {type: 'text/csv'})); a.download = T.id + '-' + E.id + '.csv'; a.click(); };
   $('mctl').addEventListener('input', e => { const k = e.target.dataset.c; if (!k) return; S[k] = e.target.type === 'checkbox' ? (e.target.checked ? 1 : 0) : +e.target.value; const b = document.querySelector(`[data-v="${k}"]`); if (b) b.textContent = S[k]; });
   const sb = () => { $('msnd').innerHTML = SND.on ? '🔊 ' + bi('الصوت', 'Sound') : '🔇 ' + bi('الصوت', 'Sound'); }; sb();
@@ -856,6 +856,46 @@ document.addEventListener('DOMContentLoaded', () => {
   if (want === TRAINERS[0]) pickExp();
   else setTimeout(async () => { if (!window.mhkSimGate || await window.mhkSimGate('vlab/machines:' + want.id)) { load(want); pickExp(); } }, 1500);
   requestAnimationFrame(loop);
+});
+
+/* ---------------- experiment report (assets/xlab-report.js) ---------------- */
+const mlabl = id => lab(id);
+/* theoretical relations used to check each recorded row (calculated from the other readings or from the machine data) */
+const MTH = {
+  'nv7006-nl': r => ({W: r.WA + r.WB, pf: r.W / (Math.sqrt(3) * r.V * r.I)}),
+  'nv7006-br': r => ({W: r.WA + r.WB, pf: r.W / (Math.sqrt(3) * r.V * r.I)}),
+  'nv7006-slip': r => ({Ns: 120 * 50 / 4, s: 100 * (1500 - r.N) / 1500}),
+  'mg5212-st': r => ({s: 100 * (1800 - r.N) / 1800}),
+  'mg5212-pf': r => ({pf: r.W / (r.V * r.I)}),
+  'mg5212-eff': r => ({eta: 100 * r.Po / r.W}),
+  'mg5214-sat': r => ({f: r.N / 30}),
+  'mg5214-alt': r => ({f: r.N / 30}),
+  'mg5214-yd': r => ({Po: Math.sqrt(3) * r.VL * r.IL}),
+  'nv7012-pe': r => ({A2: r.A1})
+};
+const MTX = {
+  'nv7006-nl': ['W0 = WA + WB (طريقة الواطميترين)، cosφ0 = W0 / (√3 V0 I0).', 'W0 = WA + WB (two-wattmeter method), cosφ0 = W0 / (√3 V0 I0).'],
+  'nv7006-br': ['Wsc = WA + WB، cosφsc = Wsc / (√3 Vsc Isc). من هذا الاختبار تحسب مقاومة ومفاعلة الملفات المكافئة.', 'Wsc = WA + WB, cosφsc = Wsc / (√3 Vsc Isc). The equivalent winding resistance and reactance come from this test.'],
+  'nv7006-slip': ['السرعة التزامنية Ns = 120 f / P = 120 × 50 / 4 = 1500 rpm، والانزلاق S = (Ns − Nr) / Ns × 100%.', 'Synchronous speed Ns = 120 f / P = 120 × 50 / 4 = 1500 rpm, and slip S = (Ns − Nr) / Ns × 100 %.'],
+  'mg5212-st': ['المحرك 4 أقطاب على 60 Hz فسرعته التزامنية 1800 rpm، والانزلاق S = (1800 − N) / 1800 × 100%.', 'The motor has 4 poles on 60 Hz, so Ns = 1800 rpm and slip S = (1800 − N) / 1800 × 100 %.'],
+  'mg5212-pf': ['معامل القدرة لمحرك أحادي الطور cosφ = W / (V I).', 'Single-phase power factor cosφ = W / (V I).'],
+  'mg5212-eff': ['الكفاءة η = P out / P in × 100%، والفرق بينهما هو مفاقيد النحاس والحديد والاحتكاك.', 'Efficiency η = P out / P in × 100 %; the difference is copper, iron and friction loss.'],
+  'mg5214-sat': ['تردد المولّد التزامني f = P N / 120، وللمولّد ذي 4 أقطاب f = N / 30.', 'Alternator frequency f = P N / 120; with 4 poles f = N / 30.'],
+  'mg5214-alt': ['تردد المولّد التزامني f = P N / 120 = N / 30 لأربعة أقطاب، وجهد الأطراف يهبط مع الحمل بسبب ممانعة المنتج.', 'Alternator frequency f = P N / 120 = N / 30 for 4 poles; the terminal voltage falls with load through the armature impedance.'],
+  'mg5214-yd': ['قدرة الحمل المقاومي المتوازن P = √3 VL IL.', 'Balanced resistive load power P = √3 VL IL.'],
+  'nv7012-pe': ['محولتان بنسبة تحويل متساوية وممانعة متساوية تتقاسمان الحمل بالتساوي، فيتساوى A1 و A2.', 'Two transformers with equal ratio and impedance share the load equally, so A1 equals A2.']
+};
+const mkey = () => T.id + '-' + E.id;
+if (window.XLABR) window.XLABR.use({
+  id: 'machines', noIdx: true, eid: () => T.id + '-' + E.id, idx: () => T.exps.indexOf(E) + 1, title: () => [`${T.title[0]} — ${E.t[0]}`, `${T.title[1]} — ${E.t[1]}`],
+  aim: () => [`تنفيذ «${E.t[0]}» على لوحة ${T.title[0]}، وتسجيل القراءات وتحليلها.`, `Carry out "${E.t[1]}" on the ${T.title[1]} panel, record the readings and analyse them.`],
+  theory: () => (MTX[mkey()] ? [E.note[0] + ' ' + MTX[mkey()][0], E.note[1] + ' ' + MTX[mkey()][1]] : E.note), tol: 0.03,
+  steps: () => [['أطفئ MCB وارفع كل الأسلاك.', 'Switch the MCB off and remove all cords.']].concat(E.w.map(([a, b]) => [`وصّل ${mlabl(a)} ← ${mlabl(b)}`, `Connect ${mlabl(a)} → ${mlabl(b)}`]), [E.note, ['شغّل MCB، واضبط أدوات اللوحة كما في التجربة، وسجّل القراءات في كل خطوة.', 'Switch the MCB on, set the panel controls as the experiment asks and record the readings at each step.']]),
+  conn: () => E.w.map(([a, b]) => `${mlabl(a)} ↔ ${mlabl(b)}`),
+  cols: () => { const f = MTH[mkey()], r0 = rows.find(r => r._e === E.id), th = f && r0 ? f(r0) : {}; return E.cols.map(c => ({h: c[1], th: c[0] in th, ta: c[0] === 's' ? 0.3 : 0})); },
+  rows: () => { const f = MTH[mkey()]; return rows.filter(r => r._e === E.id).map(r => { let th = {}; try { th = f ? f(r) : {}; } catch (e) {} return E.cols.map(c => [r[c[0]], c[0] in th && isFinite(th[c[0]]) ? th[c[0]] : null]); }); },
+  tasks: () => [...document.querySelectorAll('#mchk li')].map(li => ({ok: li.classList.contains('ok'), t: li.textContent.replace(/^\s*\S+\s*/, '')})),
+  parts: () => [$('mpanel')]
 });
 window.MLAB = {TRAINERS, network, solve, imY, imTorque, IM, cx, mag, get S() { return S; }, get RD() { return RD; }, get cords() { return cords; }};
 })();

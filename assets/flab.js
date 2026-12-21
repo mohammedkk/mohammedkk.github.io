@@ -492,7 +492,7 @@ function table() {
   const b = R.map((r, i) => `<tr><td>${i + 1}</td>${r.v.map((v, k) => `<td>${fmtN(v)}${E.cols[k].u ? '' : ' ' + xesc(r.units[k] || '')}</td>`).join('')}${E.th ? `<td>${E.cols.map((c, k) => judge(r, k) ? `<div>${xesc(tx(c.ar, c.en))}: ${judge(r, k)}</div>` : '').join('')}</td>` : ''}</tr>`).join('');
   $('ftab').innerHTML = h + `<tbody>${b || `<tr><td colspan="${E.cols.length + 2}">${tx('لا توجد قراءات بعد', 'No readings yet')}</td></tr>`}</tbody>`;
 }
-function record() { rows.push(rowFrom()); save(); table(); snd('rec'); }
+function record() { rows.push(rowFrom()); save(); table(); snd('rec'); if (window.XLABR) window.XLABR.onRecord(rows.filter(r => r.e === E.id).length); }
 
 
 /* ---------------- guided mode: the simulator performs the experiment one step at a time ---------------- */
@@ -642,13 +642,13 @@ document.addEventListener('DOMContentLoaded', () => {
   P.addEventListener('wheel', e => { const kn = e.target.closest('.knob,.pknob'); if (!kn) return; e.preventDefault(); const k = kn.dataset.k; setVal(k, S[baseK(k)] - Math.sign(e.deltaY) * LIM[k][2]); }, {passive: false});
   $('fstat').addEventListener('click', e => { const b = e.target.closest('.fuse'); if (b) { S[b.dataset.k === 'M1' ? 'f1' : 'f2'] = 0; dirty = true; snd('btn'); } });
   $('fdel').onclick = () => { if (live()) return warn(); if (selCord >= 0) { cords.splice(selCord, 1); snd('unplug'); selCord = -1; $('fdel').hidden = true; dirty = true; save(); } };
-  $('fexp').onchange = e => { E = EXPS.find(x => x.id === e.target.value); capSig = ''; save(); gReset(); renderAll(); };
+  $('fexp').onchange = e => { E = EXPS.find(x => x.id === e.target.value); capSig = ''; save(); gReset(); renderAll(); if (window.XLABR) window.XLABR.onExp(); };
   $('fnext').onclick = () => { sndInit(); gNext(); }; $('fprev').onclick = gPrev;
   $('fauto').onclick = () => { if (live()) return warn(); const st = E.set || {}; Object.entries(st).forEach(([k, v]) => { S[k] = v; }); cords = E.w.map(p => p.slice()); if (!E.keepCap) TS = {}; capSig = E.cap ? '#' : ''; dirty = true; snd('plug'); setTimeout(() => snd('plug'), 90); save(); renderAll(); };
   $('fclear').onclick = () => { if (live()) return warn(); if (!cords.length || !confirm(tx('إزالة كل الأسلاك؟', 'Remove all cords?'))) return; cords = []; snd('unplug'); dirty = true; save(); draw(); };
   $('frec').onclick = record;
-  $('frst').onclick = () => { rows = rows.filter(r => r.e !== E.id); save(); table(); };
-  $('fcsv').onclick = () => { const R2 = rows.filter(r => r.e === E.id), head = E.cols.map(c => `${tx(c.ar, c.en)}${c.u ? ' (' + c.u + ')' : ''}`).concat(E.th ? E.cols.map(c => tx('نظري ', 'theory ') + tx(c.ar, c.en)) : []);
+  $('frst').onclick = () => { rows = rows.filter(r => r.e !== E.id); save(); table(); if (window.XLABR) window.XLABR.onClear(); };
+  $('fcsv').onclick = () => { if (window.XLABR) return window.XLABR.excel(); const R2 = rows.filter(r => r.e === E.id), head = E.cols.map(c => `${tx(c.ar, c.en)}${c.u ? ' (' + c.u + ')' : ''}`).concat(E.th ? E.cols.map(c => tx('نظري ', 'theory ') + tx(c.ar, c.en)) : []);
     const csv = [head.join(',')].concat(R2.map(r => r.v.map(fmtN).concat(E.th ? (r.th || []).map(fmtN) : []).join(','))).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], {type: 'text/csv'})); a.download = 'measurements-' + E.id + '.csv'; a.click(); };
   const sb = () => { $('fsnd').innerHTML = (SND.on ? '🔊 ' : '🔇 ') + bi('الصوت', 'Sound'); }; sb();
   $('fsnd').onclick = () => { SND.on = SND.on ? 0 : 1; store.set('mhk-flab-snd', SND.on); if (SND.on) { sndInit(); if (anyPwr()) humStart(); snd('btn'); } else humStop(); sb(); };
@@ -657,6 +657,50 @@ document.addEventListener('DOMContentLoaded', () => {
   $('fzout').onclick = () => { viewK = Math.max(1, viewK / 1.25); P.style.width = (100 * viewK) + '%'; };
   new MutationObserver(renderAll).observe(document.documentElement, {attributes: true, attributeFilter: ['data-lang']});
   renderAll(); gReset(); requestAnimationFrame(tick);
+});
+
+/* ---------------- experiment report (assets/xlab-report.js) ---------------- */
+const FTH = {
+  e01: [['التعرّف على أجهزة القياس: قياس الجهد والمقاومة والتيار بالملتيميتر ومقارنتها بالقيم الاسمية.', 'Get to know the meters: measure voltage, resistance and current and compare them with the nominal values.'],
+    ['الفولتميتر يُربط على التوازي وممانعته الداخلية كبيرة جداً (10 MΩ) فلا يغيّر الدائرة. الأميتر يُربط على التوالي ومقاومته صغيرة جداً، لذلك وضعه على التوازي مع مصدر يعني قصراً يحرق المصهر. الأوميتر يمرر تياراً صغيراً من بطاريته ويقيس الجهد، فيجب أن تكون الدائرة مطفأة. دقة القراءة تتحدد بالتدريج: اختر أصغر تدريج أكبر من القيمة المتوقعة.', 'A voltmeter goes in parallel and has a very high input resistance (10 MΩ), so it does not disturb the circuit. An ammeter goes in series and has a very small resistance, so placing it across a source is a short that blows the fuse. An ohmmeter drives a small current from its own battery and reads the voltage, so the circuit must be dead. Resolution depends on the range: choose the smallest range above the expected value.']],
+  e02: [['قراءة الترميز اللوني وقياس المقاومة المكافئة لربط التوالي والتوازي والربط المختلط.', 'Read the colour code and measure the equivalent resistance of series, parallel and mixed connections.'],
+    ['التوالي: Req = R1 + R2 + … والتيار نفسه في كل المقاومات. التوازي: 1/Req = 1/R1 + 1/R2 + … والجهد نفسه على كل المقاومات، والمكافئة أصغر من أصغر مقاومة. في الربط المختلط تُختزل الدائرة خطوة خطوة من الأبعد نحو المصدر. سماحية المقاومات (±5% للشريط الذهبي) تفسر الفرق بين المقاس والاسمي.', 'Series: Req = R1 + R2 + … with the same current everywhere. Parallel: 1/Req = 1/R1 + 1/R2 + … with the same voltage, and Req is below the smallest resistor. A mixed network is reduced step by step from the far end towards the source. Resistor tolerance (±5 % for a gold band) explains the difference between measured and nominal.']],
+  e03: [['التحقق من قانون أوم ورسم العلاقة بين الجهد والتيار لمقاومة ثابتة.', "Verify Ohm's law and plot voltage against current for a fixed resistor."],
+    ['قانون أوم: V = I × R. للمقاومة الخطية تكون العلاقة بين V وI خطاً مستقيماً يمر بنقطة الأصل وميله يساوي R، والقدرة المبددة P = V × I = I²R.', "Ohm's law: V = I × R. For a linear resistor V against I is a straight line through the origin with slope R, and the power dissipated is P = V × I = I²R."]],
+  e04: [['حساب تيارات العُرى في دائرة بمصدرين ومقارنتها بالقياس.', 'Calculate mesh currents in a two-source circuit and compare them with the measurement.'],
+    ['تحليل العرى: نفرض تياراً لكل عروة مغلقة ونطبق قانون كيرشوف للجهد عليها، فنحصل على معادلات خطية بعدد العرى. التيار في الفرع المشترك يساوي الفرق بين تياري العروتين.', "Mesh analysis: assign a current to each loop and apply Kirchhoff's voltage law around it, giving one linear equation per loop. The current in a shared branch is the difference of the two mesh currents."]],
+  e05: [['التحقق من قانوني كيرشوف للجهد والتيار.', "Verify Kirchhoff's voltage and current laws."],
+    ['قانون الجهد (KVL): مجموع الجهود حول أي مسار مغلق يساوي صفراً، أي أن جهد المصدر يساوي مجموع هبوط الجهد على المقاومات. قانون التيار (KCL): مجموع التيارات الداخلة إلى عقدة يساوي مجموع الخارجة منها.', 'KVL: the voltages around any closed path add to zero, so the source voltage equals the sum of the drops. KCL: the currents entering a node equal the currents leaving it.']],
+  e06: [['إيجاد مكافئ نورتن (IN وRN) لدائرة وحساب تيار الحمل منه.', "Find a circuit's Norton equivalent (IN and RN) and use it to predict the load current."],
+    ['أي دائرة خطية بين طرفين تكافئ مصدر تيار IN على التوازي مع مقاومة RN. IN هو تيار القصر بين الطرفين، وRN هي المقاومة المرئية بين الطرفين بعد قصر مصادر الجهد. تيار الحمل: IL = IN × RN / (RN + RL).', 'Any linear two-terminal circuit is equivalent to a current source IN in parallel with RN. IN is the short-circuit current between the terminals; RN is the resistance seen with voltage sources shorted. Load current: IL = IN × RN / (RN + RL).']],
+  e07: [['إيجاد مكافئ ثيفنن (Vth وRth) والتحقق من نظرية نقل القدرة القصوى.', "Find the Thevenin equivalent (Vth and Rth) and verify the maximum power transfer theorem."],
+    ['أي دائرة خطية تكافئ مصدر جهد Vth على التوالي مع Rth. Vth هو جهد الدائرة المفتوحة وRth = Vth / IN. تكون القدرة على الحمل أكبر ما يمكن عندما RL = Rth وقيمتها Pmax = Vth² / (4 Rth)، والكفاءة عندها 50%.', 'Any linear circuit is equivalent to a voltage source Vth in series with Rth. Vth is the open-circuit voltage and Rth = Vth / IN. The load power peaks when RL = Rth, at Pmax = Vth² / (4 Rth), with 50 % efficiency.']],
+  e08: [['التحقق من نظرية التراكب في دائرة بمصدرين.', 'Verify the superposition theorem in a two-source circuit.'],
+    ['في الدائرة الخطية، الاستجابة لعدة مصادر تساوي مجموع الاستجابات لكل مصدر وحده بعد قصر مصادر الجهد الأخرى (وفتح مصادر التيار). التراكب يصح للجهد والتيار ولا يصح للقدرة لأنها تتناسب مع مربع التيار.', 'In a linear circuit the response to several sources is the sum of the responses to each source alone, with the other voltage sources shorted (current sources opened). It holds for voltage and current, not for power, which goes as current squared.']],
+  e09: [['قياس مقاومة مجهولة بقنطرة ويتستون.', 'Measure an unknown resistance with a Wheatstone bridge.'],
+    ['تتزن القنطرة عندما يصبح تيار الكاشف صفراً، وعندها R1 / R2 = R3 / Rx، أي Rx = R2 × R3 / R1. الطريقة دقيقة لأنها تعتمد على قراءة صفر ولا تتأثر بدقة المصدر.', 'The bridge balances when the detector current is zero; then R1 / R2 = R3 / Rx, so Rx = R2 × R3 / R1. The method is accurate because it relies on a null reading and not on the source accuracy.']],
+  e10: [['حساب جهود العُقد ومقارنتها بالقياس.', 'Calculate node voltages and compare them with the measurement.'],
+    ['تحليل العقد: نختار عقدة مرجعية (أرضي) ونطبق قانون كيرشوف للتيار على كل عقدة أخرى، فيكتب كل تيار فرع بدلالة فرق جهدي طرفيه مقسوماً على المقاومة.', "Nodal analysis: pick a reference node and apply KCL at every other node, writing each branch current as the voltage difference across it divided by its resistance."]],
+  e11: [['التحقق من نظرية ملمان لعدة مصادر على التوازي.', "Verify Millman's theorem for several sources in parallel."],
+    ['عدة فروع متوازية، كل منها مصدر Ek مع مقاومة Rk، تكافئ مصدراً واحداً: V = (Σ Ek / Rk) / (Σ 1 / Rk) مع مقاومة 1 / Σ(1/Rk).', 'Parallel branches, each a source Ek with a resistor Rk, are equivalent to one source V = (Σ Ek / Rk) / (Σ 1 / Rk) with resistance 1 / Σ(1/Rk).']],
+  e12: [['التحقق من نظرية التبادل.', 'Verify the reciprocity theorem.'],
+    ['في الدائرة الخطية ذات المصدر الواحد، إذا وُضع مصدر الجهد في فرع وقِيس التيار في فرع آخر، ثم بودل مكانا المصدر والأميتر، تبقى قراءة التيار نفسها.', 'In a linear single-source circuit, if the voltage source sits in one branch and the current is read in another, swapping the source and the ammeter gives the same current.']],
+  e13: [['التحقق من تحويل المصادر بين مصدر جهد ومصدر تيار.', 'Verify source transformation between a voltage source and a current source.'],
+    ['مصدر جهد E على التوالي مع R يكافئ مصدر تيار I = E / R على التوازي مع R نفسها، ويعطيان الجهد والتيار نفسيهما لأي حمل.', 'A voltage source E in series with R is equivalent to a current source I = E / R in parallel with the same R; both give the same load voltage and current for any load.']],
+  e14: [['رسم منحني شحن وتفريغ المتسعة وإيجاد ثابت الزمن.', 'Plot the charge and discharge curves of a capacitor and find the time constant.'],
+    ['الشحن: Vc = E (1 − e^(−t/τ)). التفريغ: Vc = V0 e^(−t/τ). ثابت الزمن τ = R × C، وبعد τ يصل الجهد 63.2% من النهاية عند الشحن ويهبط إلى 36.8% عند التفريغ، وبعد 5τ تعتبر العملية منتهية.', 'Charging: Vc = E (1 − e^(−t/τ)). Discharging: Vc = V0 e^(−t/τ). The time constant τ = R × C; after τ the voltage reaches 63.2 % (charging) or falls to 36.8 % (discharging), and after 5τ the process is complete.']],
+  e15: [['التحقق من نظرية التعويض.', 'Verify the compensation theorem.'],
+    ['إذا تغيرت مقاومة فرع بمقدار ΔR وكان تيارها الأصلي I، فإن تغيرات التيارات في الدائرة تساوي ما ينتجه مصدر تعويض ΔV = I × ΔR موضوع في ذلك الفرع وحده (مع قصر المصادر الأصلية).', 'If a branch resistance changes by ΔR while carrying I, the changes in all currents equal those produced by a compensation source ΔV = I × ΔR placed in that branch alone, with the original sources shorted.']],
+  free: [['تجربة حرة على المنضدة.', 'A free experiment on the bench.'], ['', '']]
+};
+const fth = () => FTH[E.id.replace(/[a-z]$/, '')] || FTH[E.id] || FTH.free;
+if (window.XLABR) window.XLABR.use({
+  id: 'fund', noIdx: true, eid: () => E.id, idx: () => EXPS.indexOf(E) + 1, title: () => E.t, aim: () => fth()[0], theory: () => (fth()[1][0] ? fth()[1] : E.n),
+  steps: () => [E.n].concat(stepsFor(E).map(st => st.t)), conn: () => E.w.map(([a, b]) => `${jlab(a)} ↔ ${jlab(b)}`),
+  cols: () => { const R0 = rows.find(r => r.e === E.id); return E.cols.map((c, k) => { const abs = (E.tolAbs || {})[c.k]; return {h: [c.ar, c.en], u: c.u || (R0 && R0.units[k]) || '', th: !!E.th && rows.some(r => r.e === E.id && r.th && r.th[k] != null), tol: abs !== undefined ? 0 : 0.05, ta: abs !== undefined ? abs * (c.src === 'meter' ? (U[c.u] || 1) : 1) : 0}; }); },
+  rows: () => rows.filter(r => r.e === E.id).map(r => r.v.map((v, k) => [v, r.th ? r.th[k] : null])),
+  tasks: () => [...document.querySelectorAll('#fchk li')].map(li => ({ok: li.classList.contains('ok'), t: li.textContent.replace(/^\s*\S+\s*/, '')})),
+  parts: () => [$('fpanel')], step: () => (G.list && G.list[G.i - 1] ? G.list[G.i - 1].t : null)
 });
 window.FLAB = {gNext, gPrev, get G() { return G; }, on, MG, PS, EXPS, BOARD, J, SND, eqR, buildCirc, record, rowFrom, get S() { return S; }, get RES() { return RES; }, get cords() { return cords; }, set cords(v) { cords = v; dirty = true; }, get E() { return E; }, setE: id => { E = EXPS.find(x => x.id === id); renderAll(); }, get rows() { return rows; }, solveNow};
 })();
