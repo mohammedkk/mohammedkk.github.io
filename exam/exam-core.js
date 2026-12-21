@@ -124,7 +124,7 @@ X.TYPES = {quiz: ["كويز", "Quiz"], monthly: ["امتحان شهري", "Month
 X.typeName = t => X.TYPES[t] || [t, t];
 X.qr = (text, cell) => { const q = qrcode(0, "M"); q.addData(text, "Byte"); q.make(); return q.createSvgTag({cellSize: cell || 6, margin: 2, scalable: true}); };
 X.fmtTime = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
-X.csv = (rows, name) => { const t = "\ufeff" + rows.map(r => r.map(c => { c = String(c ?? ""); return /[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c; }).join(",")).join("\r\n");
+X.csv = (rows, name) => { const t = "\ufeff" + rows.map(r => r.map(c => { c = String(c ?? ""); if (/^[\s]*[=+@-]/.test(c)) c = "\u0027" + c; return /[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c; }).join(",")).join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], {type: "text/csv;charset=utf-8"})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
 
 // camera QR scanner: calls onText(text) for each code found; returns a stop() function

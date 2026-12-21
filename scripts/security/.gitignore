@@ -1,0 +1,5 @@
+node_modules/
+firestore.rules
+*-debug.log
+results.json
+.firebase/

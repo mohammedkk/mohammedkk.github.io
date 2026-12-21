@@ -7,6 +7,12 @@ const ar = () => document.documentElement.dataset.lang !== "en";
 const show = v => ["scan", "join", "wait", "done"].forEach(k => { $("v-" + k).hidden = k !== v; });
 const err = (id, a, e) => { const el = $(id); el.innerHTML = bi(a, e); el.hidden = false; };
 const LS = {get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
+const draftKey = (uid,sid) => "exam-draft:" + uid + ":" + sid;
+const draft = () => S.user && LS.get(draftKey(S.user.uid,S.sid));
+const saveDraft = extra => {
+  if (!S.user) return;
+  LS.set(draftKey(S.user.uid,S.sid), {ans:S.ans,exits:S.exits,...(draft()||{}),ans:S.ans,exits:S.exits,...extra});
+};
 let devId = LS.get("exam-dev"); if (!devId) { devId = Math.random().toString(36).slice(2, 10); LS.set("exam-dev", devId); }
 
 const S = {mode: null, sid: null, cfg: null, user: null, db: null, ex: null, paper: null, ans: {}, cur: 0, exits: 0, end: 0, done: false, unsub: []};
@@ -66,8 +72,11 @@ function startOnline(sid) {
   S.db = EXA.firestore();
   EXA.auth().onAuthStateChanged(async u => {
     S.user = u;
+    if (!u) { showSignin(); return; }
+    const gate = await X.examGate(u);
+    if (!gate.ok) { $("j-signin").hidden = false; $("j-signin").innerHTML = `<div class="card"><p class="msg err">${X.gateMsg(gate)}</p></div>`; return; }
     let ex;
-    try { ex = await S.db.collection("exams").doc(sid).get(); } catch (e) { if (!u) { showSignin(); return; } return err("j-err", "تعذّر قراءة الامتحان. تأكد من الإنترنت.", "Could not load the exam. Check the connection."); }
+    try { ex = await S.db.collection("exams").doc(sid).get(); } catch (e) { if (!u) { showSignin(); return; } return err("j-err", e.code === "permission-denied" ? "لا تملك صلاحية هذا الامتحان أو لست عضواً في شعبته." : "تعذّر قراءة الامتحان. تأكد من الإنترنت.", e.code === "permission-denied" ? "You are not authorized for this exam or class." : "Could not load the exam. Check the connection."); }
     if (!ex.exists) return err("j-err", "لا يوجد امتحان بهذا الرمز.", "No exam with this code.");
     S.ex = ex.data();
     S.expNames = (S.ex.exps || []).map(e => [e.k, e.ar, e.en]); S.prac = S.ex.prac || null;
@@ -80,7 +89,9 @@ function startOnline(sid) {
       if (!mem || !mem.exists || mem.data().status !== "approved") { $("j-signin").hidden = false; $("j-signin").innerHTML = `<div class="card"><p class="msg err" style="margin:0">${bi("هذا الامتحان لطلاب كلاس معيّن، ولست عضواً معتمداً فيه. انضم إليه من «ملفي» برمز الانضمام من أستاذك.", "This exam is for one class and you are not an approved member. Join it from your profile with the code from your teacher.")} <a class="btn" href="/exam/me.html">👤 ${bi("ملفي", "My profile")}</a></p></div>`; $("j-form").hidden = true; return; } }
     $("j-signin").hidden = true; $("j-form").hidden = false;
     const att = await S.db.collection("exams").doc(sid).collection("att").doc(u.uid).get().catch(() => null);
-    if (att && att.exists) { const a = att.data(); if (a.done) return finishedView(a); S.name = a.name; S.stage = a.stage; S.ans = a.ans || {}; S.exits = a.exits || 0; return waitRoom(); }
+    if (att && att.exists) { const a = att.data(); if (a.done) { LS.set(draftKey(u.uid,S.sid),null); return finishedView(a); } S.name = a.name; S.stage = a.stage; const d=draft(); S.ans = {...(a.ans||{}),...(d?.ans||{})}; S.exits = Math.max(a.exits||0,d?.exits||0);
+      if(d?.pending){ S.ref=S.db.collection("exams").doc(S.sid).collection("att").doc(u.uid); S.done=true; return deliverPending(d); }
+      return waitRoom(); }
     if (S.ex.status === "ended") return err("j-err", "انتهى هذا الامتحان.", "This exam has ended.");
     const saved = LS.get("exam-me") || {};
     $("j-name").value = saved.name || u.displayName || ""; $("j-stage").value = saved.stage || S.ex.stage || "";
@@ -263,8 +274,8 @@ let pushT = null;
 function setAns(q, v) {
   S.ans[q.id] = v;
   if (S.mode === "off") return saveLocal({});
-  LS.set("exam-on-" + S.sid, S.ans);
-  clearTimeout(pushT); pushT = setTimeout(() => S.ref.update({["ans." + q.id]: v}).catch(() => {}), (q.ty === "num" || q.ty === "txt") ? 700 : 0);
+  saveDraft({pending:false});
+  clearTimeout(pushT); pushT = setTimeout(() => S.ref.update({ans:S.ans}).catch(() => {}), (q.ty === "num" || q.ty === "txt") ? 700 : 0);
 }
 $("x-prev").onclick = () => { if (S.ex && S.ex.nb) return; if (S.cur > 0) { S.cur--; render(); } };
 $("x-next").onclick = () => {
@@ -328,13 +339,32 @@ function submit(why) {
   if (S.mode === "on") {
     const o = {done: true, doneAt: firebase.firestore.FieldValue.serverTimestamp(), ans: S.ans, exits: S.exits, ids: S.paper.map(q => q.id)};
     if (why) o.forced = why;
-    S.ref.update(o).catch(() => {});
-    finishedView({...o, forced: why});
+    const d={pending:true,ans:S.ans,exits:S.exits,ids:o.ids,forced:why||null};
+    saveDraft(d); deliverPending(d);
   } else {
     saveLocal({done: true, forced: why, t1: Date.now()});
     offlineResult(LS.get("exam-off-" + S.sid));
   }
 }
+// Do not show "submitted" until Firestore acknowledges. A UID-scoped draft survives a reload.
+let sending=false;
+function deliverPending(d){
+  show("done");
+  $("d-score").hidden=false;
+  $("d-score").innerHTML=`<p class="msg">${bi("حُفظت الإجابات على الجهاز؛ بانتظار تأكيد الاستلام من الخادم.", "Answers saved on this device; waiting for server acknowledgement.")}</p><button class="btn" id="d-retry" type="button">${bi("إعادة محاولة الإرسال", "Retry submission")}</button>`;
+  $("d-retry").onclick=()=>deliverPending(d);
+  if(sending||!navigator.onLine)return;
+  sending=true;
+  const out={done:true,doneAt:firebase.firestore.FieldValue.serverTimestamp(),ans:d.ans,exits:d.exits,ids:d.ids};
+  if(d.forced)out.forced=d.forced;
+  S.ref.update(out).then(()=>{
+    LS.set(draftKey(S.user.uid,S.sid),null); $("d-score").innerHTML=`<p class="msg ok">${bi("تم استلام إجاباتك من الخادم.", "Your submission was received by the server.")}</p>`; finishedView(out);
+  }).catch(err=>{
+    $("d-score").innerHTML=`<p class="msg err">${bi("لم يؤكد الخادم الاستلام. الإجابات ما زالت محفوظة محلياً. تواصل مع التدريسي إذا انتهى الوقت.", "The server did not confirm receipt. Answers remain saved locally. Contact your teacher if time expired.")}</p><button class="btn" id="d-retry" type="button">${bi("إعادة محاولة الإرسال", "Retry submission")}</button>`;
+    $("d-retry").onclick=()=>deliverPending(d);
+  }).finally(()=>sending=false);
+}
+addEventListener("online",()=>{const d=draft();if(S.mode==="on"&&d?.pending&&S.ref)deliverPending(d);});
 function leaveExam() { document.body.classList.remove("inexam"); $("exam").hidden = true; $("warn").hidden = true; try { if (isFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
 function whyMsg(f) { if (!f) return; $("d-why").hidden = false; $("d-why").innerHTML = f === "time" ? bi("انتهى الوقت فسُلّم الامتحان تلقائياً.", "Time ran out, so the exam was submitted.") : bi("سُلّم الامتحان تلقائياً لأنك تجاوزت عدد مرات الخروج المسموح.", "The exam was submitted because you left the screen too many times."); }
 function finishedView(a) {

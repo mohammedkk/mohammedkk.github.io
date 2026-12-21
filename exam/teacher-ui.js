@@ -56,7 +56,7 @@
     go(0);
     // the class list is the target: give the empty choice a clear name
     const ar = () => document.documentElement.dataset.lang !== "en";
-    const fc = $("f-class"); if (fc && fc.options[0]) fc.options[0].textContent = ar() ? "كل الطلاب المعتمدين" : "All approved students";
+    const fc = $("f-class"); if (fc && fc.options[0] && !fc.options[0].textContent.trim()) fc.options[0].textContent = ar() ? "اختر الشعبة" : "Choose class";
     const fl = lab("f-class"); if (fl) { const sp = fl.querySelector("span[lang=ar]"), se = fl.querySelector("span[lang=en]"); if (sp) sp.textContent = "الشُّعبة الدراسية"; if (se) se.textContent = "Class"; }
   }
 

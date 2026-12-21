@@ -165,7 +165,7 @@
         <p style="opacity:.75" dir="ltr">${esc(u.email || "")}</p>`)
       + card(`<h2 style="margin-top:0">🏫 ${bi("كلاساتي", "My classes")}</h2><div id="me-cls">…</div>
         <div class="row" style="margin-top:8px"><label>${bi("رمز الانضمام من أستاذك", "Join code from your teacher")}<input type="text" id="me-code" dir="ltr" maxlength="8" style="text-transform:uppercase"></label><button class="btn" type="button" id="me-join">${bi("طلب الانضمام", "Ask to join")}</button></div><p class="msg" id="me-cm" hidden></p>`)
-      + card(`<h2 style="margin-top:0">📬 ${bi("رسائل الدرجات من أساتذتك", "Mark messages from your teachers")}</h2><div id="me-sum"></div><div id="me-msgs">${bi("جارٍ التحميل…", "Loading…")}</div>`)
+      + card(`<h2 style="margin-top:0">📬 ${bi("رسائل الدرجات من أساتذتك", "Mark messages from your teachers")}</h2><button class="btn ghost" type="button" id="me-export" disabled>${bi("تصدير درجاتي", "Export my marks")}</button><div id="me-sum"></div><div id="me-msgs">${bi("جارٍ التحميل…", "Loading…")}</div>`)
       + `<p><a class="btn blue" href="/exam/">📷 ${bi("دخول امتحان", "Enter an exam")}</a></p>`;
     showLevel("stu");
     const drawCls = async () => {
@@ -182,13 +182,18 @@
       if (code.length < 4) { m.className = "msg err"; m.innerHTML = bi("اكتب رمز الانضمام.", "Type the join code."); return; }
       try { const q = await db.collection("classes").where("code", "==", code).limit(1).get();
         if (q.empty) { m.className = "msg err"; m.innerHTML = bi("لا يوجد كلاس بهذا الرمز.", "No class with this code."); return; }
-        await q.docs[0].ref.collection("members").doc(u.uid).set({uid: u.uid, email: low(u.email), name: p.name || "", status: "pending", at: firebase.firestore.FieldValue.serverTimestamp()});
+        const memberRef = q.docs[0].ref.collection("members").doc(u.uid);
+        const existing = await memberRef.get();
+        if (existing.exists) { m.className = "msg ok"; m.innerHTML = bi("أنت مسجل في هذه الشعبة أو طلبك قيد المراجعة.", "You already joined or have a pending request."); return; }
+        await memberRef.set({uid: u.uid, email: low(u.email), name: p.name || "", status: "pending", at: firebase.firestore.FieldValue.serverTimestamp()});
         m.className = "msg ok"; m.innerHTML = bi("✅ أُرسل طلب الانضمام. تدخل الكلاس حين يوافق أستاذك.", "✅ Request sent. You are in once your teacher accepts."); $("me-code").value = ""; drawCls();
       } catch (e) { m.className = "msg err"; m.innerHTML = esc(e.code || String(e)); }
     };
     const CLS_OF = {};
     const seen = (() => { try { return JSON.parse(localStorage.getItem("exam-seen-msgs") || "{}"); } catch (e) { return {}; } })();
     db.collection("examResults").doc(u.uid).collection("r").orderBy("at", "desc").limit(100).onSnapshot(q => {
+      $("me-export").disabled = q.empty;
+      $("me-export").onclick = () => X.csv([["Exam","Score","Total","Mark","Weight"],...q.docs.map(d=>{const r=d.data();return [r.title?.ar||r.title?.en||"",r.score,r.total,r.mark,r.weight];})], "my-marks.csv");
       if (q.empty) { $("me-msgs").innerHTML = `<p style="opacity:.75">${bi("لا توجد درجات بعد. ستصلك هنا رسالة بعد كل امتحان يصحّحه أستاذك.", "No marks yet. A message arrives here after each exam your teacher marks.")}</p>`; $("me-sum").innerHTML = ""; return; }
       let sumPct = 0, n = 0;
       // marks grouped by class: each result carries classId (older ones: read it from the exam)

@@ -1,0 +1,1 @@
+{"name":"ee-security-tests","private":true,"type":"module","scripts":{"test":"node security-test.mjs && node auth-test.mjs"},"devDependencies":{"firebase":"13.5.1","@firebase/rules-unit-testing":"6.0.0","firebase-tools":"14.12.1"}}

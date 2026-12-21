@@ -11,7 +11,7 @@
   try { firebase.app(); } catch (e) { firebase.initializeApp(SITE); }
   let ea; try { ea = firebase.app("exam"); } catch (e) { ea = firebase.initializeApp(EXAMCFG, "exam"); }
   window.EXA = ea;
-  try { ea.firestore().enablePersistence({synchronizeTabs: true}).catch(() => {}); } catch (e) {}
+  // Sensitive exam documents use the session cache; student submission drafts are explicitly scoped to UID.
   const X = window.EXAM, bi = X.bi, esc = X.esc;
   const auth = ea.auth(), siteAuth = firebase.app().auth();
   const low = s => (s || "").trim().toLowerCase();
@@ -41,7 +41,7 @@
     if (low(su.email) !== low(u.email)) return {ok: false, why: "mismatch", site: su.email};
     if (!u.emailVerified && !isGoogle(u)) return {ok: false, why: "verify"};
     try { const d = await ea.firestore().collection("approved").doc(low(u.email)).get(); if (!d.exists) return {ok: false, why: "notapproved"}; }
-    catch (e) { if (navigator.onLine) return {ok: false, why: "notapproved"}; }
+    catch (e) { return {ok: false, why: "notapproved"}; }
     return {ok: true};
   };
   X.gateMsg = g => ({

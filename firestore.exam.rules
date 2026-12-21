@@ -11,11 +11,27 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/blocked/$(request.auth.token.email.lower()));
     }
     function email() { return request.auth.token.email.lower(); }
-    function owner() { return verified() && email() in ['mhmdhmazahkut@gmail.com', 'mohammad.hamzah@uowasit.edu.iq']; }
+    function ownerEmail(em) { return em in ['mhmdhmazahkut@gmail.com', 'mohammad.hamzah@uowasit.edu.iq']; }
+    function owner() { return verified() && ownerEmail(email()); }
     function teacher() { return verified() && exists(/databases/$(database)/documents/teachers/$(email())); }
     function tbanks() { return get(/databases/$(database)/documents/teachers/$(email())).data.banks; }
     function staff() { return owner() || teacher(); }
-    function student() { return verified() && (staff() || exists(/databases/$(database)/documents/approved/$(email()))); }
+    function student() { return verified() && exists(/databases/$(database)/documents/approved/$(email())); }
+    function participant() { return owner() || student(); }
+    function classMember(cid, uid) {
+      return cid is string && cid != '' &&
+        exists(/databases/$(database)/documents/classes/$(cid)/members/$(uid)) &&
+        get(/databases/$(database)/documents/classes/$(cid)/members/$(uid)).data.status == 'approved';
+    }
+    function ownsClass(cid) {
+      return cid is string && cid != '' &&
+        get(/databases/$(database)/documents/classes/$(cid)).data.ownerEmail == email();
+    }
+    function permittedExam(d) {
+      return staff() && d.ownerEmail == email() && d.owner == request.auth.uid &&
+        (owner() || (ownsClass(d.get('classId','')) &&
+          (d.bank in tbanks() || get(/databases/$(database)/documents/examBanks/$(d.bank)).data.ownerEmail == email())));
+    }
 
     // Banned accounts (the owner's list); a banned user may read only their own entry.
     match /blocked/{em} {
@@ -72,8 +88,11 @@ service cloud.firestore {
     }
     // Approved students and their profile (by email): the owner, or the teacher the student asked.
     match /approved/{em} {
-      allow read: if staff() || (verified() && email() == em);
-      allow create, update: if owner() || (teacher() && request.resource.data.by == email()
+      allow read: if owner() || (teacher() && resource.data.by == email()) || (verified() && email() == em);
+      allow create: if owner() || (teacher() && request.resource.data.by == email()
+        && get(/databases/$(database)/documents/studentRequests/$(em)).data.to == email());
+      allow update: if owner() || (teacher() && resource.data.by == email()
+        && request.resource.data.by == email()
         && get(/databases/$(database)/documents/studentRequests/$(em)).data.to == email());
       allow delete: if owner();
       // self sign-up with a live QR code, taking one of its places in the same write
@@ -113,70 +132,99 @@ service cloud.firestore {
     // A teacher's classes; approved students ask to join with the class code, the teacher accepts.
     match /classes/{cid} {
       function cl() { return get(/databases/$(database)/documents/classes/$(cid)).data; }
-      allow read: if signedIn();
-      allow create: if staff() && request.resource.data.ownerEmail == email();
-      allow update: if owner() || (teacher() && resource.data.ownerEmail == email() && request.resource.data.ownerEmail == email());
+      // Class lookup by join code is intentionally available to approved students;
+      // member records themselves stay private and require explicit teacher approval.
+      allow read: if participant() || staff();
+      allow create: if staff() && request.resource.data.ownerEmail == email()
+        && get(/databases/$(database)/documents/subjects/$(request.resource.data.subjectId)).data.ownerEmail == email();
+      allow update: if owner() || (teacher() && resource.data.ownerEmail == email()
+        && request.resource.data.ownerEmail == email() && request.resource.data.subjectId == resource.data.subjectId);
       allow delete: if owner() || (teacher() && resource.data.ownerEmail == email());
       match /members/{uid} {
-        allow read: if signedIn() && (request.auth.uid == uid || owner() || cl().ownerEmail == email());
-        allow create: if student() && request.auth.uid == uid && request.resource.data.status == 'pending'
+        allow read: if verified() && (request.auth.uid == uid || owner() || (teacher() && cl().ownerEmail == email()));
+        allow create: if participant() && request.auth.uid == uid && request.resource.data.status == 'pending'
           && request.resource.data.uid == uid && request.resource.data.email == email()
           && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'status', 'at']);
-        allow update: if owner() || (staff() && cl().ownerEmail == email());
-        allow delete: if request.auth.uid == uid || owner() || (staff() && cl().ownerEmail == email());
+        allow update: if (owner() || (teacher() && cl().ownerEmail == email()))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status in ['pending','approved','rejected'];
+        allow delete: if verified() && (request.auth.uid == uid || owner() || (teacher() && cl().ownerEmail == email()));
       }
     }
     // A student lists the classes they belong to.
     match /{path=**}/members/{mid} {
-      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow read: if verified() && resource.data.uid == request.auth.uid;
     }
     // A student's own copy of their marks; written by the teacher of that exam.
     match /examResults/{uid}/r/{sid} {
-      allow read: if signedIn() && (request.auth.uid == uid || owner());
-      allow write: if owner() || (teacher() && get(/databases/$(database)/documents/exams/$(sid)).data.ownerEmail == email());
+      function resultExam() { return get(/databases/$(database)/documents/exams/$(sid)).data; }
+      function teachesResult() {
+        return teacher() && resultExam().ownerEmail == email() &&
+          ((resultExam().get('classId','') != '' && classMember(resultExam().classId, uid)) ||
+           (resultExam().get('classId','') == '' &&
+            exists(/databases/$(database)/documents/exams/$(sid)/att/$(uid))));
+      }
+      allow read: if verified() && (request.auth.uid == uid || owner() || teachesResult());
+      allow create, update: if (owner() || teachesResult())
+        && request.resource.data.sid == sid
+        && request.resource.data.mark is number && request.resource.data.weight is number
+        && request.resource.data.mark >= 0 && request.resource.data.mark <= request.resource.data.weight;
+      allow delete: if owner();
     }
     // An exam session: students read its settings; only its teacher (or the owner) controls it.
     match /exams/{sid} {
       function ex() { return get(/databases/$(database)/documents/exams/$(sid)).data; }
       function mine() { return owner() || (teacher() && ex().ownerEmail == email()); }
       // an exam tied to a class admits only its accepted members
-      function classOk() { return !('classId' in ex()) || ex().classId == ''
-        || get(/databases/$(database)/documents/classes/$(ex().classId)/members/$(request.auth.uid)).data.status == 'approved'; }
-      allow read: if signedIn();
-      allow create: if owner() || (teacher() && request.resource.data.ownerEmail == email()
-        && (request.resource.data.bank in tbanks() || get(/databases/$(database)/documents/examBanks/$(request.resource.data.bank)).data.ownerEmail == email()));
-      allow update: if owner() || (teacher() && resource.data.ownerEmail == email() && request.resource.data.ownerEmail == email());
+      function classOk() { return owner() || (student() &&
+        (classMember(ex().get('classId',''), request.auth.uid) ||
+         (ex().get('classId','') == '' &&
+           (ownerEmail(ex().ownerEmail) ||
+            get(/databases/$(database)/documents/approved/$(email())).data.by == ex().ownerEmail ||
+            exists(/databases/$(database)/documents/exams/$(sid)/att/$(request.auth.uid)))))); }
+      // Teachers query their own sessions; students can fetch a known eligible session, not list all exams.
+      allow get: if mine() || classOk();
+      allow list: if owner() || (teacher() && resource.data.ownerEmail == email());
+      allow create: if permittedExam(request.resource.data);
+      allow update: if mine() && request.resource.data.ownerEmail == resource.data.ownerEmail
+        && request.resource.data.owner == resource.data.owner
+        && request.resource.data.get('classId','') == resource.data.get('classId','')
+        && request.resource.data.bank == resource.data.bank;
       allow delete: if owner() || (teacher() && resource.data.ownerEmail == email());
 
       // The key that unlocks the question pack: readable only once the teacher has pressed Start.
       match /key/{k} {
-        allow read: if mine() || (student() && ex().status in ['running', 'ended']);
+        allow read: if mine() || (classOk() && ex().status == 'running' &&
+          exists(/databases/$(database)/documents/exams/$(sid)/att/$(request.auth.uid)));
         allow write: if mine();
       }
 
       // Each student's attempt (online mode).
       match /att/{uid} {
-        allow read: if signedIn() && (request.auth.uid == uid || mine());
-        allow create: if student() && classOk() && request.auth.uid == uid && ex().status in ['open', 'running']
+        allow read: if mine() || (classOk() && request.auth.uid == uid);
+        allow create: if classOk() && request.auth.uid == uid && ex().status in ['open', 'running']
           && request.resource.data.keys().hasOnly(['uid', 'name', 'stage', 'joined', 'ans', 'exits', 'done'])
           && request.resource.data.uid == uid
           && request.resource.data.name is string && request.resource.data.name.size() <= 80
           && request.resource.data.stage is string && request.resource.data.stage.size() <= 20
           && request.resource.data.done == false && request.resource.data.exits == 0
           && request.resource.data.ans.size() == 0;
-        allow update: if mine() || (student() && request.auth.uid == uid
+        allow update: if mine() || (classOk() && request.auth.uid == uid
           && resource.data.done == false
           && ex().status in ['running', 'ended']
           && request.time < ex().startAt + duration.value(int(ex().dur) * 60 + 600, 's')
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ans', 'exits', 'done', 'doneAt', 'ids', 'started', 'lastExit', 'forced', 'photo'])
-          && request.resource.data.ans.size() <= 200);
+          && request.resource.data.ans is map && request.resource.data.ans.size() <= 200
+          && request.resource.data.done is bool && request.resource.data.exits is int
+          && request.resource.data.exits >= resource.data.exits
+          && (!request.resource.data.done || request.resource.data.doneAt == request.time));
         allow delete: if mine();
       }
 
       // "Both" mode: a student who has internet drops their own result code here.
       match /sub/{uid} {
-        allow read: if signedIn() && (request.auth.uid == uid || mine());
-        allow create, update: if student() && classOk() && request.auth.uid == uid && ex().status == 'hybrid'
+        allow read: if mine() || (classOk() && request.auth.uid == uid);
+        allow create, update: if classOk() && request.auth.uid == uid && ex().status == 'hybrid'
           && request.resource.data.keys().hasOnly(['p', 'at'])
           && request.resource.data.p is string && request.resource.data.p.size() < 30000;
         allow delete: if mine();
@@ -184,8 +232,9 @@ service cloud.firestore {
 
       // The photo of the circuit for the practical question (one per student, under 900 KB).
       match /photo/{uid} {
-        allow read: if signedIn() && (request.auth.uid == uid || mine());
-        allow create, update: if student() && request.auth.uid == uid && ex().status == 'running'
+        allow read: if mine() || (classOk() && request.auth.uid == uid);
+        allow create, update: if classOk() && request.auth.uid == uid && ex().status == 'running'
+          && exists(/databases/$(database)/documents/exams/$(sid)/att/$(uid))
           && request.resource.data.keys().hasOnly(['img', 'at'])
           && request.resource.data.img is string && request.resource.data.img.size() < 900000;
         allow delete: if mine();
@@ -221,7 +270,7 @@ service cloud.firestore {
     match /chats/{cid} {
       function mem() { return get(/databases/$(database)/documents/chats/$(cid)).data.members; }
       allow read: if verified() && request.auth.uid in resource.data.members;
-      allow create: if student() && request.resource.data.members is list && request.resource.data.members.size() == 2
+      allow create: if (staff() || student()) && request.resource.data.members is list && request.resource.data.members.size() == 2
         && request.auth.uid in request.resource.data.members && request.resource.data.members[0] < request.resource.data.members[1]
         && cid == request.resource.data.members[0] + '_' + request.resource.data.members[1]
         && request.resource.data.keys().hasOnly(['members', 'last', 'at', 'by', 'unread']);

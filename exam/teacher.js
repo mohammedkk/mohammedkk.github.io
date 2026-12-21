@@ -4,34 +4,38 @@
 const X = window.EXAM, $ = id => document.getElementById(id), bi = X.bi, esc = X.esc;
 const ar = () => document.documentElement.dataset.lang !== "en";
 const LS = {get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { alert("Storage full"); } }};
-const T = {user: null, db: null, banks: LS.get("exam-banks") || {}, sess: null, unsub: [], rows: [], gradeQ: new Set()};
+const T = {user: null, db: null, banks: {}, sess: null, unsub: [], rows: [], gradeQ: new Set()};
+const localSessions = () => T.user && (LS.get("exam-offlist:" + T.user.uid) || (T.role === "owner" ? LS.get("exam-offlist") : [])) || [];
 const keyMap = b => { const m = {}; (b.questions || []).forEach(q => m[q.id] = q); return m; };
 const fmtDate = ms => new Date(ms).toLocaleString(ar() ? "ar-IQ" : "en-GB", {dateStyle: "short", timeStyle: "short"});
 
 // ---------- access ----------
 function boot() {
-  const offlineTeacher = LS.get("exam-teacher");
-  if (typeof firebase === "undefined") { if (offlineTeacher) return ready(); $("no-admin").hidden = false; return; }
+  if (typeof firebase === "undefined") { $("no-admin").hidden = false; $("t-app").hidden = true; return; }
   try { firebase.app(); } catch (e) { return setTimeout(boot, 300); }
   T.db = EXA.firestore();
   EXA.auth().onAuthStateChanged(async u => {
-    T.user = u; T.role = null; T.allowed = null;
+    T.unsub.forEach(f => f()); T.unsub = []; T.sess = null;
+    $("t-app").hidden = true;
+    T.user = u; T.role = null; T.allowed = null; T.banks = {};
+    const siteUser = await X.siteUser;
+    if (u && (!siteUser || (siteUser.email || "").toLowerCase() !== (u.email || "").toLowerCase())) { $("no-admin").hidden = false; return; }
     const em = u ? (u.email || "").toLowerCase() : "", ver = u && (u.emailVerified || (u.providerData || []).some(p => p.providerId === "google.com"));
     if (u && X.isAdmin(u)) T.role = "owner";
     else if (u && ver) { try { const d = await T.db.collection("teachers").doc(em).get(); if (d.exists) { T.role = "teacher"; T.allowed = d.data().banks || []; } } catch (e) {} }
     if (!T.role) {
-      if (!u && offlineTeacher && !navigator.onLine) return ready();
       $("no-admin").hidden = false; $("t-app").hidden = true;
       if (u) requestForm(u, ver);
       else { X.authBox($("t-auth")); $("t-auth").insertAdjacentHTML("beforeend", `<div class="card">${contactHTML()}</div>`); }
       return;
     }
-    LS.set("exam-teacher", 1); $("no-admin").hidden = true; $("t-auth").innerHTML = "";
+    // No unverified or shared-device offline teacher bypass. Keep offline banks scoped to a verified account.
+    T.banks = LS.get("exam-banks:" + u.uid) || (T.role === "owner" ? LS.get("exam-banks") || {} : {}); $("no-admin").hidden = true; $("t-auth").innerHTML = "";
     try {
       if (T.role === "owner") { const s = await T.db.collection("examBanks").get(); s.forEach(d => mergeBank(d.data())); }
       else { for (const id of T.allowed) { const d = await T.db.collection("examBanks").doc(id).get().catch(() => null); if (d && d.exists) mergeBank(d.data()); }
         const own = await T.db.collection("examBanks").where("ownerEmail", "==", em).get().catch(() => null); if (own) own.forEach(d => { mergeBank(d.data()); T.allowed.push(d.id); }); }
-      LS.set("exam-banks", T.banks);
+      LS.set("exam-banks:" + T.user.uid, T.banks);
     } catch (e) {}
     if (T.role === "teacher") Object.keys(T.banks).forEach(id => { if (!T.allowed.includes(id)) delete T.banks[id]; });
     $("b-imp").hidden = T.role !== "owner"; $("c-staff").hidden = T.role !== "owner"; $("c-stu").hidden = false; $("c-inbox").hidden = false; $("ib-tch").hidden = T.role !== "owner"; $("ap-direct").hidden = T.role !== "owner"; $("ap-sync").hidden = T.role !== "owner";
@@ -347,13 +351,13 @@ function usersUI() {
 // ---------- my subjects, classes and question banks (owner and approved teachers) ----------
 function mineUI() {
   const em = lowE(T.user.email), say = (h, ok, id = "mine-msg") => { const m = $(id); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
-  const mineQ = col => T.role === "owner" ? T.db.collection(col).where("ownerEmail", "==", em) : T.db.collection(col).where("ownerEmail", "==", em);
+  const mineQ = col => T.role === "owner" ? T.db.collection(col) : T.db.collection(col).where("ownerEmail", "==", em);
   let subjects = [];
   const drawSubjects = async () => {
     try { const q = await mineQ("subjects").get(); subjects = q.docs.map(d => ({id: d.id, ...d.data()}));
       $("sj-rows").innerHTML = subjects.length ? `<ul>${subjects.map(s => `<li><b>${esc(s.name)}</b> ${esc([s.stage, s.dept].filter(Boolean).join(" · "))} <button class="btn ghost" type="button" data-sjd="${esc(s.id)}" style="min-height:28px;padding:2px 8px">🗑️</button></li>`).join("")}</ul>` : `<p style="opacity:.7">${bi("لم تسجّل مادة بعد.", "No subjects yet.")}</p>`;
       $("sj-rows").querySelectorAll("[data-sjd]").forEach(b => b.onclick = async () => { if (!confirm(ar() ? "حذف هذه المادة؟" : "Delete this subject?")) return; await T.db.collection("subjects").doc(b.dataset.sjd).delete(); drawSubjects(); });
-      const opts = subjects.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+      const opts = subjects.filter(s => s.ownerEmail === em).map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
       $("cl-subj").innerHTML = opts; $("be-subj").innerHTML = opts;
     } catch (e) { $("sj-rows").innerHTML = esc(e.code || String(e)); }
   };
@@ -365,7 +369,7 @@ function mineUI() {
   // classes and their members
   const drawClasses = async () => {
     try { const q = await mineQ("classes").get(); const cls = q.docs.map(d => ({id: d.id, ...d.data()}));
-      $("f-class").innerHTML = `<option value="">${ar() ? "كل الطلاب المعتمدين" : "All approved students"}</option>` + cls.map(c => `<option value="${esc(c.id)}">${esc(c.name)} · ${esc(c.subjectName || "")}</option>`).join("");
+      $("f-class").innerHTML = `<option value="">${T.role === "owner" ? bi("كل الطلاب المعتمدين", "All approved students") : bi("اختر الشعبة (إلزامي)", "Choose a class (required)")}</option>` + cls.map(c => `<option value="${esc(c.id)}">${esc(c.name)} · ${esc(c.subjectName || "")}</option>`).join("");
       if (!cls.length) { $("cl-rows").innerHTML = `<p style="opacity:.7">${bi("لا توجد كلاسات بعد.", "No classes yet.")}</p>`; return; }
       $("cl-rows").innerHTML = cls.map(c => `<div class="card" style="margin:8px 0;padding:10px"><b>${esc(c.name)}</b> · ${esc(c.subjectName || "")} · ${bi("رمز الانضمام:", "Join code:")} <b dir="ltr" style="font-size:1.2em;letter-spacing:2px">${esc(c.code)}</b>
         <button class="btn ghost" type="button" data-cld="${esc(c.id)}" style="min-height:28px;padding:2px 8px">🗑️</button><div data-mem="${esc(c.id)}">…</div></div>`).join("");
@@ -374,9 +378,10 @@ function mineUI() {
       for (const c of cls) {
         const box = $("cl-rows").querySelector(`[data-mem="${c.id}"]`), m = await T.db.collection("classes").doc(c.id).collection("members").get();
         const pend = m.docs.filter(d => d.data().status === "pending"), ok = m.docs.filter(d => d.data().status === "approved");
-        box.innerHTML = `<small>${bi(`${ok.length} طالباً في الكلاس`, `${ok.length} students`)}${pend.length ? bi(` · ${pend.length} طلب انضمام:`, ` · ${pend.length} requests:`) : ""}</small>`
+        box.innerHTML = `<button class="btn ghost" type="button" data-roster="${esc(c.id)}">${bi("تصدير قائمة الشعبة", "Export class roster")}</button><small>${bi(`${ok.length} طالباً في الكلاس`, `${ok.length} students`)}${pend.length ? bi(` · ${pend.length} طلب انضمام:`, ` · ${pend.length} requests:`) : ""}</small>`
           + pend.map(d => `<div>${esc(d.data().name || "")} <span dir="ltr">${esc(d.data().email || "")}</span> <button class="btn" type="button" data-macc="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("قبول", "Accept")}</button> <button class="btn ghost" type="button" data-mrej="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("رفض", "Reject")}</button></div>`).join("")
           + (ok.length ? `<details><summary>${bi("الأعضاء", "Members")}</summary>${ok.map(d => `<div>${esc(d.data().name || "")} <span dir="ltr">${esc(d.data().email || "")}</span> <button class="btn ghost" type="button" data-mrej="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("إخراج", "Remove")}</button></div>`).join("")}</details>` : "");
+        box.querySelector("[data-roster]").onclick = () => X.csv([["Name","Email","Status"],...m.docs.map(d=>[d.data().name||"",d.data().email||"",d.data().status||""])], "class-roster.csv");
         box.querySelectorAll("[data-macc]").forEach(b => b.onclick = async () => { const [ci, mi] = b.dataset.macc.split("|"); await T.db.collection("classes").doc(ci).collection("members").doc(mi).update({status: "approved"}); drawClasses(); });
         box.querySelectorAll("[data-mrej]").forEach(b => b.onclick = async () => { const [ci, mi] = b.dataset.mrej.split("|"); await T.db.collection("classes").doc(ci).collection("members").doc(mi).delete(); drawClasses(); });
       }
@@ -440,7 +445,7 @@ function bankEditor(em) {
     try { const {key, pack} = await X.makePack(B); B.key = key;
       await T.db.collection("examPacks").doc(B.id).set({...pack, ownerEmail: em, at: firebase.firestore.FieldValue.serverTimestamp()});
       await T.db.collection("examBanks").doc(B.id).set({json: JSON.stringify(B), title: B.title, count: B.questions.length, ownerEmail: em, subject: B.subject || "", updated: firebase.firestore.FieldValue.serverTimestamp()});
-      T.banks[B.id] = JSON.parse(JSON.stringify(B)); if (T.allowed && !T.allowed.includes(B.id)) T.allowed.push(B.id); LS.set("exam-banks", T.banks);
+      T.banks[B.id] = JSON.parse(JSON.stringify(B)); if (T.allowed && !T.allowed.includes(B.id)) T.allowed.push(B.id); LS.set("exam-banks:" + T.user.uid, T.banks);
       drawBanks(); pick(); $("be-pick").value = B.id;
       say(bi(`✅ حُفظ البنك (${B.questions.length} سؤالاً) وصار متاحاً في «امتحان جديد».`, `✅ Saved (${B.questions.length} questions); available in New exam.`), true);
     } catch (e) { say(esc(e.code || e.message || String(e))); }
@@ -455,7 +460,7 @@ function drawBanks() {
     : `<tr><td colspan="3">${bi("لا توجد بنوك بعد. استورد ملف البنك.", "No banks yet. Import a bank file.")}</td></tr>`;
   if (T.role === "teacher") $("b-rows").querySelectorAll("[data-del]").forEach(b => b.remove());
   $("b-rows").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { const id = b.dataset.del; if (!confirm(ar() ? "حذف هذا البنك من هذا الجهاز وحسابك؟" : "Delete this bank from this device and your account?")) return;
-    delete T.banks[id]; LS.set("exam-banks", T.banks); if (T.db && T.user) T.db.collection("examBanks").doc(id).delete().catch(() => {}); drawBanks(); });
+    delete T.banks[id]; LS.set("exam-banks:" + T.user.uid, T.banks); if (T.db && T.user) T.db.collection("examBanks").doc(id).delete().catch(() => {}); drawBanks(); });
   $("f-bank").innerHTML = ids.map(id => `<option value="${esc(id)}">${esc(ar() ? T.banks[id].title.ar : T.banks[id].title.en)} (${T.banks[id].questions.length})</option>`).join("");
   drawExps();
 }
@@ -493,7 +498,7 @@ $("b-file").onchange = async e => {
   try {
     const b = JSON.parse(await f.text());
     if (!b.id || !b.key || !Array.isArray(b.questions) || !b.questions.every(q => q.id && "a" in q)) throw new Error("format");
-    T.banks[b.id] = b; LS.set("exam-banks", T.banks); drawBanks();
+    T.banks[b.id] = b; LS.set("exam-banks:" + T.user.uid, T.banks); drawBanks();
     if (T.db && T.user) await T.db.collection("examBanks").doc(b.id).set({json: JSON.stringify(b), title: b.title, count: b.questions.length, updated: firebase.firestore.FieldValue.serverTimestamp()});
     m.className = "msg ok"; m.innerHTML = bi(`تم استيراد ${b.questions.length} سؤالاً.`, `Imported ${b.questions.length} questions.`);
   } catch (err) { m.className = "msg err"; m.innerHTML = bi("الملف ليس بنك أسئلة صالحاً (يجب أن يكون ملف teacher.json فيه الإجابات).", "Not a valid bank file (it must be the teacher.json file with answers)."); }
@@ -510,7 +515,9 @@ $("f-new").onsubmit = async e => {
   const n = Math.min(+$("f-n").value || 10, pool);
   const cfg = {bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, classId: $("f-class").value || "", nb: $("f-nb").checked ? 1 : 0, stage: $("f-stage").value, prac: pCfg(), pr: +$("f-pr").value, filter, exps: (filter || []).map(k => ({k: String(k), ar: ((b.experiments || {})[k] || [""])[0], en: ((b.experiments || {})[k] || ["", ""])[1]}))};
   const mode = document.querySelector("input[name=mode]:checked").value;
-  if (!(await pruneBeforeNew())) return;
+  if (T.role !== "owner" && !cfg.classId) {
+    $("f-err").hidden = false; $("f-err").textContent = bi("اختر إحدى شعبك أولاً؛ لا يمكن إجراء امتحان عام بصلاحية التدريسي.", "Choose one of your classes; only the owner can create a portal-wide exam."); return;
+  }
   if (mode === "on") {
     if (!T.db || !T.user || !navigator.onLine) { $("f-err").hidden = false; $("f-err").innerHTML = bi("لا يوجد إنترنت. اختر «بدون إنترنت».", "No internet. Choose offline."); return; }
     const ref = T.db.collection("exams").doc(Math.random().toString(36).slice(2, 8).toUpperCase());
@@ -536,7 +543,7 @@ $("f-new").onsubmit = async e => {
       } catch (err) { cfg.hybOff = true; alert(ar() ? "لا يوجد إنترنت عندك الآن، لذلك سيعمل هذا الامتحان بالباركود فقط." : "No internet right now, so this exam will use result codes only."); }
     }
     const s = {sid, cfg, created: Date.now(), results: {}};
-    LS.set("exam-offsess-" + sid, s); const list = LS.get("exam-offlist") || []; list.unshift(sid); LS.set("exam-offlist", list.slice(0, 60));
+    LS.set("exam-offsess-" + sid, s); const list = localSessions(); list.unshift(sid); LS.set("exam-offlist:" + T.user.uid, list);
     location.hash = "off=" + sid; openOffline(sid);
   }
 };
@@ -545,35 +552,20 @@ $("f-new").onsubmit = async e => {
 // every exam of this teacher (this device's offline/"both" sessions + online ones), newest first
 async function allExams() {
   const rows = [], seen = new Set();
-  (LS.get("exam-offlist") || []).forEach(sid => { const s = LS.get("exam-offsess-" + sid); if (s) { seen.add(sid); rows.push({sid, t: s.created, title: s.cfg.title, local: true, online: !!(s.cfg.hyb && !s.cfg.hybOff)}); } });
-  if (T.db && T.user) { try { const q = await T.db.collection("exams").where("owner", "==", T.user.uid).limit(100).get();
+  (localSessions()).forEach(sid => { const s = LS.get("exam-offsess-" + sid); if (s) { seen.add(sid); rows.push({sid, t: s.created, title: s.cfg.title, local: true, online: !!(s.cfg.hyb && !s.cfg.hybOff)}); } });
+  if (T.db && T.user) { try { const q = await (T.role === "owner" ? T.db.collection("exams") : T.db.collection("exams").where("ownerEmail", "==", lowE(T.user.email))).limit(100).get();
     q.forEach(d => { if (seen.has(d.id)) return; const e = d.data(); rows.push({sid: d.id, t: e.created ? e.created.toMillis() : Date.now(), title: e.title, local: false, online: true}); }); } catch (e) {} }
   return rows.sort((a, b) => b.t - a.t);
 }
-// keep only the newest 10 exams: older ones are deleted for good (answers, photos, attempts), here and online
-const KEEP = 10;
-async function removeExam(r) {
-  if (r.online && T.db) { const ref = T.db.collection("exams").doc(r.sid);
-    for (const c of ["att", "sub", "photo", "key"]) { try { const q = await ref.collection(c).get(); for (const d of q.docs) await d.ref.delete(); } catch (e) {} }
-    try { await ref.delete(); } catch (e) {} }
-  if (r.local) { try { localStorage.removeItem("exam-offsess-" + r.sid); } catch (e) {} LS.set("exam-offlist", (LS.get("exam-offlist") || []).filter(x => x !== r.sid)); }
-}
-async function pruneBeforeNew() {
-  const all = await allExams(), old = all.slice(KEEP - 1);
-  if (!old.length) return true;
-  const names = old.map(r => `• ${fmtDate(r.t)} — ${ar() ? (r.title && r.title.ar) : (r.title && r.title.en)}`).join("\n");
-  if (!confirm((ar() ? `تُحفظ آخر ${KEEP} امتحانات فقط. إنشاء هذا الامتحان سيحذف نهائياً (مع كل نتائجه وصوره):\n${names}\n\nإن أردت نتائجه فافتحه أولاً واضغط «تصدير إلى Excel». متابعة الحذف والإنشاء؟` : `Only the last ${KEEP} exams are kept. Creating this one permanently deletes:\n${names}\n\nExport its results to Excel first if you need them. Continue?`))) return false;
-  for (const r of old) await removeExam(r);
-  return true;
-}
+// Keep historical exams and marks; never delete records when creating an exam.
 async function drawHistory() {
   const rows = [];
-  (LS.get("exam-offlist") || []).forEach(sid => { const s = LS.get("exam-offsess-" + sid); if (s) rows.push({t: s.created, title: s.cfg.title, type: s.cfg.type, mode: "off", st: Object.keys(s.results).length + " " + (ar() ? "نتيجة" : "results"), href: "#off=" + sid}); });
-  if (T.db && T.user) { try { const q = await T.db.collection("exams").where("owner", "==", T.user.uid).limit(60).get();
+  (localSessions()).forEach(sid => { const s = LS.get("exam-offsess-" + sid); if (s) rows.push({t: s.created, title: s.cfg.title, type: s.cfg.type, mode: "off", st: Object.keys(s.results).length + " " + (ar() ? "نتيجة" : "results"), href: "#off=" + sid}); });
+  if (T.db && T.user) { try { const q = await (T.role === "owner" ? T.db.collection("exams") : T.db.collection("exams").where("ownerEmail", "==", lowE(T.user.email))).limit(60).get();
     q.forEach(d => { const e = d.data(); rows.push({t: e.created ? e.created.toMillis() : 0, title: e.title, type: e.type, mode: "on", st: e.status, href: "#s=" + d.id}); }); } catch (e) {} }
   rows.sort((a, b) => b.t - a.t);
-  const seenH = new Set(); for (let i = rows.length - 1; i >= 0; i--) { const id = new URLSearchParams(rows[i].href.slice(1)); const k = id.get("s") || id.get("off"); if (rows[i].mode === "on" && (LS.get("exam-offlist") || []).includes(k)) rows.splice(i, 1); }
-  rows.splice(KEEP);
+  const seenH = new Set(); for (let i = rows.length - 1; i >= 0; i--) { const id = new URLSearchParams(rows[i].href.slice(1)); const k = id.get("s") || id.get("off"); if (rows[i].mode === "on" && (localSessions()).includes(k)) rows.splice(i, 1); }
+
   const stName = s => ({open: bi("مفتوح للتسجيل", "Open"), running: bi("جارٍ", "Running"), ended: bi("انتهى", "Ended")}[s] || esc(s));
   $("h-rows").innerHTML = rows.length ? rows.map(r => `<tr><td>${r.t ? fmtDate(r.t) : ""}</td><td>${bi(esc(r.title.ar), esc(r.title.en))}</td><td>${bi(...X.typeName(r.type))}</td><td>${r.mode === "on" ? "🌐" : "📴"}</td><td>${stName(r.st)}</td><td><a class="btn ghost" style="min-height:36px;padding:6px 12px" href="${r.href}">${bi("فتح", "Open")}</a></td></tr>`).join("")
     : `<tr><td colspan="6">${bi("لا توجد امتحانات بعد.", "No exams yet.")}</td></tr>`;
@@ -671,13 +663,19 @@ function ctlOnline(ref, ex) {
 // ---------- offline session ----------
 let stopScan = () => {};
 // a copy of the mark in the student's own results list (examResults/{uid}/r/{sid}); writes wait in the queue while offline
-const sendResult = (uid, sid, cfg, r) => {
+const sendResult = async (uid, sid, cfg, r) => {
+  if (!navigator.onLine) throw new Error("offline — results kept locally");
+  if (T.role !== "owner" && sid.startsWith("OFF")) {
+    const ref = T.db.collection("exams").doc(sid);
+    const existing = await ref.get().catch(() => null);
+    if (!existing || !existing.exists) await ref.set({title:cfg.title,type:cfg.type,n:cfg.n,dur:cfg.dur,weight:cfg.weight,status:"ended",bank:cfg.bank,classId:cfg.classId,owner:T.user.uid,ownerEmail:lowE(T.user.email),created:firebase.firestore.FieldValue.serverTimestamp()});
+  }
   const p = T.db.collection("examResults").doc(uid).collection("r").doc(sid).set({sid, from: T.tname || "", title: cfg.title || null, type: cfg.type, weight: cfg.weight, name: r.name || "", score: r.score, total: r.total, mark: r.mark, sP: r.sP ?? null, nP: r.nP ?? null, sT: r.sT ?? null, nT: r.nT ?? null, classId: cfg.classId || "", at: firebase.firestore.FieldValue.serverTimestamp()});
-  return navigator.onLine ? p : Promise.resolve();
+  return p;
 };
 function openOffline(sid) {
   T.unsub.forEach(f => f()); T.unsub = []; stopScan();
-  const s = LS.get("exam-offsess-" + sid); if (!s) return;
+  const s = localSessions().includes(sid) && LS.get("exam-offsess-" + sid); if (!s) return;
   const b = T.banks[s.cfg.bank];
   T.sess = {mode: "off", code: sid, cfg: s.cfg};
   const hyb = !!(s.cfg.hyb && !s.cfg.hybOff);
@@ -732,7 +730,7 @@ function openOffline(sid) {
     LS.set("exam-offsess-" + sid, cur); draw();
     const noAcc = all.length - withU.length;
     m.className = fail ? "msg err" : "msg ok";
-    m.innerHTML = bi(`أُرسلت ${ok} نتيجة.` + (noAcc ? ` ${noAcc} طالب بلا حساب في التطبيق لم تُرسل لهم.` : "") + (fail === "permission-denied" ? " بعض الإرسال رُفض: انشر قواعد firestore.rules الجديدة." : fail ? " خطأ: " + esc(fail) : "") + (navigator.onLine ? "" : " لا يوجد إنترنت الآن: ستُرسل تلقائياً عند الاتصال."),
+    m.innerHTML = bi(`أُرسلت ${ok} نتيجة.` + (noAcc ? ` ${noAcc} طالب بلا حساب في التطبيق لم تُرسل لهم.` : "") + (fail === "permission-denied" ? " بعض الإرسال رُفض: تحقق من عضوية الشعبة وصلاحيات التدريسي." : fail ? " خطأ: " + esc(fail) : "") + (navigator.onLine ? "" : " لا يوجد إنترنت الآن: ستُرسل تلقائياً عند الاتصال."),
       `Sent ${ok}.` + (noAcc ? ` ${noAcc} without an app account.` : "") + (fail ? " Error: " + esc(fail) : ""));
   };
   T.unsub.push(() => { stopScan(); $("r-box").hidden = true; $("r-stop").hidden = true; $("r-scan").hidden = false; });
