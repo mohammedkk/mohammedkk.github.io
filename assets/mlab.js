@@ -819,7 +819,10 @@ function loop(now) {
 }
 document.addEventListener('DOMContentLoaded', () => {
   if (!$('mpanel')) return;
-  $('mtabs').addEventListener('click', e => { const b = e.target.closest('[data-tr]'); if (b) load(TRAINERS.find(t => t.id === b.dataset.tr)); });
+  $('mtabs').addEventListener('click', async e => { const b = e.target.closest('[data-tr]'); if (!b) return;
+    const t = TRAINERS.find(x => x.id === b.dataset.tr);
+    if (t !== TRAINERS[0] && window.mhkSimGate && !(await window.mhkSimGate('vlab/machines:' + t.id))) return;   // panels after the first may be paid
+    load(t); });
   $('mexp').addEventListener('change', e => { E = T.exps.find(x => x.id === e.target.value); save(); renderAll(); });
   $('mpanel').addEventListener('pointerdown', e => {
     const ac = e.target.closest('[data-act]'); if (ac && ac.dataset.act !== 'mcb') { if (T.act) T.act(S, ac.dataset.act); draw(); return; }
@@ -847,8 +850,11 @@ document.addEventListener('DOMContentLoaded', () => {
   $('mzout').onclick = () => { viewK = Math.max(1, viewK / 1.25); $('mpanel').style.width = (100 * viewK) + '%'; };
   new MutationObserver(renderAll).observe(document.documentElement, {attributes: true, attributeFilter: ['data-lang']});
   const qs = new URLSearchParams(location.search), q = qs.get('t'), qe = qs.get('e');
-  load(TRAINERS.find(t => t.id === q) || TRAINERS[0]);
-  if (qe && T.exps.find(x => x.id === qe)) { E = T.exps.find(x => x.id === qe); save(); renderAll(); }
+  const want = TRAINERS.find(t => t.id === q) || TRAINERS[0];
+  load(TRAINERS[0]);                                   // a link to a later panel opens it only after the access check
+  const pickExp = () => { if (qe && T.exps.find(x => x.id === qe)) { E = T.exps.find(x => x.id === qe); save(); renderAll(); } };
+  if (want === TRAINERS[0]) pickExp();
+  else setTimeout(async () => { if (!window.mhkSimGate || await window.mhkSimGate('vlab/machines:' + want.id)) { load(want); pickExp(); } }, 1500);
   requestAnimationFrame(loop);
 });
 window.MLAB = {TRAINERS, network, solve, imY, imTorque, IM, cx, mag, get S() { return S; }, get RD() { return RD; }, get cords() { return cords; }};
