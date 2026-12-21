@@ -229,6 +229,7 @@
       <div class="row" style="align-items:center"><span id="pf-av">${avatar({photo, name: p.name}, 72)}</span>
         <label class="btn ghost" style="flex:none;flex-direction:row;cursor:pointer">📷 ${bi("اختيار صورة", "Choose photo")}<input type="file" accept="image/*" id="pf-file" hidden></label>
         <button class="btn ghost" type="button" id="pf-nophoto">${bi("إزالة الصورة", "Remove photo")}</button></div>
+      <div id="pf-from" class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px;align-items:center"></div>
       <label style="margin-top:12px">${bi("الاسم الثلاثي (يظهر في الملف والتقارير)", "Full name, three parts (shown on your profile and reports)")}<input type="text" id="pf-name" maxlength="80" value="${esc(p.name || "")}"></label>
       <label style="margin-top:10px">${bi("اسم المستخدم (يوزر): أحرف إنجليزية صغيرة وأرقام و _ و .", "Username: a–z, 0–9, _ and .")}<input type="text" id="pf-handle" dir="ltr" maxlength="20" value="${esc(p.handle || "")}"></label>
       <div class="row" style="margin-top:14px;align-items:center;flex-wrap:wrap;gap:8px"><b style="flex:1">🎓 ${bi("معلوماتك الدراسية", "Your academic details")}</b>
@@ -245,6 +246,18 @@
     const say = (h, ok) => { const m = $("pf-m"); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
     $("pf-file").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { photo = await shrink(f); $("pf-av").innerHTML = avatar({photo, name: p.name}, 72); } catch (x) { say(bi("تعذّرت قراءة الصورة.", "Could not read the image.")); } };
     $("pf-nophoto").onclick = () => { photo = ""; $("pf-av").innerHTML = avatar({name: p.name}, 72); };
+    // name and photo from the accounts linked on "My page" (Google, Facebook, Microsoft…)
+    X.siteUser.then(su => { const PN = {"google.com": "Google", "facebook.com": "Facebook", "microsoft.com": "Microsoft", "github.com": "GitHub", "apple.com": "Apple", "twitter.com": "X"};
+      const ds = (su && su.providerData || []).filter(d => PN[d.providerId] && (d.photoURL || d.displayName)), el = $("pf-from"); if (!el || !ds.length) return;
+      el.innerHTML = `<small style="opacity:.75">📥 ${bi("من حساباتك المرتبطة:", "From your linked accounts:")}</small>` + ds.map((d, i) =>
+        (d.photoURL ? `<button class="btn ghost" type="button" data-fp="${i}" style="flex:none;padding:4px 10px">${bi("صورة", "Photo")} ${PN[d.providerId]}</button>` : "") +
+        (d.displayName ? `<button class="btn ghost" type="button" data-fn="${i}" style="flex:none;padding:4px 10px">${bi("اسم", "Name")} ${PN[d.providerId]}</button>` : "")).join("");
+      el.querySelectorAll("[data-fp]").forEach(b => b.onclick = async () => { const d = ds[+b.dataset.fp]; let url = d.photoURL;
+        if (d.providerId === "google.com") url = url.replace(/=s\d+-c$/, "=s256-c"); if (d.providerId === "facebook.com" && !/[?&]type=/.test(url)) url += (url.includes("?") ? "&" : "?") + "type=large";
+        try { photo = await fromUrl(url); $("pf-av").innerHTML = avatar({photo, name: p.name}, 72); }
+        catch (x) { say(bi("تعذّر جلب الصورة من " + PN[d.providerId] + ". نزّلها واخترها من «اختيار صورة».", "Could not fetch the photo from " + PN[d.providerId] + ". Save it and use “Choose photo”.")); } });
+      el.querySelectorAll("[data-fn]").forEach(b => b.onclick = () => { $("pf-name").value = ds[+b.dataset.fn].displayName.slice(0, 80); });
+    }).catch(() => {});
     $("pf-id").onchange = async e => { const f = e.target.files[0]; if (!f) return; const m = $("pf-idm"); m.hidden = false; m.className = "msg"; m.innerHTML = "⏳ " + bi("جارٍ قراءة الهوية… (أول مرة قد تأخذ دقيقة)", "Reading the ID… (the first time may take a minute)");
       try { await loadOCR(); const r = await Tesseract.recognize(f, "ara+eng"); const {found, lines} = parseID(r.data.text || ""); const ks = Object.keys(found);
         ks.forEach(k => { if (k === "name") $("pf-name").value = found.name; else { const i = document.querySelector(`[data-ac="${k}"]`); if (i) i.value = found[k]; } });

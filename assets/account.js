@@ -597,7 +597,7 @@ function accountPage() {
     $("a-ver").innerHTML = canWrite(u) ? `<span class="chip">${bi("البريد مؤكَّد ✓", "Email verified ✓")}</span>`
       : `<span class="chip" style="color:var(--mute);border-color:var(--line)">${bi("البريد غير مؤكَّد", "Email not verified")}</span> <button class="tbtn ghost" type="button" id="a-send">${bi("أرسل رسالة التأكيد", "Send confirmation email")}</button>`;
     const s = $("a-send"); if (s) s.onclick = async () => { try { await u.sendEmailVerification({url: location.href}); s.outerHTML = `<span class="note">${bi("أُرسلت. افتح بريدك.", "Sent. Check your inbox.")}</span>`; } catch (x) { s.insertAdjacentHTML("afterend", errMsg(x)); } };
-    phoneCard(u);
+    phoneCard(u); linkedCard(u);
     if (!db) return;
     try {
       const [ps, ns] = await Promise.all([db.collection("users").doc(u.uid).collection("progress").get(), db.collection("users").doc(u.uid).collection("notes").get()]);
@@ -625,6 +625,50 @@ function accountPage() {
 
 
 /* ---------- account page: optional phone number (SMS or WhatsApp) ---------- */
+/* linked sign-in accounts: join Google, Facebook, Microsoft… to one account, so any of them signs you in
+   and their name and photo can be used on the profile ("Edit profile" › "From your linked accounts") */
+const LINKP = {"google.com": ["Google", "#ea4335", () => new firebase.auth.GoogleAuthProvider()],
+  "facebook.com": ["Facebook", "#1877f2", () => { const p = new firebase.auth.FacebookAuthProvider(); p.addScope("email"); return p; }],
+  "microsoft.com": ["Microsoft", "#2f2f2f", () => { const p = new firebase.auth.OAuthProvider("microsoft.com"); p.setCustomParameters({prompt: "select_account"}); p.addScope("email"); return p; }],
+  "github.com": ["GitHub", "#24292f", () => { const p = new firebase.auth.GithubAuthProvider(); p.addScope("user:email"); return p; }],
+  "apple.com": ["Apple", "#000", () => { const p = new firebase.auth.OAuthProvider("apple.com"); p.addScope("email"); p.addScope("name"); return p; }],
+  "twitter.com": ["X", "#000", () => new firebase.auth.TwitterAuthProvider()]};
+let LINK_ON = null;
+const linkOn = () => LINK_ON || (LINK_ON = fetch("https://www.googleapis.com/identitytoolkit/v3/relyingparty/getProjectConfig?key=" + CFG.apiKey)
+  .then(r => r.ok ? r.json() : null).then(j => new Set(["google.com"].concat(j && Array.isArray(j.idpConfig) ? j.idpConfig.filter(x => x.enabled).map(x => x.provider) : [])))
+  .catch(() => new Set(["google.com"])));
+async function linkedCard(u) {
+  let c = $("a-links"); const anchor = $("a-role");
+  if (!c) { if (!anchor) return; c = document.createElement("div"); c.id = "a-links"; c.className = "card own-only"; c.style.marginTop = "14px"; anchor.after(c); }
+  const on = await linkOn();
+  const draw = (msg, ok) => {
+    const have = new Map((u.providerData || []).map(d => [d.providerId, d]));
+    const ids = Object.keys(LINKP).filter(id => on.has(id) || have.has(id));
+    const rows = ids.map(id => { const [n, col] = LINKP[id], d = have.get(id);
+      return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line,rgba(127,127,127,.2))">
+        <span style="width:10px;height:10px;border-radius:50%;background:${col};flex:none"></span><b style="min-width:86px">${n}</b>
+        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.92em;opacity:.8" dir="auto">${d ? "✅ " + esc(d.email || d.displayName || "") : bi("غير مربوط", "Not linked")}</span>
+        ${d ? (u.providerData.length > 1 ? `<button class="tbtn ghost" type="button" data-un="${id}" style="font-size:.85em">${bi("فك الربط", "Unlink")}</button>` : "")
+            : `<button class="tbtn" type="button" data-ln="${id}" style="font-size:.85em">${bi("ربط", "Link")}</button>`}</div>`; }).join("");
+    c.innerHTML = `<h2 style="margin-top:0">${bi("حساباتي المرتبطة", "Linked accounts")}</h2>
+      <p class="note" style="margin:0 0 6px">${bi("اربط حساباتك الأخرى بحسابك هنا، فتدخل بأيٍّ منها وتبقى بياناتك واحدة. بعد الربط تستطيع أخذ الاسم والصورة منها في «تعديل الملف».", "Link your other accounts to this one: any of them signs you in and your data stays in one place. Once linked, you can take the name and photo from them in “Edit profile”.")}</p>
+      ${rows}${on.size < 2 ? `<p class="note" style="margin:8px 0 0">${bi("الربط بفيسبوك ومايكروسوفت يظهر هنا حين يُفعَّل في البوابة.", "Facebook and Microsoft appear here once they are switched on for the portal.")}</p>` : ""}
+      ${msg ? `<p class="${ok ? "note" : "msg err"}" style="margin:10px 0 0">${msg}</p>` : ""}`;
+    c.querySelectorAll("[data-ln]").forEach(b => b.onclick = async () => { const id = b.dataset.ln, n = LINKP[id][0]; b.disabled = true;
+      try { await u.linkWithPopup(LINKP[id][2]()); await u.reload().catch(() => {}); u = auth.currentUser || u;
+        draw(bi(`✅ تم ربط ${n}. من الآن تدخل بأيٍّ من حساباتك، وتستطيع أخذ الاسم والصورة من ${n} في «تعديل الملف».`, `✅ ${n} linked. You can sign in with any of your accounts, and take the name and photo from ${n} in “Edit profile”.`), true); }
+      catch (x) { const k = x && x.code;
+        draw(k === "auth/credential-already-in-use" || k === "auth/email-already-in-use" ? bi(`حساب ${n} هذا مربوط بحساب آخر في البوابة. ادخل بذلك الحساب وفكّ الربط منه أولاً.`, `This ${n} account belongs to another portal account. Sign in with that one and unlink it first.`)
+          : k === "auth/operation-not-allowed" ? bi(`الربط بـ ${n} غير مفعّل بعد.`, `${n} isn't switched on yet.`)
+          : k === "auth/popup-closed-by-user" || k === "auth/cancelled-popup-request" ? bi("أُغلقت النافذة قبل الإكمال.", "The window was closed.")
+          : k === "auth/requires-recent-login" ? bi("لأمان حسابك: سجّل الخروج ثم ادخل من جديد، وأعد المحاولة.", "For safety, sign out, sign in again and retry.") : errMsg(x)); } });
+    c.querySelectorAll("[data-un]").forEach(b => b.onclick = async () => { const id = b.dataset.un, n = LINKP[id][0];
+      if (!confirm(ar() ? `فك ربط ${n}؟ لن تستطيع الدخول به بعد الآن.` : `Unlink ${n}? You will no longer be able to sign in with it.`)) return;
+      try { await u.unlink(id); u = auth.currentUser || u; draw(bi(`تم فك ربط ${n}.`, `${n} unlinked.`), true); } catch (x) { draw(errMsg(x)); } });
+  };
+  draw();
+}
+
 function phoneCard(u) {
   let c = $("a-phone");
   if (!c) { const r = $("a-role"); if (!r) return; c = document.createElement("div"); c.className = "card"; c.id = "a-phone"; c.style.marginTop = "14px"; r.after(c); }
