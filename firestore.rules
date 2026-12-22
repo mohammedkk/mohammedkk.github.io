@@ -5,7 +5,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function verified() {
-      return active() && (request.auth.token.email_verified == true
+      return active() && request.auth.token.email != null && (request.auth.token.email_verified == true
         || request.auth.token.firebase.sign_in_provider == 'google.com');
     }
     function notBlocked() { return signedIn() && (request.auth.token.email == null
@@ -45,7 +45,7 @@ service cloud.firestore {
     }
     // Invitations to a work group, kept under the invitee's email: any member may invite; the invitee reads and removes them.
     match /invites/{em}/g/{g} {
-      allow read, delete: if (active() && request.auth.token.email != null && request.auth.token.email.lower() == em) || admin();
+      allow read, delete: if (verified() && request.auth.token.email.lower() == em) || admin();
       allow create, update: if notBlocked() && member(g) && em == em.lower()
         && request.resource.data.keys().hasOnly(['name', 'code', 'byName', 'at', 'add', 'offer', 'maker'])
         && (!('add' in request.resource.data) || groupOf(g).by == request.auth.uid || admin())
@@ -69,7 +69,7 @@ service cloud.firestore {
       return d.keys().hasOnly(['u', 'i', 'n', 'd', 'at']) && d.u == request.auth.uid && d.d is string && d.d.size() <= 950000
         && d.i is int && d.n is int && d.i >= 0 && d.i < d.n && d.n <= 6 && d.at == request.time;
     }
-    function member(g) { return active() && exists(/databases/$(database)/documents/groups/$(g)/members/$(request.auth.uid)); }
+    function member(g) { return verified() && exists(/databases/$(database)/documents/groups/$(g)) && exists(/databases/$(database)/documents/groups/$(g)/members/$(request.auth.uid)); }
     function groupOf(g) { return get(/databases/$(database)/documents/groups/$(g)).data; }
     match /groups/{g} {
       allow read: if member(g) || admin();
@@ -158,6 +158,7 @@ service cloud.firestore {
       return d.keys().hasOnly(['phone', 'via', 'status', 'code', 'name', 'email', 'at'])
         && d.phone is string && d.phone.matches('^[+][0-9]{8,15}$')
         && d.name is string && d.name.size() <= 60 && d.email is string && d.email.size() <= 100
+        && request.auth.token.email != null && d.email.lower() == request.auth.token.email.lower()
         && d.at == request.time
         && ((d.via == 'wa' && d.status == 'pending' && d.code is string && d.code.matches('^[0-9]{6}$'))
           || (d.via == 'sms' && d.status == 'ok' && request.auth.token.get('phone_number', '') == d.phone));
@@ -190,7 +191,7 @@ service cloud.firestore {
     match /labtime/{em} {
       allow read: if verified() && request.auth.token.email != null && (request.auth.token.email.lower() == em || admin()
         || exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())));
-      allow create, update: if signedIn() && notBlocked() && request.auth.token.email.lower() == em
+      allow create, update: if verified() && request.auth.token.email.lower() == em
         && request.resource.data.keys().hasOnly(['uid', 'app', 'lab', 'done', 'points', 'at'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.app == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('usageMin', 0)
@@ -203,10 +204,10 @@ service cloud.firestore {
     match /labtime/{em}/labs/{lab} {
       allow read: if verified() && request.auth.token.email != null && (request.auth.token.email.lower() == em || admin()
         || exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())));
-      allow create: if signedIn() && notBlocked() && request.auth.token.email.lower() == em && lab.size() <= 40
+      allow create: if verified() && request.auth.token.email.lower() == em && lab.size() <= 40
         && request.resource.data.keys().hasOnly(['title', 'kind', 'total', 'exps', 'at'])
         && request.resource.data.total is number && request.resource.data.total <= 75 && request.resource.data.at == request.time;
-      allow update: if signedIn() && notBlocked() && request.auth.token.email.lower() == em
+      allow update: if verified() && request.auth.token.email.lower() == em
         && request.resource.data.keys().hasOnly(['title', 'kind', 'total', 'exps', 'at'])
         && request.resource.data.total >= resource.data.total && request.resource.data.total <= resource.data.total + 75
         && request.resource.data.at == request.time && request.time > resource.data.at + duration.value(50, 's');
@@ -256,24 +257,27 @@ service cloud.firestore {
     match /subs/{em} {
       function myEm() { return request.auth.token.email != null && request.auth.token.email.lower() == em; }
       function voucher() { return /databases/$(database)/documents/vouchers/$(request.resource.data.code); }
-      allow read: if admin() || (active() && myEm());
-      allow create, update: if admin() || (active() && myEm()
+      allow read: if admin() || (verified() && myEm());
+      allow create, update: if admin() || (verified() && myEm()
         && request.resource.data.keys().hasOnly(['until', 'code', 'by', 'at'])
         && request.resource.data.code is string && request.resource.data.code.size() >= 10
         && exists(voucher()) && get(voucher()).data.usedBy == null
-        && getAfter(voucher()).data.usedBy == em
+        && getAfter(voucher()).data.usedBy == em && getAfter(voucher()).data.usedAt == request.time
+        && request.resource.data.by == 'code' && request.resource.data.at == request.time
+        && request.resource.data.until is timestamp && request.resource.data.until > request.time
         && request.resource.data.until <= ((resource == null || resource.data.until < request.time) ? request.time : resource.data.until)
              + duration.value(31 * get(voucher()).data.months, 'd'));
       allow delete: if admin();
     }
     // Activation codes the owner hands out after a payment: fetched only by their exact code, used once.
     match /vouchers/{code} {
-      allow get: if active();
+      allow get: if admin() || (verified() && (resource == null || resource.data.get('usedBy', null) == null || resource.data.usedBy == request.auth.token.email.lower()));
       allow list, create, delete: if admin();
-      allow update: if admin() || (active() && request.auth.token.email != null && resource.data.usedBy == null
+      allow update: if admin() || (verified() && resource.data.usedBy == null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy', 'usedAt'])
-        && request.resource.data.usedBy == request.auth.token.email.lower()
-        && getAfter(/databases/$(database)/documents/subs/$(request.auth.token.email.lower())).data.code == code);
+        && request.resource.data.usedBy == request.auth.token.email.lower() && request.resource.data.usedAt == request.time
+        && getAfter(/databases/$(database)/documents/subs/$(request.auth.token.email.lower())).data.code == code
+        && getAfter(/databases/$(database)/documents/subs/$(request.auth.token.email.lower())).data.at == request.time);
     }
 
     // Accounts the owner has banned: they can no longer write anything.

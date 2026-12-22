@@ -7,3 +7,5 @@
 - Passkey login is deferred, per owner decision. Do not store fingerprints or implement client-only authentication.
 - The public static simulator JavaScript cannot be made server-protected simply by front-end gating. Paid content needs an authenticated server or service.
 - Automated rule tests use only emulator project IDs beginning with demo- and synthetic records; they never target production.
+
+- Email-keyed invitations, subscriptions and lab-time writes require verified identities. Group chat/file membership only grants access while the parent group exists. Voucher redemption requires mutually matching atomic writes and server timestamps; used voucher details are hidden from other customers. Phone requests must use the account email. Developer-approved WhatsApp remains distinct from a provider-linked SMS number.
