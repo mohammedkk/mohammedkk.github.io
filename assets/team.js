@@ -87,7 +87,9 @@
         b.set(g.collection("members").doc(U.uid), {name: nm, email: U.email || "", code, lastSeen: FV.serverTimestamp(), at: FV.serverTimestamp()});
         await b.commit();
         await db.collection("users").doc(U.uid).set({groups: FV.arrayUnion(id)}, {merge: true});
-        me.groups = (me.groups || []).concat(id); await loadGroups(); open(id);
+        me.groups = (me.groups || []).concat(id);
+        if (ROLE === "tch" || ROLE === "own") await offerToStudents(id, name, nm);
+        await loadGroups(); open(id);
       } catch (er) { $("t-m").innerHTML = msg(er.code === "permission-denied" ? bi("تعذّر فتح المجموعة (المستوى الثاني مطلوب، أو لم تُنشر القواعد بعد).", "Could not open the group (level 2 needed, or rules not published).") : esc(er.code || String(er))); }
     };
   }
@@ -154,9 +156,14 @@
     const list = q.docs.filter(d => !(me.groups || []).includes(d.id));
     box.innerHTML = list.length ? `<div style="border:2px solid #16a34a;border-radius:12px;padding:10px;margin:8px 0"><b>📨 ${bi("دعوات للانضمام", "Invitations")} (${list.length})</b>
       ${list.map(d => { const x = d.data(); return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><span style="flex:1">👥 <b>${esc(x.name)}</b> · ${bi("من", "from")} ${esc(x.byName || "")}</span>
-        <button class="tbtn" type="button" data-acc="${esc(d.id)}">${bi("انضمام", "Join")}</button><button class="tbtn ghost" type="button" data-dec="${esc(d.id)}">${bi("رفض", "Decline")}</button></div>`; }).join("")}</div>` : "";
+        ${x.offer ? `<button class="tbtn" type="button" data-ask="${esc(d.id)}">${bi("طلب الانضمام", "Ask to join")}</button>` : `<button class="tbtn" type="button" data-acc="${esc(d.id)}">${bi("انضمام", "Join")}</button>`}<button class="tbtn ghost" type="button" data-dec="${esc(d.id)}">${bi("رفض", "Decline")}</button></div>`; }).join("")}</div>` : "";
     box.querySelectorAll("[data-acc]").forEach(b => b.onclick = async () => { const d = list.find(x => x.id === b.dataset.acc); await join(d.id, d.data().code); await d.ref.delete().catch(() => {}); await loadGroups(); open(d.id); });
     box.querySelectorAll("[data-dec]").forEach(b => b.onclick = async () => { await invitesRef().doc(b.dataset.dec).delete().catch(() => {}); drawInvites(); });
+    box.querySelectorAll("[data-ask]").forEach(b => b.onclick = async () => { const d = list.find(x => x.id === b.dataset.ask), x = d.data(); b.disabled = true;
+      try { await db.collection("joinReqs").doc(d.id + "_" + U.uid).set({gid: d.id, gname: x.name || "", maker: x.maker || "", makerName: x.byName || "", uid: U.uid,
+          email: low(U.email), name: (me.name || U.displayName || U.email || "").slice(0, 60), status: "pending", at: FV.serverTimestamp()});
+        await d.ref.delete().catch(() => {}); b.outerHTML = `<span class="note">⏳ ${bi("أُرسل طلبك إلى الأستاذ.", "Request sent to the teacher.")}</span>`;
+      } catch (e) { b.disabled = false; alert(e.code || e); } });
   }
   // find people by @username, email or name (public profiles in the exam project), then invite by email
   async function findPeople(q) {
@@ -173,6 +180,37 @@
     return out.filter(x => x.email && low(x.email) !== low(U.email));
   }
   const ROLE_T = {stu: ["طالب", "Student"], tch: ["أستاذ", "Teacher"], own: ["المطور", "Developer"], sub: ["مستخدم", "User"]};
+
+  // a teacher's new group is announced to the students they teach (members of their classes and students they verified):
+  // each gets a notification "your teacher opened the group … — join?"; their request comes back to the teacher to accept or refuse
+  async function offerToStudents(gid, gname, byName) {
+    if (!EX) return 0;
+    const me = low(U.email), ems = new Set();
+    try { const cs = await EX.collection("classes").where("ownerEmail", "==", me).get();
+      await Promise.all(cs.docs.map(async c => { const m = await c.ref.collection("members").where("status", "==", "approved").get().catch(() => null);
+        if (m) m.forEach(x => { const e = low(x.data().email); if (e) ems.add(e); }); })); } catch (e) {}
+    try { (await EX.collection("approved").where("by", "==", me).get()).forEach(x => ems.add(low(x.id))); } catch (e) {}
+    ems.delete(me);
+    const list = [...ems].filter(e => /^[^@\s]+@[^@\s]+$/.test(e));
+    for (let i = 0; i < list.length; i += 400) { const b = db.batch();
+      list.slice(i, i + 400).forEach(e => b.set(db.collection("invites").doc(e).collection("g").doc(gid), {name: gname, code: "", byName, maker: U.uid, offer: true, at: FV.serverTimestamp()}));
+      await b.commit().catch(er => console.warn("offers", er.code || er)); }
+    return list.length;
+  }
+
+  // requests to join this group (students answering the teacher's announcement): accept adds them, refuse closes the request
+  function drawReqs(g) {
+    const box = $("t-reqs"); if (!box) return;
+    const un = db.collection("joinReqs").where("maker", "==", U.uid).where("gid", "==", g.id).where("status", "==", "pending").onSnapshot(q => {
+      if (!$("t-reqs")) return un();
+      box.innerHTML = q.empty ? "" : `<h3 style="margin:14px 0 6px">🙋 ${bi("طلبات الانضمام", "Join requests")} (${q.size})</h3>` + q.docs.map(d => { const r = d.data();
+        return `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0"><span style="flex:1;min-width:120px"><b>${esc(r.name)}</b><br><small dir="ltr">${esc(r.email)}</small></span>
+          <button class="tbtn" type="button" data-jok="${esc(d.id)}">${bi("قبول", "Accept")}</button><button class="tbtn ghost" type="button" data-jno="${esc(d.id)}">${bi("رفض", "Refuse")}</button></div>`; }).join("");
+      box.querySelectorAll("[data-jok],[data-jno]").forEach(b => b.onclick = async () => { const id = b.dataset.jok || b.dataset.jno, ok = !!b.dataset.jok, r = q.docs.find(d => d.id === id).data(); b.disabled = true;
+        try { if (ok) await db.collection("invites").doc(low(r.email)).collection("g").doc(g.id).set({name: g.name, code: g.code, byName: (me.name || U.displayName || U.email || "").slice(0, 60), at: FV.serverTimestamp(), add: true});
+          await db.collection("joinReqs").doc(id).update({status: ok ? "ok" : "no", done: FV.serverTimestamp()}); } catch (e) { b.disabled = false; alert(e.code || e); } });
+    }, () => {});
+  }
 
   async function join(gid, code) {
     if ((me.groups || []).includes(gid)) return;
@@ -194,6 +232,7 @@
         <div><div id="t-msgs" style="height:min(60vh,520px);overflow:auto;border:1px solid rgba(127,127,127,.3);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px">…</div>
           <form id="t-send" class="row" style="margin-top:8px"><input id="t-text" maxlength="1000" autocomplete="off" placeholder="${ar() ? "اكتب رسالة…" : "Write a message…"}" style="flex:1"><button class="tbtn" type="submit">${bi("إرسال", "Send")}</button></form></div>
         <div><h3 style="margin:0 0 6px">${bi("الأعضاء", "Members")} <small id="t-on" style="font-weight:400"></small></h3><div id="t-mem">…</div>
+          ${mine ? `<div id="t-reqs"></div>` : ""}
           <h3 style="margin:14px 0 6px">🧪 ${bi("محاكيات المجموعة", "Group simulators")}</h3><div id="t-sims"></div>
           <h3 style="margin:14px 0 6px">${mine ? bi("إضافة طلاب", "Add students") : bi("دعوة زميل", "Invite a classmate")}</h3>
           <div class="row" style="gap:6px"><input id="t-q" placeholder="${ar() ? "@اليوزر أو الإيميل أو الاسم" : "@username, email or name"}" style="flex:1;min-width:0"><button class="tbtn" type="button" id="t-qb">🔍</button></div>
@@ -205,6 +244,7 @@
           <div style="margin-top:14px">${mine ? `<button class="tbtn ghost" type="button" id="t-del">🗑️ ${bi("حذف المجموعة", "Delete group")}</button>` : `<button class="tbtn ghost" type="button" id="t-leave">${bi("مغادرة المجموعة", "Leave group")}</button>`}</div></div>
       </div></div>
       <style>@media(max-width:760px){.t-grid{grid-template-columns:1fr!important}}</style>`;
+    if (mine) drawReqs(g);
     $("t-back").onclick = e => { e.preventDefault(); home(); };
     const search = async () => { const box = $("t-qr2"); box.innerHTML = "…"; const r = await findPeople($("t-q").value);
       box.innerHTML = r.length ? r.map((x, i) => `<div style="display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid rgba(127,127,127,.18)"><div style="flex:1;min-width:0"><b>${esc(x.name || x.email)}</b>${x.handle ? ` <small dir="ltr">@${esc(x.handle)}</small>` : ""}${x.role && ROLE_T[x.role] ? ` <small style="opacity:.75">· ${bi(...ROLE_T[x.role])}</small>` : ""}</div>

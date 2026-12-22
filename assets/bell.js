@@ -137,12 +137,12 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
     try { const n = new Notification(title, opt); n.onclick = () => { focus(); location.href = it.url; }; } catch (e) {}
   }
   // the three sources each keep their list; together they make the bell
-  const SRC = {chat: [], mark: [], cls: [], rank: []};
+  const SRC = {chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: []};
   const t0 = x => x && x.toMillis ? x.toMillis() : 0;
   const PRIMED = {};   // a source rings only from its second reading on: what was already waiting shows as a count, without a burst of sounds
   function merge(src) {
     const old = new Set(items.filter(i => i.nw).map(i => i.key)), loud = !src || PRIMED[src]; if (src) PRIMED[src] = true;
-    items = [].concat(SRC.chat, SRC.mark, SRC.cls, SRC.rank).sort((a, b) => b.at - a.at);
+    items = [].concat(SRC.chat, SRC.mark, SRC.cls, SRC.rank, SRC.grp, SRC.req, SRC.sim, SRC.upd).sort((a, b) => b.at - a.at);
     const fresh = items.filter(i => i.nw && !old.has(i.key));
     count = items.filter(i => i.nw).reduce((a, i) => a + (i.n || 1), 0);
     placeBell();
@@ -214,19 +214,90 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
     try { watch(firebase.firestore().collection("users").doc(SU.uid), "use", d => (d.data() || {}).usageMin || 0); } catch (e) { R.use = 0; }
     return () => un.forEach(f => f());
   }
+
+  /* ---------- work groups, simulator requests and app updates (site project, any signed-in person) ----------
+     • a teacher who teaches me opened a group: "join?" → my request goes to that teacher (joinReqs), who accepts or refuses;
+     • my request to join a group was accepted or refused; I was invited to / added to a group;
+     • (teacher) someone asks to join one of my groups: accept or refuse right in the panel;
+     • (teacher) my simulator request was approved or declined by the developer;
+     • the app was updated (assets/version.json changed since my last visit). */
+  function listenSite(u) {
+    const d = firebase.firestore(), un = [], em = low(u.email), FV = firebase.firestore.FieldValue;
+    let inv = [], mine = [], toMe = [];
+    const redo = () => { SRC.grp = inv.concat(toMe); SRC.req = mine; merge("grp"); };
+    un.push(d.collection("invites").doc(em).collection("g").onSnapshot(q => {
+      inv = q.docs.map(x => { const v = x.data(), gid = x.id;
+        if (v.add) return null;   // a direct add is taken up on its own (sitenav autoJoin)
+        return v.offer ? {key: "o:" + gid, nw: true, at: t0(v.at) || Date.now(), em: "👥",
+            title: en() ? `${v.byName || "Your teacher"} opened the group “${v.name}”` : `أنشأ أستاذك ${v.byName || ""} مجموعة «${v.name}»`,
+            body: en() ? "Do you want to join? Your teacher accepts or refuses." : "هل تريد الانضمام؟ أستاذك يقبل الطلب أو يرفضه.", url: "/team/",
+            acts: [["ask", gid, en() ? "Ask to join" : "طلب الانضمام"], ["skip", gid, en() ? "Not now" : "لاحقاً"]], v}
+          : {key: "i:" + gid, nw: true, at: t0(v.at) || Date.now(), em: "📨", title: en() ? `Invitation to “${v.name}”` : `دعوة إلى مجموعة «${v.name}»`,
+            body: (en() ? "From " : "من ") + (v.byName || ""), url: "/team/"}; }).filter(Boolean);
+      redo(); }, () => {}));
+    // my requests: accepted / refused (shown once)
+    un.push(d.collection("joinReqs").where("uid", "==", u.uid).onSnapshot(q => {
+      const seen = ls.get("mhk-jr:" + u.uid, {});
+      mine = q.docs.map(x => { const r = x.data(); if (r.status === "pending" || seen[x.id] === r.status) return null;
+        return {key: "j:" + x.id + ":" + r.status, nw: true, at: t0(r.done) || t0(r.at), em: r.status === "ok" ? "✅" : "❌", jr: x.id, st: r.status,
+          title: r.status === "ok" ? (en() ? `You joined “${r.gname}”` : `قُبل طلب انضمامك إلى «${r.gname}»`) : (en() ? `Request to “${r.gname}” refused` : `رُفض طلب انضمامك إلى «${r.gname}»`),
+          body: r.makerName || "", url: "/team/"}; }).filter(Boolean);
+      redo(); }, () => {}));
+    // requests to my groups (teachers and group makers)
+    un.push(d.collection("joinReqs").where("maker", "==", u.uid).where("status", "==", "pending").onSnapshot(q => {
+      toMe = q.docs.map(x => { const r = x.data();
+        return {key: "q:" + x.id, nw: true, at: t0(r.at), em: "🙋", title: en() ? `${r.name} asks to join “${r.gname}”` : `${r.name} يطلب الانضمام إلى «${r.gname}»`,
+          body: r.email || "", url: "/team/", acts: [["ok", x.id, en() ? "Accept" : "قبول"], ["no", x.id, en() ? "Refuse" : "رفض"]], r}; });
+      redo(); }, () => {}));
+    // my simulator requests: approved / declined by the developer
+    un.push(d.collection("simReqs").where("by", "==", u.uid).onSnapshot(q => {
+      const seen = ls.get("mhk-sr:" + u.uid, {});
+      SRC.sim = q.docs.map(x => { const r = x.data(); if (!r.status || r.status === "new" || seen[x.id] === r.status) return null; const ok = /^(ok|approved|done|yes)$/.test(r.status);
+        return {key: "s:" + x.id + ":" + r.status, nw: true, at: t0(r.done) || t0(r.at), em: ok ? "🧪" : "❌", sr: x.id, st: r.status,
+          title: ok ? (en() ? `Simulator approved: ${r.simName || r.sim}` : `وافق المطوّر على المحاكي: ${r.simName || r.sim}`) : (en() ? `Simulator request declined: ${r.simName || r.sim}` : `لم يُوافَق على المحاكي: ${r.simName || r.sim}`),
+          body: (en() ? "Group: " : "المجموعة: ") + (r.gname || ""), url: "/team/"}; }).filter(Boolean);
+      merge("sim"); }, () => {}));
+    // the app was updated since my last visit
+    fetch("/assets/version.json", {cache: "no-store"}).then(r => r.json()).then(v => { const k = "mhk-ver-seen", old = ls.get(k, null);
+      if (old == null) { ls.set(k, v.n); return; }
+      if (v.n !== old) { SRC.upd = [{key: "u:" + v.n, nw: true, at: Date.now(), em: "🆕", ver: v.n, title: en() ? "The app was updated" : "تم تحديث التطبيق",
+        body: (en() ? "Version " : "الإصدار ") + v.n + (v.date ? " · " + v.date : ""), url: "/"}]; merge("upd"); } }).catch(() => {});
+    return () => un.forEach(f => f());
+  }
+  // the buttons inside the panel
+  async function act(kind, id) {
+    const d = firebase.firestore(), FV = firebase.firestore.FieldValue, u = SU; if (!u) return;
+    const em = low(u.email);
+    try {
+      if (kind === "ask" || kind === "skip") { const it = SRC.grp.find(i => i.key === "o:" + id), v = it && it.v || {};
+        if (kind === "ask") {
+          await d.collection("joinReqs").doc(id + "_" + u.uid).set({gid: id, gname: v.name || "", maker: v.maker || "", makerName: v.byName || "", uid: u.uid,
+            email: em, name: String(u.displayName || em).slice(0, 60), status: "pending", at: FV.serverTimestamp()}); }
+        await d.collection("invites").doc(em).collection("g").doc(id).delete().catch(() => {}); }
+      if (kind === "ok" || kind === "no") { const it = SRC.grp.find(i => i.key === "q:" + id), r = it && it.r; if (!r) return;
+        if (kind === "ok") { const g = (await d.collection("groups").doc(r.gid).get()).data() || {};
+          await d.collection("invites").doc(r.email).collection("g").doc(r.gid).set({name: g.name || r.gname, code: g.code, byName: String(u.displayName || em).slice(0, 60), at: FV.serverTimestamp(), add: true}); }
+        await d.collection("joinReqs").doc(id).update({status: kind, done: FV.serverTimestamp()}); }
+    } catch (e) { alert((en() ? "Could not finish: " : "تعذّر الإكمال: ") + (e.code || e.message || e)); }
+  }
   function seeAll() {   // opening the panel marks marks and class news as seen; chats clear when the chat is read
     if (EU) { const k = "mhk-cls:" + EU.uid, s = ls.get(k, {}); SRC.cls.forEach(i => s[i.cid] = i.st); ls.set(k, s); }
-    SRC.cls = []; if (EU) ls.set("mhk-rank-new:" + low(EU.email), []); SRC.rank = []; merge();
+    SRC.cls = []; if (EU) ls.set("mhk-rank-new:" + low(EU.email), []); SRC.rank = [];
+    if (SU) { const a = ls.get("mhk-jr:" + SU.uid, {}); SRC.req.forEach(i => a[i.jr] = i.st); ls.set("mhk-jr:" + SU.uid, a);
+      const b = ls.get("mhk-sr:" + SU.uid, {}); SRC.sim.forEach(i => b[i.sr] = i.st); ls.set("mhk-sr:" + SU.uid, b);
+      SRC.upd.forEach(i => ls.set("mhk-ver-seen", i.ver)); }
+    SRC.req = []; SRC.sim = []; SRC.upd = []; merge();
   }
   function drawPanel() {
     const perm = "Notification" in window ? Notification.permission : "na";
-    const list = !linked
-      ? `<p class="em">${bi("لتصلك إشعارات الرسائل والدرجات والصفوف افتح «صفحتي» مرة واحدة وسجّل فيها بنفس الحساب.", "To get message, mark and class notifications, open “My page” once and sign in there with the same account.")}</p>`
-      : items.length ? items.map(i => `<a class="it${i.nw ? " nw" : ""}" href="${esc(i.url)}"><span class="ic">${i.ic && /^data:image\//.test(i.ic) ? `<img src="${i.ic}" alt="">` : i.em}</span><span class="t"><div><b>${esc(i.title)}</b></div><div style="opacity:.8">${esc(i.body)}</div><small>${i.at ? new Intl.DateTimeFormat(en() ? "en-GB" : "ar-IQ", {dateStyle: "short", timeStyle: "short", timeZone: "Asia/Baghdad"}).format(new Date(i.at)) : ""}</small></span></a>`).join("")
-      : `<p class="em">${bi("لا توجد إشعارات جديدة.", "No new notifications.")}</p>`;
+    const row = i => { const inner = `<span class="ic">${i.ic && /^data:image\//.test(i.ic) ? `<img src="${i.ic}" alt="">` : i.em}</span><span class="t"><div><b>${esc(i.title)}</b></div><div style="opacity:.8">${esc(i.body)}</div><small>${i.at ? new Intl.DateTimeFormat(en() ? "en-GB" : "ar-IQ", {dateStyle: "short", timeStyle: "short", timeZone: "Asia/Baghdad"}).format(new Date(i.at)) : ""}</small>${i.acts ? `<span style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${i.acts.map((a, n) => `<button type="button" data-act="${a[0]}" data-id="${esc(a[1])}" style="font:inherit;font-size:13px;font-weight:700;border-radius:9px;padding:5px 12px;border:1.5px solid #c2571a;cursor:pointer;${n ? "background:transparent;color:#c2571a" : "background:#c2571a;color:#fff"}">${a[2]}</button>`).join("")}</span>` : ""}</span>`;
+      return i.acts ? `<div class="it${i.nw ? " nw" : ""}" style="display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-bottom:1px solid rgba(127,127,127,.14)">${inner}</div>` : `<a class="it${i.nw ? " nw" : ""}" href="${esc(i.url)}">${inner}</a>`; };
+    const note = linked ? "" : `<p class="em" style="font-size:13px">${bi("لتصلك إشعارات الرسائل والدرجات والصفوف أيضاً افتح «صفحتي» مرة واحدة وسجّل فيها بنفس الحساب.", "For message, mark and class notifications too, open “My page” once and sign in there with the same account.")}</p>`;
+    const list = (items.length ? items.map(row).join("") : `<p class="em">${bi("لا توجد إشعارات جديدة.", "No new notifications.")}</p>`) + note;
     panel.innerHTML = `<h3>🔔 ${bi("الإشعارات", "Notifications")}</h3>${list}<div class="ft">
       ${perm === "default" ? `<button type="button" class="go" id="mhk-perm">${bi("تفعيل إشعارات الجهاز", "Turn on device notifications")}</button>` : perm === "denied" ? `<small style="opacity:.75">${bi("إشعارات الجهاز محظورة من إعدادات المتصفح لهذا الموقع.", "Device notifications are blocked in this site's browser settings.")}</small>` : ""}
       <a href="/account.html#me-chat">${bi("الرسائل", "Messages")}</a><a href="/account.html">${bi("صفحتي", "My page")}</a></div>`;
+    panel.querySelectorAll("[data-act]").forEach(b => b.onclick = async e => { e.preventDefault(); b.disabled = true; await act(b.dataset.act, b.dataset.id); });
     const p = $("mhk-perm"); if (p) p.onclick = async () => { unlock(); try { await Notification.requestPermission(); } catch (e) {} drawPanel(); };
   }
   function toggle() {
@@ -260,12 +331,13 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
     offBar();
     auth.onAuthStateChanged(async u => {
       if (!u && was) wipeKept(); was = !!u;
-      SU = u; if (stop) { stop(); stop = null; } SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
+      SU = u; if (stop) { stop(); stop = null; } SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; SRC.grp = []; SRC.req = []; SRC.sim = []; SRC.upd = []; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
       if (!u) { placeBell(); return; }
       const em = low(u.email);
       const c = ls.get("mhk-me:" + em, null);
       setMe(c && c.label || shortName(u.displayName || em.split("@")[0]), (c && c.photo) || gPhoto(u));
       if (!firebase.firestore) return;
+      const stopSite = listenSite(u); stop = stopSite;
       const ea = examApp(); if (!ea) return;
       const eu = await new Promise(res => { const off = ea.auth().onAuthStateChanged(x => { off(); res(x); }, () => res(null)); });
       if (!eu || low(eu.email) !== em || SU !== u) { placeBell(); return; }
@@ -275,7 +347,7 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
         const label = chosen(p.handle, em) ? "@" + p.handle : shortName(p.name || u.displayName || em.split("@")[0]);
         setMe(label, (typeof p.photo === "string" && /^data:image\//.test(p.photo) ? p.photo : "") || gPhoto(u));
       } catch (e) {}
-      stop = listen(ea, eu); merge();
+      const stopEx = listen(ea, eu); stop = () => { stopSite(); stopEx(); }; merge();
     });
     // account.js and the home page redraw the header on their own: put the photo and the bell back when they do
     const mo = new MutationObserver(() => { mo.disconnect(); paint(); obs(); });

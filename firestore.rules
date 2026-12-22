@@ -44,9 +44,12 @@ service cloud.firestore {
     match /invites/{em}/g/{g} {
       allow read, delete: if (signedIn() && request.auth.token.email != null && request.auth.token.email.lower() == em) || admin();
       allow create, update: if notBlocked() && member(g) && em == em.lower()
-        && request.resource.data.keys().hasOnly(['name', 'code', 'byName', 'at', 'add'])
+        && request.resource.data.keys().hasOnly(['name', 'code', 'byName', 'at', 'add', 'offer', 'maker'])
         && (!('add' in request.resource.data) || groupOf(g).by == request.auth.uid || admin())
-        && request.resource.data.code == get(/databases/$(database)/documents/groups/$(g)).data.code
+        // a teacher's announcement of a new group carries no code: the student can only ask to join (joinReqs)
+        && (request.resource.data.code == get(/databases/$(database)/documents/groups/$(g)).data.code
+          || (request.resource.data.get('offer', false) == true && request.resource.data.code == ''
+            && groupOf(g).by == request.auth.uid && request.resource.data.maker == request.auth.uid))
         && request.resource.data.at == request.time;
     }
     // Work groups: opened by someone with an hour or more in the app (or the owner); members join with the invite code,
@@ -85,6 +88,22 @@ service cloud.firestore {
           && request.resource.data.at == request.time;
         allow delete: if signedIn() && (resource.data.uid == request.auth.uid || groupOf(g).by == request.auth.uid) || admin();
       }
+    }
+
+    // A student asks to join a teacher's group (after the teacher's announcement); the group's maker accepts or refuses.
+    match /joinReqs/{id} {
+      allow read: if (signedIn() && (resource.data.uid == request.auth.uid || resource.data.maker == request.auth.uid)) || admin();
+      allow create: if verified() && notBlocked() && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.gid + '_' + request.auth.uid && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly(['gid', 'gname', 'maker', 'makerName', 'uid', 'email', 'name', 'status', 'at'])
+        && request.resource.data.email == request.auth.token.email.lower()
+        && request.resource.data.maker == groupOf(request.resource.data.gid).by
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+      allow update: if ((signedIn() && resource.data.maker == request.auth.uid) || admin())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'done']) && request.resource.data.status in ['ok', 'no']
+        || (signedIn() && resource.data.uid == request.auth.uid && request.resource.data.status == 'pending'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'at', 'name', 'gname', 'makerName']));
+      allow delete: if (signedIn() && (resource.data.uid == request.auth.uid || resource.data.maker == request.auth.uid)) || admin();
     }
 
     // A group's maker asks the developer for a simulator; the developer approves (adds it to groups/{g}.sims) or declines.
