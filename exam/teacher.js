@@ -687,6 +687,12 @@ function poolInfo() {
 $("f-n").oninput = poolInfo;
 $("p-r").innerHTML = X.RES.map(r => `<option value="${r}"${r === 2 ? " selected" : ""}>${X.fmtR(r)}</option>`).join("");
 $("p-r2").innerHTML = X.RES.map(r => `<option value="${r}"${r === 3.3 ? " selected" : ""}>${X.fmtR(r)}</option>`).join("");
+// ③ the online exam built into the simulator rides inside the practical config: prac.sim = {lab, k}; prac.none when the fixed task is off
+const simCfg = p => !$("sx-on").checked ? p : Object.assign(p || {none: 1}, {sim: {lab: $("sx-lab").value, k: Math.min(12, Math.max(1, Math.round(+$("sx-k").value || 3)))}});
+const sxSync = () => { $("sx-box").style.opacity = $("sx-on").checked ? 1 : .4; if ($("sx-on").checked) { const on = document.querySelector("input[name=mode][value=on]"); if (on && !EMBED) on.checked = true; } if (window.qtSync) qtSync(); };
+setTimeout(() => { try { sxSync(); } catch (e) {} }, 0);
+["sx-on", "sx-k"].forEach(id => { const e = document.getElementById(id); if (e) e.addEventListener(id === "sx-on" ? "change" : "input", sxSync); });
+document.querySelectorAll("input[name=mode]").forEach(r => r.addEventListener("change", () => { if (r.checked && r.value !== "on" && $("sx-on").checked) { $("sx-on").checked = false; sxSync(); alert(ar() ? "الامتحان المدمج بالمحاكي يعمل بالإنترنت فقط، فأُلغي." : "The simulator exam works online only, so it was turned off."); } }));
 const pCfg = () => $("p-on").checked ? {k: $("p-k").value, v: +$("p-v").value, r1: +$("p-r").value, r2: +$("p-r2").value, tol: +$("p-tol").value || 5, photo: $("p-photo").checked, rand: $("p-rand").checked} : null;
 const pExp = () => { const c = pCfg() || {k: $("p-k").value, v: +$("p-v").value, r1: +$("p-r").value, r2: +$("p-r2").value};
   $("p-r2w").hidden = c.k === "I"; $("p-box").style.opacity = $("p-on").checked ? 1 : .4;
@@ -882,7 +888,7 @@ function repeatExam(c) {
   if (T.banks[c.bank]) $("f-bank").value = c.bank; drawExps(); const f = (c.filter || []).map(Number); $("f-exps").querySelectorAll("input").forEach(i => i.checked = !f.length || f.includes(+i.value));
   $("f-type").value = c.type || "quiz"; setVal("f-weight", c.weight ?? 5); setVal("f-n", c.n || 10); setVal("f-dur", c.dur || 10); if (c.pr != null) $("f-pr").value = String(c.pr); $("f-x").value = String(c.maxExits ?? 1); $("f-nb").checked = !!c.nb; $("f-tm").value = c.qt ? "q" : "all"; if (c.qt) setVal("f-qt", c.qt); if (window.qtSync) qtSync();
   $("f-bd").checked = !!c.bd; if (c.bd) $("f-bdn").value = c.bd; $("f-rot").checked = !!c.rot; entryUI();
-  $("p-on").checked = !!c.prac; if (c.prac) { $("p-k").value = c.prac.k || "I"; setVal("p-v", c.prac.v); $("p-r").value = String(c.prac.r1); $("p-r2").value = String(c.prac.r2); setVal("p-tol", c.prac.tol); $("p-photo").checked = !!c.prac.photo; $("p-rand").checked = !!c.prac.rand; }
+  $("p-on").checked = !!c.prac && !c.prac.none; $("sx-on").checked = !!(c.prac && c.prac.sim); if (c.prac && c.prac.sim) { $("sx-lab").value = c.prac.sim.lab; setVal("sx-k", c.prac.sim.k); } sxSync(); if (c.prac && !c.prac.none) { $("p-k").value = c.prac.k || "I"; setVal("p-v", c.prac.v); $("p-r").value = String(c.prac.r1); $("p-r2").value = String(c.prac.r2); setVal("p-tol", c.prac.tol); $("p-photo").checked = !!c.prac.photo; $("p-rand").checked = !!c.prac.rand; }
   if (c.subject) $("f-subj").value = c.subject; pExp(); poolInfo(); courseFor();
   const t = document.querySelector('.tnav [data-tab="new"]'); if (t) t.click(); if (window.MHKWizard) MHKWizard(0);
 }
@@ -894,7 +900,7 @@ window.MHKExam = {missing, summary};
 const qtSec = () => Math.min(600, Math.max(10, Math.round(+$("f-qt").value || 45)));
 const qtTotal = (n, pr, prac) => { const p = Math.round(n * (pr == null ? 0.6 : pr)), t = n - p, q = qtSec(); return Math.ceil(((p + (prac ? 2 : 0)) * 4 * q + t * q) / 60) + 1; };
 window.qtSync = () => { const on = $("f-tm").value === "q"; $("f-qtw").hidden = !on; $("f-dur").disabled = on; $("f-nb").disabled = on; if (on) $("f-nb").checked = true;
-  if (on) { const n = +$("f-n").value || 10, pr = +$("f-pr").value, q = qtSec(), tot = qtTotal(n, pr, !!($("p-on") && $("p-on").checked)); $("f-dur").value = tot;
+  if (on) { const n = +$("f-n").value || 10, pr = +$("f-pr").value, q = qtSec(), tot = qtTotal(n, pr, !!($("p-on") && $("p-on").checked)) + ($("sx-on") && $("sx-on").checked ? Math.ceil((+$("sx-k").value || 0) * 4 * q / 60) : 0); $("f-dur").value = tot;
     $("f-qti").innerHTML = bi(`النظري ${q} ثانية، العملي ${4 * q} ثانية (${Math.round(4 * q / 6) / 10} دقيقة). المجموع نحو ${tot} دقيقة. ينتقل الطالب تلقائياً إلى السؤال التالي حين ينتهي وقت السؤال، ولا يرجع إلى سؤال سابق.`, `Theory ${q}s, practical ${4 * q}s. About ${tot} min in all. The student moves on automatically when a question's time ends and cannot go back.`); } };
 ["f-tm", "f-qt", "f-n", "f-pr"].forEach(id => { const e = document.getElementById(id); if (e) e.addEventListener(e.tagName === "SELECT" ? "change" : "input", () => qtSync()); });
 setTimeout(() => { try { qtSync(); } catch (e) {} }, 0);
@@ -906,9 +912,9 @@ $("f-new").onsubmit = async e => {
   const filter = on.length ? on : null;
   const pool = b.questions.filter(q => !filter || filter.includes(q.x)).length;
   const n = Math.min(+$("f-n").value || 10, pool);
-  const cfg = {bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, classId: "", subject: $("f-subj").value.trim().slice(0, 100), nb: $("f-nb").checked || $("f-tm").value === "q" ? 1 : 0, ...($("f-tm").value === "q" ? {qt: qtSec()} : {}), stage: $("f-stage").value, prac: pCfg(), pr: +$("f-pr").value, filter, exps: (filter || []).map(k => ({k: String(k), ar: ((b.experiments || {})[k] || [""])[0], en: ((b.experiments || {})[k] || ["", ""])[1]}))};
+  const cfg = {bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, classId: "", subject: $("f-subj").value.trim().slice(0, 100), nb: $("f-nb").checked || $("f-tm").value === "q" ? 1 : 0, ...($("f-tm").value === "q" ? {qt: qtSec()} : {}), stage: $("f-stage").value, prac: simCfg(pCfg()), pr: +$("f-pr").value, filter, exps: (filter || []).map(k => ({k: String(k), ar: ((b.experiments || {})[k] || [""])[0], en: ((b.experiments || {})[k] || ["", ""])[1]}))};
   const mode = EMBED ? "on" : document.querySelector("input[name=mode]:checked").value, gp = GRP();
-  if (cfg.qt) cfg.dur = qtTotal(cfg.n, cfg.pr, !!cfg.prac);   // the whole paper's time, as a ceiling behind the per-question clocks
+  if (cfg.qt) cfg.dur = qtTotal(cfg.n, cfg.pr, !!cfg.prac && !cfg.prac.none) + Math.ceil(((cfg.prac && cfg.prac.sim ? cfg.prac.sim.k : 0) * 4 * cfg.qt) / 60);   // the whole paper's time, as a ceiling behind the per-question clocks
   if ($("f-bd").checked) cfg.bd = Math.min(40, Math.max(1, Math.round(+$("f-bdn").value || 10)));
   if (mode === "on" && $("f-rot").checked) cfg.rot = 1;
   if (EMBED) cfg.review = 1;   // the teacher checks each paper before its mark goes to the student
@@ -1091,7 +1097,7 @@ function expsHTML(cfg) {
   return `<div style="grid-column:1/-1"><span>${bi("التجارب الداخلة", "Experiments included")}</span><b style="font-size:14.5px;font-weight:500">${cfg.filter.map(k => esc(k) + ". " + (ex[k] ? bi(esc(ex[k][0]), esc(ex[k][1])) : "")).join("<br>")}</b></div>`;
 }
 function pracCell(r) {
-  const c = T.sess && T.sess.cfg && T.sess.cfg.prac; if (!c) return "—";
+  const c = T.sess && T.sess.cfg && T.sess.cfg.prac; if (!c || c.none) return "—";
   const sp = X.pracSpec(c, r.seed || ""), key = X.pracKey(c, r.seed || "", r.photoOk), a = r.ans || {};
   const ok = id => a[id] !== undefined && a[id] !== null && a[id] !== "" ? (X.gradeOne(key[id], a[id]) ? "✅" : "❌") : "";
   let h = `<small dir="ltr" style="display:block;line-height:1.5">${c.rand ? `${sp.v} V · ${X.fmtR(sp.r1)}${sp.r2 ? " · " + X.fmtR(sp.r2) : ""}<br>` : ""}R: ${a["prac-R"] ?? "—"} kΩ ${ok("prac-R")} <span style="opacity:.6">(${X.fmtR(sp.rm)})</span><br>${sp.k === "V" ? "V" : "I"}: ${a["prac-X"] ?? "—"} ${sp.unit} ${ok("prac-X")} <span style="opacity:.6">(${sp.target.toFixed(2)})</span></small>`;
@@ -1277,5 +1283,82 @@ async function labTimeRow(btn, em, cols) {
   } catch (e) { set(`<small class="msg err">${esc(e.code || String(e))}</small>`); }
 }
 
+// ---------- the developer's welcome and "complete your profile" messages ----------
+// One private message (exam project chats, from the developer's account) to each verified student: a welcome, and the
+// items still missing from their profile, numbered, with the link to complete them. The send date is kept per student
+// on this device so the list shows who was told and when.
+const REM_FIELDS = [["univ", "الجامعة"], ["college", "الكلية"], ["dept", "القسم"], ["spec", "التخصص"], ["stage", "المرحلة الدراسية"], ["section", "الشعبة"], ["shift", "نوع الدراسة (صباحي / مسائي)"]];
+function remMissing(p) {
+  const m = [], nm = String(p.name || "").trim().replace(/\s+/g, " ");
+  if (nm.split(" ").length < 3) m.push(nm ? `الاسم الثلاثي (المسجّل حالياً: «${nm}»)` : "الاسم الثلاثي");
+  REM_FIELDS.forEach(([k, l]) => { if (!String(p[k] || "").trim()) m.push(l); });
+  return m;
+}
+function remText(p, miss) {
+  const first = String(p.name || "").trim().split(/\s+/)[0] || "";
+  return `السلام عليكم${first ? " " + first : ""}،\n`
+    + `المطوّر يهديك تحياته، ويرحّب بك في بوابة الهندسة الكهربائية.\n`
+    + (miss.length
+      ? `\nلدى مراجعة ملفك الشخصي تبيّن أن ${miss.length === 1 ? "فيه نقصاً واحداً يلزم إكماله" : miss.length === 2 ? "فيه نقصين يلزم إكمالهما" : `فيه ${miss.length} نواقص يلزم إكمالها`}:\n`
+        + miss.map((x, i) => `${i + 1}. ${x}`).join("\n")
+        + `\n\nيُرجى إكمالها من «صفحتي» ثم «تعديل الملف»:\n${X.BASE}/account.html\n`
+        + `الملف المكتمل يُظهر اسمك صحيحاً في الامتحانات والتقارير وكشوف الدرجات.\n`
+      : `\nملفك الشخصي مكتمل، شكراً لك.\n`)
+    + `\nمع التحية،\nالمطوّر`;
+}
+async function remindUI() {
+  const ea = firebase.app("exam"), me = ea.auth().currentUser, db = ea.firestore(), FV = firebase.firestore.FieldValue;
+  const ov = document.createElement("div");
+  ov.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto";
+  ov.innerHTML = `<div class="card" style="max-width:760px;width:100%;margin:0;position:relative"><button class="btn ghost" type="button" data-x style="position:absolute;top:8px;inset-inline-end:8px;min-height:30px;padding:0 10px">✕</button>
+    <h2 style="margin-top:0">📨 ${bi("رسائل الترحيب وإكمال الملف الشخصي", "Welcome and profile-completion messages")}</h2><div id="rm-b">⏳</div></div>`;
+  document.body.appendChild(ov); ov.querySelector("[data-x]").onclick = () => ov.remove();
+  const box = ov.querySelector("#rm-b");
+  if (!me) { box.innerHTML = `<p class="msg err">${bi("سجّل الدخول في قسم الامتحانات بحساب المطوّر أولاً.", "Sign in to the exam section with the developer account first.")}</p>`; return; }
+  let rows = [];
+  try {
+    const [p, a] = await Promise.all([db.collection("profiles").get(), db.collection("approved").get()]);
+    const A = new Set(a.docs.map(d => d.id));
+    rows = p.docs.map(d => ({uid: d.id, ...d.data()})).filter(x => A.has(lowE(x.email)) && x.uid !== me.uid)
+      .map(x => ({...x, miss: remMissing(x), sent: LS.get("rem-sent:" + x.uid)})).sort((x, y) => y.miss.length - x.miss.length);
+    box.dataset.noprof = [...A].filter(e => !p.docs.some(d => lowE(d.data().email) === e)).length;
+  } catch (e) { box.innerHTML = `<p class="msg err">${esc(e.code || String(e))}</p>`; return; }
+  const draw = () => {
+    const withMiss = rows.filter(r => r.miss.length).length;
+    box.innerHTML = `<p style="margin:0 0 8px">${bi(`الطلبة الموثّقون الذين لهم صفحة شخصية: <b>${rows.length}</b> · ملفاتهم ناقصة: <b style="color:#d32f2f">${withMiss}</b> · مكتملة: <b style="color:#16a34a">${rows.length - withMiss}</b>`, `Verified students with a profile: ${rows.length} · incomplete: ${withMiss}`)}
+      <br><small style="opacity:.8">${bi(`و<b>${box.dataset.noprof}</b> طالباً موثّقاً لم تُنشأ صفحتهم بعد، فلا تصلهم رسالة خاصة الآن؛ تُنشأ صفحتهم أول ما يفتحون التطبيق.`, `${box.dataset.noprof} verified students have no profile yet and cannot be messaged until they open the app.`)}</small></p>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="btn ghost" type="button" data-sel="miss">${bi("تحديد الناقصة فقط", "Select incomplete")}</button><button class="btn ghost" type="button" data-sel="all">${bi("تحديد الكل (مع الترحيب بالمكتملين)", "Select all")}</button><button class="btn ghost" type="button" data-sel="new">${bi("من لم تُرسَل له رسالة", "Not yet messaged")}</button><button class="btn ghost" type="button" data-sel="none">${bi("إلغاء التحديد", "Clear")}</button></div>
+      <div style="max-height:46vh;overflow:auto;border:1px solid rgba(127,127,127,.3);border-radius:10px">${rows.map((r, i) => `<label style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-bottom:1px solid rgba(127,127,127,.18);cursor:pointer">
+        <input type="checkbox" data-i="${i}"${r.miss.length && !r.sent ? " checked" : ""} style="margin-top:4px"><span style="flex:1;min-width:0"><b>${esc(r.name || r.email)}</b> <small dir="ltr" style="opacity:.7">${esc(r.email || "")}</small>
+        <br><small style="color:${r.miss.length ? "#d32f2f" : "#16a34a"}">${r.miss.length ? "✖ " + r.miss.map(esc).join(" · ") : "✔ " + bi("مكتمل", "Complete")}</small>${r.sent ? `<br><small style="opacity:.75">📨 ${bi("أُرسلت له رسالة في ", "Messaged on ")}${fmtDate(r.sent)}</small>` : ""}</span>
+        <button type="button" class="btn ghost" data-pv="${i}" style="min-height:26px;padding:0 8px">👁️ ${bi("المعاينة", "Preview")}</button></label>`).join("")}</div>
+      <pre id="rm-pv" style="white-space:pre-wrap;font-family:inherit;background:rgba(11,79,108,.08);border-radius:10px;padding:10px;margin:10px 0;max-height:30vh;overflow:auto">${esc(rows[0] ? remText(rows[0], rows[0].miss) : "")}</pre>
+      <div class="row" style="gap:8px;align-items:center"><button class="btn" type="button" id="rm-go">📨 ${bi("إرسال إلى المحددين", "Send to selected")} (<span id="rm-n"></span>)</button><span id="rm-m" role="status"></span></div>`;
+    const sel = () => [...box.querySelectorAll("input[data-i]")].filter(c => c.checked).map(c => rows[+c.dataset.i]);
+    const count = () => { box.querySelector("#rm-n").textContent = sel().length; };
+    box.querySelectorAll("input[data-i]").forEach(c => c.onchange = count); count();
+    box.querySelectorAll("[data-pv]").forEach(b => b.onclick = e => { e.preventDefault(); const r = rows[+b.dataset.pv]; box.querySelector("#rm-pv").textContent = remText(r, r.miss); });
+    box.querySelectorAll("[data-sel]").forEach(b => b.onclick = () => { const k = b.dataset.sel; box.querySelectorAll("input[data-i]").forEach(c => { const r = rows[+c.dataset.i]; c.checked = k === "all" || (k === "miss" && r.miss.length > 0) || (k === "new" && !r.sent); }); count(); });
+    box.querySelector("#rm-go").onclick = async () => {
+      const list = sel(); if (!list.length) return;
+      if (!confirm(ar() ? `ستُرسل رسالة خاصة من حساب المطوّر إلى ${list.length} طالباً. متابعة؟` : `Send a private message from the developer account to ${list.length} students?`)) return;
+      const btn = box.querySelector("#rm-go"), m = box.querySelector("#rm-m"); btn.disabled = true; let ok = 0, bad = 0;
+      for (const r of list) {
+        m.textContent = `⏳ ${ok + bad + 1} / ${list.length}`;
+        try {
+          const mem = [me.uid, r.uid].sort(), ref = db.collection("chats").doc(mem[0] + "_" + mem[1]), text = remText(r, r.miss).slice(0, 2000);
+          const c = await ref.get(); if (!c.exists) await ref.set({members: mem, last: "", at: FV.serverTimestamp(), by: me.uid, unread: {[mem[0]]: 0, [mem[1]]: 0}});
+          await ref.collection("m").add({from: me.uid, text, at: FV.serverTimestamp()});
+          await ref.update({last: text.slice(0, 120), at: FV.serverTimestamp(), by: me.uid, ["unread." + r.uid]: FV.increment(1)});
+          r.sent = Date.now(); LS.set("rem-sent:" + r.uid, r.sent); ok++;
+        } catch (e) { bad++; }
+      }
+      draw(); box.querySelector("#rm-m").innerHTML = `<b style="color:#16a34a">✅ ${bi(`أُرسلت ${ok}`, `${ok} sent`)}</b>${bad ? ` · <b style="color:#d32f2f">${bi(`تعذّر ${bad}`, `${bad} failed`)}</b>` : ""}`;
+    };
+  };
+  draw();
+}
+// the users card is drawn again by the dashboard's tabs, so the button is put back whenever it is missing
+setInterval(() => { const l = $("us-load"); if (!l || $("rm-open")) return; const rb = document.createElement("button"); rb.type = "button"; rb.id = "rm-open"; rb.className = "btn"; rb.style.alignSelf = "end";
+  rb.innerHTML = `📨 ${bi("رسائل إكمال الملف", "Profile messages")}`; rb.onclick = remindUI; l.before(rb, " "); }, 1500);
 })();
-

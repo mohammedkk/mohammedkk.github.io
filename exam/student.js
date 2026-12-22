@@ -102,7 +102,7 @@ addEventListener("hashchange", () => { if (!S.paper) location.reload(); });
 const metaHTML = (title, type, n, dur, maxX, weight) => `${S.ex && S.ex.subject ? `<div><span>${bi("المقرر", "Course")}</span><b>${esc(S.ex.subject)}</b></div>` : ""}
 <div><span>${bi("المختبر", "Lab")}</span><b>${bi(esc(title.ar), esc(title.en))}</b></div>
 <div><span>${bi("النوع", "Type")}</span><b>${bi(...X.typeName(type))}</b></div>
-<div><span>${bi("عدد الأسئلة", "Questions")}</span><b>${n}${S.prac ? " + " + bi("عملي", "practical") : ""}</b></div>
+<div><span>${bi("عدد الأسئلة", "Questions")}</span><b>${n}${S.prac && !S.prac.none ? " + " + bi("عملي", "practical") : ""}${S.prac && S.prac.sim && S.prac.sim.k ? " + " + bi(`${S.prac.sim.k} على المحاكي`, `${S.prac.sim.k} on the simulator`) : ""}</b></div>
 <div><span>${bi("الوقت", "Time")}</span><b>${bi(dur + " دقيقة", dur + " min")}</b></div>
 <div><span>${bi("الخروج المسموح", "Exits allowed")}</span><b>${maxX}</b></div>
 ${weight ? `<div><span>${bi("الدرجة", "Marks")}</span><b>${weight}</b></div>` : ""}${S.expNames && S.expNames.length ? `<div style="grid-column:1/-1"><span>${bi("التجارب الداخلة في الامتحان", "Experiments in this exam")}</span><b style="font-size:14.5px;font-weight:500">${S.expNames.map(e => bi(esc(e[0]) + ". " + esc(e[1]), esc(e[0]) + ". " + esc(e[2]))).join("<br>")}</b></div>` : ""}`;
@@ -249,7 +249,7 @@ $("b-start").onclick = async () => {
     S.seed = seed; S.sp = X.pracSpec(S.prac, seed);
     const pack = await X.loadPack(bank);
     const qs = await X.decryptPack(pack, key);
-    S.paper = [...X.pracItems(S.prac), ...X.makePaper(qs, S.ex.n, seed, filter, S.pr)];
+    S.paper = [...X.pracItems(S.prac, seed), ...X.makePaper(qs, S.ex.n, seed, filter, S.pr)];
     if (S.mode === "on") {
       setEnd();
       const ref = S.db.collection("exams").doc(S.sid).collection("att").doc(S.user.uid);
@@ -341,6 +341,27 @@ async function openCam() {
     render(); };
   start();
 }
+// a task done inside the simulator: the simulator opens in exam mode (no auto-wiring, no steps), and when the student
+// presses "Submit the answer" it sends back its meter reading; the task then locks and the exam moves on
+function simBody(q, v, n) {
+  const t = q.task, lab = X.SIMLABS[t.lab] || {}, idx = S.paper.indexOf(q) + 1, done = v !== undefined && v !== null && v !== "";
+  let h = `<div class="qn">${bi(`السؤال ${idx} من ${n} · عملي على المحاكي`, `Question ${idx} of ${n} · on the simulator`)}</div><p class="qt" dir="rtl">${X.rtlHTML(t.ar)}</p>`;
+  if (done) return h + `<p class="msg ok">🔒 ${bi("سُلِّم جواب هذه المهمة وقُفل المحاكي.", "This task was submitted and the simulator is locked.")} ${String(v) === "x" ? bi("لم تُقرأ قيمة صالحة من الجهاز.", "No valid meter reading was read.") : `<b dir="ltr">${esc(String(v))} ${esc(t.u)}</b>`}</p>`;
+  const src = `${lab.url}?exam=1&task=${encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(t)))))}`;
+  return h + `<p class="lead">${bi(`ابنِ الدائرة في ${lab.ar || "المحاكي"} واضبط الأجهزة بنفسك، ثم اضغط «تسليم الجواب» داخل المحاكي. تُقرأ النتيجة من الجهاز مباشرة، ولا يمكن تعديلها بعد التسليم.`, `Build the circuit in the ${lab.en || "simulator"} and set the instruments yourself, then press "Submit the answer" inside it. The result is read from the meter and cannot be changed afterwards.`)}</p>
+    <iframe class="simx" src="${esc(src)}" title="simulator" allow="fullscreen" style="width:100%;height:72vh;border:1px solid var(--line);border-radius:12px;background:#0e1d27"></iframe>`;
+}
+addEventListener("message", e => {
+  if (e.origin !== location.origin || !e.data || !S.paper || S.done) return;
+  const d = e.data, q = S.paper[S.cur];
+  // the simulator lost focus: if nothing in the exam has it 2.5 s later, the student left the exam screen
+  if (d.t === "mhk-sim-blur") { setTimeout(() => { if (!document.hasFocus() && !document.hidden && !S.done && !camAsk) exitEvent(); }, 2500); return; }
+  if (d.t !== "mhk-sim" || !q || q.ty !== "sim" || q.id !== d.id) return;
+  if (S.ans[q.id] !== undefined && S.ans[q.id] !== "") return;
+  setAns(q, d.v == null || !isFinite(d.v) ? "x" : String(+(+d.v).toPrecision(4)));
+  if (S.cur < S.paper.length - 1) { S.cur++; LS.set("exam-cur-" + S.sid, S.cur); }
+  render();
+});
 function render() {
   const nb = !!(S.ex && (S.ex.nb || S.ex.qt)), curKey = "exam-cur-" + S.sid;
   if (nb) { S.cur = Math.max(S.cur, LS.get(curKey) || 0); LS.set(curKey, S.cur); }
@@ -349,6 +370,7 @@ function render() {
   if (q.rc) body += X.resistorSVG(q.rc);
   if (q.img) body += `<p><img src="${esc(q.img)}" alt="" style="max-width:100%;border-radius:10px"></p>`;
   if (q.ty === "pracR" || q.ty === "pracX") body = pracBody(q, v, n);
+  if (q.ty === "sim") body = simBody(q, v, n);
   if (q.ty === "mcq") body += `<div class="opts">${q.ord.map(i => `<label class="opt${+v === i && v !== undefined ? " sel" : ""}"><input type="radio" name="o" value="${i}"${+v === i && v !== undefined ? " checked" : ""}><span dir="${tdir(q.o[i])}"${q.orc ? ' style="flex:1"' : ""}>${q.orc ? X.resistorSVG(q.orc[i]).replace("max-width:440px", "max-width:260px").replace("margin:8px auto", "margin:0") : X.rtlHTML(q.o[i])}${q.oe && q.oe[i] && q.oe[i] !== q.o[i] ? `<small>${esc(q.oe[i])}</small>` : ""}</span></label>`).join("")}</div>`;
   else if (q.ty === "tf") body += `<div class="opts">${[[true, "صح", "True"], [false, "خطأ", "False"]].map(([val, a, e]) => `<label class="opt${v === val ? " sel" : ""}"><input type="radio" name="o" value="${val}"${v === val ? " checked" : ""}><span>${bi(a, e)}</span></label>`).join("")}</div>`;
   else if (q.ty === "txt") body += `<div class="numin"><input type="text" dir="ltr" ${q.k === "bits" ? 'inputmode="numeric"' : 'autocapitalize="off"'} id="numv" value="${esc(v ?? "")}" autocomplete="off" spellcheck="false" placeholder="${q.k === "bits" ? "0110" : q.k === "seg" ? "abcdg" : ""}"></div><p class="lead" style="margin-top:8px">${q.k === "bits" ? bi("اكتب البتات متجاورة بالترتيب المطلوب، مثل 0110.", "Type the bits next to each other in the order asked, e.g. 0110.") : q.k === "seg" ? bi("اكتب أحرف القطع فقط، بأيّ ترتيب.", "Type the segment letters only, in any order.") : bi("اكتب الجواب فقط.", "Type the answer only.")}</p>`;
@@ -419,7 +441,7 @@ function armGuards() {
   const onFs = () => { if (!S.done && fsSupported && !isFull()) exitEvent(); };
   document.addEventListener("fullscreenchange", onFs); document.addEventListener("webkitfullscreenchange", onFs);
   let blurT = null;
-  addEventListener("blur", () => { if (S.done) return; blurT = setTimeout(() => { if (!document.hidden && !S.done && !camAsk) exitEvent(); }, 2500); });
+  addEventListener("blur", () => { if (S.done) return; blurT = setTimeout(() => { const ae = document.activeElement; if (ae && ae.tagName === "IFRAME" && document.hasFocus && !document.hidden) return; if (!document.hidden && !S.done && !camAsk) exitEvent(); }, 2500); });
   addEventListener("focus", () => clearTimeout(blurT));
   addEventListener("popstate", () => { if (!S.done) { history.pushState({x: 1}, ""); exitEvent(); } });
   addEventListener("beforeunload", e => { if (!S.done) { e.preventDefault(); e.returnValue = ""; } });
