@@ -188,7 +188,7 @@ service cloud.firestore {
     // The level score card (labtime/{em}): app minutes must equal the person's own app time; lab minutes cannot exceed
     // app minutes (lab time is part of app time); points = app + lab + 30 per experiment done.
     match /labtime/{em} {
-      allow read: if signedIn() && (request.auth.token.email.lower() == em || admin()
+      allow read: if verified() && request.auth.token.email != null && (request.auth.token.email.lower() == em || admin()
         || exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())));
       allow create, update: if signedIn() && notBlocked() && request.auth.token.email.lower() == em
         && request.resource.data.keys().hasOnly(['uid', 'app', 'lab', 'done', 'points', 'at'])
@@ -201,7 +201,7 @@ service cloud.firestore {
       allow delete: if admin();
     }
     match /labtime/{em}/labs/{lab} {
-      allow read: if signedIn() && (request.auth.token.email.lower() == em || admin()
+      allow read: if verified() && request.auth.token.email != null && (request.auth.token.email.lower() == em || admin()
         || exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())));
       allow create: if signedIn() && notBlocked() && request.auth.token.email.lower() == em && lab.size() <= 40
         && request.resource.data.keys().hasOnly(['title', 'kind', 'total', 'exps', 'at'])

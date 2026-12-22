@@ -71,3 +71,19 @@ test('Audit is owner-only and append-only',async()=>{
   await assertFails(updateDoc(doc(db,'securityAudit/yes'),{moved:2}));
   await assertFails(deleteDoc(doc(db,'securityAudit/yes')));
 });
+
+test('Site: blocked and unverified users cannot read lab activity, verified owner can',async()=>{
+  await site.withSecurityRulesDisabled(async c=>{
+    const db=c.firestore();
+    await setDoc(doc(db,'labtime/locked@example.test'),{app:10});
+    await setDoc(doc(db,'labtime/locked@example.test/labs/demo'),{total:10});
+    await setDoc(doc(db,'blocked/locked@example.test'),{reason:'synthetic'});
+    await setDoc(doc(db,'labtime/valid@example.test'),{app:10});
+  });
+  const locked=dbFor(site,'locked');
+  await assertFails(getDoc(doc(locked,'labtime/locked@example.test')));
+  await assertFails(getDoc(doc(locked,'labtime/locked@example.test/labs/demo')));
+  const u=site.authenticatedContext('valid',{email:'valid@example.test',email_verified:false,firebase:{sign_in_provider:'password'}}).firestore();
+  await assertFails(getDoc(doc(u,'labtime/valid@example.test')));
+  await assertSucceeds(getDoc(doc(dbFor(site,'valid'),'labtime/valid@example.test')));
+});
