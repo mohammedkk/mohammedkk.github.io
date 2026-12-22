@@ -80,40 +80,42 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
     } catch (e) { console.warn("profile", e && e.code || e); }
   }
 
-  /* ---------- an approved student's page is incomplete ----------
+  /* ---------- an approved student's or teacher's page is incomplete ----------
      A welcome window lists what is missing and says where each part is filled in: every 3 hours, on any page but an exam, a
      simulator or the sign-in, never while the person is typing. Year, section and study are chosen right there (teachers pick
-     who sits an exam by them). Once a day the same reminder goes to the bell and, where allowed, to the device's notifications.
+     who sits an exam by them); a teacher chooses the academic title there, and never sees the window on the exam, attendance and
+     classroom screens (they are shown to a class). Once a day the same reminder goes to the bell and, where allowed, to the device's notifications.
      Both stop by themselves when nothing is missing (the same list as «ملفك ناقص» on My page, exam/profile.js). */
-  const H3 = 3 * 3600e3, H24 = 24 * 3600e3; let detOn = false, detT = null;
-  function askDetails(db, eu, em) {
-    if (detT) return; const go = () => detCheck(db, eu, em).catch(() => {}); detT = setInterval(go, 5 * 60e3); go();
+  const H3 = 3 * 3600e3, H24 = 24 * 3600e3; let detOn = false, detT = null, detR = "";
+  function askDetails(db, eu, em, role) {
+    if (detT && detR === role) return; clearInterval(detT); detR = role; const go = () => detCheck(db, eu, em, role).catch(() => {}); detT = setInterval(go, 5 * 60e3); go();
   }
-  async function detCheck(db, eu, em) {
-    const K = "mhk-det2:" + em, KN = "mhk-detn:" + em, was = ls.get(K, 0), wn = ls.get(KN, 0), now = Date.now();
+  async function detCheck(db, eu, em, role) {
+    const tch = role === "tch", K = "mhk-det2:" + (tch ? "t:" : "") + em, KN = "mhk-detn:" + em, was = ls.get(K, 0), wn = ls.get(KN, 0), now = Date.now();
     if (detOn || was === "ok" || document.hidden || !navigator.onLine || (now - was < H3 && now - wn < H24) || !SU || low(SU.email) !== em) return;
     if (/^\/(exam\/(index\.html)?$|login|vlab\/|sim\/|quiz)/.test(location.pathname) || document.fullscreenElement || document.querySelector(".mhk-ov")) return;
+    if (tch && /^\/(exam|hub|labs)\//.test(location.pathname)) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName) || (ON_ME && (location.hash === "#edit" || ($("pf-dlg") && $("pf-dlg").childElementCount)))) return;
     detOn = true;
     try {
-      const ref = db.collection("profiles").doc(eu.uid), p = await ref.get({source: "server"}), a = await db.collection("approved").doc(em).get();
+      const ref = db.collection("profiles").doc(eu.uid), p = await ref.get({source: "server"}), a = await db.collection(tch ? "teachers" : "approved").doc(em).get();
       const ph = await firebase.firestore().collection("phones").doc(SU.uid).get().then(d => d.exists && d.data().status === "ok").catch(() => null);
       const old = p.exists ? p.data() : {}, rec = a.exists ? a.data() : {}, raw = k => String(old[k] || rec[k] || "").trim(), sc = raw("section");
-      const F = {stage: [["المرحلة", "Year"], [["الأولى", "1st"], ["الثانية", "2nd"], ["الثالثة", "3rd"], ["الرابعة", "4th"], ["الخامسة", "5th"], ["ماجستير", "MSc"], ["دكتوراه", "PhD"]]],
+      const F = tch ? {title: [["اللقب العلمي", "Academic title"], [["مدرس مساعد", "Assistant Lecturer"], ["مدرس", "Lecturer"], ["أستاذ مساعد", "Assistant Professor"], ["أستاذ", "Professor"], ["مهندس", "Engineer"], ["مهندس أقدم", "Senior Engineer"], ["مدرب", "Trainer"]]]} : {stage: [["المرحلة", "Year"], [["الأولى", "1st"], ["الثانية", "2nd"], ["الثالثة", "3rd"], ["الرابعة", "4th"], ["الخامسة", "5th"], ["ماجستير", "MSc"], ["دكتوراه", "PhD"]]],
         section: [["الشعبة", "Section"], [["أ", "A"], ["ب", "B"], ["ج", "C"], ["د", "D"], ["هـ", "E"], ["و", "F"], ["بدون شعبة", "No sections"]]],
         shift: [["الدراسة", "Study"], [["صباحي", "Morning"], ["مسائي", "Evening"]]]};
       const letter = sc.replace(/صباحي|مسائي|الشعبة|^شعبة|section|[\s.()\-_–·]/gi, "").toUpperCase();
-      const V = {stage: raw("stage"), section: sc === "بدون شعبة" ? sc : ({A: "أ", B: "ب", C: "ج", D: "د", E: "هـ", F: "و", "ا": "أ", "ه": "هـ"})[letter] || letter, shift: raw("shift") || (sc.match(/صباحي|مسائي/) || [""])[0]};
-      Object.keys(F).forEach(k => { if (!F[k][1].some(x => x[0] === V[k])) V[k] = ""; });
-      const nm = String(old.name || rec.name || eu.displayName || "").trim(), full = () => !!(V.stage && V.section && V.shift);
-      const save = () => p.exists ? ref.update(V) : ref.get().then(d => d.exists ? ref.update(V) : ref.set({email: em, name: (nm || em.split("@")[0]).slice(0, 80), handle: "", bio: "", role: "stu", joined: new Date(), lastSeen: firebase.firestore.FieldValue.serverTimestamp(), ...V}));
-      const kept = ["stage", "section", "shift"].every(k => old[k] === V[k]); let three = !full();
+      const V = tch ? {title: raw("title")} : {stage: raw("stage"), section: sc === "بدون شعبة" ? sc : ({A: "أ", B: "ب", C: "ج", D: "د", E: "هـ", F: "و", "ا": "أ", "ه": "هـ"})[letter] || letter, shift: raw("shift") || (sc.match(/صباحي|مسائي/) || [""])[0]};
+      if (!tch) Object.keys(F).forEach(k => { if (!F[k][1].some(x => x[0] === V[k])) V[k] = ""; });
+      const nm = String(old.name || rec.name || eu.displayName || "").trim(), full = () => Object.keys(F).every(k => V[k]);
+      const save = () => p.exists ? ref.update(V) : ref.get().then(d => d.exists ? ref.update(V) : ref.set({email: em, name: (nm || em.split("@")[0]).slice(0, 80), handle: "", bio: "", role, joined: new Date(), lastSeen: firebase.firestore.FieldValue.serverTimestamp(), ...V}));
+      const kept = Object.keys(F).every(k => old[k] === V[k]); let three = !full();
       if (!three && !kept) await save().catch(() => {});   // known from the approval: no need to ask
       // the rest: what is missing, and where on «صفحتي» it is filled in
       const rest = [], need = (ok, t, how, url) => { if (!ok) rest.push([t, how, url || "/account.html#edit"]); };
       need(nm.split(/\s+/).filter(Boolean).length >= 3, ["الاسم الثلاثي", "Full name (three parts)"], ["اكتبه في خانة «الاسم الثلاثي».", "Type it in the “Full name” box."]);
       need(chosen(old.handle, em), ["اسم المستخدم (يوزر) من اختيارك", "A username of your choice"], ["اكتبه في خانة «اسم المستخدم» بأحرف إنجليزية صغيرة، مثل ali_k.", "Type it in the “Username” box in small letters, e.g. ali_k."]);
-      need(raw("univ"), ["الجامعة", "University"], ["اخترها من القائمة في «معلوماتك الدراسية».", "Choose it from the list under “Your academic details”."]);
+      need(raw("univ") || rec.inst || rec.institution, tch ? ["الجامعة أو المؤسسة", "University or institution"] : ["الجامعة", "University"], ["اخترها من القائمة في «معلوماتك الدراسية».", "Choose it from the list under “Your academic details”."]);
       need(raw("dept"), ["القسم", "Department"], ["اختره من القائمة في «معلوماتك الدراسية».", "Choose it from the list under “Your academic details”."]);
       need(raw("spec"), ["التخصص", "Specialisation"], ["اختره من القائمة في «معلوماتك الدراسية».", "Choose it from the list under “Your academic details”."]);
       if (ph === false) need(false, ["توثيق رقم الهاتف", "Phone verification"], ["اضغط «توثيق الرقم» في «صفحتي»، ثم اتبع الخطوات.", "Press “Verify phone” on My page and follow the steps."], "/account.html#a-phone");
@@ -143,8 +145,8 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
           const B = [...box.querySelectorAll("button:not([disabled]),a")], i = B.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === B.length - 1 || i < 0) { e.preventDefault(); B[e.shiftKey ? B.length - 1 : 0].focus(); } };
         const paint = saved => {
           box.innerHTML = `<form role="dialog" aria-modal="true" aria-labelledby="mhk-dt-h"><h2 id="mhk-dt-h">👋 ${bi("مرحباً" + (first ? " " + esc(first) : ""), "Welcome" + (first ? " " + esc(first) : ""))}</h2>
-            ${saved ? `<p class="k" role="status">✅ ${bi("حُفظت بياناتك الدراسية.", "Your study details are saved.")}</p>` : `<p>${bi("أهلاً بك في بوابة الهندسة الكهربائية. ملفك غير مكتمل، وإكماله يساعد أستاذك على إضافتك إلى الامتحانات والشُّعب الصحيحة.", "Welcome to the Electrical Engineering Hub. Your profile is incomplete; completing it helps your teacher add you to the right exams and classes.")}</p>`}
-            ${three ? `<h3>🎓 ${bi("اختر بياناتك الدراسية من هنا", "Choose your study details here")}</h3>` + Object.keys(F).map(k => `<fieldset><legend>${bi(...F[k][0])}</legend>${F[k][1].map(([x, y]) => `<button type="button" data-k="${k}" data-v="${x}" aria-pressed="${V[k] === x}">${bi(x, y)}</button>`).join("")}</fieldset>`).join("") + `<button type="submit" class="go" style="width:100%"${full() ? "" : " disabled"}>${bi("حفظ البيانات الدراسية", "Save study details")}</button>` : ""}
+            ${saved ? `<p class="k" role="status">✅ ${tch ? bi("حُفظ لقبك العلمي.", "Your academic title is saved.") : bi("حُفظت بياناتك الدراسية.", "Your study details are saved.")}</p>` : `<p>${tch ? bi("أهلاً بك أستاذاً في بوابة الهندسة الكهربائية. ملفك غير مكتمل، وإكماله يعرّف طلابك بك وبجهة عملك وتخصصك.", "Welcome to the Electrical Engineering Hub. Your profile is incomplete; completing it tells your students who you are, where you work and your specialisation.") : bi("أهلاً بك في بوابة الهندسة الكهربائية. ملفك غير مكتمل، وإكماله يساعد أستاذك على إضافتك إلى الامتحانات والشُّعب الصحيحة.", "Welcome to the Electrical Engineering Hub. Your profile is incomplete; completing it helps your teacher add you to the right exams and classes.")}</p>`}
+            ${three ? `<h3>🎓 ${tch ? bi("اختر لقبك العلمي من هنا", "Choose your academic title here") : bi("اختر بياناتك الدراسية من هنا", "Choose your study details here")}</h3>` + Object.keys(F).map(k => `<fieldset><legend>${bi(...F[k][0])}</legend>${F[k][1].map(([x, y]) => `<button type="button" data-k="${k}" data-v="${x}" aria-pressed="${V[k] === x}">${bi(x, y)}</button>`).join("")}</fieldset>`).join("") + `<button type="submit" class="go" style="width:100%"${full() ? "" : " disabled"}>${tch ? bi("حفظ اللقب العلمي", "Save academic title") : bi("حفظ البيانات الدراسية", "Save study details")}</button>` : ""}
             ${rest.length ? `<h3>📋 ${bi(three ? "وينقص ملفك أيضاً" : "ما ينقص ملفك", three ? "Also missing" : "What is missing")} (${rest.length})</h3><ul>${rest.map(([t, h]) => `<li>🔴 <b>${bi(...t)}</b><small>${bi(...h)}</small></li>`).join("")}</ul>
               <h3>🧭 ${bi("كيفية الإكمال", "How to complete it")}</h3><ol><li>${bi("اضغط «إكمال الملف الآن»، فتُفتح نافذة «تعديل الملف» في «صفحتي».", "Press “Complete my profile”; “Edit profile” opens on My page.")}</li><li>${bi("املأ الخانات المذكورة أعلاه.", "Fill in the boxes listed above.")}</li><li>${bi("اضغط «حفظ» أسفل النافذة.", "Press “Save” at the bottom.")}</li></ol>` : ""}
             <div class="f">${rest.length ? `<a class="a go" href="${rest.length === 1 ? rest[0][2] : "/account.html#edit"}" data-go>✏️ ${bi("إكمال الملف الآن", "Complete my profile")}</a>` : ""}
@@ -332,7 +334,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
       // the profile card (read by everyone, and by the developer's lists) follows the real role at once
       if (role !== "ban") { try { localStorage.setItem("mhk-role:" + em, role); } catch (e) {}
         if (role !== "own") roleCard(db, em, role, true);
-        if (role === "stu") askDetails(db, eu, em);
+        if (role === "stu" || role === "tch") askDetails(db, eu, em, role); else { clearInterval(detT); detT = null; }
         db.collection("profiles").doc(eu.uid).get().then(p => { if (p.exists && p.data().role !== role) return p.ref.update({role}); }).catch(() => {}); }
       const pend = ls.get(KN, []).concat(add.map(a => Object.assign(a, {nw: true, at: Date.now()}))).slice(-10); ls.set(KN, pend);
       SRC.rank = pend; merge("rank");
@@ -494,7 +496,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     offBar();
     auth.onAuthStateChanged(async u => {
       if (!u && was) wipeKept(); was = !!u;
-      SU = u; if (stop) { stop(); stop = null; } SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; SRC.grp = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.feed = []; SRC.creq = []; SRC.add = []; SRC.gm = []; SRC.det = []; SRC.flt = []; clearInterval(detT); detT = null; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
+      SU = u; if (stop) { stop(); stop = null; } SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; SRC.grp = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.feed = []; SRC.creq = []; SRC.add = []; SRC.gm = []; SRC.det = []; SRC.flt = []; clearInterval(detT); detT = null; detR = ""; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
       if (!u) { placeBell(); return; }
       const em = low(u.email);
       const c = ls.get("mhk-me:" + em, null);
