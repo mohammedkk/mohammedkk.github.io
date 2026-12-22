@@ -68,7 +68,7 @@
       const o = {by: x.by, code: c, via: "qr", at: firebase.firestore.FieldValue.serverTimestamp()};
       $("jf").querySelectorAll("[data-k]").forEach(i => o[i.dataset.k] = i.value.trim().slice(0, 120));
       const m = $("jf-m"); m.hidden = false; m.className = "msg"; m.innerHTML = "…";
-      try { const b = db.batch(); b.set(db.collection("approved").doc(JOIN.em), o); b.update(db.collection("joinCodes").doc(c), {used: firebase.firestore.FieldValue.increment(1)}); await b.commit();
+      try { const b = db.batch(); b.set(db.collection("approved").doc(JOIN.em), o); b.update(db.collection("joinCodes").doc(c), {used: firebase.firestore.FieldValue.increment(1)}); await b.commit(); X.roleCard(db, JOIN.em, "stu");
         db.collection("studentRequests").doc(JOIN.em).delete().catch(() => {});
         pend.set(""); JOIN.state = "has"; $("me-qrjoin").innerHTML = card(`<p class="msg ok" style="margin:0">🎉 ${bi("صرت طالباً موثّقاً. هذا ملفك.", "You are now an approved student. Here is your profile.")}</p>`);
         studentView(JOIN.u, o);

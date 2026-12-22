@@ -133,7 +133,7 @@ function staffUI() {
           <div class="row" style="margin-top:6px"><button class="btn" type="button" data-sacc="${esc(d.id)}">${bi("قبول", "Accept")}</button><button class="btn ghost" type="button" data-srej="${esc(d.id)}">${bi("رفض", "Reject")}</button></div></div>`; }).join("");
       $("sr-rows").querySelectorAll("[data-sacc]").forEach(b => b.onclick = async () => { const id = b.dataset.sacc, r = q.docs.find(d => d.id === id).data(), prof = {};
         SRF.forEach(([k]) => { if (r[k]) prof[k] = r[k]; });
-        try { await T.db.collection("approved").doc(id).set({...prof, by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()});
+        try { await T.db.collection("approved").doc(id).set({...prof, by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()}); X.roleCard(T.db, id, "stu");
           await T.db.collection("studentRequests").doc(id).update({status: "approved"}); drawSR(); count(); } catch (e) { alert(e.code || e); } });
       $("sr-rows").querySelectorAll("[data-srej]").forEach(b => b.onclick = async () => { if (!confirm(ar() ? "رفض هذا الطلب؟" : "Reject this request?")) return;
         await T.db.collection("studentRequests").doc(b.dataset.srej).update({status: "rejected"}); drawSR(); });
@@ -147,6 +147,7 @@ function staffUI() {
   const approve = async list => {
     let n = 0;
     for (let i = 0; i < list.length; i += 400) { const b = T.db.batch(); list.slice(i, i + 400).forEach(e => { b.set(T.db.collection("approved").doc(e.em), {name: e.nm || "", by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()}); n++; }); await b.commit(); }
+    for (const e of list) await X.roleCard(T.db, e.em, "stu");
     return n;
   };
   $("ap-add").onclick = async () => {
@@ -168,7 +169,7 @@ function staffUI() {
       $("st-rows").innerHTML = q.empty ? `<tr><td>${bi("لا يوجد أساتذة غيرك بعد.", "No other teachers yet.")}</td></tr>` : q.docs.map(d => { const t = d.data();
         return `<tr><td><b>${esc(t.title || "")} ${esc(t.name || "")}</b><br><small>${esc([t.inst, t.dept, t.spec].filter(Boolean).join(" · "))}</small><br><small dir="ltr">${esc(d.id)}</small></td><td>${(t.banks || []).map(esc).join("، ")}</td><td><button class="btn ghost" type="button" data-ed="${esc(d.id)}" style="min-height:32px;padding:4px 10px">✏️</button> <button class="btn ghost" type="button" data-rm="${esc(d.id)}" style="min-height:32px;padding:4px 10px">🗑️</button></td></tr>`; }).join("");
       $("st-rows").querySelectorAll("[data-ed]").forEach(b => b.onclick = () => { const t = q.docs.find(d => d.id === b.dataset.ed).data(); $("st-em").value = b.dataset.ed; $("st-nm").value = t.name || ""; $("st-banks").querySelectorAll("input").forEach(i => i.checked = (t.banks || []).includes(i.value)); });
-      $("st-rows").querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => { if (!confirm((ar() ? "إزالة صلاحية الأستاذ عن " : "Remove teacher access for ") + b.dataset.rm + "?")) return; await T.db.collection("teachers").doc(b.dataset.rm).delete(); await T.db.collection("teacherDir").doc(b.dataset.rm).delete().catch(() => {}); drawStaff(); });
+      $("st-rows").querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => { if (!confirm((ar() ? "إزالة صلاحية الأستاذ عن " : "Remove teacher access for ") + b.dataset.rm + "?")) return; await T.db.collection("teachers").doc(b.dataset.rm).delete(); await T.db.collection("teacherDir").doc(b.dataset.rm).delete().catch(() => {}); X.roleCard(T.db, b.dataset.rm, "sub"); drawStaff(); });
     } catch (e) { $("st-rows").innerHTML = `<tr><td>${esc(e.code || String(e))}</td></tr>`; }
   };
   const drawReq = async () => {
@@ -191,7 +192,7 @@ function staffUI() {
     if (!banks.length) return say("st-msg", bi("اختر بنكاً واحداً على الأقل.", "Choose at least one bank."));
     try { let prof = {}; try { const r = await T.db.collection("teacherRequests").doc(em).get(); if (r.exists) { const x = r.data(); RQ.forEach(([k]) => { if (x[k]) prof[k] = x[k]; }); } } catch (e) {}
       const tdoc = {...prof, name: $("st-nm").value.trim().slice(0, 60) || prof.name || "", banks, by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()};
-      await T.db.collection("teachers").doc(em).set(tdoc); await T.db.collection("teacherDir").doc(em).set(dirOf(em, tdoc));
+      await T.db.collection("teachers").doc(em).set(tdoc); await T.db.collection("teacherDir").doc(em).set(dirOf(em, tdoc)); X.roleCard(T.db, em, "tch");
       T.db.collection("teacherRequests").doc(em).update({status: "approved"}).catch(() => {}); drawReq();
       say("st-msg", bi(`صار ${esc(em)} أستاذاً لهذه البنوك. يدخل لوحة الأستاذ بهذا البريد.`, `${esc(em)} is now a teacher for these banks.`), true); $("st-em").value = ""; $("st-nm").value = ""; drawStaff();
     } catch (e) { say("st-msg", esc(e.code || String(e))); }
@@ -419,6 +420,7 @@ function usersUI() {
       if (role === "tch") { const old = await db.collection("teachers").doc(em).get(); const t = old.exists ? old.data() : {name: r.name, banks: [], by, at: TSv};
         if (!old.exists) await db.collection("teachers").doc(em).set(t); await db.collection("teacherDir").doc(em).set(dirOf(em, t)); }
       if (role === "ban") { await db.collection("blocked").doc(em).set({by, at: TSv}); await firebase.firestore().collection("blocked").doc(em).set({by, at: TSv}); }
+      X.roleCard(db, em, role === "ban" ? "sub" : role);
       // the person's profile card shows the new role at once (on their page and in every list)
       if (role !== "ban") { const ps = await db.collection("profiles").where("email", "==", em).get().catch(() => null);
         if (ps) await Promise.all(ps.docs.map(d => d.ref.update({role}).catch(e => console.warn("profile role", e.code || e)))); }
@@ -477,7 +479,7 @@ function mineUI() {
         box.querySelectorAll("[data-macc]").forEach(b => b.onclick = async () => { const [ci, mi] = b.dataset.macc.split("|"), md = m.docs.find(d => d.id === mi), x = md ? md.data() : {};
           await T.db.collection("classes").doc(ci).collection("members").doc(mi).update({status: "approved"});
           // create only: if the student is already verified the write is refused (an update), which is fine
-          if (x.email) await T.db.collection("approved").doc(x.email).set({name: x.name || "", email: x.email, stage: c.stage || "", by: lowE(T.user.email), via: "class", classId: ci, memberUid: mi, at: firebase.firestore.FieldValue.serverTimestamp()}).catch(() => {});
+          if (x.email) await T.db.collection("approved").doc(x.email).set({name: x.name || "", email: x.email, stage: c.stage || "", by: lowE(T.user.email), via: "class", classId: ci, memberUid: mi, at: firebase.firestore.FieldValue.serverTimestamp()}).then(() => X.roleCard(T.db, x.email, "stu")).catch(() => {});
           drawClasses(); });
         // the student's mark sheet for this class (the class teacher and the owner may read it)
         box.querySelectorAll("[data-msheet]").forEach(b => b.onclick = async () => { const [ci, mi] = b.dataset.msheet.split("|"), md = m.docs.find(d => d.id === mi), x = md ? md.data() : {};

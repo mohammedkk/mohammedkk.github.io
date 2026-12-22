@@ -109,6 +109,11 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
   }
   const setMe = (label, photo) => { ME = {label: label || ME.label, photo: photo || ""}; if (SU) ls.set("mhk-me:" + low(SU.email), ME); paint(); };
 
+  // the public role card (exam project roleOf/{sha256(email)}): role only, read by pages where the exam section is not signed in
+  const sha = async t => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))), b => b.toString(16).padStart(2, "0")).join("");
+  async function roleCard(db, em, r, onlyIfDiff) { try { const ref = db.collection("roleOf").doc(await sha(low(em)));
+    if (onlyIfDiff) { const d = await ref.get(); if (d.exists && d.data().r === r) return; }
+    await ref.set({r, at: firebase.firestore.FieldValue.serverTimestamp()}); } catch (e) {} }
   /* ---------- the bell ---------- */
   let bell = null, panel = null, items = [], count = 0, EU = null, linked = false, EXDB = null, EXU = null;
   function placeBell() {
@@ -233,6 +238,7 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
       ls.set(K, cur);
       // the profile card (read by everyone, and by the developer's lists) follows the real role at once
       if (role !== "ban") { try { localStorage.setItem("mhk-role:" + em, role); } catch (e) {}
+        if (role !== "own") roleCard(db, em, role, true);
         db.collection("profiles").doc(eu.uid).get().then(p => { if (p.exists && p.data().role !== role) return p.ref.update({role}); }).catch(() => {}); }
       const pend = ls.get(KN, []).concat(add.map(a => Object.assign(a, {nw: true, at: Date.now()}))).slice(-10); ls.set(KN, pend);
       SRC.rank = pend; merge("rank");
@@ -324,7 +330,8 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
         const s = ls.get("mhk-cf:" + EXU.uid, {}); s[id] = 1; ls.set("mhk-cf:" + EXU.uid, s); SRC.feed = SRC.feed.filter(i => i.cf !== id); merge(); return; }
       if (kind === "cok" || kind === "cno") { if (!EXDB) return; const [ci, mi] = id.split("|"), it = SRC.creq.find(i => i.cm && i.cm[0] === ci && i.cm[1] === mi), x = it ? it.x : {};
         await EXDB.collection("classes").doc(ci).collection("members").doc(mi).update({status: kind === "cok" ? "approved" : "rejected"});
-        if (kind === "cok" && x.email) await EXDB.collection("approved").doc(x.email).set({name: x.name || "", email: x.email, stage: "", by: em, via: "class", classId: ci, memberUid: mi, at: FV.serverTimestamp()}).catch(() => {});
+        if (kind === "cok" && x.email) await EXDB.collection("approved").doc(x.email).set({name: x.name || "", email: x.email, stage: "", by: em, via: "class", classId: ci, memberUid: mi, at: FV.serverTimestamp()})
+          .then(() => roleCard(EXDB, x.email, "stu")).catch(() => {});
         return; }
       if (kind === "ask" || kind === "skip") { const it = SRC.grp.find(i => i.key === "o:" + id), v = it && it.v || {};
         if (kind === "ask") {

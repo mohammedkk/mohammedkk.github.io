@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=fbb00971"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=d65aa12c"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=3629cdca"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
@@ -351,6 +351,9 @@ async function linkExamGoogle(c) {
 }
 const linkExamGoogleSoon = c => Promise.race([linkExamGoogle(c), new Promise(r => setTimeout(r, 6000))]);
 const linkExamSoon = (em, pw) => Promise.race([linkExam(em, pw).catch(() => {}), new Promise(r => setTimeout(r, 6000))]);
+const sha256hex = async t => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))), b => b.toString(16).padStart(2, "0")).join("");
+async function publicRole(ea, em) { const d = await ea.firestore().collection("roleOf").doc(await sha256hex(em)).get(); return d.exists ? d.data().r || "" : ""; }
+window.MHKRole = {sha: sha256hex, publicRole};
 let roleLinked = false;
 async function roleOf(u) {
   const em = (u.email || "").toLowerCase();
@@ -358,7 +361,11 @@ async function roleOf(u) {
   const ea = examApp(); if (!ea) return "sub";
   const eu = await new Promise(res => { const off = ea.auth().onAuthStateChanged(x => { off(); res(x); }, () => res(null)); });
   roleLinked = !!eu && (eu.email || "").toLowerCase() === em;
-  if (!roleLinked || !navigator.onLine) { try { const c = localStorage.getItem("mhk-role:" + em); if (c && c !== "own") return c; } catch (e) {} return "sub"; }   // no exam sign-in here yet: the last role seen on this device
+  if (!roleLinked || !navigator.onLine) {
+    // no exam sign-in on this device yet: the public role card (exam project roleOf/{sha256(email)}, role only) says
+    // whether this person is a verified student or teacher; offline, the last role seen on this device
+    if (navigator.onLine) try { const r = await publicRole(ea, em); if (r) { try { localStorage.setItem("mhk-role:" + em, r); } catch (e) {} return r; } } catch (e) {}
+    try { const c = localStorage.getItem("mhk-role:" + em); if (c && c !== "own") return c; } catch (e) {} return "sub"; }   // no exam sign-in here yet: the last role seen on this device
   // a read that fails (no internet, or lab Wi-Fi with no internet) throws: the caller keeps the role saved on this device
   const d = ea.firestore(), g = c => d.collection(c).doc(em).get().then(x => x.exists ? x.data() : null);
   const [bl, tc, ap, sr, tr] = await Promise.all([g("blocked"), g("teachers"), g("approved"), g("studentRequests"), g("teacherRequests")]);

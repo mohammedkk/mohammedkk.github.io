@@ -333,6 +333,23 @@ service cloud.firestore {
       }
     }
 
+    // Public role card, keyed by the SHA-256 of the email (role only, never the email): pages where the exam section is
+    // not signed in read it to know a verified student or teacher. Written by the developer, by a teacher (student role
+    // only), or by the person themself when the lists above confirm it.
+    match /roleOf/{h} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if request.resource.data.keys().hasOnly(['r', 'at']) && request.resource.data.r in ['stu', 'tch', 'sub']
+        && (owner()
+          || (teacher() && request.resource.data.r == 'stu')
+          || (verified() && h == hashing.sha256(email()).toHexString().lower()
+            && ((request.resource.data.r == 'stu' && exists(/databases/$(database)/documents/approved/$(email())))
+              || (request.resource.data.r == 'tch' && exists(/databases/$(database)/documents/teachers/$(email())))
+              || (request.resource.data.r == 'sub' && !exists(/databases/$(database)/documents/approved/$(email()))
+                && !exists(/databases/$(database)/documents/teachers/$(email()))))));
+      allow delete: if owner();
+    }
+
     match /{document=**} { allow read, write: if false; }
   }
 }
