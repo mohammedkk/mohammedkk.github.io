@@ -477,10 +477,11 @@ function examMode(T) {
   };
   $('xsend').onclick = () => {
     const v = check();
-    if (!confirm(v == null ? tx('اللوحة مطفأة (POWER)، فلا يمكن فحص الدائرة. تسليم المهمة دون جواب؟', 'The board is off (POWER), so the circuit cannot be checked. Submit without an answer?')
-      : tx('ستُفحص دائرتك الآن لكل تراكيب المداخل ويُسلَّم الجواب، ولا يمكن تعديله بعد التسليم. متابعة؟', 'Your circuit will be checked for every input combination and submitted; it cannot be changed afterwards. Go on?'))) return;
+    window.LABASK.yes(v == null ? tx('اللوحة مطفأة (POWER)، فلا يمكن فحص الدائرة. تسليم المهمة دون جواب؟', 'The board is off (POWER), so the circuit cannot be checked. Submit without an answer?')
+      : tx('ستُفحص دائرتك الآن لكل تراكيب المداخل ويُسلَّم الجواب، ولا يمكن تعديله بعد التسليم. متابعة؟', 'Your circuit will be checked for every input combination and submitted; it cannot be changed afterwards. Go on?'), () => {
     try { parent.postMessage({t: 'mhk-sim', id: T.id, v}, location.origin); } catch (e) {}
     document.body.insertAdjacentHTML('beforeend', `<div class="xlock">🔒 ${tx('سُلِّم الجواب وقُفل المحاكي.', 'Answer submitted; the simulator is locked.')}</div>`);
+    });
   };
 }
 document.addEventListener('DOMContentLoaded', () => {
@@ -509,7 +510,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('ddel').onclick = () => { if (S.power) return warn(); if (selCord >= 0) { cords.splice(selCord, 1); snd('unplug'); selCord = -1; $('ddel').hidden = true; save(); } };
   $('dexp').onchange = e => { E = EXPS.find(x => x.id === e.target.value); save(); renderAll(); if (window.XLABR) window.XLABR.onExp(); };
   $('dauto').onclick = () => { if (S.power) return warn(); window.dispatchEvent(new Event('lab-help')); if (E.setup) Object.assign(S.tb, E.setup); Object.keys(FFST).forEach(k => delete FFST[k]); J = jacksFor(S); cords = autoCords(E.w); snd('plug'); setTimeout(() => snd('plug'), 90); save(); renderAll(); };
-  $('dclear').onclick = () => { if (S.power) return warn(); if (cords.length && !confirm(tx('إزالة كل الأسلاك؟', 'Remove all cords?'))) return; cords = []; window.dispatchEvent(new Event('lab-clear')); snd('unplug'); save(); draw(); };
+  $('dclear').onclick = () => { if (S.power) return warn(); if (window.__mhkExam) return cords.length && window.LABASK.yes(tx('إزالة كل الأسلاك؟', 'Remove all cords?'), () => { cords = []; snd('unplug'); draw(); }); if (cords.length && !confirm(tx('إزالة كل الأسلاك؟', 'Remove all cords?'))) return; cords = []; window.dispatchEvent(new Event('lab-clear')); snd('unplug'); save(); draw(); };
   $('drec').onclick = record;
   $('dall').onclick = () => { if (!S.power) return; const n = E.ins.length, keep = S.sw.slice(); bulk = true; for (let v = 0; v < (1 << n); v++) { E.ins.forEach((x, k) => { S.sw[+x.slice(1) - 1] = (v >> (n - 1 - k)) & 1; }); R = evaluate(S, J, cords); R = evaluate(S, J, cords); record(); } bulk = false; S.sw = keep; R = evaluate(S, J, cords); draw(); if (window.XLABR) window.XLABR.snapAs(['جدول الصدق لكل الحالات', 'Truth table for all combinations']); };
   $('drst').onclick = () => { rows = rows.filter(r => r.e !== E.id); save(); table(); if (window.XLABR) window.XLABR.onClear(); };

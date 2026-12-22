@@ -353,3 +353,20 @@ const hzUnit = r => (r && r.dial.m === 'hz' ? (r.read < 2000 ? 'Hz' : 'kHz') : r
 const api = {hzUnit, PARTS, LED_VF, DIAL, DIALS, BJT, solve, tran, needsTran, wave, nodesOf, nT, dmmText, LED_MAX, setPins: f => { pinsHook = f; }, setLinks: f => { linksHook = f; }};
 if (typeof module !== 'undefined') module.exports = api; else root.VLAB = api;
 })(this);
+
+/* Questions asked inside the page. In an exam a browser dialog (confirm, prompt) closes the full screen, and the exam page
+   counts that as leaving the exam; these boxes do not. LABASK.yes(text, cb) and LABASK.value(label, current, cb). */
+if (typeof window !== 'undefined') window.LABASK = (() => {
+  const T = (a, e) => (document.documentElement.dataset.lang === 'en' ? e : a);
+  const open = (html, done) => {
+    const d = document.createElement('div'); d.className = 'xlock labask'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+    d.innerHTML = `<form style="background:#12303d;color:#fff;border-radius:16px;padding:18px;max-width:420px;font-size:17px;line-height:1.7">${html}<div style="display:flex;gap:10px;margin-top:14px"><button type="submit" style="flex:1;font:inherit;font-weight:700;min-height:46px;border:0;border-radius:10px;background:#1f7a4d;color:#fff;cursor:pointer">${T('موافق', 'OK')}</button><button type="button" data-no style="flex:1;font:inherit;font-weight:700;min-height:46px;border:1px solid #7a93a3;border-radius:10px;background:transparent;color:#fff;cursor:pointer">${T('رجوع', 'Back')}</button></div></form>`;
+    const close = () => d.remove(); d.querySelector('[data-no]').onclick = close; d.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    d.querySelector('form').onsubmit = e => { e.preventDefault(); const i = d.querySelector('input'), v = i && i.value; close(); done(v); };
+    document.body.appendChild(d); const f = d.querySelector('input') || d.querySelector('[type=submit]'); f.focus(); if (f.select) f.select();
+  };
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  return {yes: (text, cb) => open(`<div>${esc(text)}</div>`, cb),
+    value: (label, cur, cb) => open(`<label>${esc(label)}<input type="text" inputmode="decimal" dir="ltr" autocomplete="off" value="${+cur}" style="display:block;width:100%;box-sizing:border-box;margin-top:8px;font:inherit;font-size:22px;padding:8px;border-radius:8px;border:1px solid #7a93a3;background:#0c2530;color:#fff"></label>`,
+      v => { v = String(v).replace(/[\u0660-\u0669]/g, c => c.charCodeAt(0) - 0x660).replace(/[,\u066B]/g, '.').trim(); if (v !== '' && isFinite(+v)) cb(+v); })};
+})();
