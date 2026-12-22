@@ -118,3 +118,6 @@ textarea{width:100%;font:inherit;font-size:15.5px;color:var(--ink);background:va
 #acc .accb{gap:5px}
 
 .sso-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.sso-g .sso{justify-content:center;gap:8px;color:var(--ink);border-color:var(--line);background:var(--pet2)}.sso-g .sso:hover{border-color:var(--cu)}.sso-n{font-size:13px;color:var(--mute);margin:8px 0 0;text-align:center}
+
+/* phones: 16px fields, so iPhone does not zoom in on focus */
+@media (max-width:760px){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea{font-size:16px!important}}

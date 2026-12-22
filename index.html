@@ -60,6 +60,7 @@ a{color:inherit}h2{font-size:clamp(28px,3.6vw,40px);line-height:1.1;margin:0 0 8
 html{scroll-padding-top:72px;scroll-behavior:smooth}
 @media print{nav,.cta,.copy{display:none!important}.hero,#videos{background:#fff!important;color:#000!important}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media (max-width:760px){input[type=search],input[type=text],input[type=email],select,textarea{font-size:16px!important}}
 </style>
 </head>
 <body>
@@ -123,7 +124,7 @@ nav .links{flex:1 1 100%;min-width:0}
 <nav><div class="wrap">
   <a class="me hub-brand" href="/" style="color:#fff;text-decoration:none"><img src="/icons/icon-192.png" width="36" height="36" alt=""><span><strong dir="rtl">بوابة الهندسة الكهربائية</strong><small dir="ltr">Electrical Engineering Hub</small></span></a>
   <form class="hub-top-search" role="search" action="/hub/" method="get"><input type="search" name="q" required maxlength="150" aria-label="البحث الهندسي الشامل / Engineering search" placeholder="ابحث في القوانين والمختبرات والمشاريع…"><button type="submit"><span lang="ar">بحث</span><span lang="en">Search</span></button></form>
-  <button id="acct" type="button" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg> <span class="mt" id="acctl"><span lang="ar">دخول / اشتراك</span><span lang="en">Sign in / Join</span></span></button>
+  <button id="acct" type="button" aria-haspopup="dialog" aria-label="الحساب / Account"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg> <span class="mt" id="acctl"><span lang="ar">دخول / اشتراك</span><span lang="en">Sign in / Join</span></span></button>
   <button id="mode" type="button" aria-label="Day or night mode"></button>
   <button id="lang" type="button" aria-label="Switch language">English</button>
   <button id="menu" type="button" aria-expanded="false" aria-controls="navlinks" aria-label="Menu">☰ <span class="mt"><span lang="ar">القائمة</span><span lang="en">Menu</span></span></button>
@@ -148,7 +149,7 @@ nav .links{flex:1 1 100%;min-width:0}
       <div class="ddm lm" id="ddm3" hidden></div></div>
   </div>
 </div></nav>
-<script src="/assets/sitenav.js?v=81d07e33"></script>
+<script src="/assets/sitenav.js?v=ce454f99"></script>
 <script>(()=>{const input=document.querySelector('.hub-top-search input');const sync=()=>{input.placeholder=document.documentElement.lang==='en'?'Search laws, labs, projects…':'ابحث في القوانين والمختبرات والمشاريع…'};sync();new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})})();</script>
 
 <style>

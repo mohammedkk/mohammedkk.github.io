@@ -59,7 +59,7 @@ function html(home) {
     ? `<div class="nsub"><button class="ddb" type="button" aria-expanded="false">${bi(m.ar, m.en)} <span aria-hidden="true">▾</span></button><div class="ddm" hidden>${m.items.map(([h, a, e]) => `<a href="${h}">${bi(a, e)}</a>`).join("")}</div></div>`
     : `<a href="${m.href}"${m.about ? " data-about" : ""}>${bi(m.ar, m.en)}</a>`).join("");
 }
-const CSS = `.snav{background:var(--pet,#0b4f6c);border-top:1px solid rgba(255,255,255,.14);color:#fff;position:relative;z-index:30}
+const CSS = `@media (max-width:760px){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea{font-size:16px!important}}.snav{background:var(--pet,#0b4f6c);border-top:1px solid rgba(255,255,255,.14);color:#fff;position:relative;z-index:30}
 .snav .sw{max-width:1100px;margin:auto;display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:thin;padding:2px max(2vw,10px)}
 .snav a,.snav .ddb{flex:none;font:inherit;font-size:14.5px;font-weight:700;color:#fff;background:transparent;border:0;padding:9px 11px;border-radius:6px;text-decoration:none;cursor:pointer;white-space:nowrap;opacity:.95}
 .snav a:hover,.snav .ddb:hover,.snav .ddb[aria-expanded=true],.snav .cur{background:rgba(255,255,255,.16);opacity:1}
