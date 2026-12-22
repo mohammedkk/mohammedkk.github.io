@@ -978,7 +978,10 @@ async function labScore(uid, email) {
   const r = {app, lab: Math.round(lab), done, points: Math.round(app + lab + done * 30)};
   // the level score card for lists (developer, teachers): labtime/{email} = {uid, app, lab, done, points}
   const me = firebase.auth().currentUser;
-  if (me && me.uid === uid) d.collection("labtime").doc(em).set(Object.assign({uid}, r, {at: firebase.firestore.FieldValue.serverTimestamp()})).catch(() => {});
+  // written only when the score changed, and at most once in 10 minutes (the free plan counts every write)
+  if (me && me.uid === uid) { const k = "mhk-score:" + uid, sig = [r.app, r.lab, r.done].join("|"); let was = {}; try { was = JSON.parse(localStorage.getItem(k) || "{}"); } catch (e) {}
+    if (was.s !== sig && Date.now() - (was.t || 0) > 600000) { const keep = v => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }; keep({s: sig, t: Date.now()});
+      d.collection("labtime").doc(em).set(Object.assign({uid}, r, {at: firebase.firestore.FieldValue.serverTimestamp()})).catch(() => keep({s: "", t: Date.now()})); } }
   return r;
 }
 const hms = s => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
