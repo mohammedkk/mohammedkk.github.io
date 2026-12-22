@@ -697,6 +697,9 @@ async function loadRoster(src) {
       const c = CLS.find(k => k.id === src) || {};
       l.forEach(m => { const em = lowE(m.email), p = P.get(em) || {}; if (em) my.all.set(em, {stage: c.stage || "", section: c.section || "", shift: c.shift || "", ...Object.fromEntries(Object.entries(p).filter(([, v]) => v)), name: p.name || m.name || em, uid: m.uid || p.uid || "", email: em, role: src === "@group" ? p.role || "" : "stu"}); }); }
   } catch (e) { if (R === my) { my.wait = false; my.err = e.code || String(e); drawRoster(); } return; }
+  // a profile may still say "user" for a student approved since; the public role card has the real role
+  if (src === "@group") await Promise.all([...my.all.values()].filter(x => x.role !== "stu").map(async x => { try { const d = await T.db.collection("roleOf").doc(await X.sha(x.email)).get(); if (d.exists && d.data().r) x.role = d.data().r; } catch (e) {}
+    if (x.role !== "stu") try { if ((await T.db.collection("approved").doc(x.email).get()).exists) x.role = "stu"; } catch (e) {} }));
   if (R !== my) return; my.wait = false; reTick(); drawRoster(); courseFor();
 }
 // the course list follows the year; a class brings its own course
