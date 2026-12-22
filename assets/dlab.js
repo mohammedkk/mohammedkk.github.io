@@ -329,7 +329,7 @@ EXPS.forEach(e => {
 /* ---------------- UI ---------------- */
 let S, E, cords = [], pick = null, selCord = -1, rows = [], R = null, last = 0, clkAcc = 0, viewK = 1, J = [];
 const init = () => ({power: 0, sw: Array(12).fill(0), ck: CLKS.map(() => 0), t: 0, p1: 0, p2: 0, tb: {tb14: '7410', tb16: '74153'}, out: {}});
-const save = () => store.set('mhk-dlab2', {cords, e: E.id, rows, tb: S.tb});
+const save = () => window.__mhkExam ? 0 : store.set('mhk-dlab2', {cords, e: E.id, rows, tb: S.tb});
 const jackXY = id => J.find(j => j.id === id);
 const lab = id => { const j = jackXY(id); if (!j) return id; if (j.blk) { const b = BLOCKS.find(x => x.id === j.blk); return `${b.title.split(' ')[0]} ${j.lab}`; } return j.n || j.lab || id; };
 function autoCords(pairs) { return pairs.map(p => p.slice()); }
@@ -409,6 +409,7 @@ function draw() {
   if (R && R.clash) st.push('⚠️ ' + tx('مخرجان موصولان معاً بقيمتين مختلفتين (تعارض).', 'Two outputs with different levels are tied together (clash).'));
   if (R && R.osc) st.push('⚠️ ' + tx('الدائرة تتذبذب ولا تستقر.', 'The circuit oscillates and does not settle.'));
   if (S.power) st.push(`<span dir="ltr">${E.ins.map(i => `${i}=${S.sw[+i.slice(1) - 1]}`).join(' ')} → ${E.outs.map(o => `${o}=${R ? R.val(o) ?? '·' : '·'}`).join(' ')}</span>`);
+  if (window.__mhkExam) st.splice(S.power ? 0 : 1);   // exam: no wiring or chip-supply hints
   $('dstat').innerHTML = st.map(x => `<span class="chip">${x}</span>`).join('');
 }
 function table() {
@@ -439,11 +440,48 @@ function tick(now) {
   }
   R = evaluate(S, J, cords); draw(); requestAnimationFrame(tick);
 }
+
+/* ---------------- exam mode ----------------
+   A clean board: nothing from earlier visits, no experiment, auto-wiring, checklist, truth table, hints or
+   "correct cord" sounds, nothing saved. The task is on top. "Submit the answer" runs every combination of the
+   task's inputs on S1…Sn, reads L1…Lk (floating = 0) and sends the output columns ("0110-0001") to the exam. */
+function examMode(T) {
+  window.__mhkExam = 1; cords = []; rows = []; S = init(); J = jacksFor(S);
+  E = Object.assign({}, EXPS[0], {id: 'exam', w: [], pw: 0, ins: [], outs: [], fx: null, setup: null, note: ['', '']});
+  const css = document.createElement('style');
+  css.textContent = `body.dexam>*:not(main):not(.xlock):not(script):not(style),body.dexam main>*:not(#dl),body.dexam label:has(#dexp),body.dexam #dauto,body.dexam #dnote,body.dexam .mgrid,body.dexam #prelab,body.dexam a{display:none!important}
+  body.dexam main{padding-top:6px}.xtask{position:sticky;top:0;z-index:20;background:#0f2633;color:#e6f3fb;border:1px solid #1f5068;border-radius:14px;padding:10px 12px;margin:0 0 8px;line-height:1.8}
+  .xtask button{font:inherit;font-weight:700;min-height:40px;padding:0 16px;border-radius:10px;border:0;background:#1f7a4d;color:#fff;cursor:pointer}.xlock{position:fixed;inset:0;z-index:99;background:rgba(8,20,28,.82);color:#fff;display:grid;place-items:center;font-size:22px;text-align:center;padding:20px}`;
+  document.head.appendChild(css); document.body.classList.add('dexam');
+  $('dl').insertAdjacentHTML('afterbegin', `<div class="xtask" dir="rtl"><b>📝 ${tx('مهمة الامتحان', 'Exam task')}:</b> ${xesc(T.ar)}
+    <div style="margin-top:6px"><button type="button" id="xsend">✅ ${tx('تسليم الجواب', 'Submit the answer')}</button></div></div>`);
+  addEventListener('blur', () => { try { parent.postMessage({t: 'mhk-sim-blur'}, location.origin); } catch (e) {} });
+  const check = () => {
+    if (!S.power) return null;
+    const keep = S.sw.slice(), n = T.n || 2, k = T.k || 1, cols = Array(k).fill('');
+    for (let v = 0; v < (1 << n); v++) {
+      for (let i = 0; i < n; i++) S.sw[i] = (v >> (n - 1 - i)) & 1;
+      const r = evaluate(S, J, cords);
+      for (let j = 0; j < k; j++) cols[j] += r.val('L' + (j + 1)) === 1 ? '1' : '0';
+    }
+    S.sw = keep; R = evaluate(S, J, cords);
+    return cols.join('-');
+  };
+  $('xsend').onclick = () => {
+    const v = check();
+    if (!confirm(v == null ? tx('اللوحة مطفأة (POWER)، فلا يمكن فحص الدائرة. تسليم المهمة دون جواب؟', 'The board is off (POWER), so the circuit cannot be checked. Submit without an answer?')
+      : tx('ستُفحص دائرتك الآن لكل تراكيب المداخل ويُسلَّم الجواب، ولا يمكن تعديله بعد التسليم. متابعة؟', 'Your circuit will be checked for every input combination and submitted; it cannot be changed afterwards. Go on?'))) return;
+    try { parent.postMessage({t: 'mhk-sim', id: T.id, v}, location.origin); } catch (e) {}
+    document.body.insertAdjacentHTML('beforeend', `<div class="xlock">🔒 ${tx('سُلِّم الجواب وقُفل المحاكي.', 'Answer submitted; the simulator is locked.')}</div>`);
+  };
+}
 document.addEventListener('DOMContentLoaded', () => {
   if (!$('dpanel')) return;
   S = init(); const d = store.get('mhk-dlab2', {}); E = EXPS.find(x => x.id === d.e) || EXPS[0]; rows = d.rows || []; if (d.tb) S.tb = d.tb;
   J = jacksFor(S); cords = (d.cords || []).filter(([a, b]) => jackXY(a) && jackXY(b));
   const qe = new URLSearchParams(location.search).get('e'); if (qe && EXPS.find(x => x.id === qe)) E = EXPS.find(x => x.id === qe);
+  // exam mode (الامتحان الأونلاين المدمج بالمحاكي): opened inside the exam page with ?exam=1&task=…
+  { const XQ = new URLSearchParams(location.search); let XT = null; try { XT = XQ.get('exam') && window.parent !== window ? JSON.parse(decodeURIComponent(escape(atob(XQ.get('task') || '')))) : null; } catch (e) {} if (XT) examMode(XT); }
   const warn = () => { snd('warn'); $('dstat').insertAdjacentHTML('afterbegin', `<span class="chip bad">🔒 ${tx('أطفئ POWER قبل تغيير الأسلاك أو الشرائح', 'Switch POWER off before changing cords or chips')}</span>`); };
   $('dpanel').addEventListener('pointerdown', e => {
     const t = e.target;

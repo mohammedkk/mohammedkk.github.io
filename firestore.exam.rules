@@ -361,17 +361,24 @@ service cloud.firestore {
           && request.resource.data.uid == uid
           && request.resource.data.name is string && request.resource.data.name.size() <= 80
           && request.resource.data.stage is string && request.resource.data.stage.size() <= 20
-          && request.resource.data.done == false && request.resource.data.exits == 0
-          && request.resource.data.ans.size() == 0;
+          && request.resource.data.joined == request.time
+          && request.resource.data.done == false && request.resource.data.exits is int && request.resource.data.exits == 0
+          && request.resource.data.ans is map && request.resource.data.ans.size() == 0;
         allow update: if mine() || (classOk() && request.auth.uid == uid
           && resource.data.done == false
           && ex().status in ['running', 'ended']
           && request.time < ex().startAt + duration.value((int(ex().dur) + int(resource.data.get('extra', 0))) * 60 + 600, 's')
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ans', 'exits', 'done', 'doneAt', 'ids', 'started', 'lastExit', 'forced', 'photo'])
-          && request.resource.data.ans is map && request.resource.data.ans.size() <= 200
+          && request.resource.data.ans is map && request.resource.data.ans.size() <= 214
           && request.resource.data.done is bool && request.resource.data.exits is int
-          && request.resource.data.exits >= resource.data.exits
-          && (!request.resource.data.done || request.resource.data.doneAt == request.time));
+          && request.resource.data.exits >= resource.data.exits && request.resource.data.exits <= 100000
+          && (!('ids' in request.resource.data) || (request.resource.data.ids is list && request.resource.data.ids.size() >= 1
+            && request.resource.data.ids.size() <= 214 && request.resource.data.ids.toSet().size() == request.resource.data.ids.size()))
+          && (!('forced' in request.resource.data) || request.resource.data.forced in ['', 'time', 'exits'])
+          && (!('photo' in request.resource.data) || request.resource.data.photo is bool)
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['started']) || request.resource.data.started == request.time)
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastExit']) || request.resource.data.lastExit == request.time)
+          && (!request.resource.data.done || ('ids' in request.resource.data && request.resource.data.doneAt == request.time)));
         allow delete: if mine();
       }
 
@@ -380,7 +387,10 @@ service cloud.firestore {
         allow read: if mine() || (classOk() && request.auth.uid == uid);
         allow create, update: if classOk() && request.auth.uid == uid && ex().status == 'hybrid'
           && request.resource.data.keys().hasOnly(['p', 'at'])
-          && request.resource.data.p is string && request.resource.data.p.size() < 30000;
+          && request.resource.data.at == request.time
+          && request.resource.data.p is string && request.resource.data.p.size() < 30000
+          && request.resource.data.p.matches('^EXR1:[A-Za-z0-9_-]+$')
+          && (resource == null || request.resource.data.p == resource.data.p);
         allow delete: if mine();
       }
 
@@ -390,7 +400,9 @@ service cloud.firestore {
         allow create, update: if classOk() && request.auth.uid == uid && ex().status == 'running'
           && exists(/databases/$(database)/documents/exams/$(sid)/att/$(uid))
           && request.resource.data.keys().hasOnly(['img', 'at'])
-          && request.resource.data.img is string && request.resource.data.img.size() < 900000;
+          && request.resource.data.at == request.time
+          && request.resource.data.img is string && request.resource.data.img.size() < 900000
+          && request.resource.data.img.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$');
         allow delete: if mine();
       }
     }
@@ -452,7 +464,8 @@ service cloud.firestore {
         && request.resource.data.name is string && request.resource.data.name.size() <= 80
         && request.resource.data.bio is string && request.resource.data.bio.size() <= 300
         && request.resource.data.handle is string && request.resource.data.handle.size() <= 20
-        && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() <= 90000));
+        && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() <= 90000
+          && (request.resource.data.photo == '' || request.resource.data.photo.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$'))));
       // The developer may migrate only this one field, after a matching private copy exists.
       allow update: if owner() && resource.data.keys().hasAny(['sno'])
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sno'])

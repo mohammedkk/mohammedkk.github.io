@@ -199,7 +199,42 @@ X.SIMBOARD = {A2: 100, A3: 220, A4: 500, A9: 1200, A10: 1200, A11: 1800, A12: 18
   B1: 4000, B2: 5000, B3: 6800, B4: 6800, B7: 8000, B9: 10000, B12: 12000, B13: 15000, B15: 18000, B16: 47000, B17: 56000};
 X.SIMLABS = {fund: {ar: "محاكي مختبر القياسات (الأسس)", en: "Measurements (fundamentals) simulator", url: "/vlab/fund/"}};
 const fmtOhm = v => v >= 1000 ? (v / 1000) + " kΩ" : v + " Ω";
+// DEL 003 (digital techniques): the student builds a combinational circuit on the board; on submitting, the simulator
+// runs every input combination on the switches and reads the LEDs, so the whole truth table is checked, not one row.
+X.SIMLABS.del003 = {ar: "محاكي لوحة التقنيات الرقمية DEL 003", en: "DEL 003 digital trainer simulator", url: "/vlab/del003/"};
+X.DIGT = [
+  {n: 2, o: ["F"], e: "F = A · B'", f: (a, b) => [a & !b]},
+  {n: 2, o: ["F"], e: "F = A' + B", f: (a, b) => [!a | b]},
+  {n: 2, o: ["F"], e: "F = (A + B) · (A · B)'", f: (a, b) => [a ^ b]},
+  {n: 2, o: ["F"], e: "F = A' · B' + A · B", f: (a, b) => [a === b]},
+  {n: 2, o: ["F"], e: "F = (A' · B)'", f: (a, b) => [!(!a & b)]},
+  {n: 3, o: ["F"], e: "F = A · B + C", f: (a, b, c) => [(a & b) | c]},
+  {n: 3, o: ["F"], e: "F = (A + B) · C'", f: (a, b, c) => [(a | b) & !c]},
+  {n: 3, o: ["F"], e: "F = A' · B + C", f: (a, b, c) => [(!a & b) | c]},
+  {n: 3, o: ["F"], e: "F = (A · B)' · C", f: (a, b, c) => [!(a & b) & c]},
+  {n: 3, o: ["F"], e: "F = A · B' + B · C'", f: (a, b, c) => [(a & !b) | (b & !c)]},
+  {n: 3, o: ["F"], e: "F = A ⊕ B ⊕ C", f: (a, b, c) => [a ^ b ^ c]},
+  {n: 3, o: ["F"], e: "F = A · B + B · C + A · C", f: (a, b, c) => [(a & b) | (b & c) | (a & c)]},
+  {n: 3, o: ["F"], e: "F = (A + C) · (B' + C)", f: (a, b, c) => [(a | c) & (!b | c)]},
+  {n: 2, o: ["S", "C"], ar: "جامعاً نصفياً: المجموع S والحمل C", f: (a, b) => [a ^ b, a & b]},
+  {n: 3, o: ["S", "Cout"], ar: "جامعاً كاملاً: المدخل الثالث C هو الحمل الداخل Cin، والمخرجان المجموع S والحمل الخارج Cout", f: (a, b, c) => [a ^ b ^ c, (a & b) | (c & (a ^ b))]},
+  {n: 2, o: ["D", "Bo"], ar: "طارحاً نصفياً (A − B): الفرق D والاستلاف Bo", f: (a, b) => [a ^ b, !a & b]},
+  {n: 2, o: ["A>B", "A=B", "A<B"], ar: "مقارناً أحادي البت بثلاثة مخارج", f: (a, b) => [a & !b, a === b, !a & b]},
+  {n: 2, o: ["Y0", "Y1", "Y2", "Y3"], ar: "مفككَ شفرة من 2 إلى 4 (المخرج Yi يكون 1 عندما يساوي AB العدد i)", f: (a, b) => [!a & !b, !a & b, a & !b, a & b]},
+  {n: 3, o: ["Y"], ar: "مُجمِّعاً 2×1: المدخل A هو خط الاختيار، وB هو I0، وC هو I1 (Y = I0 عندما A = 0، وY = I1 عندما A = 1)", f: (a, b, c) => [a ? c : b]},
+  {n: 3, o: ["P"], ar: "مولّد تماثل زوجي لثلاثة بتات A وB وC (P يجعل عدد الآحاد الكلي زوجياً)", f: (a, b, c) => [a ^ b ^ c]}];
+X.digBits = (t) => { const cols = t.o.map(() => ""); for (let v = 0; v < (1 << t.n); v++) { const x = [...Array(t.n)].map((_, i) => (v >> (t.n - 1 - i)) & 1); t.f(...x).forEach((y, j) => cols[j] += y ? "1" : "0"); } return cols.join("-"); };
+const digSpec = (p, seed) => {
+  const r = X.rng("sim:" + seed), order = X.shuffle(X.DIGT.map((_, i) => i), r), out = [];
+  for (let i = 0; i < Math.min(12, p.sim.k); i++) {
+    const t = X.DIGT[order[i % order.length]], ins = ["A", "B", "C"].slice(0, t.n), sws = ins.map((x, k) => `${x} على المفتاح S${k + 1}`).join("، "), leds = t.o.map((x, k) => `${x} على الثنائي L${k + 1}`).join("، ");
+    out.push({id: "sim-" + (i + 1), kd: "dig", lab: "del003", m: "dig", n: t.n, k: t.o.length, u: "", a: X.digBits(t),
+      ar: `ابنِ على لوحة DEL 003 دائرةً تنفّذ ${t.e ? `الدالة ${t.e}` : t.ar}، مستعملاً شرائح اللوحة. المداخل: ${sws}. المخارج: ${leds}. غذِّ كل شريحة تستعملها (VCC وGND) وشغّل POWER. عند التسليم تُفحص دائرتك تلقائياً لكل تراكيب المداخل.`});
+  }
+  return out;
+};
 X.simSpec = (p, seed) => {
+  if (p && p.sim && p.sim.k && p.sim.lab === "del003") return digSpec(p, seed);
   if (!p || !p.sim || !p.sim.k || p.sim.lab !== "fund") return [];
   const r = X.rng("sim:" + seed), pick = a => a[Math.floor(r() * a.length)];
   const ids = Object.keys(X.SIMBOARD), R = id => X.SIMBOARD[id], nm = id => `${fmtOhm(R(id))} [${id}]`;
@@ -224,8 +259,8 @@ X.simSpec = (p, seed) => {
   }
   return out;
 };
-X.simItems = (p, seed) => X.simSpec(p, seed).map(t => ({id: t.id, ty: "sim", c: "p", d: 2, x: 0, task: {id: t.id, lab: t.lab, m: t.m, u: t.u, ar: t.ar}}));
-X.simKeys = (p, seed) => Object.fromEntries(X.simSpec(p, seed).map(t => [t.id, {id: t.id, ty: "num", a: +t.a.toFixed(4), tol: 5, u: t.u, c: "p", t: "🖥️ على المحاكي: " + t.ar}]));
+X.simItems = (p, seed) => X.simSpec(p, seed).map(t => ({id: t.id, ty: "sim", c: "p", d: 2, x: 0, task: {id: t.id, lab: t.lab, m: t.m, u: t.u, ar: t.ar, n: t.n, k: t.k}}));
+X.simKeys = (p, seed) => Object.fromEntries(X.simSpec(p, seed).map(t => [t.id, t.m === "dig" ? {id: t.id, ty: "txt", k: "bits", a: t.a, c: "p", t: "🖥️ على المحاكي: " + t.ar} : {id: t.id, ty: "num", a: +t.a.toFixed(4), tol: 5, u: t.u, c: "p", t: "🖥️ على المحاكي: " + t.ar}]));
 X.pracKey = (p, seed, photoOk) => { const sk = X.simKeys(p, seed), s = X.pracSpec(p, seed); if (!s) return sk;
   return {...sk, "prac-R": {id: "prac-R", ty: "num", a: s.rm, tol: s.tol}, "prac-X": {id: "prac-X", ty: "num", a: photoOk === false ? 1e12 : s.target, tol: s.tol}}; };
 // circuit drawings (left-to-right, colours follow the text colour)

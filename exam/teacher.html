@@ -121,9 +121,9 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 </div><p class="lead" id="p-exp" style="margin:8px 0 0"></p></div>
 <div class="card" id="sx-card" style="margin:14px 0 0;padding:14px;border-color:#1f5f8a"><label style="flex-direction:row;align-items:center;gap:10px;font-size:16px"><input type="checkbox" id="sx-on" style="width:22px;height:22px"> <span lang="ar">③ الامتحان الأونلاين المدمج بالمحاكي</span><span lang="en">③ Online exam built into the simulator</span></label>
 <p class="lead" style="margin:6px 0 10px"><span lang="ar">يؤدي الطالب، من البيت أو من المختبر، مهامّ عملية داخل المحاكي في وضع الامتحان: لا توصيل تلقائي، ولا خطوات، ولا شرح. يبني الدائرة ويضبط الأجهزة بنفسه، ثم يضغط «تسليم الجواب» فتُرسل قراءة الجهاز إلى الامتحان مباشرة ويُقفل المحاكي وينتقل إلى السؤال التالي. لكل طالب قيم مختلفة من قيم لوحة المختبر، والتصحيح تلقائي بسماحية ±5%. يحتاج اتصالاً بالإنترنت.</span><span lang="en">From home or the lab, students do practical tasks inside the simulator in exam mode: no auto-wiring, no steps, no hints. They build the circuit and set the instruments, then press "Submit the answer": the meter reading goes straight to the exam, the simulator locks and the next question opens. Each student gets different values from the lab board; marking is automatic at ±5 %. Needs internet.</span></p>
-<div class="row" id="sx-box"><label><span lang="ar">المحاكي</span><span lang="en">Simulator</span><select id="sx-lab"><option value="fund">مختبر القياسات (الأسس الكهربائية)</option><option value="del003" disabled>مختبر التقنيات الرقمية DEL 003 (قريباً)</option></select></label>
+<div class="row" id="sx-box"><label><span lang="ar">المحاكي</span><span lang="en">Simulator</span><select id="sx-lab"><option value="fund">مختبر القياسات (الأسس الكهربائية)</option><option value="del003">مختبر التقنيات الرقمية (لوحة DEL 003)</option></select></label>
 <label><span lang="ar">عدد مهامّ المحاكي</span><span lang="en">Simulator tasks</span><input type="number" id="sx-k" value="3" min="1" max="12"></label></div>
-<p class="note" style="margin:8px 0 0"><span lang="ar">أنواع المهامّ (تتنوّع بين الطلاب): قياس مقاومة، مقاومة التوالي، مقاومة التوازي، تيار مقاومة بقانون أوم، جهد مقسِّم الجهد، تيار فرع في دائرة توازٍ. مهمة المحاكي تُحسب سؤالاً عملياً: وقتها أربعة أضعاف وقت السؤال النظري.</span><span lang="en">Task kinds (mixed between students): one resistance, series, parallel, Ohm's-law current, divider voltage, branch current. Each counts as a practical question (four times the theory time).</span></p></div>
+<p class="note" style="margin:8px 0 0"><span lang="ar">أنواع المهامّ (تتنوّع بين الطلاب): في مختبر القياسات: قياس مقاومة، مقاومة التوالي، مقاومة التوازي، تيار مقاومة بقانون أوم، جهد مقسِّم الجهد، تيار فرع في دائرة توازٍ. في مختبر التقنيات الرقمية: بناء دالة منطقية أو دائرة (جامع، طارح، مقارن، مفكك شفرة، مُجمِّع، مولّد تماثل) على لوحة DEL 003، وتُفحص الدائرة تلقائياً لكل تراكيب المداخل. مهمة المحاكي تُحسب سؤالاً عملياً: وقتها أربعة أضعاف وقت السؤال النظري.</span><span lang="en">Task kinds (mixed between students): one resistance, series, parallel, Ohm's-law current, divider voltage, branch current. Each counts as a practical question (four times the theory time).</span></p></div>
 <div style="margin-top:14px"><b style="font-size:14.5px"><span lang="ar">طريقة الاتصال</span><span lang="en">Connection</span></b>
 <div class="chk" style="margin-top:8px"><label><input type="radio" name="mode" value="both" checked> <span lang="ar">🔀 كلاهما (يُنصح به): من عنده إنترنت تصلك إجاباته تلقائياً، ومن ليس عنده يعرض لك باركود نتيجته</span><span lang="en">🔀 Both (recommended): students with internet are sent automatically, others show you a result code</span></label>
 <label><input type="radio" name="mode" value="on"> <span lang="ar">🌐 بالإنترنت: متابعة مباشرة وتصحيح فوري</span><span lang="en">🌐 Online: live tracking and instant marking</span></label>
@@ -253,7 +253,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 
 <script src="/exam/lib/qrcode.min.js"></script>
 <script src="/exam/lib/jsQR.min.js"></script>
-<script src="/exam/exam-core.js?v=496549ea"></script>
+<script src="/exam/exam-core.js?v=8e898ac1"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=5dcb98a5"></script>
@@ -262,7 +262,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <script src="/assets/bell.js?v=bd342047"></script>
 <script src="/exam/courses.js?v=f1a02080"></script>
 <script src="/exam/profile-lists.js?v=361ddffa"></script>
-<script src="/exam/teacher.js?v=791933cf"></script>
+<script src="/exam/teacher.js?v=d612a564"></script>
 <script src="/exam/owner-live.js?v=5bbdeb81"></script>
 <script src="/exam/teacher-ui.js?v=29c25438"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
