@@ -446,8 +446,8 @@ function mineUI() {
         // accepting a member also verifies the account as a student of this teacher (if it isn't verified yet)
         box.querySelectorAll("[data-macc]").forEach(b => b.onclick = async () => { const [ci, mi] = b.dataset.macc.split("|"), md = m.docs.find(d => d.id === mi), x = md ? md.data() : {};
           await T.db.collection("classes").doc(ci).collection("members").doc(mi).update({status: "approved"});
-          const had = x.email ? await T.db.collection("approved").doc(x.email).get().then(d => d.exists).catch(() => true) : true;
-          if (!had) await T.db.collection("approved").doc(x.email).set({name: x.name || "", email: x.email, stage: c.stage || "", by: lowE(T.user.email), via: "class", classId: ci, memberUid: mi, at: firebase.firestore.FieldValue.serverTimestamp()}).catch(() => {});
+          // create only: if the student is already verified the write is refused (an update), which is fine
+          if (x.email) await T.db.collection("approved").doc(x.email).set({name: x.name || "", email: x.email, stage: c.stage || "", by: lowE(T.user.email), via: "class", classId: ci, memberUid: mi, at: firebase.firestore.FieldValue.serverTimestamp()}).catch(() => {});
           drawClasses(); });
         // the student's mark sheet for this class (the class teacher and the owner may read it)
         box.querySelectorAll("[data-msheet]").forEach(b => b.onclick = async () => { const [ci, mi] = b.dataset.msheet.split("|"), md = m.docs.find(d => d.id === mi), x = md ? md.data() : {};
@@ -470,7 +470,9 @@ function mineUI() {
     const name = $("cl-name").value.trim(), sj = subjects.find(s => s.id === $("cl-subj").value);
     if (!name || !sj) return say(bi("اكتب اسم الكلاس واختر مادته (سجّل مادة أولاً إن لم توجد).", "Type a class name and choose its subject."));
     const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), v => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[v % 32]).join("");
-    try { await T.db.collection("classes").add({name: name.slice(0, 60), subjectId: sj.id, subjectName: sj.name, code, ownerEmail: em, teacher: T.tname || em, at: firebase.firestore.FieldValue.serverTimestamp()});
+    try { const ref = await T.db.collection("classes").add({name: name.slice(0, 60), subjectId: sj.id, subjectName: sj.name, code, ownerEmail: em, teacher: T.tname || em, at: firebase.firestore.FieldValue.serverTimestamp()});
+      // announce the new class to every verified student (bell notification "join?"); the teacher still accepts each request
+      await T.db.collection("classFeed").doc(ref.id).set({name: name.slice(0, 60), subjectName: sj.name, teacher: T.tname || em, ownerEmail: em, code, at: firebase.firestore.FieldValue.serverTimestamp()}).catch(e => console.warn("feed", e.code || e));
       $("cl-name").value = ""; say(bi(`أُنشئ الكلاس. رمز الانضمام: <b dir="ltr">${code}</b>`, `Class created. Join code: <b dir="ltr">${code}</b>`), true); drawClasses(); } catch (e) { say(esc(e.code || String(e))); }
   };
   drawSubjects().then(drawClasses);

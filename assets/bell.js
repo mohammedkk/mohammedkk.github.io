@@ -109,7 +109,7 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
   const setMe = (label, photo) => { ME = {label: label || ME.label, photo: photo || ""}; if (SU) ls.set("mhk-me:" + low(SU.email), ME); paint(); };
 
   /* ---------- the bell ---------- */
-  let bell = null, panel = null, items = [], count = 0, EU = null, linked = false;
+  let bell = null, panel = null, items = [], count = 0, EU = null, linked = false, EXDB = null, EXU = null;
   function placeBell() {
     if (!SU) { if (bell) bell.remove(); bell = null; return; }
     const acc = $("acc"), acct = $("acct"), host = acc || acct; if (!host) return;
@@ -137,12 +137,12 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
     try { const n = new Notification(title, opt); n.onclick = () => { focus(); location.href = it.url; }; } catch (e) {}
   }
   // the three sources each keep their list; together they make the bell
-  const SRC = {chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: []};
+  const SRC = {chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: [], feed: [], creq: [], add: []};
   const t0 = x => x && x.toMillis ? x.toMillis() : 0;
   const PRIMED = {};   // a source rings only from its second reading on: what was already waiting shows as a count, without a burst of sounds
   function merge(src) {
     const old = new Set(items.filter(i => i.nw).map(i => i.key)), loud = !src || PRIMED[src]; if (src) PRIMED[src] = true;
-    items = [].concat(SRC.chat, SRC.mark, SRC.cls, SRC.rank, SRC.grp, SRC.req, SRC.sim, SRC.upd).sort((a, b) => b.at - a.at);
+    items = [].concat(SRC.chat, SRC.mark, SRC.cls, SRC.rank, SRC.grp, SRC.req, SRC.sim, SRC.upd, SRC.feed, SRC.creq, SRC.add).sort((a, b) => b.at - a.at);
     const fresh = items.filter(i => i.nw && !old.has(i.key));
     count = items.filter(i => i.nw).reduce((a, i) => a + (i.n || 1), 0);
     placeBell();
@@ -161,12 +161,38 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
           title: (p.name || (en() ? "New message" : "رسالة جديدة")) + (n > 1 ? ` (${n})` : ""), body: c.last || "",
           url: "/account.html" + (p.handle ? "?chat=" + encodeURIComponent(p.handle) : "") + "#me-chat"}; })).then(a => a.filter(Boolean));
       merge("chat"); }, () => {}));
-    un.push(db.collection("examResults").doc(eu.uid).collection("r").orderBy("at", "desc").limit(20).onSnapshot(q => {
+    const CN = {};
+    const clsName = cid => !cid ? Promise.resolve("") : CN[cid] || (CN[cid] = db.collection("classes").doc(cid).get().then(c => c.exists ? c.data().name || "" : "").catch(() => ""));
+    un.push(db.collection("examResults").doc(eu.uid).collection("r").orderBy("at", "desc").limit(20).onSnapshot(async q => {
       const seen = ls.get("exam-seen-msgs", {});
-      SRC.mark = q.docs.map(d => { const r = d.data(), t = r.title || {}; const nm = (en() ? t.en : t.ar) || t.ar || t.en || "";
-        return {key: "m:" + d.id, nw: !seen[d.id], at: t0(r.at), em: "📝", title: (en() ? "New mark" : "درجة جديدة") + (nm ? ": " + nm : ""),
-          body: `${r.from ? (en() ? "From " : "من ") + r.from + " · " : ""}${r.mark ?? "—"} / ${r.weight ?? "—"}`, url: "/account.html#me-msgs"}; }).filter(i => i.nw);
+      SRC.mark = (await Promise.all(q.docs.filter(d => !seen[d.id]).map(async d => { const r = d.data(), t = r.title || {}; const nm = (en() ? t.en : t.ar) || t.ar || t.en || "", cn = await clsName(r.classId);
+        return {key: "m:" + d.id, nw: true, at: t0(r.at), em: "📝",
+          title: en() ? `${r.from || "Your teacher"} sent your mark${cn ? " in " + cn : ""}` : `أرسل لك ${r.from ? "الأستاذ " + r.from : "أستاذك"} درجتك${cn ? " في كلاس " + cn : ""}`,
+          body: `${nm ? nm + " · " : ""}${r.mark ?? "—"} / ${r.weight ?? "—"}`, url: "/account.html#me-msgs"}; })));
       merge("mark"); }, () => {}));
+    // a new class opened by a teacher: every verified student hears of it (last 14 days) and may ask to join
+    un.push(db.collection("classFeed").orderBy("at", "desc").limit(15).onSnapshot(async q => {
+      const seen = ls.get("mhk-cf:" + eu.uid, {}), em = low(eu.email), since = Date.now() - 14 * 864e5;
+      SRC.feed = (await Promise.all(q.docs.map(async d => { const c = d.data();
+        if (seen[d.id] || low(c.ownerEmail) === em || t0(c.at) < since) return null;
+        const m = await db.collection("classes").doc(d.id).collection("members").doc(eu.uid).get().catch(() => null); if (m && m.exists) return null;
+        return {key: "f:" + d.id, nw: true, at: t0(c.at), em: "📢", cf: d.id, c,
+          title: en() ? `${c.teacher} opened a new class: ${c.name}` : `أنشأ الأستاذ ${c.teacher} كلاساً جديداً: ${c.name}`,
+          body: (c.subjectName ? (en() ? "Subject: " : "المادة: ") + c.subjectName + " · " : "") + (en() ? "Ask to join; the teacher accepts." : "اطلب الانضمام، والأستاذ يوافق."),
+          url: "/account.html", acts: [["cjoin", d.id, en() ? "Ask to join" : "طلب الانضمام"], ["chide", d.id, en() ? "Hide" : "إخفاء"]]}; }))).filter(Boolean);
+      merge("feed"); }, () => {}));
+    // (teacher) requests to join my classes, to accept or refuse from the bell
+    (async () => { try {
+      const em = low(eu.email); if (!(await db.collection("teachers").doc(em).get()).exists && !OWN.includes(em)) return;
+      const cs = await db.collection("classes").where("ownerEmail", "==", em).get(), per = {};
+      cs.docs.forEach(c => un.push(c.ref.collection("members").where("status", "==", "pending").onSnapshot(q => {
+        per[c.id] = q.docs.map(m => { const x = m.data();
+          return {key: "p:" + c.id + ":" + m.id, nw: true, at: t0(x.at), em: "🙋", cm: [c.id, m.id], x,
+            title: en() ? `${x.name} asks to join ${c.data().name}` : `${x.name} يطلب الانضمام إلى كلاس ${c.data().name}`, body: x.email || "", url: "/exam/teacher.html",
+            acts: [["cok", c.id + "|" + m.id, en() ? "Accept" : "قبول"], ["cno", c.id + "|" + m.id, en() ? "Refuse" : "رفض"]]}; });
+        SRC.creq = [].concat(...Object.values(per)); merge("creq"); }, () => {})));
+    } catch (e) {} })();
+    EXDB = db; EXU = eu;
     un.push(db.collectionGroup("members").where("uid", "==", eu.uid).onSnapshot(async q => {
       const k = "mhk-cls:" + eu.uid, first = ls.get(k, null) == null, seen = ls.get(k, {});
       if (first) { q.docs.forEach(d => seen[d.ref.parent.parent.id] = d.data().status); ls.set(k, seen); }
@@ -257,6 +283,13 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
           title: ok ? (en() ? `Simulator approved: ${r.simName || r.sim}` : `وافق المطوّر على المحاكي: ${r.simName || r.sim}`) : (en() ? `Simulator request declined: ${r.simName || r.sim}` : `لم يُوافَق على المحاكي: ${r.simName || r.sim}`),
           body: (en() ? "Group: " : "المجموعة: ") + (r.gname || ""), url: "/team/"}; }).filter(Boolean);
       merge("sim"); }, () => {}));
+    // added to a group (by the teacher, or by accepting): users/{uid}.groups grows
+    un.push(d.collection("users").doc(u.uid).onSnapshot(async x => { const gs = (x.data() || {}).groups || [], k = "mhk-gseen:" + u.uid, seen = ls.get(k, null);
+      if (seen == null) { ls.set(k, gs); return; }
+      SRC.add = (await Promise.all(gs.filter(g => !seen.includes(g)).map(async g => { const v = await d.collection("groups").doc(g).get().then(y => y.data() || {}).catch(() => ({}));
+        return {key: "a:" + g, nw: true, at: t0(v.at) || Date.now(), em: "👥", gid: g, title: en() ? `You were added to “${v.name || ""}”` : `أُضفت إلى مجموعة «${v.name || ""}»`,
+          body: v.byName ? (en() ? "By " : "بواسطة ") + v.byName : "", url: "/team/?g=" + g}; })));
+      merge("add"); }, () => {}));
     // the app was updated since my last visit
     fetch("/assets/version.json", {cache: "no-store"}).then(r => r.json()).then(v => { const k = "mhk-ver-seen", old = ls.get(k, null);
       if (old == null) { ls.set(k, v.n); return; }
@@ -269,6 +302,14 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
     const d = firebase.firestore(), FV = firebase.firestore.FieldValue, u = SU; if (!u) return;
     const em = low(u.email);
     try {
+      if (kind === "cjoin" || kind === "chide") { if (!EXDB || !EXU) return;
+        if (kind === "cjoin") { const p = await EXDB.collection("profiles").doc(EXU.uid).get().then(x => x.data() || {}).catch(() => ({}));
+          await EXDB.collection("classes").doc(id).collection("members").doc(EXU.uid).set({uid: EXU.uid, email: low(EXU.email), name: String(p.name || u.displayName || em).slice(0, 80), status: "pending", at: FV.serverTimestamp()}); }
+        const s = ls.get("mhk-cf:" + EXU.uid, {}); s[id] = 1; ls.set("mhk-cf:" + EXU.uid, s); SRC.feed = SRC.feed.filter(i => i.cf !== id); merge(); return; }
+      if (kind === "cok" || kind === "cno") { if (!EXDB) return; const [ci, mi] = id.split("|"), it = SRC.creq.find(i => i.cm && i.cm[0] === ci && i.cm[1] === mi), x = it ? it.x : {};
+        await EXDB.collection("classes").doc(ci).collection("members").doc(mi).update({status: kind === "cok" ? "approved" : "rejected"});
+        if (kind === "cok" && x.email) await EXDB.collection("approved").doc(x.email).set({name: x.name || "", email: x.email, stage: "", by: em, via: "class", classId: ci, memberUid: mi, at: FV.serverTimestamp()}).catch(() => {});
+        return; }
       if (kind === "ask" || kind === "skip") { const it = SRC.grp.find(i => i.key === "o:" + id), v = it && it.v || {};
         if (kind === "ask") {
           await d.collection("joinReqs").doc(id + "_" + u.uid).set({gid: id, gname: v.name || "", maker: v.maker || "", makerName: v.byName || "", uid: u.uid,
@@ -285,8 +326,9 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
     SRC.cls = []; if (EU) ls.set("mhk-rank-new:" + low(EU.email), []); SRC.rank = [];
     if (SU) { const a = ls.get("mhk-jr:" + SU.uid, {}); SRC.req.forEach(i => a[i.jr] = i.st); ls.set("mhk-jr:" + SU.uid, a);
       const b = ls.get("mhk-sr:" + SU.uid, {}); SRC.sim.forEach(i => b[i.sr] = i.st); ls.set("mhk-sr:" + SU.uid, b);
-      SRC.upd.forEach(i => ls.set("mhk-ver-seen", i.ver)); }
-    SRC.req = []; SRC.sim = []; SRC.upd = []; merge();
+      SRC.upd.forEach(i => ls.set("mhk-ver-seen", i.ver));
+      const g = ls.get("mhk-gseen:" + SU.uid, []); SRC.add.forEach(i => { if (!g.includes(i.gid)) g.push(i.gid); }); ls.set("mhk-gseen:" + SU.uid, g); }
+    SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.add = []; merge();
   }
   function drawPanel() {
     const perm = "Notification" in window ? Notification.permission : "na";
@@ -331,7 +373,7 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
     offBar();
     auth.onAuthStateChanged(async u => {
       if (!u && was) wipeKept(); was = !!u;
-      SU = u; if (stop) { stop(); stop = null; } SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; SRC.grp = []; SRC.req = []; SRC.sim = []; SRC.upd = []; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
+      SU = u; if (stop) { stop(); stop = null; } SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; SRC.grp = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.feed = []; SRC.creq = []; SRC.add = []; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
       if (!u) { placeBell(); return; }
       const em = low(u.email);
       const c = ls.get("mhk-me:" + em, null);

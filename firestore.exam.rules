@@ -166,6 +166,14 @@ service cloud.firestore {
         allow delete: if verified() && (request.auth.uid == uid || owner() || (teacher() && cl().ownerEmail == email()));
       }
     }
+    // A teacher's new class announced to every verified student (name, subject, teacher, join code); students ask to
+    // join with the code as usual and the teacher accepts each request.
+    match /classFeed/{cid} {
+      allow read: if verified();
+      allow create, update: if (owner() || teacher()) && request.resource.data.ownerEmail == email() && ownsClass(cid)
+        && request.resource.data.keys().hasOnly(['name', 'subjectName', 'teacher', 'ownerEmail', 'code', 'at']);
+      allow delete: if owner() || (teacher() && resource.data.ownerEmail == email());
+    }
     // A student lists the classes they belong to.
     match /{path=**}/members/{mid} {
       allow read: if verified() && resource.data.uid == request.auth.uid;
