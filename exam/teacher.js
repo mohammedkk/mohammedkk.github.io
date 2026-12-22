@@ -1327,7 +1327,10 @@ async function labTimeRow(btn, em, cols) {
 const REM_FIELDS = [["univ", "الجامعة"], ["college", "الكلية"], ["dept", "القسم"], ["spec", "التخصص"], ["stage", "المرحلة الدراسية"], ["section", "الشعبة"], ["shift", "نوع الدراسة (صباحي / مسائي)"]];
 function remMissing(p) {
   const m = [], nm = String(p.name || "").trim().replace(/\s+/g, " ");
-  if (nm.split(" ").length < 3) m.push(nm ? `الاسم الثلاثي (المسجّل حالياً: «${nm}»)` : "الاسم الثلاثي");
+  // the name as in official papers: three parts, in Arabic letters, and a person's name (not a title, a place or a nickname)
+  const odd = /\b(the|of|and|engineering|university|college|department|great|warrior|king|eng|student)\b|[:@\d_]/i.test(nm);
+  if (nm.split(" ").length < 3 || odd) m.push(nm ? `الاسم الثلاثي الحقيقي كما في الوثائق الرسمية (المسجّل حالياً: «${nm}»)` : "الاسم الثلاثي");
+  else if (/[A-Za-z]/.test(nm) && !/[\u0600-\u06FF]/.test(nm)) m.push(`كتابة الاسم الثلاثي بالحروف العربية كما في الوثائق الرسمية (المسجّل حالياً: «${nm}»)`);
   REM_FIELDS.forEach(([k, l]) => { if (!String(p[k] || "").trim()) m.push(l); });
   return m;
 }
@@ -1337,7 +1340,7 @@ const remHM = sec => { const m = Math.max(1, Math.round((sec || 0) / 60)), h = M
 // a message written for this one student: role and level, time in the app and in each lab, experiments done, and only the missing items
 function remText(p, miss, inf) {
   inf = inf || {};
-  const first = String(p.name || "").trim().split(/\s+/)[0] || "", SNv = window.SiteNav, use = inf.use || 0, lv = SNv && SNv.level ? SNv.level("stu", use) : null;
+  const nm0 = String(p.name || "").trim(), first = miss.some(x => /الاسم/.test(x)) ? "" : (nm0.split(/\s+/)[0] || ""), SNv = window.SiteNav, use = inf.use || 0, lv = SNv && SNv.level ? SNv.level("stu", use) : null;
   const ago = inf.seen ? (Date.now() - inf.seen) / 864e5 : 99, labs = (inf.labs || []).filter(l => l.total >= 60).sort((x, y) => y.total - x.total);
   const L = [];
   L.push(`السلام عليكم${first ? " " + first : ""}،`, `المطوّر يهديك تحياته، ويرحّب بك في بوابة الهندسة الكهربائية.`, "");
