@@ -1330,7 +1330,9 @@ function remMissing(p) {
   REM_FIELDS.forEach(([k, l]) => { if (!String(p[k] || "").trim()) m.push(l); });
   return m;
 }
-const remHM = sec => { const m = Math.round((sec || 0) / 60), h = Math.floor(m / 60), r = m % 60; return h ? `${h} ساعة${r ? ` و${r} دقيقة` : ""}` : `${m} دقيقة`; };
+const remN = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${many}`;
+const remHM = sec => { const m = Math.max(1, Math.round((sec || 0) / 60)), h = Math.floor(m / 60), r = m % 60, M = x => remN(x, "دقيقة واحدة", "دقيقتان", "دقائق", "دقيقة");
+  return h ? remN(h, "ساعة واحدة", "ساعتان", "ساعات", "ساعة") + (r ? " و" + M(r) : "") : M(m); };
 // a message written for this one student: role and level, time in the app and in each lab, experiments done, and only the missing items
 function remText(p, miss, inf) {
   inf = inf || {};
@@ -1341,7 +1343,7 @@ function remText(p, miss, inf) {
   L.push(`صفتك الحالية في التطبيق: طالب موثّق${lv ? `، ومستواك: ${lv.icon} ${lv.ar}` : ""}.`);
   if (use > 0) L.push(`مجموع وقتك في التطبيق حتى الآن: ${remHM(use * 60)}${ago < 1 ? "، وآخر نشاط لك اليوم" : ago < 2 ? "، وآخر نشاط لك أمس" : ""}.`);
   if (labs.length) { L.push(`وقتك في المختبرات:`);
-    labs.slice(0, 4).forEach(l => { const top = Object.values(l.exps || {}).filter(e => e && e.s >= 60 && e.t && !/صفحة المختبر/.test(e.t)).sort((x, y) => y.s - x.s).slice(0, 2);
+    labs.slice(0, 4).forEach(l => { const top = Object.values(l.exps || {}).filter(e => e && e.s >= 60 && e.t && !/صفحة المختبر|المحاكي الافتراضي/.test(e.t)).sort((x, y) => y.s - x.s).slice(0, 2);
       L.push(`• ${l.title}: ${remHM(l.total)}${top.length ? ` (أكثرها: ${top.map(e => `${e.t} ${remHM(e.s)}`).join("، ")})` : ""}`); }); }
   if (inf.done) L.push(`وأنجزت ${inf.done === 1 ? "تجربة واحدة" : inf.done === 2 ? "تجربتين" : inf.done + " تجارب"} وأشّرت عليها في صفحات المختبرات.`);
   L.push(use >= 60 && ago < 3 ? "استمرارك في استعمال التطبيق ملحوظ ومقدَّر، فواصل على هذا النحو."
