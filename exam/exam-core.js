@@ -57,12 +57,18 @@ X.digits = s => String(s ?? "").replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0)
 // typed text answers (bits, segment letters): spaces and separators ignored, case ignored; q.any = order does not matter
 X.normTxt = (s, any) => { let t = X.digits(s).replace(/[\s,\u060C;\-_.]/g, "").toUpperCase(); if (any) t = [...t].sort().join(""); return t; };
 X.gradeOne = (q, v) => {
-  if (v === undefined || v === null || v === "") return 0;
-  if (q.ty === "txt") return X.normTxt(v, q.any) === X.normTxt(q.a, q.any) ? 1 : 0;
-  if (q.ty === "num") { const x = parseFloat(X.digits(v).replace(",", ".")); if (!isFinite(x)) return 0;
-    const tol = q.tol != null ? q.tol : 2; const a = +q.a; return Math.abs(x - a) <= Math.abs(a) * tol / 100 + 1e-9 ? 1 : 0; }
-  if (q.ty === "tf") return (v === true || v === "true") === (q.a === true || q.a === "true") ? 1 : 0;
-  return +v === +q.a ? 1 : 0;
+  if (q.rejected || v === undefined || v === null || v === "" || !["string","number","boolean"].includes(typeof v)) return 0;
+  if (q.ty === "txt" && q.k === "bits" && /^sim-\d+$/.test(q.id || "")) return typeof v === "string" && v === q.a ? 1 : 0;
+  if (q.ty === "txt") return typeof v !== "boolean" && X.normTxt(v, q.any) === X.normTxt(q.a, q.any) ? 1 : 0;
+  if (q.ty === "num") { if (typeof v === "boolean") return 0; const raw = X.digits(v).trim().replace(",", ".");
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw)) return 0;
+    const x = Number(raw), a = Number(q.a), tol = q.tol != null ? Number(q.tol) : 2;
+    if (!Number.isFinite(x) || !Number.isFinite(a) || !Number.isFinite(tol) || tol < 0) return 0;
+    return Math.abs(x - a) <= Math.abs(a) * tol / 100 + 1e-9 ? 1 : 0; }
+  if (q.ty === "tf") { if (![true,false,"true","false"].includes(v) || ![true,false,"true","false"].includes(q.a)) return 0;
+    return (v === true || v === "true") === (q.a === true || q.a === "true") ? 1 : 0; }
+  if (typeof v === "boolean" || !/^(0|[1-9]\d*)$/.test(String(v))) return 0;
+  const i = Number(v); return Number.isSafeInteger(i) && i >= 0 && (!q.o || i < q.o.length) && i === Number(q.a) ? 1 : 0;
 };
 // split a result into practical and theory parts (q.c: "p" practical, "t" theory; practical items count as practical)
 X.gradeSplit = (keyMap, ids, ans) => { const o = {sP: 0, nP: 0, sT: 0, nT: 0};
@@ -84,6 +90,35 @@ ${cols.map((c, i) => `<rect x="${xs[i]}" y="${i === 0 ? 27 : 34}" width="13" hei
 <path d="M88 34 Q88 26 100 26 H118 Q124 34 136 34 H224 Q236 34 242 26 H260 Q272 26 272 34 V86 Q272 94 260 94 H242 Q236 86 224 86 H136 Q124 86 118 94 H100 Q88 94 88 86 Z" fill="url(#sh)"/></svg>`;
 };
 X.grade = (keyMap, ids, ans) => { let ok = 0; const per = ids.map(id => { const q = keyMap[id]; const s = q ? X.gradeOne(q, ans[id]) : 0; ok += s; return s; }); return {ok, n: ids.length, per}; };
+// Reconstruct the official paper on the teacher's device; never grade a client-provided denominator.
+X.assessPaper = (bank, cfg, seed, submittedIds, answers, photoOk) => {
+  if (!bank || !Array.isArray(bank.questions) || !Number.isInteger(cfg.n) || cfg.n < 1 || cfg.n > 200) return null;
+  const bankIds=bank.questions.map(q=>q.id); if(new Set(bankIds).size!==bankIds.length || bankIds.some(id=>typeof id!=="string" || !id.length || (["__proto__","constructor","prototype","prac-R","prac-X"].includes(id) || /^sim-\d+$/.test(id))))return null;
+  const ids = [...X.pracItems(cfg.prac, seed), ...X.makePaper(bank.questions, cfg.n, seed, cfg.filter, cfg.pr)].map(q => q.id);
+  if (!ids.length || ids.length > 214 || ids.some(id => typeof id !== "string" || !id.length || id.length > 180 || ["__proto__", "constructor", "prototype"].includes(id)) || new Set(ids).size !== ids.length) return null;
+  const km = Object.create(null); bank.questions.forEach(q => { km[q.id] = q; }); Object.assign(km, X.pracKey(cfg.prac, seed, photoOk));
+  const clean = Object.create(null); if (answers && typeof answers === "object" && !Array.isArray(answers)) ids.forEach(id => {
+    if (Object.prototype.hasOwnProperty.call(answers,id)) clean[id] = answers[id];
+  });
+  const matches = Array.isArray(submittedIds) && submittedIds.length === ids.length && ids.every((id,i) => submittedIds[i] === id);
+  return {ids, ans:clean, matches, ...X.grade(km, ids, clean), ...X.gradeSplit(km, ids, clean)};
+};
+// Validate untrusted QR/result transport before it reaches UI or grading. Online submissions are bound to the authenticated document UID.
+X.decodeResult = (txt, sid, authUid = "") => {
+  if (typeof txt !== "string" || txt.length > 31000 || !txt.startsWith("EXR1:")) return null;
+  let r; try { r = X.unpackObj(txt.slice(5)); } catch (_) { return null; }
+  const str = (s, n) => typeof s === "string" && s.length <= n;
+  if (!r || r.s !== sid || !str(r.nm,120) || !r.nm.trim() || !str(r.st,20) || !str(r.d,64) || !/^[A-Za-z0-9_-]+$/.test(r.d)
+      || !Array.isArray(r.i) || r.i.length < 1 || r.i.length > 214 || !Array.isArray(r.a) || r.a.length !== r.i.length
+      || !r.i.every(id => str(id,180) && id.length && !["__proto__","constructor","prototype"].includes(id))
+      || !r.a.every(a => a === null || (typeof a === "string" && a.length <= 500) || typeof a === "boolean" || (typeof a === "number" && Number.isFinite(a)))
+      || !Number.isSafeInteger(r.x) || r.x < 0 || r.x > 100000 || !["","time","exits"].includes(r.f || "")
+      || (r.u !== undefined && (!str(r.u,128) || (r.u && !/^[A-Za-z0-9_-]+$/.test(r.u)))) || (authUid && r.u !== authUid)) return null;
+  const ans = Object.create(null); r.i.forEach((id,k) => ans[id] = r.a[k]);
+  return {...r, ans, u: authUid || r.u || "", b: typeof r.b === "string" && /^[1-9]\d?$/.test(r.b) ? r.b : ""};
+};
+X.safeRaster = value => typeof value === "string" && value.length <= 900000 && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value) ? value : "";
+
 
 // ---------- AES-GCM ----------
 X.importKey = async k => crypto.subtle.importKey("raw", X.unb64u(k), "AES-GCM", false, ["decrypt", "encrypt"]);
@@ -262,7 +297,7 @@ X.simSpec = (p, seed) => {
 X.simItems = (p, seed) => X.simSpec(p, seed).map(t => ({id: t.id, ty: "sim", c: "p", d: 2, x: 0, task: {id: t.id, lab: t.lab, m: t.m, u: t.u, ar: t.ar, n: t.n, k: t.k}}));
 X.simKeys = (p, seed) => Object.fromEntries(X.simSpec(p, seed).map(t => [t.id, t.m === "dig" ? {id: t.id, ty: "txt", k: "bits", a: t.a, c: "p", t: "🖥️ على المحاكي: " + t.ar} : {id: t.id, ty: "num", a: +t.a.toFixed(4), tol: 5, u: t.u, c: "p", t: "🖥️ على المحاكي: " + t.ar}]));
 X.pracKey = (p, seed, photoOk) => { const sk = X.simKeys(p, seed), s = X.pracSpec(p, seed); if (!s) return sk;
-  return {...sk, "prac-R": {id: "prac-R", ty: "num", a: s.rm, tol: s.tol}, "prac-X": {id: "prac-X", ty: "num", a: photoOk === false ? 1e12 : s.target, tol: s.tol}}; };
+  return {...sk, "prac-R": {id: "prac-R", ty: "num", a: s.rm, tol: s.tol}, "prac-X": {id: "prac-X", ty: "num", a: s.target, tol: s.tol, rejected: photoOk === false}}; };
 // circuit drawings (left-to-right, colours follow the text colour)
 X.circuitSVG = sp => {
   const R = (x, y, lbl, vert) => vert ? `<path d="M${x} ${y}v8l-12 6 24 12-24 12 24 12-24 12 24 12-12 6v8" fill="none"/><text x="${x - 20}" y="${y + 50}" font-size="16" text-anchor="end" stroke="none" fill="currentColor" font-weight="700">${lbl}</text>`
@@ -299,3 +334,4 @@ X.roleCard = async (db, em, r) => { em = String(em || "").trim().toLowerCase(); 
 X.acadYear = (d = new Date()) => { d = d && d.toDate ? d.toDate() : new Date(d); const y = d.getFullYear(), s = d.getMonth() >= 8 ? y : y - 1; return `${s}-${s + 1}`; };
 window.EXAM = X;
 })();
+
