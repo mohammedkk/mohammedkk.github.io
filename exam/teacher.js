@@ -410,7 +410,7 @@ async function openProfile(uid, em) {
 function basicCard(em) {
   em = lowE(em || ""); const r = (T.urows || []).find(x => x.em === em) || {em, name: "", seen: 0, use: 0, role: "sub"};
   const RL = {own: bi("المطور", "Developer"), tch: bi("أستاذ", "Teacher"), stu: bi("طالب", "Student"), sub: bi("مستخدم", "User"), ban: bi("محظور", "Banned")};
-  const sub = (T.subs || {})[em], lv = (r.role === "stu" || r.role === "tch") && SN() ? SN().levelBadge(r.role, r.use) : "";
+  const sub = (T.subs || {})[em], lv = (r.role === "stu" || r.role === "tch") && SN() ? SN().levelBadge(r.role, r.score) : "";
   const old = $("mhk-basic"); if (old) old.remove();
   document.body.insertAdjacentHTML("beforeend", `<div id="mhk-basic" style="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px">
   <div class="card" style="max-width:420px;width:100%;margin:0;position:relative">
@@ -447,7 +447,8 @@ function usersUI() {
       const fix = (q, col) => q.docs.forEach(d => { const n = PN.em[d.id]; if (n && d.data().name !== n) T.db.collection(col).doc(d.id).update({name: n}).catch(() => {}); });
       fix(ap, "approved"); fix(tc, "teachers");
       try { const td = await T.db.collection("teacherDir").get(); fix(td, "teacherDir"); } catch (e) {}
-      rows = us.docs.map(d => { const x = d.data(), em = lowE(x.email); return {em, name: PN.em[em] || x.name || "", uid: (PN.uid || {})[em] || "", seen: x.lastSeen ? x.lastSeen.toMillis() : 0, use: x.usageMin || 0,
+      const SC = {}; try { (await firebase.firestore().collection("labtime").get()).forEach(d => SC[d.id] = d.data().points); } catch (e) {}
+      rows = us.docs.map(d => { const x = d.data(), em = lowE(x.email); return {em, name: PN.em[em] || x.name || "", uid: (PN.uid || {})[em] || "", seen: x.lastSeen ? x.lastSeen.toMillis() : 0, use: x.usageMin || 0, score: SC[em] != null ? SC[em] : x.usageMin || 0,
         role: X.ADMINS.includes(em) ? "own" : Bl.has(em) ? "ban" : Tc.has(em) ? "tch" : A.has(em) ? "stu" : "sub"}; }).filter(r => r.em).sort((a, b) => b.seen - a.seen); T.urows = rows;
       $("us-n").textContent = rows.length; const on = rows.filter(r => Date.now() - r.seen < ONLINE_MS).length;
       $("us-on").innerHTML = `🟢 ${bi("متصل الآن", "online now")}: <b>${on}</b>`; draw();
@@ -457,7 +458,7 @@ function usersUI() {
     const q = lowE($("us-q").value), f = $("us-f").value, now = Date.now(), v = id => ($(id) || {}).value || "";
     const fn = lowE(v("uf-name")), fe = lowE(v("uf-em")), fs = v("uf-seen"), fr = v("uf-role"), fu = v("uf-use"), fb = v("uf-sub");
     const subOf = r => { const t = (T.subs || {})[r.em]; return t > now ? "act" : t ? "end" : "none"; };
-    const lvOf = r => r.use >= 2400 ? "4" : r.use >= 600 ? "3" : r.use >= 60 ? "2" : "1";
+    const lvOf = r => r.score >= 3000 ? "5" : r.score >= 1800 ? "4" : r.score >= 900 ? "3" : r.score >= 300 ? "2" : "1";
     const seenOk = r => !fs || (fs === "on" ? now - r.seen < ONLINE_MS : fs === "never" ? !r.seen : fs === "day" ? r.seen && now - r.seen < 864e5 : fs === "week" ? r.seen && now - r.seen < 7 * 864e5 : r.seen && now - r.seen >= 7 * 864e5);
     const useOk = r => !fu || (fu === "most" ? r.use > 0 : fu === "h1" ? r.use >= 60 : fu === "zero" ? !r.use : lvOf(r) === fu);
     let list = rows.filter(r => (!f || r.role === f || (f === "on" && now - r.seen < ONLINE_MS) || (f === "lv" && r.role === "stu" && r.use >= 60))
@@ -471,7 +472,7 @@ function usersUI() {
     $("us-rows").innerHTML = list.map(r => `<tr><td class="nm" title="${esc(r.name)}"><a href="#" data-prof="${esc(r.em)}" style="color:inherit">${esc(r.name || r.em.split("@")[0])}</a></td>
       <td class="qr">${r.uid ? `<button type="button" data-qr="${esc(r.em)}" title="${ar() ? "باركود الملف الشخصي: اضغط للتكبير والتنزيل" : "Profile QR: tap to enlarge and download"}">${X.qr(personLink(r.uid), 1)}</button>` : `<span title="${ar() ? "لا توجد صفحة شخصية بعد" : "No profile yet"}" style="opacity:.45">—</span>`}</td><td class="em" title="${esc(r.em)}">${esc(r.em)}</td><td>${seenCell(r.seen)}</td><td>${r.role === "own" ? bi("المطور", "Developer")
       : `<select data-em="${esc(r.em)}">${Object.keys(ROLE).map(k => `<option value="${k}"${k === r.role ? " selected" : ""}>${ROLE[k][ar() ? 0 : 1]}</option>`).join("")}</select>`}</td>
-      <td style="white-space:nowrap">${SN() ? SN().usageText(r.use) : r.use + " min"} <button type="button" class="btn ghost" data-ltime="${esc(r.em)}" title="${ar() ? "الوقت في كل مختبر وكل تجربة" : "Time per lab and experiment"}" style="min-height:24px;padding:0 6px">⏱️</button>${(r.role === "stu" || r.role === "tch") && SN() ? "<br>" + SN().levelBadge(r.role, r.use) : ""}</td>
+      <td style="white-space:nowrap">${SN() ? SN().usageText(r.use) : r.use + " min"} <button type="button" class="btn ghost" data-ltime="${esc(r.em)}" title="${ar() ? "الوقت في كل مختبر وكل تجربة" : "Time per lab and experiment"}" style="min-height:24px;padding:0 6px">⏱️</button>${(r.role === "stu" || r.role === "tch") && SN() ? "<br>" + SN().levelBadge(r.role, r.score) : ""}</td>
       <td>${(T.subs || {})[r.em] > Date.now() ? `✅ ${bi("حتى", "until")} ${fmtDate((T.subs || {})[r.em])}` : (T.subs || {})[r.em] ? `<span style="opacity:.7">${bi("منتهٍ", "ended")}</span>` : "—"}
         <button class="btn ghost" type="button" data-sub="${esc(r.em)}|1" style="min-height:26px;padding:0 8px">+1 ${bi("شهر", "mo")}</button>${(T.subs || {})[r.em] > Date.now() ? ` <button class="btn ghost" type="button" data-sub="${esc(r.em)}|0" style="min-height:26px;padding:0 8px">${bi("إلغاء", "End")}</button>` : ""}</td></tr>`).join("")
       || `<tr><td colspan="7">${bi("لا نتائج.", "No results.")}</td></tr>`;

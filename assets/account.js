@@ -975,7 +975,11 @@ async function labScore(uid, email) {
     d.collection("labtime").doc(em).collection("labs").get().catch(() => null), d.collection("users").doc(uid).collection("progress").get().catch(() => null)]);
   const app = us.usageMin || 0, lab = lt ? lt.docs.reduce((a, x) => a + (x.data().total || 0), 0) / 60 : 0;
   const done = pg ? pg.docs.reduce((a, x) => a + Object.values((x.data() || {}).done || {}).filter(Boolean).length, 0) : 0;
-  return {app, lab: Math.round(lab), done, points: Math.round(app + lab + done * 30)};
+  const r = {app, lab: Math.round(lab), done, points: Math.round(app + lab + done * 30)};
+  // the level score card for lists (developer, teachers): labtime/{email} = {uid, app, lab, done, points}
+  const me = firebase.auth().currentUser;
+  if (me && me.uid === uid) d.collection("labtime").doc(em).set(Object.assign({uid}, r, {at: firebase.firestore.FieldValue.serverTimestamp()})).catch(() => {});
+  return r;
 }
 const hms = s => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
   return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; };

@@ -185,6 +185,21 @@ service cloud.firestore {
 
     // Time in the labs, per lab and per experiment (labtime/{email}/labs/{lab}): written only by that person, at most
     // 75 s more per write and one write each 50 s; read by the person, by teachers (staff) and by the developer.
+    // The level score card (labtime/{em}): app minutes must equal the person's own app time; lab minutes cannot exceed
+    // app minutes (lab time is part of app time); points = app + lab + 30 per experiment done.
+    match /labtime/{em} {
+      allow read: if signedIn() && (request.auth.token.email.lower() == em || admin()
+        || exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())));
+      allow create, update: if signedIn() && notBlocked() && request.auth.token.email.lower() == em
+        && request.resource.data.keys().hasOnly(['uid', 'app', 'lab', 'done', 'points', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.app == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('usageMin', 0)
+        && request.resource.data.lab is int && request.resource.data.lab >= 0 && request.resource.data.lab <= request.resource.data.app + 10
+        && request.resource.data.done is int && request.resource.data.done >= 0 && request.resource.data.done <= 400
+        && request.resource.data.points == request.resource.data.app + request.resource.data.lab + request.resource.data.done * 30
+        && request.resource.data.at == request.time;
+      allow delete: if admin();
+    }
     match /labtime/{em}/labs/{lab} {
       allow read: if signedIn() && (request.auth.token.email.lower() == em || admin()
         || exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())));
