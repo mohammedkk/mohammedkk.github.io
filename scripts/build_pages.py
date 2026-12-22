@@ -625,8 +625,8 @@ def app_page():
 <button class="instb tbtn" type="button" hidden>📲 {bi('ثبّت التطبيق', 'Install the app')}</button>
 <ol id="ios-steps" hidden style="margin:10px 0 0;padding-inline-start:20px;line-height:2">
 <li>{bi('افتح الموقع في Safari.', 'Open the site in Safari.')}</li>
-<li>{bi('اضغط زر المشاركة ⬆️ أسفل الشاشة.', 'Tap the Share button ⬆️.')}</li>
-<li>{bi('اختر «إضافة إلى الشاشة الرئيسية».', 'Choose “Add to Home Screen”.')}</li>
+<li>{bi('اضغط زر المشاركة ⬆️ أسفل الشاشة (في iOS 26: اضغط «⋯» ثم «مشاركة»).', 'Tap the Share button ⬆️ (on iOS 26: tap “⋯”, then “Share”).')}</li>
+<li>{bi('اختر «إضافة إلى الشاشة الرئيسية» (إن لم تجده: «عرض المزيد»).', 'Choose “Add to Home Screen” (if missing: “View More”).')}</li>
 <li>{bi('اضغط «إضافة». ستظهر أيقونة البوابة مع تطبيقاتك.', 'Tap “Add”. The hub icon appears with your apps.')}</li></ol></div>
 <div class="card" style="margin-top:16px" id="pc"><h2 style="margin-top:0">💻 {bi('على الحاسبة (Windows أو Mac)', 'On a computer (Windows or Mac)')}</h2>
 <ol style="margin:0;padding-inline-start:20px;line-height:2">
