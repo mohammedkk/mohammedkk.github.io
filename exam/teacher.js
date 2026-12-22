@@ -95,6 +95,7 @@ async function requestForm(u, ver) {
     f.querySelectorAll("[data-k]").forEach(i => o[i.dataset.k] = i.value.trim().slice(0, i.tagName === "TEXTAREA" ? 1000 : 120));
     if (await isStu()) return;
     const m = $("rq-m"); m.hidden = false;
+    if (window.MHKVerify && await MHKVerify.self("tch", T.db, em, o)) { await isStu(); return; }
     try { await T.db.collection("teacherRequests").doc(em).set(o); window.MHKA && MHKA.send("treq", [o.title, o.name, o.inst, o.dept, o.examSubj].filter(Boolean).join(" · "), {name: o.name, force: 1}); m.className = "msg ok"; m.innerHTML = bi("✅ أُرسل طلبك. سيُراجعه المطور ويتواصل معك.", "✅ Sent. The developer will review it and contact you."); }
     catch (x) { m.className = "msg err"; m.innerHTML = esc(x.code || String(x)); } };
 }
@@ -211,13 +212,16 @@ function staffUI() {
   const IB = {s: null, t: null};
   const ibTotal = () => { const n = (IB.s || 0) + (T.role === "owner" ? (IB.t || 0) : 0), b = $("ib-n");
     b.textContent = (IB.s === null || (T.role === "owner" && IB.t === null)) ? "…" : n; b.style.background = n ? "#b3261e" : "#1f7a5a"; };
+  // with automatic acceptance on: why this one still waits for the developer
+  const vWhy = (k, r, id) => { const V = window.MHKVerify; if (T.role !== "owner" || !V || !V.on(k) || r.to) return ""; const w = V.why(k, r, id);
+    return w.length ? `<div style="color:#c2571a;font-size:.9em;margin-top:4px">⚠️ ${bi("لم يُقبل آلياً: ", "Not accepted automatically: ")}${bi(w.map(x => x[0]).join("، "), w.map(x => x[1]).join(", "))}</div>` : ""; };
   const drawSR = async () => {
     try { const me = lowE(T.user.email), q = T.role === "owner" ? await T.db.collection("studentRequests").where("status", "==", "pending").get()
         : await T.db.collection("studentRequests").where("to", "==", me).where("status", "==", "pending").get();
       IB.s = q.size; $("ib-sn").textContent = q.size; ibTotal();
       $("sr-rows").innerHTML = q.empty ? `<p style="opacity:.7">${bi("لا توجد طلبات جديدة.", "No new requests.")}</p>` : q.docs.map(d => { const r = d.data();
         return `<div class="card" style="margin:8px 0;padding:10px"><b>${esc(r.name || "")}</b> · ${esc([r.univ, r.college, r.dept, r.stage].filter(Boolean).join(" · "))}${r.at && r.at.toDate ? ` <small style="opacity:.65">· ${esc(r.at.toDate().toLocaleDateString(ar() ? "ar-IQ" : "en-GB"))}</small>` : ""}
-          <div style="font-size:.9em;opacity:.8">${SRF.slice(5).map(([k, a, e]) => r[k] ? `${bi(a, e)}: ${esc(r[k])}` : "").filter(Boolean).join(" · ")} <span dir="ltr">${esc(d.id)}</span>${T.role === "owner" && r.to ? ` · ${bi("مُرسَل إلى الأستاذ:", "To teacher:")} <span dir="ltr">${esc(r.to)}</span>` : ""}</div>
+          <div style="font-size:.9em;opacity:.8">${SRF.slice(5).map(([k, a, e]) => r[k] ? `${bi(a, e)}: ${esc(r[k])}` : "").filter(Boolean).join(" · ")} <span dir="ltr">${esc(d.id)}</span>${T.role === "owner" && r.to ? ` · ${bi("مُرسَل إلى الأستاذ:", "To teacher:")} <span dir="ltr">${esc(r.to)}</span>` : ""}</div>${vWhy("stu", r, d.id)}
           <div class="row" style="margin-top:6px"><button class="btn" type="button" data-sacc="${esc(d.id)}">${bi("قبول", "Accept")}</button><button class="btn ghost" type="button" data-srej="${esc(d.id)}">${bi("رفض", "Reject")}</button></div></div>`; }).join("");
       $("sr-rows").querySelectorAll("[data-sacc]").forEach(b => b.onclick = async () => { const id = b.dataset.sacc, r = q.docs.find(d => d.id === id).data(), prof = {};
         SRF.forEach(([k]) => { if (r[k]) prof[k] = r[k]; });
@@ -265,7 +269,7 @@ function staffUI() {
       IB.t = pend.length; $("ib-tn").textContent = pend.length; ibTotal();
       const card = d => { const r = d.data();
         return `<details class="card" style="margin:8px 0;padding:10px"><summary><b>${esc(r.title || "")} ${esc(r.name || "")}</b> · ${esc(r.inst || "")} · ${esc(r.examSubj || "")} ${r.status === "rejected" ? bi("(مرفوض)", "(rejected)") : ""}</summary>
-          <div style="margin-top:8px">${RQ.map(([k, a, e]) => r[k] ? `<div><span style="opacity:.7">${bi(a, e)}:</span> ${esc(r[k]).replace(/\n/g, "<br>")}</div>` : "").join("")}<div dir="ltr">${esc(d.id)}</div></div>
+          <div style="margin-top:8px">${RQ.map(([k, a, e]) => r[k] ? `<div><span style="opacity:.7">${bi(a, e)}:</span> ${esc(r[k]).replace(/\n/g, "<br>")}</div>` : "").join("")}<div dir="ltr">${esc(d.id)}</div></div>${r.status === "pending" ? vWhy("tch", r, d.id) : ""}
           <div class="row" style="margin-top:8px"><button class="btn" type="button" data-acc="${esc(d.id)}">${bi("قبول ← اختر بنوكه", "Accept → choose banks")}</button>${r.status === "rejected" ? "" : `<button class="btn ghost" type="button" data-rej="${esc(d.id)}">${bi("رفض", "Reject")}</button>`}</div></details>`; };
       $("rq-rows").innerHTML = pend.length ? pend.map(card).join("") : `<p style="opacity:.7">${bi("لا توجد طلبات جديدة.", "No new requests.")}</p>`;
       $("rq-old").hidden = !rej.length; $("ib-rn").textContent = rej.length; $("rq-rej").innerHTML = rej.map(card).join("");

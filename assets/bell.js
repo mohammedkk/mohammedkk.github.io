@@ -203,16 +203,66 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     // the site copy of the role (roles/{email}, staff/{email} for teachers): written only by the developer or a teacher (the rules say so)
     if (!onlyIfDiff) try { const sd = firebase.firestore(), e2 = low(em), TS = firebase.firestore.FieldValue.serverTimestamp(); await sd.collection("roles").doc(e2).set({r, at: TS});
       if (r === "tch") await sd.collection("staff").doc(e2).set({at: TS}).catch(() => {}); else await sd.collection("staff").doc(e2).delete().catch(() => {}); } catch (e) {} }
+  /* ---------- verification requests: by hand, automatic, or automatic for a while ----------
+     The developer chooses for students and for teachers (site project config/verify, the ⚙️ beside each list in the requests
+     panel); a copy the rules can read sits in the exam project (settings/verify). A request that passes the check is accepted at
+     once, on the person's own page (the rules check it again) or, failing that, by the developer's open page. Any other request waits for him.
+     The student check is about completeness (real full name, every field). A teacher also needs a university email. */
+  const UNI = /^[^@\s]+@(?:[a-z0-9-]+\.)+(?:edu|ac)(?:\.[a-z]{2})?$/, STUMAIL = /@(?:st|std|stu|stud|student|students)\./;
+  const V = window.MHKVerify = {
+    cfg: null,
+    on: k => { const c = V.cfg && V.cfg[k]; return !!c && (c.mode === "auto" || (c.mode === "temp" && +c.until > Date.now())); },
+    load: async () => { try { const d = await firebase.firestore().collection("config").doc("verify").get(); V.cfg = d.exists ? d.data() : {}; } catch (e) { V.cfg = V.cfg || {}; } return V.cfg; },
+    // what stops a request from being accepted automatically: [[Arabic, English], …]; empty = accepted
+    why: (k, r, em) => { const out = [], t = x => String(r[x] || "").trim(), w = t("name").split(/\s+/);
+      if (w.length < 3 || w.some(x => x.length < 2 || !/^[\u0621-\u0652A-Za-z'’-]+$/.test(x) || /^(.)\1+$/.test(x)) || new Set(w).size < 2) out.push(["الاسم ليس ثلاثياً صحيحاً", "not a proper three-part name"]);
+      const need = k === "stu" ? {univ: ["الجامعة", "university"], college: ["الكلية", "college"], dept: ["القسم", "department"], spec: ["التخصص", "specialisation"], stage: ["المرحلة", "year"], section: ["الشعبة", "section"], shift: ["الدراسة", "study"]}
+        : {inst: ["الجامعة", "university"], college: ["الكلية", "college"], dept: ["القسم", "department"], title: ["اللقب العلمي", "academic title"], spec: ["التخصص", "specialisation"], examSubj: ["المادة", "subject"]};
+      Object.keys(need).forEach(f => { if (t(f).length < (/^(section|shift)$/.test(f) ? 1 : 2)) out.push([need[f][0] + " غير مكتوب", need[f][1] + " missing"]); });
+      if (k === "tch") { if (t("title") === "أخرى") out.push(["اللقب العلمي غير محدد", "academic title not specified"]);
+        if (!UNI.test(low(em)) || STUMAIL.test(low(em))) out.push(["البريد ليس بريداً جامعياً لأستاذ", "not a university staff email"]); }
+      return out; },
+    pick: (r, ks) => { const o = {}; ks.forEach(k => { if (r[k]) o[k] = r[k]; }); return o; },
+    SK: ["name", "univ", "college", "dept", "spec", "stage", "section", "shift", "ay", "sno", "phone"],
+    TK: ["name", "title", "inst", "college", "dept", "gen", "spec", "subjects", "examSubj", "stage", "phone", "note"],
+    dir: t => ({name: t.name || "", title: t.title || "", inst: t.inst || "", college: t.college || "", dept: t.dept || "", spec: t.spec || "", examSubj: t.examSubj || ""}),
+    // the person's own page: true when the account became verified at once; false = send the request as usual
+    self: async (k, db, em, o) => { await V.load(); if (!V.on(k) || (k === "stu" && o.to) || V.why(k, o, em).length) return false;
+      const at = firebase.firestore.FieldValue.serverTimestamp(), b = db.batch();
+      try {
+        if (k === "stu") { b.set(db.collection("studentRequests").doc(em), {...o, status: "auto"}); b.set(db.collection("approved").doc(em), {...V.pick(o, V.SK), by: "auto", via: "auto", at}); }
+        else { b.set(db.collection("teacherRequests").doc(em), {...o, status: "auto"}); b.set(db.collection("teachers").doc(em), {...V.pick(o, V.TK), banks: [], by: "auto", via: "auto", at}); b.set(db.collection("teacherDir").doc(em), V.dir(o)); }
+        await b.commit(); } catch (e) { return false; }
+      await roleCard(db, em, k); if (window.MHKA) window.MHKA.send("auto", (k === "stu" ? "طالب موثّق: " : "أستاذ موثّق: ") + o.name, {name: o.name, force: 1});
+      return true; }
+  };
+  // the developer or a teacher accepts one request
+  async function acceptReq(db, stu, id, by, via) {
+    const FV = firebase.firestore.FieldValue, col = stu ? "studentRequests" : "teacherRequests", r = (await db.collection(col).doc(id).get()).data() || {}, extra = via ? {via} : {};
+    if (stu) { const d0 = new Date(), y0 = d0.getMonth() >= 8 ? d0.getFullYear() : d0.getFullYear() - 1, prof = V.pick(r, V.SK);
+      await db.collection("approved").doc(id).set({...prof, ay: prof.ay || `${y0}-${y0 + 1}`, by, ...extra, at: FV.serverTimestamp()}); await roleCard(db, id, "stu"); }
+    else { const prof = V.pick(r, V.TK), tdoc = {...prof, name: prof.name || "", banks: [], by, ...extra, at: FV.serverTimestamp()};
+      await db.collection("teachers").doc(id).set(tdoc); await db.collection("teacherDir").doc(id).set(V.dir(tdoc)).catch(() => {}); await roleCard(db, id, "tch"); }
+    await db.collection(col).doc(id).update({status: "approved"});
+  }
   /* ---------- the bell ---------- */
   let bell = null, panel = null, items = [], count = 0, EU = null, linked = false, EXDB = null, EXU = null;
-  function placeBell() {
+  let rqb = null;   // 📥 beside the bell on every page while requests wait (developer, and teachers asked by their students)
+  function placeRq() { const n = SU ? SRC.vreq.length + SRC.preq.length + (linked ? 0 : SRC.alr.filter(i => i.viaReq).length) : 0;
+    if (!n || !bell) { if (rqb) rqb.remove(); rqb = null; return; }
+    if (!rqb) { rqb = document.createElement("a"); rqb.className = "mhk-bell mhk-rq"; rqb.style.textDecoration = "none"; }
+    const own = OWN.includes(low(SU.email)), h = `📥<b>${n > 99 ? "99+" : n}</b>`; rqb.href = own ? "/exam/teacher.html?admin#tab=req" : "/exam/teacher.html#requests";
+    rqb.title = en() ? `${n} request(s) waiting for you` : `طلبات بانتظارك: ${n}`; rqb.setAttribute("aria-label", rqb.title); if (rqb.dataset.h !== h) { rqb.dataset.h = h; rqb.innerHTML = h; }
+    if (bell.nextSibling !== rqb) bell.after(rqb); }
+  function placeBell() { placeBell0(); placeRq(); }
+  function placeBell0() {
     if (!SU) { if (bell) bell.remove(); bell = null; return; }
     const acc = $("acc"), acct = $("acct"), host = acc || acct; if (!host) return;
     if (!bell) { bell = document.createElement("button"); bell.type = "button"; bell.className = "mhk-bell"; bell.onclick = e => { e.stopPropagation(); toggle(); }; }
     bell.title = en() ? "Notifications" : "الإشعارات"; bell.setAttribute("aria-label", bell.title);
     bell.innerHTML = "🔔" + (count ? `<b>${count > 99 ? "99+" : count}</b>` : "");
     if (acc) { if (bell.parentNode !== acc || acc.firstChild !== bell) acc.prepend(bell); }
-    else if (bell.nextSibling !== acct) acct.before(bell);
+    else if (bell.nextSibling !== acct && bell.nextSibling !== rqb) acct.before(bell);
   }
   // a short two-tone chime, made on the spot (no sound file to download)
   let AC = null;
@@ -232,13 +282,16 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     try { const n = new Notification(title, opt); n.onclick = () => { focus(); location.href = it.url; }; } catch (e) {}
   }
   // the three sources each keep their list; together they make the bell
-  const SRC = {sys: [], chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: [], feed: [], gm: [], creq: [], add: [], det: [], flt: [], prp: [], vreq: [], preq: []};
+  const SRC = {sys: [], chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: [], feed: [], gm: [], creq: [], add: [], det: [], flt: [], prp: [], vreq: [], preq: [], alr: []};
   const t0 = x => x && x.toMillis ? x.toMillis() : 0;
   const PRIMED = {};   // a source rings only from its second reading on: what was already waiting shows as a count, without a burst of sounds
   function merge(src) {
-    const old = new Set(items.filter(i => i.nw).map(i => i.key)), loud = !src || PRIMED[src]; if (src) PRIMED[src] = true;
-    items = [].concat(SRC.sys, SRC.chat, SRC.mark, SRC.cls, SRC.rank, SRC.grp, SRC.req, SRC.sim, SRC.upd, SRC.feed, SRC.creq, SRC.add, SRC.gm, SRC.det, SRC.flt, SRC.prp, SRC.vreq, SRC.preq).sort((a, b) => b.at - a.at);
-    const fresh = items.filter(i => i.nw && !old.has(i.key));
+    const old = new Set(items.filter(i => i.nw).map(i => i.key)); let loud = !src || PRIMED[src]; if (src) PRIMED[src] = true;
+    items = [].concat(SRC.sys, SRC.chat, SRC.mark, SRC.cls, SRC.rank, SRC.grp, SRC.req, SRC.sim, SRC.upd, SRC.feed, SRC.creq, SRC.add, SRC.gm, SRC.det, SRC.flt, SRC.prp, SRC.vreq, SRC.preq, SRC.alr.filter(i => !(linked && i.viaReq))).sort((a, b) => b.at - a.at);
+    let fresh = items.filter(i => i.nw && !old.has(i.key));
+    // a waiting request rings the first time this device sees it, also when it arrived while the site was closed
+    if (src === "vreq" || src === "preq") { const seen = ls.get("mhk-rqseen", {}), k = i => i.key + "@" + i.at, nu = SRC[src].filter(i => !seen[k(i)]);
+      if (nu.length) { if (!loud) { loud = true; fresh = nu; } nu.forEach(i => seen[k(i)] = 1); ls.set("mhk-rqseen", Object.fromEntries(Object.entries(seen).slice(-200))); } }
     count = items.filter(i => i.nw).reduce((a, i) => a + (i.n || 1), 0);
     placeBell();
     if (!ON_ME) try { document.title = (count ? `(${count}) ` : "") + document.title.replace(/^\(\d+\+?\) /, ""); } catch (e) {}
@@ -297,14 +350,20 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     // accept or refuse right from the bell
     (async () => { try { await 0;   // OWN is declared further down
       const em = low(eu.email), own = OWN.includes(em); if (!own && !(await db.collection("teachers").doc(em).get()).exists) return;
-      const per = {s: [], t: []}, put = () => { SRC.vreq = per.s.concat(per.t); merge("vreq"); };
+      const per = {s: [], t: []}, raw = {s: [], t: []}, tried = {};
+      const auto = async () => { if (!own) return; for (const [k, w] of [["s", "stu"], ["t", "tch"]]) for (const [id, r] of raw[k]) {
+        if (!V.on(w) || tried[k + id] || (k === "s" && r.to) || V.why(w, r, id).length) continue; tried[k + id] = 1;
+        await acceptReq(db, k === "s", id, em, "auto").catch(e => console.warn("auto", e.code || e)); } };
+      const hold = (k, w) => per[k].filter(i => !(own && V.on(w) && raw[k].some(([id, r]) => i.key.endsWith(":" + id) && !(k === "s" && r.to) && !V.why(w, r, id).length)));   // about to be accepted: no ringing
+      const put = () => { if (own && !V.cfg) return; SRC.vreq = hold("s", "stu").concat(hold("t", "tch")); merge("vreq"); auto(); };
+      if (own) un.push(firebase.firestore().collection("config").doc("verify").onSnapshot(d => { V.cfg = d.exists ? d.data() : {}; put(); }, () => { V.cfg = V.cfg || {}; put(); }));
       un.push((own ? db.collection("studentRequests").where("status", "==", "pending") : db.collection("studentRequests").where("to", "==", em).where("status", "==", "pending")).onSnapshot(q => {
-        per.s = q.docs.map(d => { const r = d.data(); return {key: "sr:" + d.id, nw: true, at: t0(r.at), em: "🎓",
+        raw.s = q.docs.map(d => [d.id, d.data()]); per.s = q.docs.map(d => { const r = d.data(); return {key: "sr:" + d.id, nw: true, at: t0(r.at), em: "🎓",
           title: en() ? `${r.name || d.id} asks to become a verified student` : `${r.name || d.id} يطلب التوثيق كطالب`,
           body: [r.univ, r.college, r.dept, r.stage, r.section, d.id].filter(Boolean).join(" · "), url: "/exam/teacher.html#requests",
           acts: [["sok", d.id, en() ? "Accept" : "قبول"], ["sno", d.id, en() ? "Refuse" : "رفض"]]}; }); put(); }, () => {}));
       if (own) un.push(db.collection("teacherRequests").where("status", "==", "pending").onSnapshot(q => {
-        per.t = q.docs.map(d => { const r = d.data(); return {key: "tr:" + d.id, nw: true, at: t0(r.at), em: "👨‍🏫",
+        raw.t = q.docs.map(d => [d.id, d.data()]); per.t = q.docs.map(d => { const r = d.data(); return {key: "tr:" + d.id, nw: true, at: t0(r.at), em: "👨‍🏫",
           title: en() ? `${[r.title, r.name].filter(Boolean).join(" ") || d.id} asks to become a verified teacher` : `${[r.title, r.name].filter(Boolean).join(" ") || d.id} يطلب التوثيق كأستاذ`,
           body: [r.inst, r.dept, r.examSubj, d.id].filter(Boolean).join(" · ") + (en() ? " · question banks can be chosen later in the teacher panel" : " · تُختار بنوك الأسئلة لاحقاً من لوحة الأستاذ"), url: "/exam/teacher.html#requests",
           acts: [["tok", d.id, en() ? "Accept" : "قبول"], ["tno", d.id, en() ? "Refuse" : "رفض"]]}; }); put(); }, () => {}));
@@ -408,6 +467,12 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
         title: en() ? `${r.name || r.email} asks to verify the number ${r.phone}` : `${r.name || r.email} يطلب توثيق الرقم ${r.phone}`,
         body: (en() ? "WhatsApp code " : "رمز واتساب ") + (r.code || "") + " · " + (r.email || "") + (en() ? " · verify only if the code reached you from this number" : " · وثّقه فقط إذا وصلك الرمز من هذا الرقم نفسه"),
         url: "/exam/teacher.html#requests", acts: [["pok", x.id, en() ? "Verify" : "توثيق"], ["pno", x.id, en() ? "Refuse" : "رفض"]]}; }); merge("preq"); }, () => {}));
+    // (developer) dangers, and requests where the exam project is not signed in on this device
+    if (OWN.includes(em)) un.push(d.collection("alerts").where("seen", "==", false).limit(60).onSnapshot(q => {
+      const T = {intrude: ["🚨", "محاولة دخول صفحة المطور", "Developer page opened by someone else"], banned: ["🚫", "حساب محظور يحاول الدخول", "Banned account active"], deny: ["⛔", "محاولة إجراء غير مسموح", "Refused action"], req: ["🎓", "طلب توثيق طالب جديد", "New student request"], treq: ["👨‍🏫", "طلب توثيق أستاذ جديد", "New teacher request"]};
+      SRC.alr = q.docs.map(x => { const r = x.data(), k = T[r.kind]; if (!k || t0(r.at) < Date.now() - 14 * 864e5) return null; const rq = /req$/.test(r.kind);
+        return {key: "al:" + x.id, nw: true, at: t0(r.at), em: k[0], viaReq: rq, title: k[en() ? 2 : 1], body: [r.name, r.detail].filter(Boolean).join(" · "), url: "/exam/teacher.html?admin#tab=" + (rq ? "req" : "alerts")}; }).filter(Boolean);
+      merge("alr"); }, () => {}));
     const redo = () => { SRC.grp = inv.concat(toMe); SRC.req = mine; merge("grp"); };
     un.push(d.collection("invites").doc(em).collection("g").onSnapshot(q => {
       inv = q.docs.map(x => { const v = x.data(), gid = x.id;
@@ -485,14 +550,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
         SRC.preq = SRC.preq.filter(i => !i.key.startsWith("ph:" + id + ":")); merge(); return; }
       if (/^(sok|sno|tok|tno)$/.test(kind)) { if (!EXDB || !EXU) return; const by = low(EXU.email), stu = kind[0] === "s", col = stu ? "studentRequests" : "teacherRequests";
         if (kind === "sno" || kind === "tno") { await EXDB.collection(col).doc(id).update({status: "rejected"}); }
-        else { const r = (await EXDB.collection(col).doc(id).get()).data() || {}, pick = ks => { const o = {}; ks.forEach(k => { if (r[k]) o[k] = r[k]; }); return o; };
-          if (stu) { const d0 = new Date(), y0 = d0.getMonth() >= 8 ? d0.getFullYear() : d0.getFullYear() - 1, prof = pick(["name", "univ", "college", "dept", "spec", "stage", "section", "shift", "ay", "sno", "phone"]);
-            await EXDB.collection("approved").doc(id).set({...prof, ay: prof.ay || `${y0}-${y0 + 1}`, by, at: FV.serverTimestamp()}); await roleCard(EXDB, id, "stu"); }
-          else { const prof = pick(["name", "title", "inst", "college", "dept", "gen", "spec", "subjects", "examSubj", "stage", "phone", "note"]), tdoc = {...prof, name: prof.name || "", banks: [], by, at: FV.serverTimestamp()};
-            await EXDB.collection("teachers").doc(id).set(tdoc);
-            await EXDB.collection("teacherDir").doc(id).set({name: tdoc.name, title: prof.title || "", inst: prof.inst || "", college: prof.college || "", dept: prof.dept || "", spec: prof.spec || "", examSubj: prof.examSubj || ""}).catch(() => {});
-            await roleCard(EXDB, id, "tch"); }
-          await EXDB.collection(col).doc(id).update({status: "approved"}); }
+        else await acceptReq(EXDB, stu, id, by);
         SRC.vreq = SRC.vreq.filter(i => i.key !== (stu ? "sr:" : "tr:") + id); merge(); return; }
       if (kind === "ask" || kind === "skip") { const it = SRC.grp.find(i => i.key === "o:" + id), v = it && it.v || {};
         if (kind === "ask") {
@@ -578,7 +636,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     offBar();
     auth.onAuthStateChanged(async u => {
       if (!u && was) wipeKept(); was = !!u;
-      SU = u; if (stop) { stop(); stop = null; } SRC.sys = []; SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; SRC.grp = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.feed = []; SRC.creq = []; SRC.vreq = []; SRC.preq = []; SRC.add = []; SRC.gm = []; SRC.det = []; SRC.flt = []; SRC.prp = []; clearInterval(detT); detT = null; detR = ""; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
+      SU = u; if (stop) { stop(); stop = null; } SRC.sys = []; SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; SRC.grp = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.feed = []; SRC.creq = []; SRC.vreq = []; SRC.preq = []; SRC.alr = []; SRC.add = []; SRC.gm = []; SRC.det = []; SRC.flt = []; SRC.prp = []; clearInterval(detT); detT = null; detR = ""; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
       if (!u) { placeBell(); return; }
       const em = low(u.email);
       const c = ls.get("mhk-me:" + em, null);

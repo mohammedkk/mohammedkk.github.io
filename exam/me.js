@@ -325,6 +325,7 @@
       if (o.to === "owner") o.to = "";   // empty = the owner
       const m = $("sr-m"); m.hidden = false;
       const vr = await X.verifiedRole(db, em); if (vr) { $("me-body").innerHTML = card(X.verifiedMsg(vr) + `<a class="btn" href="/account.html" onclick="location.reload();return false">${bi("عرض ملفي", "Show my profile")}</a>`); return; }
+      if (window.MHKVerify && await MHKVerify.self("stu", db, em, o)) { $("me-body").innerHTML = card(X.verifiedMsg("stu") + `<a class="btn" href="/account.html" onclick="location.reload();return false">${bi("عرض ملفي", "Show my profile")}</a>`); return; }
       try { await db.collection("studentRequests").doc(em).set(o); window.MHKA && MHKA.send("req", [o.name, o.univ, o.college, o.dept, o.stage, o.to ? "→ " + o.to : "→ المطور"].filter(Boolean).join(" · "), {name: o.name, force: 1}); m.className = "msg ok"; m.innerHTML = o.to ? bi("✅ أُرسل طلبك إلى الأستاذ. يبقى معلّقاً حتى يوافق.", "✅ Sent to the teacher. It stays pending until approved.") : bi("✅ أُرسل طلبك إلى المطور. يبقى معلّقاً حتى يوافق.", "✅ Sent to the developer. It stays pending until approved."); }
       catch (x) { m.className = "msg err"; m.innerHTML = esc(x.code || String(x)); } };
   }

@@ -251,3 +251,23 @@ test('Verification requests: open to a plain user, closed to a verified student 
     await assertFails(setDoc(doc(db,'teacherRequests/'+em),t(em)));}
   await assertSucceeds(updateDoc(doc(dbFor(exam,'developer',ownerEmail),'studentRequests/vstu@example.test'),{status:'approved'}));
 });
+
+test('Automatic verification: only while switched on, only complete, teachers only with a university email',async()=>{
+  const set=(stu,tch,ms=864e5)=>exam.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'settings/verify'),{stu:{on:stu,until:Timestamp.fromMillis(Date.now()+ms)},tch:{on:tch,until:Timestamp.fromMillis(Date.now()+ms)}}));
+  const S={name:'علي حسن كاظم',univ:'جامعة واسط',college:'الهندسة',dept:'الكهرباء',spec:'قدرة',stage:'الثانية',section:'أ',shift:'صباحي'};
+  const D={name:'علي حسن كاظم',title:'مدرس',inst:'جامعة واسط',college:'الهندسة',dept:'الكهرباء',spec:'قدرة',examSubj:'القياسات'};
+  const stu=(u,x={})=>{const em=u+'@example.test',db=dbFor(exam,u),b=writeBatch(db),r={...S,...x};b.set(doc(db,'studentRequests/'+em),{...r,email:em,status:'auto',to:'',at:serverTimestamp()});b.set(doc(db,'approved/'+em),{...r,by:'auto',via:'auto',at:serverTimestamp()});return b.commit();};
+  const tch=(u,em,x={},banks=[])=>{const db=dbFor(exam,u,em),b=writeBatch(db),r={...D,...x};b.set(doc(db,'teacherRequests/'+em),{...r,email:em,status:'auto',at:serverTimestamp()});b.set(doc(db,'teachers/'+em),{...r,banks,by:'auto',via:'auto',at:serverTimestamp()});b.set(doc(db,'teacherDir/'+em),r);return b.commit();};
+  await assertFails(stu('au0'));
+  await set(false,false);await assertFails(stu('au1'));await assertFails(tch('at1','at1@uni.edu.iq'));
+  await set(true,true,-1000);await assertFails(stu('au2'));
+  await set(true,true);
+  await assertFails(stu('au3',{name:'علي'}));await assertFails(stu('au3',{stage:'x'}));await assertFails(stu('au3',{dept:''}));
+  await assertSucceeds(stu('au3'));
+  await assertFails(setDoc(doc(dbFor(exam,'au4'),'approved/au4@example.test'),{...S,by:'auto',via:'auto',at:serverTimestamp()}));
+  await assertFails(tch('at2','at2@gmail.com'));await assertFails(tch('at3','at3@std.uni.edu.iq'));await assertFails(tch('at4','at4@uni.edu.iq',{},['bank1']));
+  await assertSucceeds(tch('at5','at5@uni.edu.iq'));
+  await assertFails(tch('au3','au3@example.test'));
+  await assertFails(setDoc(doc(dbFor(exam,'au5'),'settings/verify'),{stu:{on:true}}));
+  await assertSucceeds(setDoc(doc(dbFor(exam,'developer',ownerEmail),'settings/verify'),{stu:{on:false,until:Timestamp.now()}},{merge:true}));
+});

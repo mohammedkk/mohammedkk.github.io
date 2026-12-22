@@ -27,6 +27,7 @@
     intrude:  ["🚨 محاولة دخول صفحة المطور", "Developer page opened by someone else", 5, "rotating_light", 5, 1],
     banned:   ["🚫 حساب محظور يحاول الدخول", "Banned account active", 4, "no_entry_sign", 60, 1],
     phone:    ["📱 طلب توثيق رقم عبر واتساب", "WhatsApp number check", 3, "iphone", 0, 0],
+    auto:     ["✅ توثيق آلي", "Verified automatically", 2, "white_check_mark", 0, 0],
     exam:     ["⚠️ خروج من نافذة الامتحان", "Left the exam window", 3, "warning", 2, 0],
     test:     ["🔔 تنبيه تجريبي", "Test alert", 3, "bell", 0, 1]
   };
