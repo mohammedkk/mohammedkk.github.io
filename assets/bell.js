@@ -53,7 +53,7 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
      The profile (profiles/{uid}, read by the owner's lists, classes, groups and chats) used to be made only when the person
      opened «صفحتي». Now it is made on any page the first time they are signed in, so a click on any user opens their page.
      Opening «صفحتي» later fills in the rest (photo, academic details, hours and level). */
-  const OWN = ["mhmdhmazahkut@gmail.com"];
+  const OWN = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
   let made = false;
   async function makeProfile(ea, eu, su) {
     if (made || !navigator.onLine) return; made = true;
@@ -180,8 +180,8 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
     // promotions and changes of status: role (user / student / teacher / banned) and level (time in the app).
     // The last known state is kept on this device; any change becomes a notification until the panel is opened.
     const em = low(eu.email), K = "mhk-rank:" + em, KN = "mhk-rank-new:" + em, R = {own: null, tch: null, stu: null, ban: null, use: null};
-    const RT = {own: ["المالك", "Owner"], tch: ["أستاذ معتمد", "Approved teacher"], stu: ["طالب معتمد", "Approved student"], sub: ["مستخدم", "User"], ban: ["محظور", "Banned"]};
-    const OWN = ["mhmdhmazahkut@gmail.com"];
+    const RT = {own: ["المطور", "Developer"], tch: ["أستاذ معتمد", "Approved teacher"], stu: ["طالب معتمد", "Approved student"], sub: ["مستخدم", "User"], ban: ["محظور", "Banned"]};
+    const OWN = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
     const rankNow = () => {
       if ([R.tch, R.stu, R.ban, R.use].some(v => v === null)) return;   // wait until every part has been read once
       const role = OWN.includes(em) ? "own" : R.ban ? "ban" : R.tch ? "tch" : R.stu ? "stu" : "sub";

@@ -125,6 +125,17 @@ def stamp_alerts():
     if t2 != t: p.write_text(t2, encoding="utf-8")
 
 
+def stamp_viewas():
+    """The owner's preview (assets/viewas.js) runs right after the Firebase SDK on every page that loads it, before any script that asks who is signed in."""
+    v = ver("assets/viewas.js"); tag = f'<script src="/assets/viewas.js?v={v}"></script>'
+    sdk = '<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>'
+    for p in ROOT.rglob("*.html"):
+        t = p.read_text(encoding="utf-8")
+        if sdk not in t: continue
+        t2 = re.sub(re.escape(sdk) + r'(?:<script src="/assets/viewas\.js\?v=\w+"></script>)?', lambda m: sdk + tag, t)
+        if t2 != t: p.write_text(t2, encoding="utf-8")
+
+
 def sync_sitenav():
     """One main menu everywhere: stamp assets/sitenav.js's version where it is loaded, and copy its links into index.html."""
     v = ver("assets/sitenav.js")
@@ -938,6 +949,7 @@ self.addEventListener('fetch',e=>{
 
 
 def main():
+    p = ROOT / "assets" / "sitenav.js"; p.write_text(re.sub(r"/assets/viewas\.js\?v=\w+", "/assets/viewas.js?v=" + ver("assets/viewas.js"), p.read_text(encoding="utf-8")), encoding="utf-8")
     stamp_alerts()
     sync_sitenav()
     teach = load_teach()
@@ -986,6 +998,7 @@ def main():
     fund_page()
     xlab_pages()
     net_page()
+    stamp_viewas()
     n_off = write_sw(teach)
     print(f"offline: {n_off} files")
     print(f"{len(teach)} lab pages, {len(SIMS)} simulators, {len(urls)} sitemap URLs")

@@ -8,7 +8,7 @@
   const bi = (a, e) => `<span lang="ar">${a}</span><span lang="en">${e}</span>`;
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const ar = () => document.documentElement.dataset.lang !== "en";
-  const OWNERS = ["mhmdhmazahkut@gmail.com"];
+  const OWNERS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
   try { firebase.app(); } catch (e) { return; }
   const auth = firebase.auth(), db = firebase.firestore(), FV = firebase.firestore.FieldValue;
   const SN = () => window.SiteNav, ONLINE = 5 * 60e3;
@@ -112,7 +112,7 @@
     try { const n = q.replace(/^@/, ""); (await EX.collection("profiles").orderBy("name").startAt(n).endAt(n + "\uf8ff").limit(8).get()).forEach(d => { const x = d.data(); if (!out.some(o => o.email === x.email)) out.push(x); }); } catch (e) {}
     return out.filter(x => x.email && low(x.email) !== low(U.email));
   }
-  const ROLE_T = {stu: ["طالب", "Student"], tch: ["أستاذ", "Teacher"], own: ["المالك", "Owner"], sub: ["مستخدم", "User"]};
+  const ROLE_T = {stu: ["طالب", "Student"], tch: ["أستاذ", "Teacher"], own: ["المطور", "Developer"], sub: ["مستخدم", "User"]};
 
   async function join(gid, code) {
     if ((me.groups || []).includes(gid)) return;

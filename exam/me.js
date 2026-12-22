@@ -118,8 +118,9 @@
         [A + "stu", "🎓", "الطلاب الموثّقون", "Verified students", ""], [A + "staff", "👨‍🏫", "الأساتذة والصلاحيات", "Teachers and permissions", ""],
         [A + "users", "👥", "المستخدمون", "Users", ""], [A + "sims", "🎮", "المحاكيات والاشتراك والأكواد", "Simulators, subscriptions, codes", ""],
         ["/exam/teacher.html", "📝", "لوحة الامتحانات الذكية", "Smart Exams dashboard", ""], ["/admin.html", "📊", "لوحة الموقع", "Site dashboard", ""]];
-      $("me-body").innerHTML = card(`<h2 style="margin-top:0">🛡️ ${bi("المُعِدّ (المالك)", "Owner")}</h2><p>${bi("لديك كل الصلاحيات: توثيق الطلاب والأساتذة، والبنوك، والامتحانات. اختر ما تريد إدارته:", "You have every permission. Choose what to manage:")}</p>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px">${L.map(([h, ic, a, e, k]) => `<a class="btn${k ? "" : " ghost"}" href="${h}" style="justify-content:flex-start;text-align:start">${ic} ${bi(a, e)}${k ? ` <b id="me-${k}" style="margin-inline-start:auto;background:#fff;color:#b3261e;border-radius:999px;padding:0 9px">…</b>` : ""}</a>`).join("")}</div>`);
+      $("me-body").innerHTML = card(`<h2 style="margin-top:0">🛡️ ${bi("المطور", "Developer")}</h2><p>${bi("لديك كل الصلاحيات: توثيق الطلاب والأساتذة، والبنوك، والامتحانات. اختر ما تريد إدارته:", "You have every permission. Choose what to manage:")}</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px">${L.map(([h, ic, a, e, k]) => `<a class="btn${k ? "" : " ghost"}" href="${h}" style="justify-content:flex-start;text-align:start">${ic} ${bi(a, e)}${k ? ` <b id="me-${k}" style="margin-inline-start:auto;background:#fff;color:#b3261e;border-radius:999px;padding:0 9px">…</b>` : ""}</a>`).join("")}</div>`)
+        + (window.MHKVIEWAS ? card(`<h2 style="margin-top:0" id="view">👁️ ${bi("معاينة الصفحات كما يراها غيرك", "Preview pages as others see them")}</h2>${MHKVIEWAS.card()}`) : "");
       Promise.all(["studentRequests", "teacherRequests"].map(c => db.collection(c).where("status", "==", "pending").get().then(q => q.size)))
         .then(([a, b]) => { const n = a + b, el = $("me-req"); if (el) { el.textContent = n; if (!n) el.style.color = "#1f7a5a"; } }).catch(() => { const el = $("me-req"); if (el) el.remove(); });
       return; }
@@ -179,7 +180,7 @@
         <p style="opacity:.75" dir="ltr">${esc(u.email || "")}</p>`)
       + card(`<h2 style="margin-top:0">🏫 ${bi("كلاساتي", "My classes")}</h2><div id="me-cls">…</div>
         <div class="row" style="margin-top:8px"><label>${bi("رمز الانضمام من أستاذك", "Join code from your teacher")}<input type="text" id="me-code" dir="ltr" maxlength="8" style="text-transform:uppercase"></label><button class="btn" type="button" id="me-join">${bi("طلب الانضمام", "Ask to join")}</button></div><p class="msg" id="me-cm" hidden></p>`)
-      + card(`<h2 style="margin-top:0">📊 ${bi("كشف درجاتي", "My mark sheet")}</h2><p class="lead" style="margin-top:0">${bi("كل امتحان وكويز موثّق هنا: المادة، المرحلة، الكلاس، النوع، التاريخ والدرجة. يراه أنت وأستاذ الكلاس والمُعِدّ فقط.", "Every exam and quiz on record: subject, year, class, type, date and mark. Seen by you, the class teacher and the owner only.")}</p>
+      + card(`<h2 style="margin-top:0">📊 ${bi("كشف درجاتي", "My mark sheet")}</h2><p class="lead" style="margin-top:0">${bi("كل امتحان وكويز موثّق هنا: المادة، المرحلة، الكلاس، النوع، التاريخ والدرجة. يراه أنت وأستاذ الكلاس والمُعِدّ فقط.", "Every exam and quiz on record: subject, year, class, type, date and mark. Seen by you, the class teacher and the developer only.")}</p>
         <div id="me-sheet" style="overflow-x:auto">…</div>`)
       + card(`<h2 style="margin-top:0">📬 ${bi("رسائل الدرجات من أساتذتك", "Mark messages from your teachers")}</h2><button class="btn ghost" type="button" id="me-export" disabled>${bi("تصدير درجاتي", "Export my marks")}</button><div id="me-sum"></div><div id="me-msgs">${bi("جارٍ التحميل…", "Loading…")}</div>`)
       + `<p><a class="btn blue" href="/exam/">📷 ${bi("دخول امتحان", "Enter an exam")}</a></p>`;
@@ -295,7 +296,7 @@
   const loadTeachers = async () => { if (TEACHERS) return TEACHERS; try { const q = await db.collection("teacherDir").get(); TEACHERS = q.docs.map(d => ({em: d.id, ...d.data()})); } catch (e) { TEACHERS = []; } return TEACHERS; };
   function reqForm(old) {
     return `<form id="sr-f" style="margin-top:12px" data-to="${esc((old && old.to) || "owner")}"><h3>${bi("طلب توثيق طالب", "Student status request")}</h3>
-      <label style="display:block;margin-bottom:8px"><span>${bi("أرسل الطلب إلى *", "Send the request to *")}</span><select data-k="to" id="sr-to"><option value="owner">${bi("مُعِدّ البرنامج (المالك)", "The app owner")}</option></select></label>
+      <label style="display:block;margin-bottom:8px"><span>${bi("أرسل الطلب إلى *", "Send the request to *")}</span><select data-k="to" id="sr-to"><option value="owner">${bi("مطور البرنامج", "The app developer")}</option></select></label>
       <div class="row" style="flex-wrap:wrap">${SR.map(([k, a, e, t, req]) => `<label style="min-width:220px;flex:1 1 220px"><span>${bi(a, e)}${req ? " *" : ""}</span>${
       t === "sel" ? `<select data-k="${k}">${STAGES.map(([x, y]) => `<option value="${esc(x)}"${old && old[k] === x ? " selected" : ""}>${bi(x, y)}</option>`).join("")}</select>`
       : `<input type="${t}" data-k="${k}" value="${esc((old && old[k]) || "")}"${req ? " required" : ""}${t === "tel" ? ' dir="ltr"' : ""}>`}</label>`).join("")}</div>
@@ -311,7 +312,7 @@
       f.querySelectorAll("[data-k]").forEach(i => o[i.dataset.k] = i.value.trim().slice(0, 120));
       if (o.to === "owner") o.to = "";   // empty = the owner
       const m = $("sr-m"); m.hidden = false;
-      try { await db.collection("studentRequests").doc(em).set(o); window.MHKA && MHKA.send("req", [o.name, o.univ, o.college, o.dept, o.stage, o.to ? "→ " + o.to : "→ المالك"].filter(Boolean).join(" · "), {name: o.name, force: 1}); m.className = "msg ok"; m.innerHTML = o.to ? bi("✅ أُرسل طلبك إلى الأستاذ. يبقى معلّقاً حتى يوافق.", "✅ Sent to the teacher. It stays pending until approved.") : bi("✅ أُرسل طلبك إلى المُعِدّ. يبقى معلّقاً حتى يوافق.", "✅ Sent to the owner. It stays pending until approved."); }
+      try { await db.collection("studentRequests").doc(em).set(o); window.MHKA && MHKA.send("req", [o.name, o.univ, o.college, o.dept, o.stage, o.to ? "→ " + o.to : "→ المطور"].filter(Boolean).join(" · "), {name: o.name, force: 1}); m.className = "msg ok"; m.innerHTML = o.to ? bi("✅ أُرسل طلبك إلى الأستاذ. يبقى معلّقاً حتى يوافق.", "✅ Sent to the teacher. It stays pending until approved.") : bi("✅ أُرسل طلبك إلى المُعِدّ. يبقى معلّقاً حتى يوافق.", "✅ Sent to the developer. It stays pending until approved."); }
       catch (x) { m.className = "msg err"; m.innerHTML = esc(x.code || String(x)); } };
   }
 })();

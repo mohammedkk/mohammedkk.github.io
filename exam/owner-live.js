@@ -1,5 +1,5 @@
 /* Owner live view (owner only).
-   - Alerts tab of the owner dashboard: the private alerts list (ee-hub "alerts"), live; mark read, delete, filter by kind;
+   - Alerts tab of the developer dashboard: the private alerts list (ee-hub "alerts"), live; mark read, delete, filter by kind;
      setup for email and phone (the owner's Apps Script mailer, config/alerts.hook) and notifications on this device; a test alert.
    - The owner lists refresh themselves: requests (student and teacher) and subscribers redraw the moment their data
      changes (Firestore listeners), checked again every 5 seconds; nothing redraws while the owner is typing in that list.
@@ -36,6 +36,7 @@
 
   /* ---- wait for the owner ---- */
   const start = async () => {
+    if (window.MHKV) return;   // the owner is previewing as someone else (assets/viewas.js)
     if (typeof firebase === "undefined" || !firebase.apps || !firebase.apps.length) return;
     const site = firebase.app(), sdb = site.firestore();
     let edb = null; try { edb = firebase.app("exam").firestore(); } catch (e) {}
@@ -128,7 +129,7 @@
     $("al-clear").onclick = async () => { const old = rows.filter(r => r.seen); if (!old.length) return;
       if (!confirm(ar() ? `حذف ${old.length} تنبيهاً مقروءاً؟` : `Delete ${old.length} read alerts?`)) return;
       const b = sdb.batch(); old.slice(0, 450).forEach(r => b.delete(ref.doc(r.id))); try { await b.commit(); } catch (x) { alert(x.code || x); } };
-    $("al-test").onclick = () => { MHKA.send("test", ar() ? "تجربة من لوحة المالك" : "Test from the owner dashboard", {force: 1});
+    $("al-test").onclick = () => { MHKA.send("test", ar() ? "تجربة من لوحة المطور" : "Test from the developer dashboard", {force: 1});
       const m = $("al-test"); m.disabled = true; setTimeout(() => m.disabled = false, 4000); };
     setupBox(sdb);
   }
@@ -152,7 +153,7 @@
       <h3 style="margin:4px 0">💻 ${bi("هذا الجهاز", "This device")}</h3>
       <button class="btn ghost" type="button" id="al-perm">🔔 ${bi("تفعيل إشعارات هذا الجهاز", "Turn on notifications on this device")}</button>
       <span id="al-pst" style="margin-inline-start:8px;font-size:.9em"></span>
-      <p class="note" style="margin:4px 0 0">${bi("تعمل ما دامت لوحة المالك أو ملفك مفتوحاً (حتى في الخلفية، وفي تطبيق الموقع على الموبايل)، ومعها نغمة تنبيه.", "Works while the owner dashboard or your profile is open, even in the background and in the site app on the phone, with a chime.")}</p>`;
+      <p class="note" style="margin:4px 0 0">${bi("تعمل ما دامت لوحة المطور أو ملفك مفتوحاً (حتى في الخلفية، وفي تطبيق الموقع على الموبايل)، ومعها نغمة تنبيه.", "Works while the developer dashboard or your profile is open, even in the background and in the site app on the phone, with a chime.")}</p>`;
     const cfg = sdb.collection("config").doc("alerts"), ok = h => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(h);
     const hst = (h) => { $("al-hst").innerHTML = h ? (ok(h) ? "✅ " + bi("مُعَدّ", "Set") : "⚠️") : "⚪ " + bi("غير مُعَدّ بعد", "not set yet"); };
     cfg.get().then(d => { const h = d.exists ? d.data().hook || "" : ""; $("al-hook").value = h; hst(h); }).catch(() => hst(""));

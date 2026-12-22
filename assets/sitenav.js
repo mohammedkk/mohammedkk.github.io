@@ -132,6 +132,7 @@ if (typeof document !== "undefined") document.addEventListener("click", e => { c
 // Pages without Firebase (the hub) load it only for someone who has signed in on this device before.
 const SITECFG = {apiKey: "AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU", authDomain: "ee-hub-59690.firebaseapp.com", projectId: "ee-hub-59690"};
 function presence() {
+  try { if (sessionStorage.getItem("mhk-viewas")) return; } catch (e) {}   // the preview writes nothing
   if (/^\/exam\/(index\.html)?$/.test(location.pathname)) return;
   const LS = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} }};
   const run = () => {
@@ -197,5 +198,7 @@ if (typeof document !== "undefined") {
     if (links) { if (!links.querySelector("[data-about]")) links.insertAdjacentHTML("beforeend", `<a href="#about-app" data-about>${bi("ℹ️ حول التطبيق", "ℹ️ About")}</a>`); wire(links); } else mount(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
   updates(); presence();
+  // the owner's preview goes on over pages that do not load it themselves (the hub)
+  try { if (sessionStorage.getItem("mhk-viewas") && !window.MHKVIEWAS) { const s = document.createElement("script"); s.src = "/assets/viewas.js?v=5dcb98a5"; document.head.appendChild(s); } } catch (e) {}
 }
 })();

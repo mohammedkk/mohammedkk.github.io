@@ -3,7 +3,7 @@
    attempt, developer tools, a refused write (someone trying what their account may not do), a banned account at work,
    an exam student leaving the exam window, or a non-owner opening an owner page.
    Each report goes three ways:
-     1. the private "alerts" list in Firestore (project ee-hub; only the owner reads it), shown live in the owner dashboard;
+     1. the private "alerts" list in Firestore (project ee-hub; only the developer reads it), shown live in the developer dashboard;
      2. an email to the owner through his own Google Apps Script mailer (assets/alerts-mailer.gs; its web-app URL is
         saved in the dashboard as config/alerts.hook). Gmail on the phone shows it as a push notification;
      3. the owner's open dashboard or profile rings and shows a notification on that device (exam/owner-live.js).
@@ -21,7 +21,7 @@
     capture:  ["📸 محاولة تصوير أو طباعة", "Capture or print attempt", 4, "camera", 3, 1],
     devtools: ["🛠️ فتح أدوات المطوّر", "Developer tools opened", 3, "wrench", 10, 1],
     deny:     ["⛔ محاولة إجراء غير مسموح", "Refused action", 5, "no_entry", 5, 1],
-    intrude:  ["🚨 محاولة دخول صفحة المالك", "Owner page opened by someone else", 5, "rotating_light", 5, 1],
+    intrude:  ["🚨 محاولة دخول صفحة المطور", "Developer page opened by someone else", 5, "rotating_light", 5, 1],
     banned:   ["🚫 حساب محظور يحاول الدخول", "Banned account active", 4, "no_entry_sign", 60, 1],
     phone:    ["📱 طلب توثيق رقم عبر واتساب", "WhatsApp number check", 3, "iphone", 0, 1],
     exam:     ["⚠️ خروج من نافذة الامتحان", "Left the exam window", 3, "warning", 2, 0],

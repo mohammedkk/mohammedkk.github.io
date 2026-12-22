@@ -83,7 +83,7 @@ async function requestForm(u, ver) {
     const o = {email: em, status: "pending", at: firebase.firestore.FieldValue.serverTimestamp()};
     f.querySelectorAll("[data-k]").forEach(i => o[i.dataset.k] = i.value.trim().slice(0, i.tagName === "TEXTAREA" ? 1000 : 120));
     const m = $("rq-m"); m.hidden = false;
-    try { await T.db.collection("teacherRequests").doc(em).set(o); window.MHKA && MHKA.send("treq", [o.title, o.name, o.inst, o.dept, o.examSubj].filter(Boolean).join(" · "), {name: o.name, force: 1}); m.className = "msg ok"; m.innerHTML = bi("✅ أُرسل طلبك. سيُراجعه المُعِدّ ويتواصل معك.", "✅ Sent. The owner will review it and contact you."); }
+    try { await T.db.collection("teacherRequests").doc(em).set(o); window.MHKA && MHKA.send("treq", [o.title, o.name, o.inst, o.dept, o.examSubj].filter(Boolean).join(" · "), {name: o.name, force: 1}); m.className = "msg ok"; m.innerHTML = bi("✅ أُرسل طلبك. سيُراجعه المُعِدّ ويتواصل معك.", "✅ Sent. The developer will review it and contact you."); }
     catch (x) { m.className = "msg err"; m.innerHTML = esc(x.code || String(x)); } };
 }
 
@@ -136,7 +136,7 @@ function staffUI() {
   };
   $("ap-sync").onclick = async () => {
     const su = await X.siteUser;
-    if (!su || !X.isAdmin(su)) return say("ap-msg", bi("سجّل الدخول في التطبيق بحسابك (حساب المُعِدّ) أولاً، ثم أعد المحاولة.", "Sign in to the app with the owner account first."));
+    if (!su || !X.isAdmin(su)) return say("ap-msg", bi("سجّل الدخول في التطبيق بحسابك (حساب المُعِدّ) أولاً، ثم أعد المحاولة.", "Sign in to the app with the developer account first."));
     try { const us = await firebase.firestore().collection("users").get(); const list = [];
       us.forEach(d => { const x = d.data(), em = lowE(x.email); if (em && !X.ADMINS.includes(em)) list.push({em, nm: x.name || ""}); });
       const n = await approve(list); say("ap-msg", bi(`اعتُمد ${n} طالباً من التطبيق.`, `${n} app students approved.`), true); count();
@@ -195,7 +195,7 @@ async function simsUI() {
   $("sm-rows").querySelectorAll("select[data-k]").forEach(s => s.onchange = () => { const k = s.dataset.k, on = s.value === "trial";
     $("sm-rows").querySelector(`[data-h="${k}"]`).style.display = on ? "" : "none"; $("sm-rows").querySelector(`[data-hl="${k}"]`).hidden = !on; });
   $("sm-save").onclick = async () => {
-    const su = await X.siteUser; if (!su || !X.isAdmin(su)) return say(bi("سجّل الدخول في التطبيق بحساب المالك أولاً.", "Sign in to the app with the owner account first."));
+    const su = await X.siteUser; if (!su || !X.isAdmin(su)) return say(bi("سجّل الدخول في التطبيق بحساب المطور أولاً.", "Sign in to the app with the developer account first."));
     const P = [], Tr = {};
     $("sm-rows").querySelectorAll("select[data-k]").forEach(s => { const k = s.dataset.k; if (s.value === "paid") P.push(k); if (s.value === "trial") Tr[k] = Math.max(1, +$("sm-rows").querySelector(`[data-h="${k}"]`).value || 10); });
     try { await firebase.firestore().collection("config").doc("sims").set({paid: P, trial: Tr, price: 1, by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()});
@@ -307,7 +307,7 @@ async function openProfile(uid, em) {
 // no profile yet (made the next time they open any page signed in): show what the app account already knows
 function basicCard(em) {
   em = lowE(em || ""); const r = (T.urows || []).find(x => x.em === em) || {em, name: "", seen: 0, use: 0, role: "sub"};
-  const RL = {own: bi("المالك", "Owner"), tch: bi("أستاذ", "Teacher"), stu: bi("طالب", "Student"), sub: bi("مستخدم", "User"), ban: bi("محظور", "Banned")};
+  const RL = {own: bi("المطور", "Developer"), tch: bi("أستاذ", "Teacher"), stu: bi("طالب", "Student"), sub: bi("مستخدم", "User"), ban: bi("محظور", "Banned")};
   const sub = (T.subs || {})[em], lv = (r.role === "stu" || r.role === "tch") && SN() ? SN().levelBadge(r.role, r.use) : "";
   const old = $("mhk-basic"); if (old) old.remove();
   document.body.insertAdjacentHTML("beforeend", `<div id="mhk-basic" style="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px">
@@ -330,7 +330,7 @@ function usersUI() {
   const ROLE = {sub: ["مستخدم", "User"], stu: ["طالب", "Student"], tch: ["أستاذ", "Teacher"], ban: ["محظور", "Banned"]};
   const load = async () => {
     const su = await X.siteUser;
-    if (!su || !X.isAdmin(su)) { $("us-rows").innerHTML = `<tr><td colspan="4">${bi("سجّل الدخول في التطبيق بحساب المُعِدّ ليظهر المستخدمون.", "Sign in to the app with the owner account to list subscribers.")}</td></tr>`; return; }
+    if (!su || !X.isAdmin(su)) { $("us-rows").innerHTML = `<tr><td colspan="4">${bi("سجّل الدخول في التطبيق بحساب المُعِدّ ليظهر المستخدمون.", "Sign in to the app with the developer account to list subscribers.")}</td></tr>`; return; }
     try {
       const subs = {}; try { (await firebase.firestore().collection("subs").get()).forEach(d => { const u = d.data().until; if (u) subs[d.id] = u.toMillis(); }); } catch (e) {}
       T.subs = subs;
@@ -366,7 +366,7 @@ function usersUI() {
     document.querySelectorAll("#c-users th[data-sort] .srt").forEach(e => e.textContent = e.parentElement.dataset.sort === S.k ? (S.d > 0 ? "▲" : "▼") : "");
     $("us-shown").textContent = (ar() ? "المعروض: " : "Shown: ") + list.length;
     list = list.slice(0, 400);
-    $("us-rows").innerHTML = list.map(r => `<tr><td class="nm" title="${esc(r.name)}"><a href="#" data-prof="${esc(r.em)}" style="color:inherit">${esc(r.name || r.em.split("@")[0])}</a></td><td class="em" title="${esc(r.em)}">${esc(r.em)}</td><td>${seenCell(r.seen)}</td><td>${r.role === "own" ? bi("المالك", "Owner")
+    $("us-rows").innerHTML = list.map(r => `<tr><td class="nm" title="${esc(r.name)}"><a href="#" data-prof="${esc(r.em)}" style="color:inherit">${esc(r.name || r.em.split("@")[0])}</a></td><td class="em" title="${esc(r.em)}">${esc(r.em)}</td><td>${seenCell(r.seen)}</td><td>${r.role === "own" ? bi("المطور", "Developer")
       : `<select data-em="${esc(r.em)}">${Object.keys(ROLE).map(k => `<option value="${k}"${k === r.role ? " selected" : ""}>${ROLE[k][ar() ? 0 : 1]}</option>`).join("")}</select>`}</td>
       <td style="white-space:nowrap">${SN() ? SN().usageText(r.use) : r.use + " min"}${(r.role === "stu" || r.role === "tch") && SN() ? "<br>" + SN().levelBadge(r.role, r.use) : ""}</td>
       <td>${(T.subs || {})[r.em] > Date.now() ? `✅ ${bi("حتى", "until")} ${fmtDate((T.subs || {})[r.em])}` : (T.subs || {})[r.em] ? `<span style="opacity:.7">${bi("منتهٍ", "ended")}</span>` : "—"}
@@ -595,7 +595,7 @@ $("f-new").onsubmit = async e => {
   const cfg = {bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, classId: $("f-class").value || "", nb: $("f-nb").checked ? 1 : 0, stage: $("f-stage").value, prac: pCfg(), pr: +$("f-pr").value, filter, exps: (filter || []).map(k => ({k: String(k), ar: ((b.experiments || {})[k] || [""])[0], en: ((b.experiments || {})[k] || ["", ""])[1]}))};
   const mode = document.querySelector("input[name=mode]:checked").value;
   if (T.role !== "owner" && !cfg.classId) {
-    $("f-err").hidden = false; $("f-err").textContent = bi("اختر إحدى شعبك أولاً؛ لا يمكن إجراء امتحان عام بصلاحية التدريسي.", "Choose one of your classes; only the owner can create a portal-wide exam."); return;
+    $("f-err").hidden = false; $("f-err").textContent = bi("اختر إحدى شعبك أولاً؛ لا يمكن إجراء امتحان عام بصلاحية التدريسي.", "Choose one of your classes; only the developer can create a portal-wide exam."); return;
   }
   if (mode === "on") {
     if (!T.db || !T.user || !navigator.onLine) { $("f-err").hidden = false; $("f-err").innerHTML = bi("لا يوجد إنترنت. اختر «بدون إنترنت».", "No internet. Choose offline."); return; }

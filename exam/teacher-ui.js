@@ -60,13 +60,21 @@
     const fl = lab("f-class"); if (fl) { const sp = fl.querySelector("span[lang=ar]"), se = fl.querySelector("span[lang=en]"); if (sp) sp.textContent = "الشُّعبة الدراسية"; if (se) se.textContent = "Class"; }
   }
 
+  // ----- owner only: open any page as a user, a student or a teacher (assets/viewas.js) -----
+  function viewCard(home) {
+    if (!window.MHKVIEWAS) return null;
+    const d = document.createElement("div"); d.className = "card"; d.id = "c-view";
+    d.innerHTML = `<h2 style="margin-top:0">👁️ ${bi("معاينة الصفحات كما يراها غيرك", "Preview pages as others see them")}</h2>${MHKVIEWAS.card()}`;
+    home.appendChild(d); return d;
+  }
+
   // ----- menus -----
   function menus() {
     const home = $("v-home"); if (!home || home.dataset.nav) return; home.dataset.nav = 1;
     const u = typeof EXA !== "undefined" ? EXA.auth().currentUser : null, owner = u && X.isAdmin(u);
     if (ADMIN && !owner) { if (window.MHKA) MHKA.send("intrude", "/exam/teacher.html?admin"); setTimeout(() => location.replace(location.pathname), 400); return; }
     const C = {new: card($("f-new")), past: card($("h-rows")), banks: card($("b-rows")), bed: $("c-bed"), mine: $("c-mine"), inbox: $("c-inbox"),
-      users: $("c-users"), alerts: $("c-alerts"), sims: $("c-sims"), stu: $("c-stu"), staff: $("c-staff"), qr: $("c-qr")};
+      users: $("c-users"), alerts: $("c-alerts"), sims: $("c-sims"), view: ADMIN ? viewCard(home) : null, stu: $("c-stu"), staff: $("c-staff"), qr: $("c-qr")};
     const tabs = ADMIN ? [
       ["req", ["📥 الطلبات", "📥 Requests"], [C.inbox]],
       ["alerts", ["🚨 التنبيهات", "🚨 Alerts"], [C.alerts]],
@@ -74,7 +82,8 @@
       ["stu", ["🎓 الطلاب", "🎓 Students"], [C.stu]],
       ["qr", ["📷 باركود التسجيل", "📷 Sign-up QR"], [C.qr]],
       ["staff", ["👨‍🏫 الأساتذة والصلاحيات", "👨‍🏫 Teachers and permissions"], [C.staff]],
-      ["sims", ["🎮 المحاكيات والاشتراك والأكواد", "🎮 Simulators, subscriptions, codes"], [C.sims]]
+      ["sims", ["🎮 المحاكيات والاشتراك والأكواد", "🎮 Simulators, subscriptions, codes"], [C.sims]],
+      ["view", ["👁️ معاينة الصفحات", "👁️ Preview pages"], [C.view]]
     ] : [
       ["new", ["📝 امتحان جديد", "📝 New exam"], [C.new]],
       ["past", ["📚 الامتحانات السابقة", "📚 Past exams"], [C.past]],
@@ -85,7 +94,7 @@
     const all = Object.values(C).filter(Boolean);
     const nav = document.createElement("nav"); nav.className = "tnav";
     nav.innerHTML = tabs.map(([id, t]) => `<button type="button" data-tab="${id}">${bi(...t)}</button>`).join("") + `<span class="sp"></span>`
-      + (owner ? (ADMIN ? `<a href="${location.pathname}">📝 ${bi("لوحة الامتحانات الذكية", "Smart Exams dashboard")}</a>` : `<a href="${location.pathname}?admin">🛡️ ${bi("لوحة المالك", "Owner dashboard")}</a>`) : "");
+      + (owner ? (ADMIN ? `<a href="${location.pathname}">📝 ${bi("لوحة الامتحانات الذكية", "Smart Exams dashboard")}</a>` : `<a href="${location.pathname}?admin">🛡️ ${bi("لوحة المطور", "Developer dashboard")}</a>`) : "");
     home.prepend(nav);
     const show = id => {
       const t = tabs.find(x => x[0] === id) || tabs[0];
@@ -98,7 +107,7 @@
     show(first || tabs[0][0]);
     // headings that still say "classes" in the old way
     const h = C.mine && C.mine.querySelector("h2"); if (h) h.innerHTML = `🏫 ${bi("موادي وشُعبي الدراسية", "My subjects and classes")}`;
-    if (ADMIN) { const t1 = document.querySelector("h1"); if (t1) t1.innerHTML = `🛡️ ${bi("لوحة المالك", "Owner dashboard")}`; }
+    if (ADMIN) { const t1 = document.querySelector("h1"); if (t1) t1.innerHTML = `🛡️ ${bi("لوحة المطور", "Developer dashboard")}`; }
   }
 
   // run once the dashboard is visible (teacher.js shows #t-app after the role check)

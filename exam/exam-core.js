@@ -188,7 +188,7 @@ X.photoQuality = canvas => {
   return {mean, sharp, ok: mean > 45 && mean < 235 && sharp > 60};
 };
 
-X.ADMINS = ["mhmdhmazahkut@gmail.com"];
+X.ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
 X.isAdmin = u => !!u && X.ADMINS.includes((u.email || "").toLowerCase()) && (u.emailVerified || (u.providerData || []).some(p => p.providerId === "google.com"));
 X.BASE = location.origin;
 window.EXAM = X;
