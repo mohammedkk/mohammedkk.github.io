@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#0b4f6c">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="/assets/sub.css">
-<link rel="stylesheet" href="/exam/exam.css?v=d384166c">
+<link rel="stylesheet" href="/exam/exam.css?v=b45500ad">
 <script>(()=>{const r=document.documentElement;let l='ar',m='auto';try{l=localStorage.getItem('mhk-lang')||'ar';m=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
 r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
 const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
@@ -119,11 +119,13 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <label style="flex-direction:row;align-items:center;gap:8px;flex:1 1 100%"><input type="checkbox" id="p-rand" style="width:20px;height:20px"> <span lang="ar">قيم مختلفة لكل طالب (جهد ومقاومات من قيم البورد، تُحسب لكل طالب على حدة)</span><span lang="en">Different values for each student</span></label>
 <label style="flex-direction:row;align-items:center;gap:8px;flex:1 1 100%"><input type="checkbox" id="p-photo" checked style="width:20px;height:20px"> <span lang="ar">صورة الدائرة كاملةً مع قراءة الجهاز (إلزامية، من الكاميرا داخل الامتحان فقط)</span><span lang="en">Photo of the whole circuit with the reading (required, in-exam camera only)</span></label>
 </div><p class="lead" id="p-exp" style="margin:8px 0 0"></p></div>
-<div class="card" id="sx-card" style="margin:14px 0 0;padding:14px;border-color:#1f5f8a"><label style="flex-direction:row;align-items:center;gap:10px;font-size:16px"><input type="checkbox" id="sx-on" style="width:22px;height:22px"> <span lang="ar">③ الامتحان الأونلاين المدمج بالمحاكي</span><span lang="en">③ Online exam built into the simulator</span></label>
-<p class="lead" style="margin:6px 0 10px"><span lang="ar">يؤدي الطالب، من البيت أو من المختبر، مهامّ عملية داخل المحاكي في وضع الامتحان: لا توصيل تلقائي، ولا خطوات، ولا شرح. يبني الدائرة ويضبط الأجهزة بنفسه، ثم يضغط «تسليم الجواب» فتُرسل قراءة الجهاز إلى الامتحان مباشرة ويُقفل المحاكي وينتقل إلى السؤال التالي. لكل طالب قيم مختلفة من قيم لوحة المختبر، والتصحيح تلقائي بسماحية ±5%. يحتاج اتصالاً بالإنترنت.</span><span lang="en">From home or the lab, students do practical tasks inside the simulator in exam mode: no auto-wiring, no steps, no hints. They build the circuit and set the instruments, then press "Submit the answer": the meter reading goes straight to the exam, the simulator locks and the next question opens. Each student gets different values from the lab board; marking is automatic at ±5 %. Needs internet.</span></p>
-<div class="row" id="sx-box"><label><span lang="ar">المحاكي</span><span lang="en">Simulator</span><select id="sx-lab"><option value="fund">مختبر القياسات (الأسس الكهربائية)</option><option value="del003">مختبر التقنيات الرقمية (لوحة DEL 003)</option></select></label>
-<label><span lang="ar">عدد مهامّ المحاكي</span><span lang="en">Simulator tasks</span><input type="number" id="sx-k" value="3" min="1" max="12"></label></div>
-<p class="note" style="margin:8px 0 0"><span lang="ar">أنواع المهامّ (تتنوّع بين الطلاب): في مختبر القياسات: قياس مقاومة، مقاومة التوالي، مقاومة التوازي، تيار مقاومة بقانون أوم، جهد مقسِّم الجهد، تيار فرع في دائرة توازٍ. في مختبر التقنيات الرقمية: بناء دالة منطقية أو دائرة (جامع، طارح، مقارن، مفكك شفرة، مُجمِّع، مولّد تماثل) على لوحة DEL 003، وتُفحص الدائرة تلقائياً لكل تراكيب المداخل. مهمة المحاكي تُحسب سؤالاً عملياً: وقتها أربعة أضعاف وقت السؤال النظري.</span><span lang="en">Task kinds (mixed between students): one resistance, series, parallel, Ohm's-law current, divider voltage, branch current. Each counts as a practical question (four times the theory time).</span></p></div>
+<div class="card" id="sx-card" style="margin:14px 0 0;padding:14px;border-color:#1f5f8a"><label style="flex-direction:row;align-items:center;gap:10px;font-size:16px"><input type="checkbox" id="sx-on" style="width:22px;height:22px"> <span lang="ar">③ الامتحان الأونلاين المدمج بالمحاكي (الطالب في البيت)</span><span lang="en">③ Online exam built into the simulator (student at home)</span></label>
+<p class="lead" style="margin:6px 0 10px"><span lang="ar">ينتقل الطالب من السؤال العملي إلى المحاكي داخل شاشة الامتحان، فيوصّل الدائرة ويضبط الأجهزة ويسجّل القراءات بنفسه. التوصيل التلقائي وخطوات التنفيذ وقائمة التوصيلات والقيم النظرية محجوبة عنه. عند «إكمال وإرسال النتائج» يُقفل المحاكي، وتُصحَّح النتيجة وتصلك هنا، وينتقل الطالب إلى السؤال التالي. لا تصل الدرجة إلى الطالب إلا بعد اعتمادك.</span><span lang="en">From the practical question the student goes to the simulator inside the exam screen, wires the circuit, sets the instruments and records the readings. Auto-wiring, guided steps, the wiring list and theory values are hidden. “Finish and send” locks the simulator, marks the result, sends it here and moves on to the next question. The mark reaches the student only after you approve it.</span></p>
+<div id="sx-box" hidden><div class="row"><label><span lang="ar">المحاكي</span><span lang="en">Simulator</span><select id="sx-lab"><option value="fund">مختبر القياسات (الأسس الكهربائية)</option><option value="del003">مختبر التقنيات الرقمية (لوحة DEL 003)</option></select></label>
+<label><span lang="ar">عدد مهامّ المحاكي</span><span lang="en">Simulator tasks</span><input type="number" id="sx-k" value="2" min="1" max="12"></label>
+<label><span lang="ar">وقت كل مهمة (دقيقة)</span><span lang="en">Minutes for each</span><input type="number" id="sx-m" value="8" min="2" max="60"></label></div>
+<p class="lead" id="sx-info" style="margin:10px 0 0"></p>
+<p class="lead" style="margin:6px 0 0"><span lang="ar">لكل طالب مهمة وقيم مختلفة. تُحسب كل مهمة بثلاثة أسئلة: بناء الدائرة، وضبط الأجهزة، والقراءات. يعمل مع طريقة الاتصال «بالإنترنت» فقط، ويُضاف وقت المهام إلى وقت الأسئلة.</span><span lang="en">Each student gets their own task and values. A task counts as three questions: circuit, settings and readings. Online connection only; the tasks' time is added to the questions' time.</span></p></div></div>
 <div style="margin-top:14px"><b style="font-size:14.5px"><span lang="ar">طريقة الاتصال</span><span lang="en">Connection</span></b>
 <div class="chk" style="margin-top:8px"><label><input type="radio" name="mode" value="both" checked> <span lang="ar">🔀 كلاهما (يُنصح به): من عنده إنترنت تصلك إجاباته تلقائياً، ومن ليس عنده يعرض لك باركود نتيجته</span><span lang="en">🔀 Both (recommended): students with internet are sent automatically, others show you a result code</span></label>
 <label><input type="radio" name="mode" value="on"> <span lang="ar">🌐 بالإنترنت: متابعة مباشرة وتصحيح فوري</span><span lang="en">🌐 Online: live tracking and instant marking</span></label>
@@ -253,18 +255,19 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 
 <script src="/exam/lib/qrcode.min.js"></script>
 <script src="/exam/lib/jsQR.min.js"></script>
-<script src="/exam/exam-core.js?v=0e063caf"></script>
+<script src="/exam/exam-core.js?v=41a127c5"></script>
+<script src="/exam/simtasks.js?v=4477452f"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=5dcb98a5"></script>
 <script src="/assets/alerts.js?v=eaaf785f"></script>
 <script src="/exam/exam-fb.js?v=7f98c5c2"></script>
-<script src="/assets/bell.js?v=8aa44c67"></script>
+<script src="/assets/bell.js?v=5764b05a"></script>
 <script src="/exam/courses.js?v=f1a02080"></script>
 <script src="/exam/profile-lists.js?v=361ddffa"></script>
-<script src="/exam/teacher.js?v=7f87f112"></script>
+<script src="/exam/teacher.js?v=804d9447"></script>
 <script src="/exam/owner-live.js?v=aad60742"></script>
-<script src="/exam/teacher-ui.js?v=29c25438"></script>
+<script src="/exam/teacher-ui.js?v=f031c25d"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
 b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>
