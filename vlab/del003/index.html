@@ -49,7 +49,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div class="mread" id="dstat"></div>
 <div class="mgrid">
  <section class="card"><h3>✅ <span lang="ar">خطوات التوصيل</span><span lang="en">Wiring steps</span> <b id="dprog"></b></h3><ol class="mchk" id="dchk"></ol>
-  <p class="note"><span lang="ar">اضغط على مقبس ثم على آخر لتمد سلكاً. اضغط على المفاتيح لتغيير قيمتها، وعلى أزرار النبضة P1 وP2، ووصّل أحد مخارج مولّد النبضات حسب التردد، واضغط على اسم الشريحة في لوحة الاختبار لتغييرها. غيّر الأسلاك والقدرة مطفأة.</span><span lang="en">Tap a jack, then another, to run a cord. Tap switches to flip them, P1/P2 for pulses, pick a clock output by its frequency, and tap the test-board chip name to change it. Change cords with the power off.</span></p></section>
+  <p class="note"><span lang="ar">صِل طرف VCC لكل شريحة بمقبس +5 V وطرف GND بمقبس الأرضي، وإلا فلن تعمل. اضغط على مقبس ثم على آخر لتمد سلكاً. اضغط على المفاتيح لتغيير قيمتها، وعلى أزرار النبضة P1 وP2، ووصّل أحد مخارج مولّد النبضات حسب التردد، واضغط على اسم الشريحة في لوحة الاختبار لتغييرها. غيّر الأسلاك والقدرة مطفأة.</span><span lang="en">Patch each chip's VCC to a +5 V jack and its GND to a ground jack, or it will not work. Tap a jack, then another, to run a cord. Tap switches to flip them, P1/P2 for pulses, pick a clock output by its frequency, and tap the test-board chip name to change it. Change cords with the power off.</span></p></section>
  <section class="card"><h3>📋 <span lang="ar">جدول الحقيقة</span><span lang="en">Truth table</span></h3>
   <div class="ta" style="margin:0 0 8px"><button type="button" class="tbtn" id="drec">➕ <span lang="ar">سجّل الحالة الحالية</span><span lang="en">Record this state</span></button><button type="button" class="tbtn ghost" id="dall">⚙️ <span lang="ar">كل الحالات</span><span lang="en">All combinations</span></button><button type="button" class="tbtn ghost" id="dcsv">📊 Excel</button><button type="button" class="tbtn ghost" data-xr="snap">📸 <span lang="ar">لقطة</span><span lang="en">Snapshot</span> <small class="xshotn"></small></button><button type="button" class="tbtn" data-xr="rep" style="background:#1f7a4d">📄 <span lang="ar">تقرير التجربة</span><span lang="en">Experiment report</span></button><button type="button" class="tbtn ghost" id="drst">↺ <span lang="ar">مسح</span><span lang="en">Clear</span></button></div>
   <div style="overflow:auto"><table class="mtab" id="dtab"></table></div><p class="note"><span lang="ar">العمود «النظري» يقارن قراءتك بجدول الحقيقة المتوقع: ✅ مطابق، ❌ مختلف مع القيمة الصحيحة.</span><span lang="en">The “Theory” column compares your reading with the expected truth table: ✅ matches, ❌ differs (correct value shown).</span></p></section>
@@ -68,11 +68,11 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 #dl .mtab{border-collapse:collapse;width:100%;font-size:14px}#dl .mtab th,#dl .mtab td{border:1px solid var(--line);padding:4px 7px;text-align:center}
 </style>
 <script src="/assets/vlab-engine.js?v=da3308b3"></script>
-<script src="/assets/vlab-logic.js?v=157b1388"></script>
+<script src="/assets/vlab-logic.js?v=e5851807"></script>
 <script src="/assets/schem.js?v=1914e246"></script>
 <script src="/assets/xlab-report.js?v=76df436f"></script>
-<script src="/assets/dlab.js?v=8c9b9e41"></script>
-<script src="/assets/prelab.js?v=5206dcef"></script>
+<script src="/assets/dlab.js?v=25f30f8a"></script>
+<script src="/assets/prelab.js?v=db08e00a"></script>
 
 </main>
 <footer><span lang="ar">بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، قسم الهندسة الكهربائية، جامعة واسط</span><span lang="en">Electrical Engineering Hub · by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit</span></footer>
