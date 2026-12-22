@@ -127,6 +127,34 @@ X.fmtTime = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + "
 X.csv = (rows, name) => { const t = "\ufeff" + rows.map(r => r.map(c => { c = String(c ?? ""); if (/^[\s]*[=+@-]/.test(c)) c = "\u0027" + c; return /[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c; }).join(",")).join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], {type: "text/csv;charset=utf-8"})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
 
+// ---------- every QR can be downloaded, and every scan can read a picture ----------
+// X.qrPng(text, title, sub, file): a white PNG (600 px code + name lines under it), saved to the device
+X.qrPng = (text, title, sub, file) => {
+  const q = qrcode(0, "M"); q.addData(text, "Byte"); q.make(); const n = q.getModuleCount(), m = 4, S = 600, k = S / (n + 2 * m);
+  const H = S + (title ? 70 : 0) + (sub ? 44 : 0) + 20, c = document.createElement("canvas"); c.width = S; c.height = H; const g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, S, H); g.fillStyle = "#000";
+  for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (q.isDark(r, col)) g.fillRect(Math.floor((col + m) * k), Math.floor((r + m) * k), Math.ceil(k), Math.ceil(k));
+  g.fillStyle = "#14202b"; g.textAlign = "center"; let y = S + 40;
+  if (title) { g.font = "700 34px 'IBM Plex Sans Arabic',Tahoma,sans-serif"; g.fillText(String(title), S / 2, y, S - 40); y += 48; }
+  if (sub) { g.font = "26px 'IBM Plex Sans Arabic',Tahoma,sans-serif"; g.fillText(String(sub), S / 2, y, S - 40); }
+  const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = (String(file || "qr").replace(/[^\w\u0600-\u06FF-]+/g, "-").slice(0, 60) || "qr") + ".png";
+  document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 300);
+};
+X.dlBtn = (cls) => `<button class="${cls || "btn ghost"}" type="button" data-qrdl>⬇️ ${X.bi("تنزيل الباركود", "Download QR")}</button>`;
+// X.scanFile(file) → the text of the QR in a picture, or "" (tries several sizes and inverted codes)
+X.scanFile = async file => {
+  const url = URL.createObjectURL(file), im = new Image();
+  try { im.src = url; await im.decode(); const c = document.createElement("canvas"), g = c.getContext("2d", {willReadFrequently: true});
+    for (const max of [900, 1600, 500, 2400]) { const r = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)); c.width = Math.round(im.naturalWidth * r); c.height = Math.round(im.naturalHeight * r);
+      g.drawImage(im, 0, 0, c.width, c.height); const x = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height, {inversionAttempts: "attemptBoth"}); if (x && x.data) return x.data; }
+    return ""; } catch (e) { return ""; } finally { URL.revokeObjectURL(url); }
+};
+// a "QR from a picture" button that hands the text to onText (or says that none was found)
+X.picBtn = (onText, onFail, cls) => { const l = document.createElement("label"); l.className = cls || "btn ghost"; l.style.cursor = "pointer";
+  l.innerHTML = `🖼️ ${X.bi("باركود من صورة", "QR from a picture")}<input type="file" accept="image/*" hidden>`;
+  l.querySelector("input").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const t = await X.scanFile(f); t ? onText(t) : (onFail && onFail()); };
+  return l; };
+
 // camera QR scanner: calls onText(text) for each code found; returns a stop() function
 X.scanner = async (video, onText) => {
   const st = await navigator.mediaDevices.getUserMedia({video: {facingMode: "environment"}, audio: false});

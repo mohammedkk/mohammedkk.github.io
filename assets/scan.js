@@ -18,6 +18,18 @@
   // white margin of four modules around the code, so it also reads on a dark page
   const svg = async text => { await loadQR(); const q = qrcode(0, "M"); q.addData(text, "Byte"); q.make(); return q.createSvgTag({cellSize: 4, margin: 16, scalable: true}); };
 
+  // the QR as a PNG on the device: 600 px code, name and a second line under it
+  async function png(text, title, sub, file) {
+    await loadQR(); const q = qrcode(0, "M"); q.addData(text, "Byte"); q.make(); const n = q.getModuleCount(), m = 4, S = 600, k = S / (n + 2 * m);
+    const H = S + (title ? 70 : 0) + (sub ? 44 : 0) + 20, c = document.createElement("canvas"); c.width = S; c.height = H; const g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, S, H); g.fillStyle = "#000";
+    for (let r = 0; r < n; r++) for (let x = 0; x < n; x++) if (q.isDark(r, x)) g.fillRect(Math.floor((x + m) * k), Math.floor((r + m) * k), Math.ceil(k), Math.ceil(k));
+    g.fillStyle = "#14202b"; g.textAlign = "center"; let y = S + 40;
+    if (title) { g.font = "700 34px 'IBM Plex Sans Arabic',Tahoma,sans-serif"; g.fillText(String(title), S / 2, y, S - 40); y += 48; }
+    if (sub) { g.font = "26px 'IBM Plex Sans Arabic',Tahoma,sans-serif"; g.fillText(String(sub), S / 2, y, S - 40); }
+    const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = (String(file || "qr").replace(/[^\w\u0600-\u06FF-]+/g, "-").slice(0, 60) || "qr") + ".png";
+    document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 300);
+  }
   function parse(t) {
     let u; try { u = new URL(String(t || "").trim()); } catch (e) { return null; }
     if (!HOSTS.includes(u.host)) return null;
@@ -129,5 +141,5 @@ html[data-theme=dark] .sc-a :is(button,a,label),html[data-theme=dark] .sc-g butt
   }
   const groupDialog = (p, byName) => { const {b} = shell(`➕ ${bi("إضافة إلى مجموعة", "Add to a group")}`); b.innerHTML = row(p) + `<div class="sc-m"></div>`; pickGroup(b.querySelector(".sc-m"), p, byName); };
 
-  window.MHKScan = {open, parse, person, invite, waiting, svg, personLink, row, pickGroup, groupDialog, SAID, errText, bi};
+  window.MHKScan = {png, open, parse, person, invite, waiting, svg, personLink, row, pickGroup, groupDialog, SAID, errText, bi};
 })();

@@ -300,7 +300,7 @@
           <p class="note">${maker ? bi("«إضافة» تُدخل الطالب مباشرة أول ما يفتح التطبيق، و«دعوة» تترك له القبول أو الرفض.", "“Add” puts the student in when they next open the app; “Invite” lets them accept or decline.") : bi("تصل زميلك دعوة يقبلها أو يرفضها.", "Your classmate gets an invitation to accept or decline.")}</p>
           <div id="t-ppl"></div><div id="t-pm" role="status"></div></div>
         <div class="tg-step"><h3>▦ ${bi("باركود المجموعة", "Group QR")}</h3><p class="note">${bi("اعرضه على الشاشة أو أرسل الرابط؛ من يفتحه وهو مسجّل الدخول ينضم مباشرة.", "Show it on the screen or send the link; whoever opens it signed in joins at once.")}</p>
-          <div class="tg-row"><div id="t-qr" style="background:#fff;border-radius:10px;width:170px"></div><button class="tbtn ghost" type="button" id="t-copy">📋 ${bi("نسخ رابط الدعوة", "Copy invite link")}</button></div></div>
+          <div class="tg-row"><div id="t-qr" style="background:#fff;border-radius:10px;width:170px"></div><button class="tbtn ghost" type="button" id="t-copy">📋 ${bi("نسخ رابط الدعوة", "Copy invite link")}</button><button class="tbtn ghost" type="button" id="t-qrdl">⬇️ ${bi("تنزيل الباركود", "Download QR")}</button></div></div>
         <h3 style="margin:14px 0 6px">${bi("الأعضاء", "Members")}</h3><div id="t-mem">…</div><div id="t-wait"></div>
         <div style="margin-top:18px">${mine ? `<button class="tbtn ghost" type="button" id="t-del">🗑️ ${bi("حذف المجموعة", "Delete group")}</button>` : `<button class="tbtn ghost" type="button" id="t-leave">${bi("مغادرة المجموعة", "Leave group")}</button>`}</div></section>
       <section data-p="sim"><div id="t-sims">…</div></section></div>`;
@@ -320,6 +320,7 @@
         $("t-pm").innerHTML = (n ? msg(`✅ ${bi(`تمت إضافة ${n}.`, `${n} added.`)}`, true) : "") + (bad.length ? msg(bi("لم تتم إضافة: ", "Not added: ") + bad.map(esc).join("، ")) : ""); }});
     $("t-copy").onclick = () => navigator.clipboard.writeText(link).then(() => { $("t-copy").innerHTML = "✅ " + bi("نُسخ الرابط", "Link copied"); }).catch(() => prompt("", link));
     S.svg(link).then(h => { const q = $("t-qr"); if (q) q.innerHTML = h; }).catch(() => {});
+    $("t-qrdl").onclick = () => S.png(link, g.name, ar() ? "امسح لتنضم إلى المجموعة" : "Scan to join the group", "group-" + g.name);
     const G = db.collection("groups").doc(g.id);
     drawSims(g, G, mine);
     var members = [];

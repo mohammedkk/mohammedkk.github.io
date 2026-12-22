@@ -64,6 +64,7 @@ $("b-scan").onclick = async () => {
   try { $("scanbox").hidden = false; stopScan = await X.scanner($("cam"), handleText); $("b-scan").hidden = true; $("b-stop").hidden = false; }
   catch (e) { $("scanbox").hidden = true; err("scan-err", "تعذّر فتح الكاميرا. اسمح للموقع باستعمالها، أو اكتب رمز الامتحان.", "Could not open the camera. Allow camera access, or type the exam code."); }
 };
+$("b-scan").insertAdjacentElement("afterend", X.picBtn(handleText, () => err("scan-err", "لم أجد باركوداً في الصورة. جرّب صورة أوضح.", "No QR found in the picture.")));
 $("b-stop").onclick = () => { stopScan(); stopScan = () => {}; $("scanbox").hidden = true; $("b-stop").hidden = true; $("b-scan").hidden = false; };
 $("b-code").onclick = () => { const c = $("code").value.trim(); if (c) location.hash = "j=" + encodeURIComponent(c); };
 addEventListener("hashchange", () => { if (!S.paper) location.reload(); });
@@ -403,7 +404,8 @@ function hybSend(payload) {
 function offlineResult(r) {
   show("done"); whyMsg(r.forced); $("d-score").hidden = true; $("d-qr").hidden = false;
   const payload = "EXR1:" + X.packObj({s: S.sid || (S.cfg && S.cfg.s), nm: r.name, st: r.stage, d: devId, i: r.ids, a: (r.ids || []).map(id => r.ans[id] ?? null), x: r.exits || 0, f: r.forced || "", u: uidNow()});
-  $("d-qrimg").innerHTML = X.qr(payload, 5);
+  $("d-qrimg").innerHTML = X.qr(payload, 5) + `<div style="text-align:center;margin-top:8px">${X.dlBtn()}</div>`;
+  $("d-qrimg").querySelector("[data-qrdl]").onclick = () => X.qrPng(payload, r.name || "", (document.documentElement.dataset.lang === "en" ? "Exam answers" : "إجابات الامتحان"), "exam-answers-" + (r.name || ""));
   if (S.cfg && S.cfg.h) hybSend(payload);
   const uid0 = uidNow();
   if (uid0 && typeof EXA !== "undefined") EXA.firestore().collection("examResults").doc(uid0).collection("r").doc(S.sid).onSnapshot(d => { if (!d.exists) return; const a = d.data();

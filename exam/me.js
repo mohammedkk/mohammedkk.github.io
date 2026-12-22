@@ -39,6 +39,9 @@
     b.onclick = async () => { $("me-scanbox").hidden = false; const m = $("me-jm"); m.hidden = true;
       try { stop = await X.scanner($("me-vid"), got); } catch (e) { m.hidden = false; m.className = "msg err"; m.innerHTML = bi("تعذّر فتح الكاميرا. اسمح للموقع باستخدامها، أو اكتب الرمز المكتوب تحت الباركود.", "Could not open the camera. Allow it, or type the code printed under the QR."); } };
     $("me-scx").onclick = end; $("me-jcb").onclick = () => got($("me-jc").value);
+    // a QR saved as a picture (a screenshot or a photo sent on WhatsApp)
+    const pic = X.picBtn(t => got(t), () => { const m = $("me-jm"); m.hidden = false; m.className = "msg err"; m.innerHTML = bi("لم أجد باركوداً في الصورة. جرّب صورة أوضح.", "No QR found in the picture."); });
+    b.insertAdjacentElement("afterend", pic);
   };
   const joinErr = (h) => { $("me-qrjoin").innerHTML = card(`<p class="msg err" style="margin:0">${h}</p>`); pend.set(""); setTimeout(scanBox, 6000); };
   async function joinFlow() {

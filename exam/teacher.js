@@ -91,8 +91,21 @@ const mergeBank = data => { try { const b = JSON.parse(data.json); if (!T.banks[
 const lowE = s => (s || "").trim().toLowerCase();
 // the name each person keeps on their profile is the one every list shows (email -> name, uid -> name), read once per load
 let PNP = null;
-const profNames = () => PNP || (PNP = T.db.collection("profiles").get().then(q => { const em = {}, id = {};
-  q.forEach(d => { const x = d.data(); if (x.name) { id[d.id] = x.name; if (x.email) em[lowE(x.email)] = x.name; } }); return {em, id}; }).catch(() => ({em: {}, id: {}})));
+const profNames = () => PNP || (PNP = T.db.collection("profiles").get().then(q => { const em = {}, id = {}, uid = {};
+  q.forEach(d => { const x = d.data(); if (x.email) uid[lowE(x.email)] = d.id; if (x.name) { id[d.id] = x.name; if (x.email) em[lowE(x.email)] = x.name; } }); return {em, id, uid}; }).catch(() => ({em: {}, id: {}, uid: {}})));
+// a person's own QR (the same one on their profile page): /account.html?id=<profile uid>
+const personLink = uid => location.origin + "/account.html?id=" + encodeURIComponent(uid);
+function bigQR(link, name, sub) {
+  const ov = document.createElement("div");
+  ov.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
+  ov.innerHTML = `<div style="background:#fff;color:#10202a;border-radius:16px;padding:16px;text-align:center;width:min(380px,92vw)"><div style="width:100%">${X.qr(link, 6)}</div>
+    <b style="display:block;margin-top:6px">${esc(name || "")}</b><small dir="ltr" style="opacity:.75">${esc(sub || "")}</small>
+    <div class="row" style="justify-content:center;margin-top:10px">${X.dlBtn("btn")}<button class="btn ghost" type="button" data-x style="color:#10202a">✖ ${bi("إغلاق", "Close")}</button></div></div>`;
+  ov.querySelector("svg").style.cssText = "width:100%;height:auto";
+  ov.onclick = e => { if (e.target === ov || e.target.closest("[data-x]")) ov.remove(); };
+  ov.querySelector("[data-qrdl]").onclick = () => X.qrPng(link, name, sub, "qr-" + (name || sub || "person"));
+  document.body.appendChild(ov);
+}
 const SRF = [["name", "الاسم", "Name"], ["univ", "الجامعة", "University"], ["college", "الكلية", "College"], ["dept", "القسم", "Department"], ["spec", "التخصص", "Specialisation"], ["stage", "المرحلة", "Year"], ["sno", "الرقم الجامعي", "Student no."], ["phone", "الهاتف", "Phone"]];
 // the public teacher directory: the fields students see when choosing who approves them (no phone, no notes)
 const dirOf = (em, t) => ({name: t.name || "", title: t.title || "", inst: t.inst || "", college: t.college || "", dept: t.dept || "", spec: t.spec || "", examSubj: t.examSubj || ""});
@@ -220,9 +233,10 @@ function joinQrUI() {
       <div style="width:min(70vh,86vw);max-width:620px">${X.qr(joinUrl(id), 8)}</div>
       <p style="margin:0" dir="ltr"><b style="font-family:monospace;font-size:clamp(18px,3vw,30px);letter-spacing:3px">${esc(id)}</b></p>
       <p style="margin:0;opacity:.75">${bi("افتح كاميرا الهاتف أو زر «📷 مسح الباركود» في صفحة «ملفي»، وسجّل الدخول بحسابك.", "Use the phone camera or the “📷 Scan” button on “My profile”, and sign in.")}</p>
-      <div class="row" style="justify-content:center"><button class="btn" type="button" data-p>🖨️ ${bi("طباعة", "Print")}</button><button class="btn ghost" type="button" data-x style="color:#10202a">✖ ${bi("إغلاق", "Close")}</button></div>`;
+      <div class="row" style="justify-content:center">${X.dlBtn("btn")}<button class="btn" type="button" data-p>🖨️ ${bi("طباعة", "Print")}</button><button class="btn ghost" type="button" data-x style="color:#10202a">✖ ${bi("إغلاق", "Close")}</button></div>`;
     ov.querySelector("svg").style.cssText = "width:100%;height:auto";
     ov.querySelector("[data-x]").onclick = () => ov.remove(); ov.querySelector("[data-p]").onclick = () => print();
+    ov.querySelector("[data-qrdl]").onclick = () => X.qrPng(joinUrl(id), x.label || (ar() ? "تسجيل طالب" : "Student sign-up"), id, "qr-" + (x.label || id));
     document.body.appendChild(ov);
   };
   const draw = async () => {
@@ -238,11 +252,13 @@ function joinQrUI() {
           <div class="row" style="gap:6px;flex-wrap:wrap">
             <button class="btn" type="button" data-show="${esc(x.id)}">🔳 ${bi("عرض كبير", "Show")}</button>
             <button class="btn ghost" type="button" data-cp="${esc(x.id)}">📋 ${bi("نسخ الرابط", "Copy link")}</button>
+            <button class="btn ghost" type="button" data-dl="${esc(x.id)}">⬇️ ${bi("تنزيل الباركود", "Download QR")}</button>
             <button class="btn ghost" type="button" data-tog="${esc(x.id)}">${x.active ? "⏸ " + bi("إيقاف", "Stop") : "▶ " + bi("تفعيل", "Resume")}</button>
             <button class="btn ghost" type="button" data-more="${esc(x.id)}">➕ ${bi("أسبوع آخر", "1 more week")}</button>
             <button class="btn ghost" type="button" data-del="${esc(x.id)}">🗑️</button></div></div>`; }).join("");
       const R = Object.fromEntries(rows.map(x => [x.id, x])), box = $("qr-rows");
       box.querySelectorAll("[data-show]").forEach(b => b.onclick = () => show(b.dataset.show, R[b.dataset.show]));
+      box.querySelectorAll("[data-dl]").forEach(b => b.onclick = () => { const x = R[b.dataset.dl]; X.qrPng(joinUrl(x.id), x.label || (ar() ? "تسجيل طالب" : "Student sign-up"), x.id, "qr-" + (x.label || x.id)); });
       box.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => navigator.clipboard.writeText(joinUrl(b.dataset.cp)).then(() => { b.innerHTML = "✅"; }));
       box.querySelectorAll("[data-tog]").forEach(b => b.onclick = async () => { try { await col.doc(b.dataset.tog).update({active: !R[b.dataset.tog].active}); draw(); } catch (e) { say(esc(e.code || String(e))); } });
       box.querySelectorAll("[data-more]").forEach(b => b.onclick = async () => { const x = R[b.dataset.more], base = Math.max(Date.now(), x.until ? x.until.toMillis() : 0);
@@ -345,7 +361,7 @@ function usersUI() {
       const fix = (q, col) => q.docs.forEach(d => { const n = PN.em[d.id]; if (n && d.data().name !== n) T.db.collection(col).doc(d.id).update({name: n}).catch(() => {}); });
       fix(ap, "approved"); fix(tc, "teachers");
       try { const td = await T.db.collection("teacherDir").get(); fix(td, "teacherDir"); } catch (e) {}
-      rows = us.docs.map(d => { const x = d.data(), em = lowE(x.email); return {em, name: PN.em[em] || x.name || "", seen: x.lastSeen ? x.lastSeen.toMillis() : 0, use: x.usageMin || 0,
+      rows = us.docs.map(d => { const x = d.data(), em = lowE(x.email); return {em, name: PN.em[em] || x.name || "", uid: (PN.uid || {})[em] || "", seen: x.lastSeen ? x.lastSeen.toMillis() : 0, use: x.usageMin || 0,
         role: X.ADMINS.includes(em) ? "own" : Bl.has(em) ? "ban" : Tc.has(em) ? "tch" : A.has(em) ? "stu" : "sub"}; }).filter(r => r.em).sort((a, b) => b.seen - a.seen); T.urows = rows;
       $("us-n").textContent = rows.length; const on = rows.filter(r => Date.now() - r.seen < ONLINE_MS).length;
       $("us-on").innerHTML = `🟢 ${bi("متصل الآن", "online now")}: <b>${on}</b>`; draw();
@@ -366,13 +382,15 @@ function usersUI() {
     document.querySelectorAll("#c-users th[data-sort] .srt").forEach(e => e.textContent = e.parentElement.dataset.sort === S.k ? (S.d > 0 ? "▲" : "▼") : "");
     $("us-shown").textContent = (ar() ? "المعروض: " : "Shown: ") + list.length;
     list = list.slice(0, 400);
-    $("us-rows").innerHTML = list.map(r => `<tr><td class="nm" title="${esc(r.name)}"><a href="#" data-prof="${esc(r.em)}" style="color:inherit">${esc(r.name || r.em.split("@")[0])}</a></td><td class="em" title="${esc(r.em)}">${esc(r.em)}</td><td>${seenCell(r.seen)}</td><td>${r.role === "own" ? bi("المطور", "Developer")
+    $("us-rows").innerHTML = list.map(r => `<tr><td class="nm" title="${esc(r.name)}"><a href="#" data-prof="${esc(r.em)}" style="color:inherit">${esc(r.name || r.em.split("@")[0])}</a></td>
+      <td class="qr">${r.uid ? `<button type="button" data-qr="${esc(r.em)}" title="${ar() ? "باركود الملف الشخصي: اضغط للتكبير والتنزيل" : "Profile QR: tap to enlarge and download"}">${X.qr(personLink(r.uid), 1)}</button>` : `<span title="${ar() ? "لا توجد صفحة شخصية بعد" : "No profile yet"}" style="opacity:.45">—</span>`}</td><td class="em" title="${esc(r.em)}">${esc(r.em)}</td><td>${seenCell(r.seen)}</td><td>${r.role === "own" ? bi("المطور", "Developer")
       : `<select data-em="${esc(r.em)}">${Object.keys(ROLE).map(k => `<option value="${k}"${k === r.role ? " selected" : ""}>${ROLE[k][ar() ? 0 : 1]}</option>`).join("")}</select>`}</td>
       <td style="white-space:nowrap">${SN() ? SN().usageText(r.use) : r.use + " min"}${(r.role === "stu" || r.role === "tch") && SN() ? "<br>" + SN().levelBadge(r.role, r.use) : ""}</td>
       <td>${(T.subs || {})[r.em] > Date.now() ? `✅ ${bi("حتى", "until")} ${fmtDate((T.subs || {})[r.em])}` : (T.subs || {})[r.em] ? `<span style="opacity:.7">${bi("منتهٍ", "ended")}</span>` : "—"}
         <button class="btn ghost" type="button" data-sub="${esc(r.em)}|1" style="min-height:26px;padding:0 8px">+1 ${bi("شهر", "mo")}</button>${(T.subs || {})[r.em] > Date.now() ? ` <button class="btn ghost" type="button" data-sub="${esc(r.em)}|0" style="min-height:26px;padding:0 8px">${bi("إلغاء", "End")}</button>` : ""}</td></tr>`).join("")
-      || `<tr><td colspan="6">${bi("لا نتائج.", "No results.")}</td></tr>`;
+      || `<tr><td colspan="7">${bi("لا نتائج.", "No results.")}</td></tr>`;
     $("us-rows").querySelectorAll("select[data-em]").forEach(s => s.onchange = () => setRole(s.dataset.em, s.value, s));
+    $("us-rows").querySelectorAll("[data-qr]").forEach(b => b.onclick = () => { const r = rows.find(x => x.em === b.dataset.qr); if (r && r.uid) bigQR(personLink(r.uid), r.name || r.em, r.em); });
     $("us-rows").querySelectorAll("[data-prof]").forEach(a => a.onclick = e => { e.preventDefault(); openProfile("", a.dataset.prof); });
     $("us-rows").querySelectorAll("[data-sub]").forEach(b => b.onclick = async () => {
       const [em, n] = b.dataset.sub.split("|"), cur = (T.subs || {})[em] || 0, base = Math.max(cur, Date.now());
@@ -659,7 +677,8 @@ function sessHeader(cfg, code, joinUrl, sub) {
   $("v-home").hidden = true; $("v-sess").hidden = false; scrollTo(0, 0);
   $("s-title").innerHTML = bi(esc(cfg.title.ar) + " · " + X.typeName(cfg.type)[0], esc(cfg.title.en) + " · " + X.typeName(cfg.type)[1]);
   $("s-sub").innerHTML = sub;
-  $("s-qr").innerHTML = X.qr(joinUrl, 5); $("s-code").textContent = code;
+  $("s-qr").innerHTML = X.qr(joinUrl, 5) + `<div style="text-align:center;margin-top:6px">${X.dlBtn()}</div>`; $("s-code").textContent = code;
+  $("s-qr").querySelector("[data-qrdl]").onclick = () => X.qrPng(joinUrl, cfg.title && (ar() ? cfg.title.ar : cfg.title.en), (ar() ? "رمز الامتحان " : "Exam code ") + code, "exam-" + code);
   $("s-meta").innerHTML = `<div><span>${bi("الأسئلة", "Questions")}</span><b>${cfg.n}${cfg.pr != null ? ` <small style="font-weight:500">(${Math.round(cfg.pr * 100)}% ${bi("عملي", "practical")})</small>` : ""}</b></div><div><span>${bi("الوقت", "Time")}</span><b id="m-dur">${bi(cfg.dur + " د", cfg.dur + " min")}</b></div><div><span>${bi("الخروج المسموح", "Exits allowed")}</span><b>${cfg.maxExits}</b></div><div><span>${bi("الدرجة", "Marks")}</span><b>${cfg.weight}</b></div><div><span>${bi("الوقت المتبقي", "Time left")}</span><b id="m-left">—</b></div>${expsHTML(cfg)}${cfg.prac ? `<div style="grid-column:1/-1"><span>${bi("السؤال العملي الأول", "Practical first question")}</span><b style="font-size:14.5px;font-weight:500">${bi(...X.PK[cfg.prac.k || "I"])} · ${cfg.prac.rand ? bi("قيم مختلفة لكل طالب", "values per student") : `${cfg.prac.v} V · ${X.fmtR(cfg.prac.r1)}${cfg.prac.k !== "I" ? " · " + X.fmtR(cfg.prac.r2) : ""}`} · ±${cfg.prac.tol}%${cfg.prac.photo ? " · 📷" : ""}</b></div>` : ""}`;
   $("s-screen").onclick = () => { $("screen").hidden = false; $("sc-title").innerHTML = $("s-title").innerHTML; $("sc-qr").innerHTML = X.qr(joinUrl, 8);
     $("sc-sub").innerHTML = bi(`امسح الباركود من تطبيق البوابة ← الامتحان · الرمز ${code}`, `Scan with the portal app → Exam · code ${code}`); try { $("screen").requestFullscreen(); } catch (e) {} };
@@ -801,6 +820,7 @@ function openOffline(sid) {
       stopScan = await X.scanner($("r-cam"), txt => ingest(txt));
     } catch (e) { $("r-box").hidden = true; $("r-stop").hidden = true; $("r-scan").hidden = false; alert(ar() ? "تعذّر فتح الكاميرا." : "Could not open the camera."); }
   };
+  if (!$("r-pic")) { const pb = X.picBtn(txt => ingest(txt), () => alert(ar() ? "لم أجد باركوداً في الصورة." : "No QR found in the picture.")); pb.id = "r-pic"; $("r-scan").insertAdjacentElement("afterend", pb); }
   $("r-stop").onclick = () => { stopScan(); stopScan = () => {}; $("r-box").hidden = true; $("r-stop").hidden = true; $("r-scan").hidden = false; };
   $("r-send").onclick = async () => {
     const m = $("r-sent"); m.hidden = false; m.className = "msg";
