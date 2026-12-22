@@ -48,3 +48,20 @@ test("support assets are present in both offline manifests",()=>{
   assert.deepEqual(JSON.parse(match[1]),list.urls);
   assert.equal(JSON.parse(read("assets/version.json")).cache,list.cache);
 });
+test("support answers real questions in Iraqi Arabic, not only by category",()=>{
+  const top=q=>(support.answer(q)[0]||{f:{id:"—"}}).f.id;
+  assert.equal(top("كيفي اضيف طلاب واجعلهم كطلابي"),"class-add");
+  assert.equal(top("شلون اسوي شعبة واضيف بيها طلابي"),"class-add");
+  assert.equal(top("كيف انضم لشعبة الاستاذ"),"class-join");
+  assert.equal(top("حسابي يطلع مستخدم وانا طالب"),"verify-stu");
+  assert.equal(top("ابي اوثق حسابي كاستاذ"),"verify-tch");
+  assert.equal(top("المحاكي ما ينفتح يقول حسابك تجريبي"),"sim-locked");
+  assert.equal(top("وثقت الرقم بالواتساب ويطلب مرة ثانية"),"phone");
+  assert.equal(top("الشريحة ما تشتغل بالتقنيات"),"del003");
+  assert.equal(top("نسيت كلمة السر"),"password");
+  assert.equal(top("وين درجاتي"),"marks");
+  assert.equal(top("How do I add students to my class"),"class-add");
+  assert.deepEqual(support.answer("مرحبا"),[]);
+  assert.match(support.answerHTML("كيفي اضيف طلاب"),/إنشاء شعبة/);
+  for(const f of support.faq){assert(f.a.length>=3,f.id);assert(f.links.every(([n,u])=>n&&u.startsWith("/")&&!u.startsWith("//")),f.id);}
+});

@@ -15,6 +15,125 @@
   };
   const hasTopic = key => Object.prototype.hasOwnProperty.call(topics, key);
   const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  /* Answers to real questions about the portal, matched to what the person wrote (no data leaves the page).
+     k: words (any form: the matcher strips ال/و/ب/ل/ف and common endings), K: phrases worth more. */
+  const faq = [
+    {id:"class-add", t:"access", q:"كيف أضيف طلابي إلى شعبتي (للأستاذ)",
+      k:["add","students","class","section","join","code","اضيف","اضافه","ادخل","طلاب","طلابي","طالب","شعبه","شعب","صف","كلاس","مجموعه","مقرر","رمز","كود","انضمام","اقبل","قبول","اسجل"],
+      K:["اضيف طلاب","طلابي","اجعلهم طلاب","شعبه دراسيه","رمز الانضمام","انشاء شعبه"],
+      a:["افتح لوحة الأستاذ، ومن قسم «📚 المقررات الدراسية والشُّعب» سجّل المقرر الدراسي (الاسم والمرحلة والقسم) ثم اضغط «إنشاء شعبة».","يظهر لكل شعبة رمز انضمام. أعطه لطلابك (على السبورة أو في مجموعة الصف).","يفتح الطالب «صفحتي»، ويكتب الرمز في خانة «رمز الانضمام من أستاذك» ويضغط «طلب الانضمام».","يصلك إشعار في الجرس 🔔 لكل طلب فيه زرّا «قبول» و«رفض»، ويمكنك القبول أيضاً من بطاقة الشعبة في لوحة الأستاذ.","حين تقبله يصير حسابه «طالباً موثّقاً» ويظهر ضمن طلاب الشعبة، وتصله الدرجات والإعلانات.","بديل أسرع داخل المختبر: من «📷 باركود تسجيل الطلاب» اعرض باركوداً يمسحه الطلاب فيُوثَّقون مباشرة."],
+      links:[["لوحة الأستاذ","/exam/teacher.html"],["صفحتي","/exam/me.html"]]},
+    {id:"class-join", t:"access", q:"كيف أنضم إلى شعبة أستاذي (للطالب)",
+      k:["انضم","انضمام","شعبه","صف","كلاس","استاذي","مدرس","رمز","كود","ادخل","مقرر"],
+      K:["انضم الى شعبه","رمز الانضمام","شعبه استاذي"],
+      a:["سجّل الدخول ثم افتح «صفحتي».","اكتب رمز الانضمام الذي أعطاك إياه أستاذ المادة في خانة «رمز الانضمام من أستاذك»، ثم اضغط «طلب الانضمام».","يبقى الطلب «⏳ قيد المراجعة» حتى يقبله الأستاذ، ويصلك إشعار حين يقبل.","بعد القبول يصير حسابك طالباً موثّقاً، وتظهر الشعبة ودرجاتها في صفحتك."],
+      links:[["صفحتي","/exam/me.html"]]},
+    {id:"verify-stu", t:"access", q:"كيف أوثّق حسابي كطالب",
+      k:["verify","verified","student","account","توثيق","موثق","اوثق","وثق","طالب","معتمد","اعتماد","حسابي","مستخدم","عادي","تجريبي"],
+      K:["توثيق حسابي","طالب موثق","حساب تجريبي","يطلع مستخدم","اصير طالب"],
+      a:["أسرع طريق: اطلب رمز الانضمام من أستاذ المادة، وانضم إلى شعبته من «صفحتي». حين يقبلك تصير طالباً موثّقاً.","أو امسح «باركود تسجيل الطلاب» الذي يعرضه الأستاذ في المختبر، فتُوثَّق مباشرة.","أو من «صفحتي» اضغط «🎓 أنا طالب» واملأ الاسم والجامعة والكلية والقسم والمرحلة، ثم أرسل الطلب. يبقى قيد المراجعة حتى يوافق المطور.","إذا كان حسابك موثّقاً ويظهر لك «مستخدم»، حدّث الصفحة أو سجّل الخروج ثم الدخول مرة واحدة."],
+      links:[["صفحتي","/exam/me.html"]]},
+    {id:"verify-tch", t:"access", q:"كيف أوثّق حسابي كأستاذ",
+      k:["استاذ","مدرس","تدريسي","توثيق","موثق","اوثق","وثق","لوحه","صلاحيات"],
+      K:["توثيق كاستاذ","اوثق حسابي كاستاذ","حساب استاذ","انا استاذ","لوحه الاستاذ","حسابي كاستاذ"],
+      a:["سجّل الدخول، ثم افتح «صفحتي» واضغط «👨‍🏫 أنا أستاذ» (أو افتح لوحة الأستاذ مباشرة).","املأ بياناتك: الاسم واللقب العلمي والمؤسسة والقسم والمادة، وأرسل الطلب.","يصل الطلب إلى المطور في الإشعارات، وحين يوافق تصير «أستاذاً موثّقاً» وتفتح لك لوحة الأستاذ.","بنوك الأسئلة يحددها المطور لكل أستاذ بعد التوثيق."],
+      links:[["لوحة الأستاذ","/exam/teacher.html"],["صفحتي","/exam/me.html"]]},
+    {id:"phone", t:"login", q:"توثيق رقم الهاتف بالواتساب",
+      k:["هاتف","رقم","موبايل","تلفون","واتساب","واتس","وثق","توثيق","رمز","sms"],
+      K:["توثيق الرقم","رقم الهاتف","وثق الرقم"],
+      a:["افتح «صفحتي»، ومن بطاقة الهاتف اكتب رقمك واختر التوثيق بالواتساب.","يظهر لك رمز: أرسله من رقمك نفسه إلى الرقم الظاهر (يفتح الواتساب برسالة جاهزة).","يصل طلبك إلى المطور، وحين يتأكد أن الرمز وصله من رقمك يظهر عندك «الهاتف موثَّق ✓».","إذا طُلب منك التوثيق مرة ثانية بعد أن وُثّق، حدّث الصفحة، فإن بقي أبلغ المطور."],
+      links:[["صفحتي","/exam/me.html"]]},
+    {id:"sim-locked", t:"access", q:"المحاكي مقفل أو يقول حسابك غير موثّق",
+      k:["simulator","locked","access","محاكي","محاكاه","مختبر","افتراضي","مقفل","قفل","يفتح","ينفتح","يرفض","تجريبي","اشتراك","مغلق"],
+      K:["المحاكي ما يفتح","حسابك تجريبي","المحاكي مقفل","ما يقبلني"],
+      a:["المحاكيات مغلقة للحسابات غير الموثّقة. وثّق حسابك أولاً (انضم إلى شعبة أستاذك أو أرسل طلب التوثيق).","الطالب الموثّق يفتح مباشرة محاكي القياسات (الأسس) ومحاكي التقنيات DEL 003.","المحاكيات الأخرى تُفتح للطالب أو الأستاذ عن طريق مجموعة عمل يطلبها الأستاذ ويوافق عليها المطور.","إذا كنت موثّقاً والمحاكي ما زال يرفضك، حدّث الصفحة أو سجّل الخروج والدخول مرة واحدة، ثم أبلغ المطور إن بقيت المشكلة."],
+      links:[["المختبرات الافتراضية","/vlab/"],["مجاميع العمل","/team/"]]},
+    {id:"del003", t:"lab", q:"شريحة لا تعمل في محاكي التقنيات DEL 003",
+      k:["شريحه","ic","del","تقنيات","بوابه","and","or","vcc","gnd","تغذيه","لمبه","led","تشتغل","منطق","لوجك"],
+      K:["ما تشتغل الشريحه","del 003","vcc و gnd"],
+      a:["أطفئ POWER قبل أي تعديل على الأسلاك.","صِل طرف VCC لكل شريحة بمقبس +5 V وطرف GND بمقبس الأرضي، وإلا لا تعمل الشريحة.","راجع شريط الحالة أسفل اللوحة: يذكر اسم الشريحة والطرف الناقص، وينبّه إلى القطبية المعكوسة أو القصر.","تأكد أن الشريحة في لوحة الاختبار هي المطلوبة للتجربة (اضغط اسمها لتغييرها والقدرة مطفأة)، ثم شغّل POWER."],
+      links:[["محاكي التقنيات DEL 003","/vlab/del003/"]]},
+    {id:"scope", t:"lab", q:"الأوسيلوسكوب لا يعرض إشارة",
+      k:["اوسيلوسكوب","راسم","سكوب","scope","اشاره","موجه","مجس","قناه","ch1","ch2","مولد"],
+      K:["ما تطلع اشاره","الاوسيلوسكوب ما يعرض"],
+      a:["صِل طرف المجس (CH1 أو CH2) بالنقطة التي تقيسها.","صِل ملقط الأرضي للمجس بأرضي المولد أو أرضي اللوحة؛ بدونه لا تظهر القراءة.","في دوائر اللوحة صِل أرضي اللوحة بأرضي المولد حتى يكون للدائرة مسار عودة.","اضبط VOLTS/DIV وTIME/DIV والقدح (Trigger) حتى تثبت الموجة."],
+      links:[["مختبر الأوسيلوسكوب","/vlab/scope/"]]},
+    {id:"reading", t:"lab", q:"المحاكي لا يعطي قراءة أو النتيجة صفر",
+      k:["قراءه","صفر","فولتميتر","اميتر","ميتر","نتيجه","تقرا","يقرا","يعطي","دائره","سلك","توصيل"],
+      K:["ما يعطي قراءه","القراءه صفر"],
+      a:["راجع قائمة خطوات التوصيل في التجربة: كل خطوة لم تتحقق تظهر بدون ✅.","تأكد أن المصدر مشغّل وأن الدائرة مغلقة (سلك العودة موصول).","الفولتميتر يوصل على التوازي وكلا طرفيه موصولان، والأميتر على التوالي داخل الدائرة.","إذا لم تجد الخطأ، استخدم زر التوصيل التلقائي للمقارنة ثم أعد التوصيل بنفسك."],
+      links:[["المختبرات الافتراضية","/vlab/"]]},
+    {id:"marks", t:"access", q:"أين أجد درجاتي أو كشف الدرجات",
+      k:["marks","grades","results","درجه","درجات","درجاتي","كشف","نتيجه","نتائج","امتحان","كويز","اكسل","excel"],
+      K:["كشف الدرجات","كشف درجاتي","درجات الطلاب"],
+      a:["الطالب: افتح «صفحتي» ثم «📊 كشف درجاتي»؛ فيه كل امتحان وكويز مع المقرر والمرحلة، ويمكن تنزيله Excel.","تصلك رسالة وإشعار بعد كل امتحان يصحّحه أستاذك، مع اسم الأستاذ والشعبة.","الأستاذ: من لوحة الأستاذ افتح الشعبة، ثم زر كشف الدرجات لتنزيل درجات طلابها Excel."],
+      links:[["صفحتي","/exam/me.html"],["لوحة الأستاذ","/exam/teacher.html"]]},
+    {id:"exam", t:"access", q:"كيف أدخل الامتحان",
+      k:["امتحان","اختبار","كويز","ادخل","دخول","باركود","qr","وقت","مؤقت"],
+      K:["دخول الامتحان","ادخل الامتحان"],
+      a:["سجّل الدخول بحسابك الموثّق أولاً؛ كلمة المرور نفسها للتطبيق والامتحانات.","امسح باركود الامتحان أو افتح الرابط الذي يعطيه الأستاذ.","الاسم والمرحلة يُملآن من ملفك الموثّق تلقائياً.","لا تغلق الصفحة أو تنتقل إلى تطبيق آخر أثناء الامتحان، فالوقت محسوب."],
+      links:[["صفحتي","/exam/me.html"]]},
+    {id:"groups", t:"lab", q:"مجاميع العمل: الإنشاء والانضمام",
+      k:["مجموعه","مجاميع","فريق","تيم","team","عمل","انشاء","دعوه","انضم"],
+      K:["مجموعه عمل","مجاميع العمل","انشئ مجموعه"],
+      a:["افتح «مجاميع العمل» من القائمة.","إنشاء مجموعة متاح من المستوى الثاني (5 ساعات استخدام)؛ الوقت يُحسب من التطبيق والمختبرات والتجارب المنجزة.","تصلك الدعوات وطلبات الانضمام في الجرس 🔔 وتقبلها أو ترفضها من هناك.","الأستاذ يطلب فتح محاكٍ لمجموعته من داخل المجموعة، ويوافق عليه المطور."],
+      links:[["مجاميع العمل","/team/"]]},
+    {id:"level", t:"access", q:"المستويات وكيف يُحسب وقتي",
+      k:["مستوى","مستويات","نقاط","ساعات","وقت","وقتي","ترقيه","يرتفع","ارتفع","اصعد","مميز","خبير","متقدم","نشط"],
+      K:["كيف ارتقي","المستوى الثاني"],
+      a:["المستويات خمسة: جديد، نشِط (5 ساعات)، متقدّم (15)، خبير (30)، مميّز (50).","النقاط = دقائق استخدام التطبيق + دقائق المختبرات + 30 دقيقة لكل تجربة تنجزها.","وقتك لكل مختبر ولكل تجربة يظهر في «صفحتي»، ويراه أستاذك والمطور."],
+      links:[["صفحتي","/exam/me.html"]]},
+    {id:"password", t:"login", q:"نسيت كلمة السر أو لا أستطيع الدخول",
+      k:["forgot","login","sign","wrong","كلمه","سر","مرور","باسورد","password","نسيت","دخول","ادخل","خطا","غير","صحيحه","بريد","ايميل"],
+      K:["نسيت كلمه السر","كلمه السر غير صحيحه","البريد او كلمه السر"],
+      a:["في صفحة الدخول اكتب بريدك، ثم اضغط «نسيت كلمة السر» وافتح الرابط الذي يصل بريدك (راجع مجلد Spam).","تأكد أنك في وضع «دخول» لا «اشتراك جديد»؛ العنوان أعلى النموذج يوضّح الوضع.","إذا سجّلت أول مرة بحساب Google فادخل بزر Google لا بكلمة سر.","كلمة السر نفسها للتطبيق والامتحانات، فلا تحتاج كلمة ثانية."],
+      links:[["الدخول","/account.html"]]},
+    {id:"signup", t:"login", q:"إنشاء حساب جديد",
+      k:["حساب","جديد","اشتراك","تسجيل","اسجل","انشاء","sign"],
+      K:["حساب جديد","انشاء حساب"],
+      a:["افتح صفحة الحساب واختر «اشتراك جديد»، أو سجّل بحساب Google.","أكّد بريدك من الرسالة التي تصلك.","بعدها وثّق حسابك كطالب أو أستاذ من «صفحتي» حتى تفتح لك المختبرات والامتحانات."],
+      links:[["الحساب","/account.html"]]},
+    {id:"messages", t:"other", q:"المراسلة والملف الشخصي",
+      k:["رساله","رسائل","مراسله","دردشه","محادثه","ملف","بروفايل","صوره","صورتي","اغير","غير","اسم","مستخدم","يوزر","بايو"],
+      K:["ارسل رساله","اسم المستخدم","تعديل الملف"],
+      a:["عدّل ملفك (الصورة، النبذة، الاسم واسم المستخدم) من «صفحتي» ← «تعديل الملف».","لمراسلة شخص افتح «الرسائل الخاصة» واكتب اسم المستخدم (@يوزر)، أو امسح باركوده.","الرسائل الجديدة تصلك في الجرس 🔔."],
+      links:[["صفحتي","/exam/me.html"]]},
+    {id:"notify", t:"other", q:"الإشعارات لا تصلني",
+      k:["اشعار","اشعارات","جرس","تنبيه","تنبيهات","يوصل","توصل"],
+      K:["الاشعارات ما توصل"],
+      a:["الإشعارات تظهر في الجرس 🔔 أعلى الصفحة عندما تكون مسجّلاً الدخول.","اسمح للمتصفح أو التطبيق بالإشعارات من إعدادات الجهاز لتصلك والصفحة مغلقة.","إذا لم يظهر شيء، حدّث الصفحة وتأكد أنك بالحساب الصحيح."],
+      links:[["التطبيق","/app.html"]]},
+    {id:"app", t:"update", q:"تثبيت التطبيق أو تحديثه",
+      k:["تطبيق","تثبيت","اثبت","انزل","نزل","تنزيل","تحديث","احدث","نسخه","اصدار","اندرويد","ايفون","app","apk"],
+      K:["تثبيت التطبيق","تحديث التطبيق"],
+      a:["افتح صفحة «التطبيق» واتبع طريقة التثبيت لجهازك.","التحديثات تصل تلقائياً؛ يصلك إشعار «تحديث التطبيق» في الجرس.","إذا بقيت نسخة قديمة، أغلق التطبيق تماماً وافتحه من جديد."],
+      links:[["التطبيق","/app.html"]]},
+    {id:"booking", t:"lab", q:"حجز لوحة مختبر أو الإبلاغ عن عطل جهاز",
+      k:["حجز","احجز","لوحه","جهاز","اجهزه","عطل","عاطل","خربان","حضور","سلامه"],
+      K:["حجز لوحه","عطل جهاز","سجل الحضور"],
+      a:["حجز لوحات المختبر من صفحة «حجز لوحات المختبر».","للإبلاغ عن جهاز عاطل افتح «سجل أجهزة المختبر» واختر الجهاز ثم «إبلاغ عن عطل».","الحضور يُسجّل من «سجل حضور المختبر»، واختبار السلامة من صفحته قبل أول دخول للمختبر."],
+      links:[["حجز اللوحات","/exam/booking.html"],["سجل الأجهزة","/exam/devices.html"],["سجل الحضور","/exam/attendance.html"],["اختبار السلامة","/exam/safety.html"]]}
+  ];
+  const norm = s => String(s || "").toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي");
+  const stem = w => { w = w.replace(/^(وال|بال|فال|كال|لل|ال)/, ""); if (w.length > 4) w = w.replace(/^[وفبك]/, "").replace(/^ال/, ""); return w.length > 4 ? w.replace(/(ات|ين|ون|هم|ها|كم|نا)$/, "").replace(/[يه]$/, "") : w; };
+  const words = s => norm(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(stem);
+  // the best answers for a text, highest score first; a phrase hit counts 3, a word hit 1 (each word once)
+  function answer(text, max = 3) {
+    const t = " " + words(text).join(" ") + " ", ws = new Set(t.trim().split(" "));
+    return faq.map(f => { let s = 0; const seen = new Set();
+      f.k.forEach(k => { const x = stem(norm(k)); if (seen.has(x)) return; seen.add(x);
+        if (ws.has(x) || (x.length >= 3 && [...ws].some(w => w.length >= 3 && Math.abs(w.length - x.length) <= 2 && (w.startsWith(x) || x.startsWith(w))))) s += 1; });
+      (f.K || []).forEach(p => { if (t.includes(" " + words(p).join(" ") + " ")) s += 3; });
+      return {f, s}; }).filter(x => x.s >= 2).sort((a, b) => b.s - a.s).slice(0, max);
+  }
+  function answerHTML(text) {
+    const r = answer(text);
+    if (!r.length) return "";
+    const [b, ...rest] = r, one = f => '<ol class="support-steps">' + f.a.map(s => '<li>' + esc(s) + '</li>').join("") + '</ol><div class="actions">' + f.links.map(([l, u]) => '<a class="btn secondary" href="' + esc(u) + '">' + esc(l) + '</a>').join("") + '</div>';
+    return '<h2>الإجابة</h2><h3>' + esc(b.f.q) + '</h3>' + one(b.f)
+      + (rest.length ? '<details class="support-more"><summary>إجابات أخرى قد تفيد</summary>' + rest.map(x => '<h4>' + esc(x.f.q) + '</h4>' + one(x.f)).join("") + '</details>' : "")
+      + '<p class="small">إذا لم تحلّ هذه الخطوات مشكلتك، انسخ البلاغ في الأسفل وأرسله إلى المطور.</p>';
+  }
   const supportUrl = topic => "/hub/#assistant?mode=support" + (hasTopic(topic) ? "&topic=" + encodeURIComponent(topic) : "");
   let selected = "other", description = "";
   function configure(topic) { if (hasTopic(topic)) selected = topic; }
@@ -29,15 +148,18 @@
     return forAI ? "أحتاج مساعدة في بوابة الهندسة الكهربائية (https://mohammedkk.github.io/). اقترح خطوات آمنة لحل المشكلة أو تنفيذ المهمة، واسألني عن التفاصيل الناقصة. لا تفترض الوصول إلى حسابي أو قاعدة بيانات الموقع. لا تطلب كلمات المرور أو مفاتيح الدخول أو بيانات الطلاب.\n"+base : "السلام عليكم،\nأحتاج مساعدة في بوابة الهندسة الكهربائية.\n"+base+"\nيرجى إرشادي إلى الحل. شكراً.";
   }
   function render() {
-    return '<div class="support-page"><div class="support-intro card"><div class="support-kicker">المساعد الهندسي / الدعم التقني</div><h1>كيف يمكنني مساعدتك؟</h1><p>اختر نوع المشكلة لتحصل على خطوات إرشادية وروابط داخل البوابة. إذا لم تجد حلاً، يمكنك تجهيز بلاغ للمطور أو استخدام ChatGPT خارج الموقع.</p><div class="actions"><a class="btn secondary" href="/hub/#assistant">العودة إلى المساعد المعرفي</a><a class="btn secondary" href="/hub/#projects?mode=titles">مولّد عناوين المشاريع</a></div></div><div class="support-layout"><section class="card"><h2>صف مشكلتك</h2><form id="support-form" class="stack"><label for="support-topic">نوع المساعدة</label><select id="support-topic" name="topic">'+Object.entries(topics).map(([key,t])=>'<option value="'+key+'"'+(key===selected?' selected':'')+'>'+esc(t.label)+'</option>').join("")+'</select><label for="support-description">التفاصيل (اختياري)</label><textarea id="support-description" name="description" rows="5" maxlength="800" placeholder="اسم الصفحة أو الجهاز، رسالة الخطأ، وما جرّبته…">'+esc(description)+'</textarea><p class="small">لا تكتب كلمة المرور أو رمز التحقق أو بيانات شخصية للطلبة. الوصف يبقى في هذه الصفحة إلى أن تختار نسخه أو فتح صفحة التواصل.</p><button class="btn" type="submit">عرض خطوات المساعدة</button></form></section><section class="card" id="support-guide" aria-live="polite">'+guide(selected)+'</section></div><section class="card support-escalate"><h2>ما زلت بحاجة إلى المساعدة؟</h2><p>انسخ البلاغ، ثم افتح صفحة التواصل الرسمية وأرسله إلى المطور عبر القناة المناسبة. أو استخدام ChatGPT اختيارياً للحصول على شرح إضافي؛ لا يوجد اتصال آلي معه ولا يجري إرسال سؤالك إليه من الموقع.</p><div class="actions"><a class="btn" href="/#contact" target="_blank" rel="noopener noreferrer">التواصل مع المطور ↗</a><button class="btn secondary" type="button" id="support-copy-report">نسخ البلاغ</button><button class="btn secondary" type="button" id="support-copy-ai">نسخ سؤال لـ ChatGPT</button><a class="btn secondary" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer nofollow">فتح ChatGPT ↗</a></div><label id="support-preview-wrap" hidden>النص الجاهز للنسخ<textarea id="support-preview" rows="5" readonly></textarea></label><p id="support-status" class="small" role="status" aria-live="polite"></p></section></div>';
+    return '<div class="support-page"><div class="support-intro card"><div class="support-kicker">المساعد الهندسي / الدعم التقني</div><h1>كيف يمكنني مساعدتك؟</h1><p>اكتب سؤالك أو مشكلتك بكلماتك، أو اختر نوعها، لتحصل على خطوات محددة وروابط داخل البوابة. إذا لم تجد حلاً، يمكنك تجهيز بلاغ للمطور أو استخدام ChatGPT خارج الموقع.</p><div class="actions"><a class="btn secondary" href="/hub/#assistant">العودة إلى المساعد المعرفي</a><a class="btn secondary" href="/hub/#projects?mode=titles">مولّد عناوين المشاريع</a></div></div><div class="support-layout"><section class="card"><h2>صف مشكلتك</h2><form id="support-form" class="stack"><label for="support-topic">نوع المساعدة</label><select id="support-topic" name="topic">'+Object.entries(topics).map(([key,t])=>'<option value="'+key+'"'+(key===selected?' selected':'')+'>'+esc(t.label)+'</option>').join("")+'</select><label for="support-description">سؤالك أو وصف المشكلة</label><textarea id="support-description" name="description" rows="5" maxlength="800" placeholder="مثال: كيف أضيف طلابي إلى شعبتي؟ أو: المحاكي يقول حسابك غير موثّق">'+esc(description)+'</textarea><p class="small">لا تكتب كلمة المرور أو رمز التحقق أو بيانات شخصية للطلبة. الوصف يبقى في هذه الصفحة إلى أن تختار نسخه أو فتح صفحة التواصل.</p><button class="btn" type="submit">عرض الإجابة</button></form></section><section class="card" id="support-guide" aria-live="polite">'+guide(selected)+'</section></div><section class="card support-escalate"><h2>ما زلت بحاجة إلى المساعدة؟</h2><p>انسخ البلاغ، ثم افتح صفحة التواصل الرسمية وأرسله إلى المطور عبر القناة المناسبة. أو استخدام ChatGPT اختيارياً للحصول على شرح إضافي؛ لا يوجد اتصال آلي معه ولا يجري إرسال سؤالك إليه من الموقع.</p><div class="actions"><a class="btn" href="/#contact" target="_blank" rel="noopener noreferrer">التواصل مع المطور ↗</a><button class="btn secondary" type="button" id="support-copy-report">نسخ البلاغ</button><button class="btn secondary" type="button" id="support-copy-ai">نسخ سؤال لـ ChatGPT</button><a class="btn secondary" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer nofollow">فتح ChatGPT ↗</a></div><label id="support-preview-wrap" hidden>النص الجاهز للنسخ<textarea id="support-preview" rows="5" readonly></textarea></label><p id="support-status" class="small" role="status" aria-live="polite"></p></section></div>';
   }
   function bind(main) {
     const form=main.querySelector("#support-form"); if(!form)return;
     const sel=form.querySelector("#support-topic"), field=form.querySelector("#support-description"), status=main.querySelector("#support-status");
     const read=()=>{selected=hasTopic(sel.value)?sel.value:"other";description=field.value.slice(0,800);};
     field.addEventListener("input",read);
-    const show=()=>{read();main.querySelector("#support-guide").innerHTML=guide(selected);};
-    sel.addEventListener("change",show);
+    // with a description, answer it; otherwise (or with no match) the steps for the chosen kind of problem
+    const show=(useText=true)=>{read();const g=main.querySelector("#support-guide"),r=useText&&description.trim()?answer(description):[];
+      if(r.length){if(selected==="other"&&hasTopic(r[0].f.t)){selected=r[0].f.t;sel.value=selected;}g.innerHTML=answerHTML(description);}
+      else g.innerHTML=(useText&&description.trim()?'<p class="msg">لم أجد إجابة مطابقة لوصفك، فهذه خطوات عامة لهذا النوع. جرّب كلمات أوضح (مثل: شعبة، توثيق، محاكي، درجات، كلمة السر).</p>':'')+guide(selected);};
+    sel.addEventListener("change",()=>show(false));
     form.addEventListener("submit",ev=>{ev.preventDefault();show();main.querySelector("#support-guide").scrollIntoView({block:"nearest",behavior:"auto"});});
     async function copy(forAI) {read();const value=composer(selected,description,forAI), wrap=main.querySelector("#support-preview-wrap"), preview=main.querySelector("#support-preview");wrap.hidden=false;preview.value=value;
       try { await navigator.clipboard.writeText(value);status.textContent=forAI?"تم النسخ. راجع النص قبل لصقه في ChatGPT.":"تم نسخ البلاغ؛ لم يُرسل بعد."; }
@@ -49,7 +171,7 @@
   function projectBanner() {
     return '<section class="support-promo" aria-label="خدمات المساعد الهندسي للمشاريع"><div><div class="support-kicker">المساعد الهندسي • دعم المشاريع</div><h2>محتار باختيار مشروعك؟</h2><p>أساعدك في اختيار فكرة وعنوان مناسبين، وتحديد المتطلبات، ووضع خطة للتنفيذ والاختبار وكتابة التقرير.</p><div class="actions"><a class="btn" href="/hub/#projects?mode=titles">اختر عنواناً وفكرة</a><a class="btn secondary" href="'+esc(supportUrl("project"))+'">اطلب إرشاداً للمشروع</a><a class="btn secondary" href="/writing/#report">كتابة التقرير</a></div></div><div class="support-promo-symbol" aria-hidden="true">⚙</div></section>';
   }
-  const api={topics,configure,guide,composer,render,bind,projectBanner,supportUrl};
+  const api={topics,faq,answer,answerHTML,configure,guide,composer,render,bind,projectBanner,supportUrl};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   if(root)root.HubSupport=api;
 })(typeof window!=="undefined"?window:null);
