@@ -216,7 +216,9 @@ service cloud.firestore {
       function resultExam() { return get(/databases/$(database)/documents/exams/$(sid)).data; }
       function teachesResult() {
         return teacher() && resultExam().ownerEmail == email() &&
-          ((resultExam().get('classId','') != '' && classMember(resultExam().classId, uid)) ||
+          ((resultExam().get('classId','') != '' && (classMember(resultExam().classId, uid)
+             // admitted to a class exam by the QR on the teacher's screen
+             || exists(/databases/$(database)/documents/exams/$(sid)/in/$(uid)))) ||
            (resultExam().get('classId','') == '' &&
             (exists(/databases/$(database)/documents/exams/$(sid)/att/$(uid))
              // the "both" mode: the student's result code arrived online in sub/{uid}
@@ -231,7 +233,9 @@ service cloud.firestore {
         && request.resource.data.mark is number && request.resource.data.weight is number
         && request.resource.data.mark >= 0 && request.resource.data.mark <= request.resource.data.weight
         && (owner() || (request.resource.data.weight == resultExam().weight
-          && request.resource.data.get('classId','') == resultExam().get('classId','')
+          // chosen students of a class: the exam keeps the class in fromClass, the result files it under that class
+          && (request.resource.data.get('classId','') == resultExam().get('classId','')
+            || (resultExam().get('classId','') == '' && request.resource.data.get('classId','') == resultExam().get('fromClass','')))
           && request.resource.data.get('groupId','') == resultExam().get('groupId','')));
       allow delete: if owner();
     }
