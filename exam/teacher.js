@@ -116,10 +116,83 @@ function bigQR(link, name, sub) {
 const SRF = [["name", "الاسم", "Name"], ["univ", "الجامعة", "University"], ["college", "الكلية", "College"], ["dept", "القسم", "Department"], ["spec", "التخصص", "Specialisation"], ["stage", "المرحلة", "Year"], ["section", "الشعبة", "Section"], ["shift", "الدراسة", "Study"], ["ay", "السنة الدراسية", "Academic year"], ["sno", "الرقم الجامعي", "Student no."], ["phone", "الهاتف", "Phone"]];
 // the public teacher directory: the fields students see when choosing who approves them (no phone, no notes)
 const dirOf = (em, t) => ({name: t.name || "", title: t.title || "", inst: t.inst || "", college: t.college || "", dept: t.dept || "", spec: t.spec || "", examSubj: t.examSubj || ""});
+// ---------- register of verified students: year, section, morning/evening and academic year at a glance ----------
+// The owner fills what a student left empty (several at once); the values go into the approval record (approved/{email}),
+// which exam rosters read when the student's own profile says nothing. A teacher sees his own students, read-only.
+async function apRegister() {
+  const box = $("ap-reg"); if (!box) return;
+  const own = T.role === "owner", me = lowE(T.user.email);
+  box.innerHTML = `<p class="note">${bi("… جارٍ تحميل سجل الطلاب", "… loading the register")}</p>`;
+  let rows = [];
+  try {
+    const [aq, pq] = await Promise.all([(own ? T.db.collection("approved") : T.db.collection("approved").where("by", "==", me)).get(), T.db.collection("profiles").get().catch(() => ({docs: []}))]);
+    const P = new Map(); pq.docs.forEach(d => { const x = d.data(); if (x.email) P.set(lowE(x.email), x); });
+    // what the student wrote on his profile comes first; the approval record fills the rest
+    rows = aq.docs.map(d => { const a = d.data(), p = P.get(d.id) || {}, v = k => String(p[k] || a[k] || "").trim();
+      return {em: d.id, a, name: v("name"), handle: p.handle || "", stage: v("stage"), section: v("section"), shift: v("shift"), ay: a.ay || "", own: {stage: !!p.stage, section: !!p.section, shift: !!p.shift}}; })
+      .sort((x, y) => (x.name || x.em).localeCompare(y.name || y.em, "ar"));
+  } catch (e) { box.innerHTML = `<p class="msg err">${esc(e.code || String(e))}</p>`; return; }
+  const YRS = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "ماجستير", "دكتوراه"], SC = ["أ", "ب", "ج", "د", "هـ", "و", "بدون شعبة"], SH = ["صباحي", "مسائي"];
+  const AYS = [...new Set(rows.map(r => r.ay).filter(Boolean).concat(X.acadYear()))].sort().reverse();
+  const F = {q: "", stage: "", section: "", shift: "", ay: "", gap: false}, SEL = new Set();
+  const gap = r => !r.stage || !r.section || !r.shift;
+  const sel = (id, list, all) => `<select id="${id}"><option value="">${all}</option>${list.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select>`;
+  box.innerHTML = `<h3 style="margin:0 0 4px">📋 ${bi("سجل الطلاب الموثّقين", "Register of verified students")} <small id="rg-n" style="font-weight:500;opacity:.75"></small></h3>
+    <p class="lead" style="margin:0 0 8px">${bi("المرحلة والشعبة والدراسة والسنة الدراسية لكل طالب. ما كتبه الطالب في صفحته يُعتمد أولاً.", "Each student's year, section, study and academic year. What the student wrote on his page comes first.")}${own ? " " + bi("تستطيع إكمال الناقص لعدة طلاب معاً: حدّدهم ثم اختر القيم واضغط «تطبيق».", "You can fill the gaps for several students at once: tick them, choose values, press “Apply”.") : ""}</p>
+    <div class="row" style="flex-wrap:wrap;align-items:flex-end;gap:6px">
+      <label style="flex:2 1 180px"><span>${bi("بحث", "Search")}</span><input id="rg-q" placeholder="${ar() ? "الاسم أو البريد أو اليوزر" : "Name, email or username"}"></label>
+      <label style="flex:1 1 110px"><span>${bi("المرحلة", "Year")}</span>${sel("rg-st", YRS, tx("الكل", "All"))}</label>
+      <label style="flex:1 1 100px"><span>${bi("الشعبة", "Section")}</span>${sel("rg-sc", SC, tx("الكل", "All"))}</label>
+      <label style="flex:1 1 100px"><span>${bi("الدراسة", "Study")}</span>${sel("rg-sh", SH, tx("الكل", "All"))}</label>
+      <label style="flex:1 1 120px"><span>${bi("السنة الدراسية", "Academic year")}</span>${sel("rg-ay", AYS, tx("الكل", "All"))}</label>
+      <label style="flex:none;display:flex;gap:6px;align-items:center;padding-bottom:8px"><input type="checkbox" id="rg-gap" style="width:auto"> ${bi("بيانات ناقصة فقط", "Incomplete only")}</label></div>
+    ${own ? `<div class="row" id="rg-bulk" style="flex-wrap:wrap;align-items:flex-end;gap:6px;margin-top:6px;padding:8px;border-radius:10px;background:rgba(46,109,180,.08)">
+      <b style="flex:1 1 100%">✏️ ${bi("للمحددين", "For the ticked students")} (<span id="rg-sn">0</span>):</b>
+      <label style="flex:1 1 110px"><span>${bi("المرحلة", "Year")}</span>${sel("rb-st", YRS, tx("— بلا تغيير —", "— no change —"))}</label>
+      <label style="flex:1 1 100px"><span>${bi("الشعبة", "Section")}</span>${sel("rb-sc", SC, tx("— بلا تغيير —", "— no change —"))}</label>
+      <label style="flex:1 1 100px"><span>${bi("الدراسة", "Study")}</span>${sel("rb-sh", SH, tx("— بلا تغيير —", "— no change —"))}</label>
+      <label style="flex:1 1 120px"><span>${bi("السنة الدراسية", "Academic year")}</span>${sel("rb-ay", AYS, tx("— بلا تغيير —", "— no change —"))}</label>
+      <button class="btn" type="button" id="rb-go" style="flex:none">${bi("تطبيق", "Apply")}</button></div>` : ""}
+    <p class="msg" id="rg-m" hidden></p>
+    <div class="tblw" style="margin-top:8px;max-height:460px;overflow:auto"><table class="tbl"><thead><tr>${own ? `<th><input type="checkbox" id="rg-all" style="width:auto" aria-label="all"></th>` : ""}<th>${bi("الاسم", "Name")}</th><th>${bi("المرحلة", "Year")}</th><th>${bi("الشعبة", "Section")}</th><th>${bi("الدراسة", "Study")}</th><th>${bi("السنة الدراسية", "Academic year")}</th></tr></thead><tbody id="rg-rows"></tbody></table></div>`;
+  const shown = () => rows.filter(r => (!F.q || (r.name + " " + r.em + " @" + r.handle).toLowerCase().includes(F.q)) && (!F.stage || r.stage === F.stage)
+    && (!F.section || r.section === F.section) && (!F.shift || r.shift === F.shift) && (!F.ay || r.ay === F.ay) && (!F.gap || gap(r)));
+  const cell = (r, k) => r[k] ? `${esc(r[k])}${r.own[k] === false ? ` <small title="${tx("من سجل الاعتماد، لا من صفحة الطالب", "From the approval record, not the student's page")}" style="opacity:.55">•</small>` : ""}` : `<span style="color:#d32f2f">—</span>`;
+  const draw = () => { const L = shown();
+    $("rg-n").textContent = `(${L.length} / ${rows.length} · ${tx("ناقص", "incomplete")}: ${rows.filter(gap).length})`;
+    $("rg-rows").innerHTML = L.map(r => `<tr>${own ? `<td><input type="checkbox" data-rg="${esc(r.em)}" style="width:auto"${SEL.has(r.em) ? " checked" : ""}></td>` : ""}
+      <td><b>${esc(r.name || r.em)}</b>${r.handle ? ` <small dir="ltr" style="opacity:.7">@${esc(r.handle)}</small>` : ""}<br><small dir="ltr" style="opacity:.65">${esc(r.em)}</small></td>
+      <td>${cell(r, "stage")}</td><td>${cell(r, "section")}</td><td>${cell(r, "shift")}</td><td>${r.ay ? esc(r.ay) : "—"}</td></tr>`).join("")
+      || `<tr><td colspan="6" class="note">${bi("لا يوجد طلاب بهذه الشروط.", "No students match.")}</td></tr>`;
+    if (own) { $("rg-sn").textContent = SEL.size; $("rg-rows").querySelectorAll("[data-rg]").forEach(c => c.onchange = () => { c.checked ? SEL.add(c.dataset.rg) : SEL.delete(c.dataset.rg); $("rg-sn").textContent = SEL.size; }); }
+  };
+  $("rg-q").oninput = e => { F.q = e.target.value.trim().toLowerCase(); draw(); };
+  [["rg-st", "stage"], ["rg-sc", "section"], ["rg-sh", "shift"], ["rg-ay", "ay"]].forEach(([id, k]) => $(id).onchange = e => { F[k] = e.target.value; draw(); });
+  $("rg-gap").onchange = e => { F.gap = e.target.checked; draw(); };
+  if (own) {
+    $("rg-all").onchange = e => { shown().forEach(r => e.target.checked ? SEL.add(r.em) : SEL.delete(r.em)); draw(); };
+    $("rb-go").onclick = async () => {
+      const ch = {}; [["rb-st", "stage"], ["rb-sc", "section"], ["rb-sh", "shift"], ["rb-ay", "ay"]].forEach(([id, k]) => { if ($(id).value) ch[k] = $(id).value; });
+      const m = $("rg-m"); m.hidden = false;
+      if (!SEL.size || !Object.keys(ch).length) { m.className = "msg err"; m.innerHTML = bi("حدّد طلاباً واختر قيمة واحدة على الأقل.", "Tick students and choose at least one value."); return; }
+      if (!confirm(ar() ? `تطبيق على ${SEL.size} طالباً؟` : `Apply to ${SEL.size} students?`)) return;
+      const b = $("rb-go"); b.disabled = true;
+      try { const ids = [...SEL];
+        for (let i = 0; i < ids.length; i += 400) { const w = T.db.batch(); ids.slice(i, i + 400).forEach(em => w.update(T.db.collection("approved").doc(em), ch)); await w.commit(); }
+        rows.forEach(r => { if (SEL.has(r.em)) Object.entries(ch).forEach(([k, v]) => { if (k === "ay" || !r.own[k]) { r[k] = v; r.a[k] = v; } }); });
+        const kept = ids.filter(em => { const r = rows.find(x => x.em === em); return r && Object.keys(ch).some(k => k !== "ay" && r.own[k] && r[k] !== ch[k]); }).length;
+        m.className = "msg ok"; m.innerHTML = bi(`✅ حُفظ لـ ${ids.length} طالباً.`, `✅ Saved for ${ids.length} students.`) + (kept ? " " + bi(`${kept} منهم كتبوا قيمة أخرى في صفحتهم، فتبقى قيمتهم هي المعروضة.`, `${kept} of them wrote another value on their page, which stays the one shown.`) : "");
+        SEL.clear(); PICKERS = null; draw();
+      } catch (e) { m.className = "msg err"; m.innerHTML = esc(e.code || String(e)); }
+      b.disabled = false;
+    };
+  }
+  draw();
+}
 function staffUI() {
   const say = (id, h, ok) => { const m = $(id); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
   const count = () => (T.role === "owner" ? T.db.collection("approved") : T.db.collection("approved").where("by", "==", lowE(T.user.email))).get().then(q => $("ap-n").textContent = q.size).catch(() => $("ap-n").textContent = "?");
-  count();
+  count(); apRegister();
   const IB = {s: null, t: null};
   const ibTotal = () => { const n = (IB.s || 0) + (T.role === "owner" ? (IB.t || 0) : 0), b = $("ib-n");
     b.textContent = (IB.s === null || (T.role === "owner" && IB.t === null)) ? "…" : n; b.style.background = n ? "#b3261e" : "#1f7a5a"; };
