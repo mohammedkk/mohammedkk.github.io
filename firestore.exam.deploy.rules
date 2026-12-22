@@ -206,11 +206,20 @@ service cloud.firestore {
         allow write: if mine();
       }
 
+      // The changing code shown on the lab screen (the last few values); only the exam's teacher sees or writes it.
+      match /gate/{g} {
+        allow read, write: if mine();
+      }
+
       // Each student's attempt (online mode).
       match /att/{uid} {
         allow read: if mine() || (classOk() && request.auth.uid == uid);
         allow create: if classOk() && request.auth.uid == uid && ex().status in ['open', 'running']
-          && request.resource.data.keys().hasOnly(['uid', 'name', 'stage', 'joined', 'ans', 'exits', 'done'])
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'stage', 'joined', 'ans', 'exits', 'done', 'board', 'tk'])
+          // the board number is optional; the changing screen code is required only when the teacher turned it on
+          && request.resource.data.get('board', '1').matches('^[1-9][0-9]?$')
+          && (ex().get('rot', 0) != 1 || request.resource.data.get('tk', '') in
+            get(/databases/$(database)/documents/exams/$(sid)/gate/g).data.t)
           && request.resource.data.uid == uid
           && request.resource.data.name is string && request.resource.data.name.size() <= 80
           && request.resource.data.stage is string && request.resource.data.stage.size() <= 20
@@ -219,7 +228,7 @@ service cloud.firestore {
         allow update: if mine() || (classOk() && request.auth.uid == uid
           && resource.data.done == false
           && ex().status in ['running', 'ended']
-          && request.time < ex().startAt + duration.value(int(ex().dur) * 60 + 600, 's')
+          && request.time < ex().startAt + duration.value((int(ex().dur) + int(resource.data.get('extra', 0))) * 60 + 600, 's')
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ans', 'exits', 'done', 'doneAt', 'ids', 'started', 'lastExit', 'forced', 'photo'])
           && request.resource.data.ans is map && request.resource.data.ans.size() <= 200
           && request.resource.data.done is bool && request.resource.data.exits is int

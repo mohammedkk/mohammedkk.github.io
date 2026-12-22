@@ -51,6 +51,11 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <label><span lang="ar">الاسم الثلاثي</span><span lang="en">Full name</span><input type="text" id="j-name" required maxlength="80" autocomplete="name"></label>
 <label><span lang="ar">المرحلة</span><span lang="en">Stage</span><select id="j-stage" required><option value=""></option><option value="1">الأولى · 1st</option><option value="2">الثانية · 2nd</option><option value="3">الثالثة · 3rd</option><option value="4">الرابعة · 4th</option></select></label>
 </div>
+<div id="j-board" hidden style="margin-top:12px">
+<div class="row"><label><span lang="ar">📍 رقم لوحتك (اختياري)</span><span lang="en">📍 Your board number (optional)</span><select id="j-bd"></select></label>
+<button class="btn ghost" id="j-bdscan" type="button">📷 <span lang="ar">امسح باركود اللوحة</span><span lang="en">Scan the board code</span></button></div>
+<div id="j-bdbox" hidden><div class="scanbox"><video id="j-bdcam" muted></video></div><button class="btn ghost" id="j-bdstop" type="button">⏹️ <span lang="ar">إيقاف الكاميرا</span><span lang="en">Stop the camera</span></button></div>
+<p class="msg err" id="j-bderr" hidden></p></div>
 <p class="msg"><span lang="ar">⚠️ بعد بدء الامتحان لا تغادر الشاشة ولا تفتح تطبيقاً آخر. كل خروج يُسجَّل ويصل إلى الأستاذ، وتجاوز العدد المسموح يسلّم امتحانك تلقائياً.</span><span lang="en">⚠️ Once the exam starts, do not leave the screen or open another app. Every exit is recorded and sent to the teacher; going over the allowed number submits your exam automatically.</span></p>
 <button class="btn big" type="submit"><span lang="ar">تسجيل في الامتحان</span><span lang="en">Register for the exam</span></button>
 </form>
@@ -67,6 +72,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div id="w-go" hidden><p class="big-n">✅ <span lang="ar">بدأ الامتحان</span><span lang="en">The exam has started</span></p>
 <button class="btn big green" id="b-start" type="button"><span lang="ar">ادخل الامتحان الآن</span><span lang="en">Enter the exam now</span></button></div>
 <p class="msg err" id="w-err" hidden></p>
+<div id="w-ready" class="ready" hidden></div>
 </div>
 </section>
 
@@ -98,7 +104,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=5dcb98a5"></script>
 <script src="/assets/alerts.js?v=fbb00971"></script>
 <script src="/exam/exam-fb.js?v=aacba75c"></script>
-<script src="/exam/student.js?v=7ded09b5"></script>
+<script src="/exam/student.js?v=591591b1"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
 b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>

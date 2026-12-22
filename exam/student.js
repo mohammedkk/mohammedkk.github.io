@@ -31,8 +31,27 @@ async function fromProfile(u) {
   } catch (e) {}
 }
 
+// ---------- the lab board (optional: only when the teacher turned it on for the exam) ----------
+// the sticker on a board holds /exam/#b=<number>; a scan is remembered for 10 minutes, then the exam form fills itself
+const boardOf = t => { try { const u = new URL(t, location.origin), b = new URLSearchParams(u.hash.slice(1)).get("b"); return u.origin === location.origin && u.pathname.startsWith("/exam") && /^[1-9]\d?$/.test(b || "") ? b : ""; } catch (e) { return ""; } };
+const boardSaved = () => { const o = LS.get("exam-board"); return o && Date.now() - o.t < 600000 ? o.b : ""; };
+function boardNote(b) { LS.set("exam-board", {b, t: Date.now()}); const el = $("scan-err"); el.className = "msg ok"; el.innerHTML = bi(`📍 حُفظت لوحتك: ${b}. امسح الآن باركود الامتحان من شاشة المختبر.`, `📍 Your board is saved: ${b}. Now scan the exam code on the lab screen.`); el.hidden = false; }
+let stopBoard = () => {};
+function boardField() {
+  const n = +(S.ex && S.ex.bd) || 0; $("j-board").hidden = !n; if (!n) return;
+  const sel = $("j-bd"); sel.innerHTML = `<option value="">—</option>` + Array.from({length: n}, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("");
+  const b = S.board || boardSaved(); if (+b <= n) sel.value = b;
+  const end = () => { stopBoard(); stopBoard = () => {}; $("j-bdbox").hidden = true; $("j-bdscan").hidden = false; };
+  $("j-bdscan").onclick = async () => { $("j-bderr").hidden = true; $("j-bdbox").hidden = false; $("j-bdscan").hidden = true;
+    try { stopBoard = await X.scanner($("j-bdcam"), t => { const v = boardOf(t); if (v && +v <= n) { sel.value = v; end(); } else err("j-bderr", "هذا ليس باركود لوحة من لوحات هذا المختبر.", "That is not the code of a board in this lab."); }); }
+    catch (e) { end(); err("j-bderr", "تعذّر فتح الكاميرا. اختر رقم اللوحة من القائمة.", "Could not open the camera. Choose the board number from the list."); } };
+  $("j-bdstop").onclick = end;
+}
+
 function route() {
   const h = new URLSearchParams(location.hash.slice(1));
+  if (!h.get("j") && !h.get("o") && boardOf(location.href)) { show("scan"); boardNote(h.get("b")); return myResults(); }
+  S.tk = /^\d{6}$/.test(h.get("k") || "") ? h.get("k") : "";
   // opened from a work group's chat: remember the group, so the student's code goes back there as a reply
   if (h.get("j") && /^[a-z0-9]{8,40}$/i.test(h.get("g") || "")) LS.set("exam-grp:" + h.get("j"), h.get("g"));
   if (h.get("j")) return startOnline(h.get("j"));
@@ -51,12 +70,15 @@ function myResults() {
       $("my-rows").innerHTML = q.docs.map(d => { const r = d.data(), ty = X.typeName(r.type), t = r.title || {};
         return `<div class="meta" style="margin:8px 0;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;display:block">
           <b>${bi(esc(t.ar || ""), esc(t.en || ""))}</b> · ${bi(esc(ty[0]), esc(ty[1]))}<br>
-          ${bi("الدرجة", "Mark")}: <b>${r.mark ?? "—"}</b> ${bi("من", "of")} ${r.weight ?? "—"} · ${r.score}/${r.total}
+          <small>${[r.at && r.at.toMillis ? "📅 " + new Date(r.at.toMillis()).toLocaleDateString(ar() ? "ar-IQ" : "en-GB", {dateStyle: "medium"}) : "", r.from ? "👨‍🏫 " + esc(r.from) : ""].filter(Boolean).join(" · ")}</small><br>
+          ${bi("الدرجة", "Mark")}: <b>${r.mark ?? "—"}</b> ${bi("من", "of")} ${r.weight ?? "—"} · ${bi("الأجوبة الصحيحة", "Correct answers")}: ${r.score} ${bi("من", "of")} ${r.total}
           ${r.nP != null ? `<br><small>${bi("العملي", "Practical")} ${r.sP}/${r.nP} · ${bi("النظري", "Theory")} ${r.sT}/${r.nT}</small>` : ""}</div>`; }).join("");
     }, () => {});
   });
 }
 function handleText(t) {
+  const bd = boardOf(t); if (bd) return boardNote(bd);
+  $("scan-err").className = "msg err";
   try { const u = new URL(t, location.origin); if (u.origin === location.origin && u.pathname.startsWith("/exam")) { stopScan(); location.hash = u.hash; return; } } catch (e) {}
   err("scan-err", "هذا ليس باركود امتحان من البوابة.", "That is not an exam code from the portal.");
 }
@@ -68,7 +90,8 @@ $("b-scan").onclick = async () => {
 };
 $("b-scan").insertAdjacentElement("afterend", X.picBtn(handleText, () => err("scan-err", "لم أجد باركوداً في الصورة. جرّب صورة أوضح.", "No QR found in the picture.")));
 $("b-stop").onclick = () => { stopScan(); stopScan = () => {}; $("scanbox").hidden = true; $("b-stop").hidden = true; $("b-scan").hidden = false; };
-$("b-code").onclick = () => { const c = $("code").value.trim(); if (c) location.hash = "j=" + encodeURIComponent(c); };
+$("b-code").onclick = () => { const c = $("code").value.trim(); if (!c) return;
+  const m = c.match(/^(\w+)\s*-\s*(\d{6})$/); location.hash = m ? "j=" + m[1].toUpperCase() + "&k=" + m[2] : "j=" + encodeURIComponent(c); };
 addEventListener("hashchange", () => { if (!S.paper) location.reload(); });
 
 const metaHTML = (title, type, n, dur, maxX, weight) => `
@@ -105,31 +128,42 @@ function startOnline(sid) {
       if (!mem || !mem.exists || mem.data().status !== "approved") { $("j-signin").hidden = false; $("j-signin").innerHTML = `<div class="card"><p class="msg err" style="margin:0">${bi("هذا الامتحان لطلاب كلاس معيّن، ولست عضواً موثّقاً فيه. انضم إليه من «ملفي» برمز الانضمام من أستاذك.", "This exam is for one class and you are not an approved member. Join it from your profile with the code from your teacher.")} <a class="btn" href="/exam/me.html">👤 ${bi("ملفي", "My profile")}</a></p></div>`; $("j-form").hidden = true; return; } }
     $("j-signin").hidden = true; $("j-form").hidden = false;
     const att = await S.db.collection("exams").doc(sid).collection("att").doc(u.uid).get().catch(() => null);
-    if (att && att.exists) { const a = att.data(); if (a.done) { LS.set(draftKey(u.uid,S.sid),null); return finishedView(a); } S.name = a.name; S.stage = a.stage; const d=draft(); S.ans = {...(a.ans||{}),...(d?.ans||{})}; S.exits = Math.max(a.exits||0,d?.exits||0);
+    if (att && att.exists) { const a = att.data(); if (a.done) { LS.set(draftKey(u.uid,S.sid),null); return finishedView(a); } S.name = a.name; S.stage = a.stage; S.extra = a.extra || 0; S.board = a.board || ""; const d=draft(); S.ans = {...(a.ans||{}),...(d?.ans||{})}; S.exits = Math.max(a.exits||0,d?.exits||0);
       if(d?.pending){ S.ref=S.db.collection("exams").doc(S.sid).collection("att").doc(u.uid); S.done=true; return deliverPending(d); }
       return waitRoom(); }
     if (S.ex.status === "ended") return err("j-err", "انتهى هذا الامتحان.", "This exam has ended.");
+    if (S.ex.rot && !S.tk) { $("j-form").hidden = true; return err("j-err", "باركود هذا الامتحان يتجدد كل نصف دقيقة. امسحه مباشرة من شاشة المختبر." + rescan(), "The code of this exam changes every half minute. Scan it from the lab screen." + rescan()); }
+    boardField();
     const saved = LS.get("exam-me") || {};
     $("j-name").value = saved.name || u.displayName || ""; $("j-stage").value = saved.stage || S.ex.stage || "";
     await fromProfile(u);
     $("j-form").hidden = false;
   });
 }
+const rescan = () => ` <a class="btn" href="/exam/">📷 ${bi("مسح الباركود", "Scan the code")}</a>`;
 $("j-form").onsubmit = async e => {
   e.preventDefault();
   const name = $("j-name").value.trim().replace(/\s+/g, " "), stage = $("j-stage").value;
   if (name.split(" ").length < 2) return err("j-err", "اكتب اسمك الثلاثي.", "Write your full name.");
   LS.set("exam-me", {name, stage}); S.name = name; S.stage = stage;
+  stopBoard(); S.board = S.ex.bd ? $("j-bd").value : "";
   if (S.mode === "off") return waitRoomOffline();
   try {
-    await S.db.collection("exams").doc(S.sid).collection("att").doc(S.user.uid).set({uid: S.user.uid, name, stage, joined: firebase.firestore.FieldValue.serverTimestamp(), ans: {}, exits: 0, done: false});
+    const ref = S.db.collection("exams").doc(S.sid).collection("att").doc(S.user.uid);
+    const rec = {uid: S.user.uid, name, stage, joined: firebase.firestore.FieldValue.serverTimestamp(), ans: {}, exits: 0, done: false, ...(S.ex.rot ? {tk: S.tk} : {})};
+    // the board is extra information: if the database does not accept it yet, the student still gets in
+    try { await ref.set(S.board ? {...rec, board: S.board} : rec); }
+    catch (e1) { if (!S.board || e1.code !== "permission-denied") throw e1; await ref.set(rec); }
+    LS.set("exam-board", null);
     waitRoom();
-  } catch (e2) { err("j-err", "تعذّر التسجيل: قد يكون الامتحان أُغلق.", "Could not register: the exam may be closed."); }
+  } catch (e2) { if (S.ex.rot && e2.code === "permission-denied") return err("j-err", "انتهت صلاحية الباركود قبل التسجيل. امسح الباركود الظاهر الآن على شاشة المختبر." + rescan(), "The code expired before you registered. Scan the one on the lab screen now." + rescan());
+    err("j-err", "تعذّر التسجيل: قد يكون الامتحان أُغلق.", "Could not register: the exam may be closed."); }
 };
 function waitRoom() {
   show("wait");
   $("w-title").innerHTML = bi(esc(S.ex.title.ar), esc(S.ex.title.en));
   $("w-who").textContent = S.name + " · " + S.stage;
+  readiness();
   S.unsub.push(S.db.collection("exams").doc(S.sid).onSnapshot(d => {
     S.ex = d.data();
     if (S.paper) { setEnd(); return; }
@@ -137,13 +171,13 @@ function waitRoom() {
     else if (S.ex.status === "ended") { $("w-wait").hidden = true; err("w-err", "انتهى الامتحان.", "The exam has ended."); }
   }));
 }
-const setEnd = () => { if (S.mode === "on" && S.ex.startAt) S.end = S.ex.startAt.toMillis() + S.ex.dur * 60000; };
+const setEnd = () => { if (S.mode === "on" && S.ex.startAt) S.end = S.ex.startAt.toMillis() + (S.ex.dur + (S.extra || 0)) * 60000; };
 
 // ---------- offline ----------
 async function startOffline(cfg) {
   S.mode = "off"; S.cfg = cfg; S.sid = cfg.s;
   try { const pk = await X.loadPack(cfg.b); cfg.t = cfg.t || pk.title; S.expNames = (cfg.f || []).map(k => [k, ...((pk.experiments || {})[k] || ["", ""])]); } catch (e) { cfg.t = cfg.t || {ar: "الامتحان", en: "Exam"}; }
-  S.ex = {title: cfg.t, type: cfg.ty, n: cfg.n, dur: cfg.m, maxExits: cfg.x, weight: cfg.w, nb: cfg.nb ? 1 : 0};
+  S.ex = {title: cfg.t, type: cfg.ty, n: cfg.n, dur: cfg.m, maxExits: cfg.x, weight: cfg.w, nb: cfg.nb ? 1 : 0, bd: cfg.bd || 0};
   S.prac = cfg.p ? {k: cfg.p[0], v: cfg.p[1], r1: cfg.p[2], r2: cfg.p[3], tol: cfg.p[4] || 5, photo: !!cfg.p[5], rand: !!cfg.p[6]} : null;
   const prev = LS.get("exam-off-" + cfg.s);
   if (prev && prev.done) return offlineResult(prev);
@@ -155,12 +189,44 @@ async function startOffline(cfg) {
   $("j-meta").innerHTML = metaHTML(cfg.t, cfg.ty, cfg.n, cfg.m, cfg.x, cfg.w);
   const saved = LS.get("exam-me") || {};
   $("j-name").value = (prev && prev.name) || saved.name || ""; $("j-stage").value = (prev && prev.stage) || saved.stage || "";
+  if (prev && prev.board) S.board = prev.board;
+  boardField();
   $("j-form").hidden = false;
 }
 function waitRoomOffline() {
   show("wait"); $("w-title").innerHTML = bi(esc(S.ex.title.ar), esc(S.ex.title.en)); $("w-who").textContent = S.name + " · " + S.stage;
   $("w-wait").hidden = true; $("w-go").hidden = false;
   $("w-go").querySelector(".big-n").innerHTML = bi("اضغط حين يطلب الأستاذ البدء", "Press when the teacher says start");
+  readiness();
+}
+
+// ---------- the screen must not go dark during the exam (a dark screen would be counted as an exit) ----------
+let wl = null, wlWant = false;
+async function wake(on) {
+  wlWant = on;
+  if (!on) { const w = wl; wl = null; if (w) w.release().catch(() => {}); return false; }
+  if (!("wakeLock" in navigator) || document.hidden) return false;
+  if (wl && !wl.released) return true;
+  try { const w = await navigator.wakeLock.request("screen"); if (!wlWant) { w.release().catch(() => {}); return false; } wl = w; return true; } catch (e) { return false; }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && wlWant) wake(true); });
+
+// ---------- readiness check while waiting: tells the student what to fix, never stops them from entering ----------
+const RD = {cam: null};
+async function readiness() {
+  const el = $("w-ready"); el.hidden = false;
+  const row = (st, a, e, btn) => `<li class="rd-${st}"><span aria-hidden="true">${{ok: "✅", bad: "⚠️", ask: "👉"}[st]}</span><span>${bi(a, e)}</span>${btn || ""}</li>`;
+  const awake = await wake(true); let bat = null; try { if (navigator.getBattery) bat = await navigator.getBattery(); } catch (e) {}
+  let store = false; try { localStorage.setItem("exam-t", "1"); store = localStorage.getItem("exam-t") === "1"; localStorage.removeItem("exam-t"); } catch (e) {}
+  const draw = () => { const r = [], net = S.mode === "on" || (S.cfg && S.cfg.h);
+    if (net) r.push(navigator.onLine ? row("ok", "الإنترنت متصل.", "Internet is connected.") : S.mode === "on" ? row("bad", "لا يوجد إنترنت. اتصل بالشبكة قبل البدء.", "No internet. Connect before the start.") : row("ok", "لا يوجد إنترنت: ستعرض باركود نتيجتك على الأستاذ.", "No internet: you will show your result code to the teacher."));
+    r.push(awake ? row("ok", "الشاشة لن تنطفئ أثناء الامتحان.", "The screen will stay on during the exam.") : row("bad", "هاتفك قد يطفئ الشاشة. أطل مدة انطفاء الشاشة من الإعدادات قبل البدء، لأن انطفاءها يُحسب خروجاً.", "Your phone may turn the screen off, which counts as an exit. Set a longer screen timeout first."));
+    if (bat) { const p = Math.round(bat.level * 100); r.push(bat.charging || p >= 20 ? row("ok", `البطارية ${p}%.`, `Battery ${p}%.`) : row("bad", `البطارية ${p}% فقط. اشحن هاتفك أو أخبر الأستاذ.`, `Battery only ${p}%. Charge the phone or tell the teacher.`)); }
+    r.push(store ? row("ok", "إجاباتك تُحفظ على هاتفك أولاً بأول.", "Your answers are saved on your phone as you go.") : row("bad", "المتصفح يمنع الحفظ. أغلق وضع التصفح الخفي وافتح الصفحة من جديد.", "This browser blocks saving. Leave private browsing and open the page again."));
+    if (S.prac && S.prac.photo) r.push(RD.cam === true ? row("ok", "الكاميرا تعمل.", "The camera works.") : row(RD.cam === false ? "bad" : "ask", RD.cam === false ? "الكاميرا لا تعمل. اسمح للموقع باستعمالها، ثم أعد الفحص." : "هذا الامتحان يحتاج الكاميرا. افحصها واسمح بها الآن.", RD.cam === false ? "The camera is blocked. Allow it, then check again." : "This exam needs the camera. Check it and allow it now.", `<button class="btn ghost" type="button" id="rd-cam">📷 ${bi("فحص الكاميرا", "Check the camera")}</button>`));
+    el.innerHTML = `<h3>${bi("فحص الجاهزية", "Readiness check")}</h3><ul>${r.join("")}</ul>`;
+    const c = $("rd-cam"); if (c) c.onclick = async () => { c.disabled = true; try { const s = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: "environment"}}, audio: false}); s.getTracks().forEach(t => t.stop()); RD.cam = true; } catch (e) { RD.cam = false; } draw(); }; };
+  draw(); addEventListener("online", draw); addEventListener("offline", draw); if (bat) { bat.onlevelchange = draw; bat.onchargingchange = draw; }
 }
 
 // ---------- the exam ----------
@@ -181,7 +247,7 @@ $("b-start").onclick = async () => {
       const ref = S.db.collection("exams").doc(S.sid).collection("att").doc(S.user.uid);
       ref.update({ids: S.paper.map(q => q.id), started: firebase.firestore.FieldValue.serverTimestamp()}).catch(() => {});
       S.ref = ref;
-      S.unsub.push(ref.onSnapshot(d => { const a = d.data(); if (a && a.done && !S.done) { S.done = true; leaveExam(); finishedView(a); } }));
+      S.unsub.push(ref.onSnapshot(d => { const a = d.data(); if (a && (a.extra || 0) !== (S.extra || 0)) { const more = (a.extra || 0) - (S.extra || 0); S.extra = a.extra || 0; setEnd(); if (more > 0 && !S.done) moreTime(more); } if (a && a.done && !S.done) { S.done = true; leaveExam(); finishedView(a); } }));
     } else {
       const prev = LS.get("exam-off-" + S.sid);
       if (prev && prev.started && prev.name === S.name) { S.ans = prev.ans || {}; S.photo = prev.photo || null; S.exits = (prev.exits || 0) + 1; S.end = prev.end; }
@@ -194,12 +260,14 @@ $("b-start").onclick = async () => {
     err("w-err", "تعذّر تحميل الأسئلة. افتح التطبيق مرة واحدة وأنت متصل بالإنترنت قبل الامتحان ثم أعد المحاولة.", "Could not load the questions. Open the app once while online before the exam, then try again.");
   }
 };
-const saveLocal = extra => { const k = "exam-off-" + S.sid, o = LS.get(k) || {}; LS.set(k, {...o, name: S.name, stage: S.stage, ans: S.ans, exits: S.exits, end: S.end, ids: S.paper && S.paper.map(q => q.id), ...extra}); };
+// the teacher gave this student more time
+function moreTime(m) { const t = document.createElement("p"); t.className = "msg ok xmore"; t.setAttribute("role", "status"); t.innerHTML = bi(`⏱️ أضاف لك الأستاذ ${m} دقائق.`, `⏱️ The teacher gave you ${m} more minutes.`); $("exam").appendChild(t); setTimeout(() => t.remove(), 7000); }
+const saveLocal = extra => { const k = "exam-off-" + S.sid, o = LS.get(k) || {}; LS.set(k, {...o, name: S.name, stage: S.stage, board: S.board || "", ans: S.ans, exits: S.exits, end: S.end, ids: S.paper && S.paper.map(q => q.id), ...extra}); };
 
 function enterExam() {
   document.body.classList.add("inexam"); $("exam").hidden = false;
   $("x-who").textContent = S.name + " · " + (ar() ? S.ex.title.ar : S.ex.title.en);
-  goFull(); history.pushState({x: 1}, ""); armGuards();
+  wake(true); goFull(); history.pushState({x: 1}, ""); armGuards();
   render(); tick();
 }
 const goFull = () => { const d = document.documentElement; try { (d.requestFullscreen || d.webkitRequestFullscreen || (() => {})).call(d, {navigationUI: "hide"}); } catch (e) {} };
@@ -244,8 +312,9 @@ async function openCam() {
   const stop = () => { if (st) st.getTracks().forEach(t => t.stop()); st = null; };
   const close = () => { stop(); box.remove(); };
   const start = async () => { msg.hidden = true; img.hidden = true; vid.hidden = false; bt("snap").hidden = false; bt("again").hidden = true; bt("use").hidden = true;
+    camAsk = true;   // the phone's own permission window is not an exit
     try { st = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: "environment"}, width: {ideal: 1920}, height: {ideal: 1080}}, audio: false}); vid.srcObject = st; await vid.play(); }
-    catch (e) { msg.hidden = false; msg.innerHTML = bi("تعذّر تشغيل الكاميرا. اسمح للموقع باستعمالها من إعدادات المتصفح ثم أعد المحاولة.", "Could not start the camera. Allow camera access in the browser settings and try again."); } };
+    catch (e) { msg.hidden = false; msg.innerHTML = bi("تعذّر تشغيل الكاميرا. اسمح للموقع باستعمالها من إعدادات المتصفح ثم أعد المحاولة.", "Could not start the camera. Allow camera access in the browser settings and try again."); } finally { camAsk = false; } };
   bt("x").onclick = close;
   bt("again").onclick = start;
   bt("snap").onclick = () => {
@@ -320,14 +389,14 @@ function tick() {
 }
 
 // ---------- leaving the screen ----------
-let ignoreUntil = 0, away = 0;
+let ignoreUntil = 0, away = 0, camAsk = false;
 function armGuards() {
   document.addEventListener("visibilitychange", () => { if (document.hidden) { away = Date.now(); } else if (away) { exitEvent(); away = 0; } });
   addEventListener("pagehide", () => { if (!S.done) { S.exits++; push({exits: S.exits}); } });
   const onFs = () => { if (!S.done && fsSupported && !isFull()) exitEvent(); };
   document.addEventListener("fullscreenchange", onFs); document.addEventListener("webkitfullscreenchange", onFs);
   let blurT = null;
-  addEventListener("blur", () => { if (S.done) return; blurT = setTimeout(() => { if (!document.hidden && !S.done) exitEvent(); }, 2500); });
+  addEventListener("blur", () => { if (S.done) return; blurT = setTimeout(() => { if (!document.hidden && !S.done && !camAsk) exitEvent(); }, 2500); });
   addEventListener("focus", () => clearTimeout(blurT));
   addEventListener("popstate", () => { if (!S.done) { history.pushState({x: 1}, ""); exitEvent(); } });
   addEventListener("beforeunload", e => { if (!S.done) { e.preventDefault(); e.returnValue = ""; } });
@@ -382,7 +451,7 @@ function deliverPending(d){
   }).finally(()=>sending=false);
 }
 addEventListener("online",()=>{const d=draft();if(S.mode==="on"&&d?.pending&&S.ref)deliverPending(d);});
-function leaveExam() { document.body.classList.remove("inexam"); $("exam").hidden = true; $("warn").hidden = true; try { if (isFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
+function leaveExam() { wake(false); document.body.classList.remove("inexam"); $("exam").hidden = true; $("warn").hidden = true; try { if (isFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
 function whyMsg(f) { if (!f) return; $("d-why").hidden = false; $("d-why").innerHTML = f === "time" ? bi("انتهى الوقت فسُلّم الامتحان تلقائياً.", "Time ran out, so the exam was submitted.") : bi("سُلّم الامتحان تلقائياً لأنك تجاوزت عدد مرات الخروج المسموح.", "The exam was submitted because you left the screen too many times."); }
 function finishedView(a) {
   show("done"); whyMsg(a.forced);
@@ -423,7 +492,7 @@ function hybSend(payload) {
 }
 function offlineResult(r) {
   show("done"); whyMsg(r.forced); $("d-score").hidden = true; $("d-qr").hidden = false;
-  const payload = "EXR1:" + X.packObj({s: S.sid || (S.cfg && S.cfg.s), nm: r.name, st: r.stage, d: devId, i: r.ids, a: (r.ids || []).map(id => r.ans[id] ?? null), x: r.exits || 0, f: r.forced || "", u: uidNow()});
+  const payload = "EXR1:" + X.packObj({s: S.sid || (S.cfg && S.cfg.s), nm: r.name, st: r.stage, d: devId, i: r.ids, a: (r.ids || []).map(id => r.ans[id] ?? null), x: r.exits || 0, f: r.forced || "", u: uidNow(), ...(r.board ? {b: r.board} : {})});
   $("d-qrimg").innerHTML = X.qr(payload, 5) + `<div style="text-align:center;margin-top:8px">${X.dlBtn()}</div>`;
   $("d-qrimg").querySelector("[data-qrdl]").onclick = () => X.qrPng(payload, r.name || "", (document.documentElement.dataset.lang === "en" ? "Exam answers" : "إجابات الامتحان"), "exam-answers-" + (r.name || ""));
   if (S.cfg && S.cfg.h) hybSend(payload);

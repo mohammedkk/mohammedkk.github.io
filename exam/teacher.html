@@ -119,6 +119,11 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div class="chk" style="margin-top:8px"><label><input type="radio" name="mode" value="both" checked> <span lang="ar">🔀 كلاهما (يُنصح به): من عنده إنترنت تصلك إجاباته تلقائياً، ومن ليس عنده يعرض لك باركود نتيجته</span><span lang="en">🔀 Both (recommended): students with internet are sent automatically, others show you a result code</span></label>
 <label><input type="radio" name="mode" value="on"> <span lang="ar">🌐 بالإنترنت: متابعة مباشرة وتصحيح فوري</span><span lang="en">🌐 Online: live tracking and instant marking</span></label>
 <label><input type="radio" name="mode" value="off"> <span lang="ar">📴 بدون إنترنت: النتيجة تُنقل بباركود من هاتف الطالب</span><span lang="en">📴 Offline: results come back as a code from each phone</span></label></div></div>
+<div style="margin-top:14px"><b style="font-size:14.5px"><span lang="ar">دخول الامتحان (اختياري)</span><span lang="en">Entering the exam (optional)</span></b>
+<div class="chk" style="margin-top:8px"><label><input type="checkbox" id="f-bd"> <span lang="ar">📍 باركود اللوحة: يحدد الطالب لوحته فتعرف مكانه</span><span lang="en">📍 Board code: the student gives their board, so you know where they sit</span></label>
+<label id="f-bdnw" hidden><span lang="ar">عدد اللوحات</span><span lang="en">Boards</span><input type="number" id="f-bdn" value="10" min="1" max="40" style="width:84px"></label>
+<a class="btn ghost" id="f-bdp" href="/exam/boards.html" target="_blank" rel="noopener" hidden style="min-height:36px;padding:6px 12px">🖨️ <span lang="ar">طباعة باركودات اللوحات</span><span lang="en">Print the board codes</span></a>
+<label id="f-rotw"><input type="checkbox" id="f-rot"> <span lang="ar">🔄 باركود الشاشة يتجدد كل 30 ثانية (مع «بالإنترنت» فقط)</span><span lang="en">🔄 The screen code changes every 30 seconds (online only)</span></label></div></div>
 <p class="msg err" id="f-err" hidden></p>
 <button class="btn big" type="submit" style="margin-top:14px"><span lang="ar">إنشاء الامتحان</span><span lang="en">Create the exam</span></button>
 </form>
@@ -242,7 +247,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <script src="/assets/alerts.js?v=fbb00971"></script>
 <script src="/exam/exam-fb.js?v=aacba75c"></script>
 <script src="/assets/bell.js?v=d65aa12c"></script>
-<script src="/exam/teacher.js?v=d72f5002"></script>
+<script src="/exam/teacher.js?v=906666c7"></script>
 <script src="/exam/owner-live.js?v=5bbdeb81"></script>
 <script src="/exam/teacher-ui.js?v=987fabb8"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();

@@ -81,3 +81,9 @@ body.inexam header.top,body.inexam footer,body.inexam .mhk-nag{display:none!impo
 .camframe{position:absolute;inset:6% 5%;border:3px dashed rgba(255,255,255,.8);border-radius:14px;pointer-events:none}
 .camx .msg{margin:8px 12px}
 .camb{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:12px;background:#0a1f28}
+/* readiness check, extra time */
+.ready{text-align:start;margin-top:18px;padding-top:14px;border-top:1px solid var(--line,#d5dde3)}
+.ready h3{margin:0 0 6px;font-size:17px}.ready ul{list-style:none;margin:0;padding:0}
+.ready li{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:15.5px;flex-wrap:wrap}.ready li>span:nth-child(2){flex:1 1 200px}
+.ready .rd-bad{font-weight:700}
+#exam .xmore{position:absolute;top:64px;inset-inline:14px;margin:0;z-index:2;text-align:center;font-weight:700}
