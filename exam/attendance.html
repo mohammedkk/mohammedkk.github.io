@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#0b4f6c">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="/assets/sub.css">
-<link rel="stylesheet" href="/exam/exam.css?v=d384166c">
+<link rel="stylesheet" href="/exam/exam.css?v=b45500ad">
 <script>(()=>{const r=document.documentElement;let l='ar',m='auto';try{l=localStorage.getItem('mhk-lang')||'ar';m=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
 r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
 const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
@@ -44,14 +44,15 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div id="at-big" hidden></div>
 <script src="/exam/lib/qrcode.min.js"></script>
 <script src="/exam/lib/jsQR.min.js"></script>
-<script src="/exam/exam-core.js?v=1b3fa500"></script>
+<script src="/exam/exam-core.js?v=dfeab730"></script>
 <script src="/exam/labexps.js?v=c7e75045"></script>
+<script src="/exam/safety.js?v=e91c1f50"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=5dcb98a5"></script>
-<script src="/assets/alerts.js?v=fbb00971"></script>
+<script src="/assets/alerts.js?v=0981b3a2"></script>
 <script src="/exam/exam-fb.js?v=7f98c5c2"></script>
-<script src="/exam/attendance.js?v=c117d006"></script>
+<script src="/exam/attendance.js?v=1518501a"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
 b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>

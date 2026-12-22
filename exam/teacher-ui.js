@@ -31,9 +31,9 @@
         note: EMBED ? ["الامتحان لأعضاء هذه المجموعة: كلهم، أو شعبة أو دراسة منهم، أو طالب واحد تختاره من القائمة.", "For this group's members: all of them, one section or study, or a single student from the list."] : ["اختر إحدى شُعبك الدراسية، أو «طلبة محددون» من كل طلابك، ثم المقرر. وتستطيع حصر الامتحان بمرحلة أو شعبة أو صباحي/مسائي أو طالب واحد.", "Choose one of your classes, or chosen students from all of yours, then the course. You can narrow it to a year, a section, morning/evening or one student."],
         nodes: [lab("f-class"), lab("f-subj"), lab("f-stage"), $("f-who")]},
       {t: ["البنك والتجارب", "Bank and experiments"], h: ["🗂️ بنك الأسئلة والتجارب", "🗂️ Question bank and experiments"], nodes: [lab("f-bank"), card($("f-exps"))]},
-      {t: ["السؤال العملي", "Practical question"], h: ["🧪 السؤال العملي الأول", "🧪 The first practical question"], nodes: [card($("p-on"))]},
+      {t: ["الجزء العملي", "Practical part"], h: ["🧪 الجزء العملي: في المختبر أو على المحاكي", "🧪 The practical part: in the lab or on the simulator"], nodes: [card($("p-on")), $("sx-card")]},
       {t: ["الإعدادات", "Settings"], h: ["⚙️ نوع الامتحان ووقته وطريقة الاتصال", "⚙️ Type, time and connection"],
-        nodes: [lab("f-type"), lab("f-weight"), lab("f-n"), lab("f-dur"), lab("f-pr"), lab("f-x"), lab("f-nb"), f.querySelector('input[name=mode]') && f.querySelector('input[name=mode]').closest("div").parentElement, $("f-entry")]},
+        nodes: [lab("f-type"), lab("f-weight"), lab("f-n"), lab("f-tm"), lab("f-dur"), lab("f-qtw"), lab("f-pr"), lab("f-x"), lab("f-nb"), f.querySelector('input[name=mode]') && f.querySelector('input[name=mode]').closest("div").parentElement, $("f-entry")]},
       {t: ["المراجعة والإنشاء", "Review and create"], h: ["✅ راجع ثم أنشئ الامتحان", "✅ Check, then create"], nodes: [$("f-sum"), f.querySelector("button[type=submit]")]}
     ];
     const bar = document.createElement("div"); bar.className = "wz-steps";
@@ -119,6 +119,46 @@
   tick();
 })();
 
+// the developer's inbox: ⚙️ beside each kind of verification request: by hand, automatic, or automatic for a while (assets/bell.js MHKVerify)
+(() => {
+  const $ = id => document.getElementById(id), B = [...document.querySelectorAll(".vfy-g")]; if (!B.length) return;
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const bi = (a, e) => `<span lang="ar">${a}</span><span lang="en">${e}</span>`, en = () => document.documentElement.dataset.lang === "en";
+  B.forEach(b => b.hidden = true);
+  const go = () => { if (!window.firebase || !firebase.apps.length || !firebase.auth || !window.MHKVerify) return setTimeout(go, 500);
+    firebase.auth().onAuthStateChanged(u => { if (!u || String(u.email || "").toLowerCase() !== "mhmdhmazahkut@gmail.com") return;
+      const V = window.MHKVerify, ref = firebase.firestore().collection("config").doc("verify"), day = t => new Date(+t).toLocaleString(en() ? "en-GB" : "ar-IQ", {dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Baghdad"});
+      let cfg = {};
+      const label = k => { const c = cfg[k] || {}; return V.on(k) ? (c.mode === "temp" ? bi("آلي مؤقت", "Automatic for now") : bi("آلي", "Automatic")) : bi("يدوي", "By hand"); };
+      const heads = () => B.forEach(b => { const k = b.dataset.vfy, s = b.querySelector(".vfy-s"); b.hidden = false; s.innerHTML = label(k); s.style.color = V.on(k) ? "#1f8a4c" : ""; });
+      const opt = (k, v, cur, t, d) => `<label style="display:flex;flex-direction:row;gap:10px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="radio" name="vm-${k}" value="${v}"${cur === v ? " checked" : ""} style="width:20px;min-width:0;height:20px;min-height:0;flex:none;margin:3px 0 0"><span><b>${t}</b><br><small style="opacity:.8">${d}</small></span></label>`;
+      const draw = k => { const c = cfg[k] || {}, cur = V.on(k) ? c.mode : "man", stu = k === "stu", box = $("vfy-" + k);
+        box.innerHTML = `<div class="card" style="margin:6px 0 12px;padding:12px">
+          ${opt(k, "man", cur, bi("تدقيق المطور", "Checked by the developer"), bi("كل طلب ينتظر قرارك بالقبول أو الرفض.", "Every request waits for you to accept or refuse."))}
+          ${opt(k, "auto", cur, bi("قبول آلي بعد التحقق", "Automatic after a check"), stu ? bi("يُقبل فوراً من كتب اسماً ثلاثياً صحيحاً وأكمل كل الخانات ببريد مؤكَّد. الناقص ينتظر تدقيقك.", "Accepted at once with a proper three-part name, every field filled and a confirmed email. Incomplete ones wait for you.")
+            : bi("يُقبل فوراً من أكمل كل الخانات وكان بريده جامعياً (edu). غيره ينتظر تدقيقك. لا تُعطى أي بنوك أسئلة آلياً.", "Accepted at once with every field filled and a university (edu) email. Others wait for you. No question banks are given automatically."))}
+          ${opt(k, "temp", cur, bi("قبول آلي مؤقت أثناء انشغالي", "Automatic while I am busy"), bi("بالشروط نفسها، ثم يعود إلى تدقيق المطور وحده عند انتهاء المدة.", "Same check, then back to the developer by itself when the time ends."))}
+          <label style="display:block;margin:4px 0 10px">${bi("المدة", "For")} <select id="vd-${k}"><option value="1">${en() ? "1 day" : "يوم واحد"}</option><option value="3">${en() ? "3 days" : "3 أيام"}</option><option value="7">${en() ? "1 week" : "أسبوع"}</option><option value="14">${en() ? "2 weeks" : "أسبوعان"}</option></select>
+            ${cur === "temp" ? `<small>${bi("ينتهي:", "Ends:")} ${esc(day(c.until))}</small>` : ""}</label>
+          <p class="note" style="margin:0 0 8px">⚠️ ${stu ? bi("التحقق الآلي يفحص اكتمال البيانات، ولا يستطيع أن يتأكد أن الشخص طالب فعلاً.", "The check looks at completeness; it cannot prove the person really is a student.")
+            : bi("البريد الجامعي قد يكون لطالب أيضاً، والأستاذ الموثّق يستطيع قبول الطلاب وإنشاء الشُّعب. الأفضل إبقاء هذا على تدقيق المطور.", "A university email may also belong to a student, and a verified teacher can accept students and open classes. Checking by hand is safer here.")}</p>
+          <button class="btn" type="button" data-save="${k}">${bi("حفظ الإعداد", "Save")}</button> <span id="vs-${k}" role="status"></span><div id="vl-${k}" style="margin-top:10px"></div></div>`;
+        box.querySelector("[data-save]").onclick = async () => { const mode = box.querySelector("input:checked").value, until = mode === "temp" ? Date.now() + $("vd-" + k).value * 864e5 : 0, st = $("vs-" + k);
+          try { const at = firebase.firestore.FieldValue.serverTimestamp(); await ref.set({[k]: {mode, until}, at}, {merge: true});
+            let copy = true; try { await firebase.app("exam").firestore().collection("settings").doc("verify").set({[k]: {on: mode !== "man", until: firebase.firestore.Timestamp.fromMillis(mode === "temp" ? until : 4102444800000)}, at}, {merge: true}); } catch (e) { copy = false; }
+            $("vs-" + k).innerHTML = "✅ " + bi("حُفظ.", "Saved.") + (copy || mode === "man" ? "" : " ⚠️ " + bi("القبول يعمل الآن فقط حين يكون الموقع مفتوحاً عندك. ليعمل وأنت خارج الموقع انشر قواعد firestore.exam.rules في Firebase.", "For now it works only while the site is open on your device. Publish firestore.exam.rules in Firebase for it to work without you."));
+          } catch (e) { st.textContent = e.code || String(e); } };
+        // the last ones accepted automatically, to look over later
+        firebase.app("exam").firestore().collection(stu ? "approved" : "teachers").where("via", "==", "auto").limit(100).get().then(q => { const L = q.docs.map(d => ({id: d.id, ...d.data()})).sort((a, b) => (b.at ? b.at.toMillis() : 0) - (a.at ? a.at.toMillis() : 0));
+          const el = $("vl-" + k); if (el && L.length) el.innerHTML = `<details><summary>${bi("المقبولون آلياً", "Accepted automatically")} (${L.length})</summary>${L.map(x => `<div style="margin:6px 0"><b>${esc(x.name)}</b> · ${esc([x.univ || x.inst, x.dept, x.stage].filter(Boolean).join(" · "))} <small dir="ltr">${esc(x.id)}</small></div>`).join("")}<small>${bi("لإلغاء توثيق أحدهم غيّر صفته من تبويب «المستخدمون».", "To undo one, change their status in the Users tab.")}</small></details>`; }).catch(() => {}); };
+      ref.onSnapshot(d => { cfg = d.exists ? d.data() : {}; V.cfg = cfg; heads(); const r = $("ib-ref"); if (r) r.click();
+        B.forEach(b => { const k = b.dataset.vfy, x = $("vfy-" + k), msg = $("vs-" + k); if (!x.hidden) { const h = msg ? msg.innerHTML : ""; draw(k); if (h) $("vs-" + k).innerHTML = h; } }); }, heads);
+      B.forEach(b => b.onclick = () => { const x = $("vfy-" + b.dataset.vfy); x.hidden = !x.hidden; b.setAttribute("aria-expanded", !x.hidden); if (!x.hidden) draw(b.dataset.vfy); });
+    });
+  };
+  go();
+})();
+
 // the developer's inbox: WhatsApp number checks (site project phones/{uid}, status pending): accept or refuse here
 (() => {
   const $ = id => document.getElementById(id), box = $("ib-ph"); if (!box) return;
@@ -127,7 +167,7 @@
   const go = () => { if (!window.firebase || !firebase.apps.length || !firebase.auth) return setTimeout(go, 500);
     firebase.auth().onAuthStateChanged(u => { if (!u || String(u.email || "").toLowerCase() !== "mhmdhmazahkut@gmail.com") return;
       firebase.firestore().collection("phones").where("status", "==", "pending").onSnapshot(q => {
-        box.hidden = false; $("ib-pn").textContent = q.size;
+        box.hidden = false; $("ib-pn").textContent = q.size; window.MHKPhN = q.size; dispatchEvent(new Event("mhk-phn"));
         $("ph-rows").innerHTML = q.empty ? `<p style="opacity:.7">${bi("لا توجد طلبات.", "None.")}</p>` : q.docs.map(d => { const x = d.data();
           return `<div class="row" style="align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap"><span style="flex:1;min-width:180px"><b>${esc(x.name)}</b> <small dir="ltr">${esc(x.email)}</small><br>
             <span dir="ltr">${esc(x.phone)}</span> · ${bi("الرمز", "code")} <b dir="ltr">${esc(x.code || "")}</b></span>

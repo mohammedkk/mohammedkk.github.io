@@ -1,0 +1,80 @@
+// The lab sections on the real rules: attendance, preparation task, safety test, equipment, board booking.
+import {readFileSync} from 'node:fs';
+import {test,before,beforeEach,after} from 'node:test';
+import {initializeTestEnvironment,assertSucceeds as yes,assertFails as no} from '@firebase/rules-unit-testing';
+import {doc,getDoc,setDoc,updateDoc,deleteDoc,writeBatch,serverTimestamp as now,Timestamp,collection,query,where,getDocs} from 'firebase/firestore';
+let env; const mail=u=>u+'@example.test';
+const db=u=>env.authenticatedContext(u,{email:mail(u),email_verified:true,firebase:{sign_in_provider:'password'}}).firestore();
+const C='classes/c1',L=C+'/lectures/l1',R=C+'/rounds/r1';
+before(async()=>{env=await initializeTestEnvironment({projectId:'demo-lab-rules',firestore:{rules:readFileSync('firestore.exam.rules','utf8')}})});
+after(()=>env?.cleanup());
+beforeEach(async()=>{await env.clearFirestore();await env.withSecurityRulesDisabled(async x=>{const d=x.firestore(),h=n=>Timestamp.fromMillis(Date.now()+n*36e5);
+  for(const t of ['tch','tch2'])await setDoc(doc(d,'teachers',mail(t)),{banks:[]});
+  await setDoc(doc(d,C),{name:'A',ownerEmail:mail('tch'),code:'X'});
+  for(const [u,s] of [['ali','approved'],['sara','approved'],['zed','pending']]){await setDoc(doc(d,'approved',mail(u)),{name:u});await setDoc(doc(d,C,'members',u),{uid:u,email:mail(u),name:u,status:s})}
+  await setDoc(doc(d,L),{date:'2026-12-22',exps:[{lab:'fund',i:3}],late:0,boards:5,status:'open',ownerEmail:mail('tch')});
+  await setDoc(doc(d,L+'/gate/g'),{t:['111111','222222']});
+  await setDoc(doc(d,'devices/d1'),{name:'M',ownerEmail:mail('tch')});
+  await setDoc(doc(d,R),{title:'t',boards:3,open:true,ownerEmail:mail('tch'),slots:{'0':{s:h(5),e:h(6)},'1':{s:h(-1),e:h(1)}}});
+})});
+const setDocs=async(path,data)=>env.withSecurityRulesDisabled(x=>updateDoc(doc(x.firestore(),path),data));
+const inn=(u,tk)=>({uid:u,email:mail(u),name:u,at:now(),tk,by:'qr'});
+test('Attendance: a member with the current code only',async()=>{
+  await no(setDoc(doc(db('ali'),L+'/in/ali'),inn('ali','999999')));
+  await yes(setDoc(doc(db('ali'),L+'/in/ali'),inn('ali','222222')));
+  await no(setDoc(doc(db('zed'),L+'/in/zed'),inn('zed','222222')));
+  await no(setDoc(doc(db('ali'),L+'/in/sara'),inn('sara','222222')));
+  await yes(updateDoc(doc(db('ali'),L+'/in/ali'),{board:'4'}));
+  await no(updateDoc(doc(db('ali'),L+'/in/ali'),{st:'p'}));
+  await no(getDoc(doc(db('ali'),L+'/gate/g')));
+  await no(getDocs(collection(db('ali'),L+'/in')));
+  await yes(getDocs(collection(db('tch'),L+'/in')));
+  await no(getDocs(collection(db('tch2'),L+'/in')));
+  await yes(setDoc(doc(db('tch'),L+'/in/sara'),{uid:'sara',email:mail('sara'),name:'s',at:now(),by:'teacher',st:'x'}));
+});
+test('Lectures: the class teacher writes, members read, a coming lecture is allowed',async()=>{
+  const v={date:'2026-12-29',exps:[{lab:'fund',i:2}],late:15,boards:0,status:'plan',ownerEmail:mail('tch'),startAt:now()};
+  await yes(setDoc(doc(db('tch'),C+'/lectures/l2'),v)); await no(setDoc(doc(db('tch2'),C+'/lectures/l3'),v)); await no(setDoc(doc(db('ali'),C+'/lectures/l3'),v));
+  await yes(getDocs(query(collection(db('ali'),C+'/lectures'),where('status','==','plan')))); await no(getDocs(collection(db('zed'),C+'/lectures')));
+});
+test('Preparation task: own record, until the lecture is closed',async()=>{
+  const v=u=>({uid:u,email:mail(u),done:{fund_3:true},at:now()});
+  await yes(getDoc(doc(db('ali'),L+'/prep/ali'))); await yes(setDoc(doc(db('ali'),L+'/prep/ali'),v('ali'))); await yes(setDoc(doc(db('ali'),L+'/prep/ali'),{...v('ali'),done:{fund_3:true,dig_4:true}}));
+  await no(setDoc(doc(db('ali'),L+'/prep/sara'),v('sara'))); await no(setDoc(doc(db('zed'),L+'/prep/zed'),v('zed')));
+  await yes(getDocs(collection(db('tch'),L+'/prep'))); await no(getDoc(doc(db('sara'),L+'/prep/ali')));
+  await setDocs(L,{status:'closed'}); await no(setDoc(doc(db('sara'),L+'/prep/sara'),v('sara')));
+});
+test('Safety test: one pass a term, own only, read by teachers',async()=>{
+  const v=(u,s=11)=>({uid:u,email:mail(u),name:u,term:'2026-1',score:s,at:now()});
+  await yes(getDoc(doc(db('ali'),'safety/ali_2026-1'))); await no(setDoc(doc(db('ali'),'safety/ali_2026-1'),v('ali',9))); await yes(setDoc(doc(db('ali'),'safety/ali_2026-1'),v('ali')));
+  await no(setDoc(doc(db('ali'),'safety/ali_2026-1'),v('ali',12))); await no(setDoc(doc(db('ali'),'safety/sara_2026-1'),v('sara'))); await no(setDoc(doc(db('sara'),'safety/sara_2026-2'),v('sara')));
+  await yes(getDoc(doc(db('tch'),'safety/ali_2026-1'))); await yes(getDoc(doc(db('tch'),'safety/sara_2026-1'))); await no(getDoc(doc(db('sara'),'safety/ali_2026-1')));
+});
+test('Equipment: guide open to all, reports to the right teacher',async()=>{
+  const f=u=>({dev:'d1',devName:'M',lab:'',ownerEmail:mail('tch'),uid:u,email:mail(u),name:u,kind:'dead',text:'',st:'new',at:now()});
+  await yes(getDoc(doc(env.unauthenticatedContext().firestore(),'devices/d1')));
+  await yes(getDoc(doc(db('ali'),'faults/d1_ali'))); await yes(setDoc(doc(db('ali'),'faults/d1_ali'),f('ali'))); await no(setDoc(doc(db('sara'),'faults/d1_sara'),{...f('sara'),ownerEmail:mail('tch2')}));
+  await yes(getDocs(query(collection(db('tch'),'faults'),where('ownerEmail','==',mail('tch'))))); await yes(getDocs(query(collection(db('ali'),'faults'),where('uid','==','ali')))); await no(getDoc(doc(db('sara'),'faults/d1_ali')));
+  await yes(updateDoc(doc(db('tch'),'faults/d1_ali'),{st:'done',reply:'ok',upd:now()})); await no(updateDoc(doc(db('tch2'),'faults/d1_ali'),{st:'new',reply:'',upd:now()}));
+  const d={name:'N',unit:1,lab:'',how:'',safe:'',video:'',link:'',st:'ok',ownerEmail:mail('tch'),at:now()}; await yes(setDoc(doc(db('tch'),'devices/d2'),d)); await no(setDoc(doc(db('ali'),'devices/d3'),{...d,ownerEmail:mail('ali')}));
+  await yes(getDocs(query(collection(db('tch'),'devices'),where('ownerEmail','==',mail('tch')))));
+});
+const book=(u,k,b,by={k,b,at:now()})=>{const d=db(u),w=writeBatch(d);w.set(doc(d,R+'/seats/'+k+'_'+b),{uid:u,k,b,at:now()});if(by)w.set(doc(d,R+'/by/'+u),by);return w.commit()};
+const drop=(u,k,b,both=true)=>{const d=db(u),w=writeBatch(d);w.delete(doc(d,R+'/seats/'+k+'_'+b));if(both)w.delete(doc(d,R+'/by/'+u));return w.commit()};
+test('Booking: one board per student, one student per board, before the slot starts',async()=>{
+  await yes(getDoc(doc(db('ali'),R+'/by/ali'))); await no(book('ali','0',1,null)); await no(book('ali','0',1,{k:'0',b:2,at:now()})); await no(setDoc(doc(db('ali'),R+'/by/ali'),{k:'0',b:1,at:now()}));
+  await no(book('ali','0',4)); await no(book('ali','1',1)); await no(book('ali','9',1)); await no(book('zed','0',1));
+  await yes(book('ali','0',1)); await no(book('sara','0',1)); await no(book('ali','0',2)); await yes(book('sara','0',2));
+  await no(drop('ali','0',2)); await no(drop('ali','0',1,false)); await no(deleteDoc(doc(db('ali'),R+'/by/ali'))); await yes(drop('ali','0',1)); await yes(book('ali','0',3));
+  await yes(getDocs(collection(db('ali'),R+'/seats'))); await no(getDoc(doc(db('ali'),R+'/by/sara'))); await no(getDocs(collection(db('zed'),R+'/seats')));
+  await setDocs(R,{open:false}); await no(drop('ali','0',3)); await no(book('ali','0',1));
+  const d=db('tch'),w=writeBatch(d); w.delete(doc(d,R+'/seats/0_3')); w.delete(doc(d,R+'/by/ali')); await yes(w.commit());
+});
+test('Booking: two students race for one board, one wins',async()=>{
+  const r=await Promise.allSettled([book('ali','0',1),book('sara','0',1)]); if(r.filter(x=>x.status==='fulfilled').length!==1) throw new Error('expected one winner');
+});
+test('Booking rounds: the class teacher only',async()=>{
+  const v={title:'x',boards:5,open:true,ownerEmail:mail('tch'),at:now(),slots:{'0':{s:Timestamp.now(),e:Timestamp.now()}}};
+  await yes(setDoc(doc(db('tch'),C+'/rounds/r2'),v)); await no(setDoc(doc(db('tch2'),C+'/rounds/r3'),v)); await no(setDoc(doc(db('ali'),C+'/rounds/r3'),v)); await no(updateDoc(doc(db('ali'),R),{boards:30}));
+  await yes(getDocs(query(collection(db('ali'),C+'/rounds'),where('open','==',true)))); await yes(updateDoc(doc(db('tch'),R),{open:false})); await yes(deleteDoc(doc(db('tch'),R)));
+});

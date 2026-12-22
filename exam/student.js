@@ -102,7 +102,7 @@ addEventListener("hashchange", () => { if (!S.paper) location.reload(); });
 const metaHTML = (title, type, n, dur, maxX, weight) => `${S.ex && S.ex.subject ? `<div><span>${bi("المقرر", "Course")}</span><b>${esc(S.ex.subject)}</b></div>` : ""}
 <div><span>${bi("المختبر", "Lab")}</span><b>${bi(esc(title.ar), esc(title.en))}</b></div>
 <div><span>${bi("النوع", "Type")}</span><b>${bi(...X.typeName(type))}</b></div>
-<div><span>${bi("عدد الأسئلة", "Questions")}</span><b>${n}${S.prac ? " + " + bi("عملي", "practical") : ""}</b></div>
+<div><span>${bi("عدد الأسئلة", "Questions")}</span><b>${n}${S.prac && !S.prac.none ? " + " + bi("عملي", "practical") : ""}${S.prac && S.prac.sim && S.prac.sim.k ? " + " + bi(`${S.prac.sim.k} على المحاكي`, `${S.prac.sim.k} on the simulator`) : ""}</b></div>
 <div><span>${bi("الوقت", "Time")}</span><b>${bi(dur + " دقيقة", dur + " min")}</b></div>
 <div><span>${bi("الخروج المسموح", "Exits allowed")}</span><b>${maxX}</b></div>
 ${weight ? `<div><span>${bi("الدرجة", "Marks")}</span><b>${weight}</b></div>` : ""}${S.expNames && S.expNames.length ? `<div style="grid-column:1/-1"><span>${bi("التجارب الداخلة في الامتحان", "Experiments in this exam")}</span><b style="font-size:14.5px;font-weight:500">${S.expNames.map(e => bi(esc(e[0]) + ". " + esc(e[1]), esc(e[0]) + ". " + esc(e[2]))).join("<br>")}</b></div>` : ""}`;
@@ -179,7 +179,8 @@ function waitRoom() {
     else if (S.ex.status === "ended") { $("w-wait").hidden = true; err("w-err", "انتهى الامتحان.", "The exam has ended."); }
   }));
 }
-const setEnd = () => { if (S.mode === "on" && S.ex.startAt) S.end = S.ex.startAt.toMillis() + (S.ex.dur + (S.extra || 0)) * 60000; };
+const setEnd = () => { if (S.mode === "on" && S.ex.startAt) S.end = S.ex.startAt.toMillis() + (S.ex.dur + (S.extra || 0)) * 60000;
+  if (S.ex && S.ex.qt && S.paper) { const own = (S.t0 || Date.now()) + (S.paper.reduce((t, q) => t + qSec(q), 0) + 120 + (S.extra || 0) * 60) * 1000; S.end = Math.max(S.end || 0, own); } };
 
 // ---------- offline ----------
 async function startOffline(cfg) {
@@ -249,17 +250,23 @@ $("b-start").onclick = async () => {
     S.seed = seed; S.sp = X.pracSpec(S.prac, seed);
     const pack = await X.loadPack(bank);
     const qs = await X.decryptPack(pack, key);
-    S.paper = [...X.pracItems(S.prac), ...X.makePaper(qs, S.ex.n, seed, filter, S.pr)];
+    S.paper = [...X.pracItems(S.prac, seed), ...X.makePaper(qs, S.ex.n, seed, filter, S.pr)];
+    S.t0 = (LS.get("exam-t0-" + S.sid) || (LS.set("exam-t0-" + S.sid, Date.now()), Date.now()));
     if (S.mode === "on") {
       setEnd();
       const ref = S.db.collection("exams").doc(S.sid).collection("att").doc(S.user.uid);
-      ref.update({ids: S.paper.map(q => q.id), started: firebase.firestore.FieldValue.serverTimestamp()}).catch(() => {});
+      // first start: the paper, the start time and the first question's clock are stamped once on the server;
+      // a later start (reload, another device) keeps them, so it gives no fresh clock
+      const stamp = (tries) => ref.get().then(d => { const a = d.data() || {}, ST = firebase.firestore.FieldValue.serverTimestamp();
+        if (!a.started) return ref.update(Object.assign({ids: S.paper.map(q => q.id), started: ST}, S.ex.qt || S.ex.nb ? {cur: 0, qAt: ST} : {}));
+        if (!a.ids) return ref.update({ids: S.paper.map(q => q.id)}); }).catch(() => { if (tries < 8 && !S.done) setTimeout(() => stamp(tries + 1), 3000); });
+      stamp(0);
       S.ref = ref;
-      S.unsub.push(ref.onSnapshot(d => { const a = d.data(); if (a && (a.extra || 0) !== (S.extra || 0)) { const more = (a.extra || 0) - (S.extra || 0); S.extra = a.extra || 0; setEnd(); if (more > 0 && !S.done) moreTime(more); } if (a && a.done && !S.done) { S.done = true; leaveExam(); finishedView(a); } }));
+      S.unsub.push(ref.onSnapshot(d => { const a = d.data(); if (a && S.ex.qt && typeof a.cur === "number") { if (a.cur > S.cur) { S.cur = a.cur; LS.set("exam-cur-" + S.sid, S.cur); if (!S.done) render(); } if (a.cur === S.cur && a.qAt && a.qAt.toMillis) { S.qAt = a.qAt.toMillis(); S.qAtCur = a.cur; } } if (a && (a.extra || 0) !== (S.extra || 0)) { const more = (a.extra || 0) - (S.extra || 0); S.extra = a.extra || 0; setEnd(); if (more > 0 && !S.done) moreTime(more); } if (a && a.done && !S.done) { S.done = true; leaveExam(); finishedView(a); } }));
     } else {
       const prev = LS.get("exam-off-" + S.sid);
       if (prev && prev.started && prev.name === S.name) { S.ans = prev.ans || {}; S.photo = prev.photo || null; S.exits = (prev.exits || 0) + 1; S.end = prev.end; }
-      else S.end = Date.now() + S.ex.dur * 60000;
+      else { S.end = Date.now() + S.ex.dur * 60000; setEnd(); }
       saveLocal({started: Date.now()});
     }
     enterExam();
@@ -293,16 +300,16 @@ function pracBody(q, v, n) {
   h += `<p class="lead" dir="rtl">${X.rtlHTML(intro)}</p>`;
   if (q.ty === "pracR") h += `<p class="qt" dir="rtl">${X.rtlHTML(`الجزء الأول: قبل توصيل المصدر، قِس مقاومة ${rName} المؤشَّرة بالقيمة ${X.fmtR(p.rm)} باستعمال الأوميتر، واكتب القراءة بالكيلو أوم.`)}</p>
     <p class="lead">${bi("الغرض: التحقق من سلامة المقاومة ومطابقتها لقيمتها الاسمية، والتأكد من عمل جهاز القياس.", "Purpose: check that the resistor is sound and matches its marked value, and that the meter works.")}</p>
-    <div class="numin"><input type="text" inputmode="decimal" id="numv" value="${v ?? ""}" autocomplete="off" placeholder="0.000"><span>kΩ</span></div>`;
+    <div class="numin"><input type="text" inputmode="decimal" id="numv" value="${esc(v ?? "")}" autocomplete="off" placeholder="0.000"><span>kΩ</span></div>`;
   else {
     const task = p.k === "I" ? `الجزء الثاني: ابنِ الدائرة، واضبط جهد المصدر على ${p.v} V، وصِل الأميتر على التوالي مع المقاومة، ثم اكتب قراءة التيار بالملي أمبير.`
       : p.k === "V" ? `الجزء الثاني: ابنِ دائرة مقسِّم الجهد، واضبط جهد المصدر على ${p.v} V، وصِل الفولتميتر على طرفي R2، ثم اكتب قراءة الجهد بالفولت.`
       : `الجزء الثاني: ابنِ دائرة التوازي، واضبط جهد المصدر على ${p.v} V، وصِل الأميتر على التوالي مع فرع R2، ثم اكتب قراءة تيار الفرع بالملي أمبير.`;
-    h += `<p class="qt" dir="rtl">${X.rtlHTML(task)}</p><div class="numin"><input type="text" inputmode="decimal" id="numv" value="${v ?? ""}" autocomplete="off" placeholder="0.00"><span>${p.unit}</span></div>`;
+    h += `<p class="qt" dir="rtl">${X.rtlHTML(task)}</p><div class="numin"><input type="text" inputmode="decimal" id="numv" value="${esc(v ?? "")}" autocomplete="off" placeholder="0.00"><span>${p.unit}</span></div>`;
     if (p.photo) h += `<div class="card" style="margin-top:14px"><b>${bi("📷 التوثيق بالصورة (إلزامي)", "📷 Photo record (required)")}</b>
       <p class="lead" style="margin:6px 0 10px">${bi("صوِّر الدائرة كاملةً: مصدر الجهد والمقاومات والأسلاك وجهاز القياس، على أن تكون قراءة الجهاز واضحة ومقروءة في الصورة. التصوير يتم بكاميرا الجهاز من داخل الامتحان فقط.", "Photograph the whole circuit: the supply, resistors, leads and meter, with the meter reading clear. The photo is taken with the device camera from inside the exam only.")}</p>
       <button class="btn blue" id="ph-btn" type="button">📷 ${S.photo ? bi("إعادة التصوير", "Retake") : bi("فتح الكاميرا", "Open the camera")}</button>
-      ${S.photo ? `<p class="msg ok" style="margin-top:10px">${bi("✓ قُبلت الصورة.", "✓ Photo accepted.")}</p><img src="${S.photo}" alt="" style="max-width:260px;border-radius:10px;display:block">` : ""}</div>`;
+      ${X.safeRaster(S.photo) ? `<p class="msg ok" style="margin-top:10px">${bi("✓ قُبلت الصورة.", "✓ Photo accepted.")}</p><img src="${X.safeRaster(S.photo)}" alt="" style="max-width:260px;border-radius:10px;display:block">` : ""}</div>`;
   }
   return h;
 }
@@ -341,6 +348,37 @@ async function openCam() {
     render(); };
   start();
 }
+// a task done inside the simulator: the simulator opens in exam mode (no auto-wiring, no steps), and when the student
+// presses "Submit the answer" it sends back its meter reading; the task then locks and the exam moves on
+function simBody(q, v, n) {
+  const t = q.task, lab = X.SIMLABS[t.lab] || {}, idx = S.paper.indexOf(q) + 1, done = v !== undefined && v !== null && v !== "";
+  let h = `<div class="qn">${bi(`السؤال ${idx} من ${n} · عملي على المحاكي`, `Question ${idx} of ${n} · on the simulator`)}</div><p class="qt" dir="rtl">${X.rtlHTML(t.ar)}</p>`;
+  if (done) return h + `<p class="msg ok">🔒 ${bi("سُلِّم جواب هذه المهمة وقُفل المحاكي.", "This task was submitted and the simulator is locked.")} ${String(v) === "x" ? bi("لم تُقرأ قيمة صالحة من الجهاز.", "No valid meter reading was read.") : t.m === "dig" ? bi("فُحصت دائرتك لكل تراكيب المداخل.", "Your circuit was checked for every input combination.") : `<b dir="ltr">${esc(String(v))} ${esc(t.u)}</b>`}</p>`;
+  const src = `${lab.url}?exam=1&task=${encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(t)))))}`;
+  return h + `<p class="lead">${bi(`ابنِ الدائرة في ${lab.ar || "المحاكي"} واضبط الأجهزة بنفسك، ثم اضغط «تسليم الجواب» داخل المحاكي. تُقرأ النتيجة من الجهاز مباشرة، ولا يمكن تعديلها بعد التسليم.`, `Build the circuit in the ${lab.en || "simulator"} and set the instruments yourself, then press "Submit the answer" inside it. The result is read from the meter and cannot be changed afterwards.`)}</p>
+    <iframe class="simx" src="${esc(src)}" title="simulator" allow="fullscreen" style="width:100%;height:72vh;border:1px solid var(--line);border-radius:12px;background:#0e1d27"></iframe>`;
+}
+addEventListener("message", e => {
+  if (e.origin !== location.origin || !e.data || !S.paper || S.done) return;
+  const fr = document.querySelector("iframe.simx"); if (!fr || e.source !== fr.contentWindow) return;
+  const d = e.data, q = S.paper[S.cur];
+  // the simulator lost focus: if nothing in the exam has it 2.5 s later, the student left the exam screen
+  if (d.t === "mhk-sim-blur") { setTimeout(() => { if (!document.hasFocus() && !document.hidden && !S.done && !camAsk) exitEvent(); }, 2500); return; }
+  if (d.t !== "mhk-sim" || !q || q.ty !== "sim" || q.v2 || q.id !== d.id) return;
+  if (S.ans[q.id] !== undefined && S.ans[q.id] !== "") return;
+  setAns(q, q.task.m === "dig" ? (typeof d.v === "string" && /^[01-]+$/.test(d.v) ? d.v : "x") : d.v == null || !isFinite(d.v) ? "x" : String(+(+d.v).toPrecision(4)));
+  if (S.subWait) { const w = S.subWait; S.subWait = null; return submit(w); }   // the paper was waiting for this answer
+  if (S.cur < S.paper.length - 1) { advance(); render(); return; }
+  if (S.cur >= S.paper.length - 1 && (S.ex.qt || S.ex.nb) && !(S.prac && S.prac.photo && !S.photo))
+    return submit(S.collect ? "time" : "");               // the last question was a simulator task: hand the paper in
+  render();
+});
+// moving to the next question: kept on the device and, online, in the attendance record with the server's time,
+// so a reload, cleared storage or another device cannot give a fresh clock or an earlier question
+function advance() {
+  S.collect = 0; S.cur++; LS.set("exam-cur-" + S.sid, S.cur);
+  if (S.mode === "on" && S.ref && S.ex && (S.ex.qt || S.ex.nb)) { S.qAt = null; S.qAtCur = S.cur; S.ref.update({cur: S.cur, qAt: firebase.firestore.FieldValue.serverTimestamp()}).catch(() => {}); }
+}
 function render() {
   const nb = !!(S.ex && (S.ex.nb || S.ex.qt)), curKey = "exam-cur-" + S.sid;
   if (nb) { S.cur = Math.max(S.cur, LS.get(curKey) || 0); LS.set(curKey, S.cur); }
@@ -349,15 +387,17 @@ function render() {
   if (q.rc) body += X.resistorSVG(q.rc);
   if (q.img) body += `<p><img src="${esc(q.img)}" alt="" style="max-width:100%;border-radius:10px"></p>`;
   if (q.ty === "pracR" || q.ty === "pracX") body = pracBody(q, v, n);
+  if (q.ty === "sim") { simSettle(); body = q.v2 ? simTaskBody(q, S.ans[q.id], n) : simBody(q, v, n); }
   if (q.ty === "mcq") body += `<div class="opts">${q.ord.map(i => `<label class="opt${+v === i && v !== undefined ? " sel" : ""}"><input type="radio" name="o" value="${i}"${+v === i && v !== undefined ? " checked" : ""}><span dir="${tdir(q.o[i])}"${q.orc ? ' style="flex:1"' : ""}>${q.orc ? X.resistorSVG(q.orc[i]).replace("max-width:440px", "max-width:260px").replace("margin:8px auto", "margin:0") : X.rtlHTML(q.o[i])}${q.oe && q.oe[i] && q.oe[i] !== q.o[i] ? `<small>${esc(q.oe[i])}</small>` : ""}</span></label>`).join("")}</div>`;
   else if (q.ty === "tf") body += `<div class="opts">${[[true, "صح", "True"], [false, "خطأ", "False"]].map(([val, a, e]) => `<label class="opt${v === val ? " sel" : ""}"><input type="radio" name="o" value="${val}"${v === val ? " checked" : ""}><span>${bi(a, e)}</span></label>`).join("")}</div>`;
   else if (q.ty === "txt") body += `<div class="numin"><input type="text" dir="ltr" ${q.k === "bits" ? 'inputmode="numeric"' : 'autocapitalize="off"'} id="numv" value="${esc(v ?? "")}" autocomplete="off" spellcheck="false" placeholder="${q.k === "bits" ? "0110" : q.k === "seg" ? "abcdg" : ""}"></div><p class="lead" style="margin-top:8px">${q.k === "bits" ? bi("اكتب البتات متجاورة بالترتيب المطلوب، مثل 0110.", "Type the bits next to each other in the order asked, e.g. 0110.") : q.k === "seg" ? bi("اكتب أحرف القطع فقط، بأيّ ترتيب.", "Type the segment letters only, in any order.") : bi("اكتب الجواب فقط.", "Type the answer only.")}</p>`;
-  else if (q.ty === "num") body += `<div class="numin"><input type="text" inputmode="decimal" id="numv" value="${v ?? ""}" autocomplete="off" placeholder="0.0">${q.u ? `<span>${esc(q.u)}</span>` : ""}</div><p class="lead" style="margin-top:8px">${bi("اكتب الرقم فقط.", "Type the number only.")}</p>`;
+  else if (q.ty === "num") body += `<div class="numin"><input type="text" inputmode="decimal" id="numv" value="${esc(v ?? "")}" autocomplete="off" placeholder="0.0">${q.u ? `<span>${esc(q.u)}</span>` : ""}</div><p class="lead" style="margin-top:8px">${bi("اكتب الرقم فقط.", "Type the number only.")}</p>`;
   if (nb) body = `<p class="msg" style="margin-top:0">${bi("⚠️ في هذا الامتحان لا يمكنك الرجوع إلى سؤال سابق. إذا لم تعرف الجواب اضغط «تجاوز» وانتقل إلى السؤال التالي.", "⚠️ In this exam you cannot go back. If you do not know an answer, press Skip.")}</p>` + body;
   $("x-body").innerHTML = body; $("x-body").scrollTop = 0;
   $("x-body").querySelectorAll("input[type=radio]").forEach(r => r.onchange = () => { setAns(q, q.ty === "tf" ? r.value === "true" : +r.value); render(); });
   const nv = $("numv"); if (nv) nv.oninput = () => setAns(q, nv.value.trim());
   const pb = $("ph-btn"); if (pb) pb.onclick = openCam;
+  const so = $("sim-open"); if (so) so.onclick = () => openSim(q);
   $("x-prev").disabled = S.cur === 0; $("x-next").hidden = S.cur === n - 1; $("x-prev").hidden = nb;
   const answered = v !== undefined && v !== null && v !== "";
   $("x-next").innerHTML = nb && !answered ? bi("تجاوز ←", "Skip →") : bi("التالي ←", "Next →");
@@ -376,31 +416,83 @@ $("x-next").onclick = () => {
   if (S.cur >= S.paper.length - 1) return;
   if (S.ex && (S.ex.nb || S.ex.qt)) {
     const q = S.paper[S.cur], v = S.ans[q.id];
-    if ($("ph-btn") && S.prac && S.prac.photo && !S.photo) { alert(ar() ? "التقط صورة الدائرة أولاً: لن تستطيع الرجوع إلى هذا السؤال." : "Take the circuit photo first: you cannot come back to this question."); return; }
-    if ((v === undefined || v === null || v === "") && !confirm(ar() ? "تتجاوز هذا السؤال؟ لن تستطيع الرجوع إليه." : "Skip this question? You cannot come back to it.")) return;
+    if ($("ph-btn") && S.prac && S.prac.photo && !S.photo) { quiet(() => alert(ar() ? "التقط صورة الدائرة أولاً: لن تستطيع الرجوع إلى هذا السؤال." : "Take the circuit photo first: you cannot come back to this question.")); return; }
+    if ((v === undefined || v === null || v === "") && !quiet(() => confirm(ar() ? "تتجاوز هذا السؤال؟ لن تستطيع الرجوع إليه." : "Skip this question? You cannot come back to it."))) return;
   }
-  S.cur++; render();
+  advance(); render();
 };
 $("x-submit").onclick = () => {
   const left = S.paper.filter(q => S.ans[q.id] === undefined || S.ans[q.id] === "").length;
-  if (S.prac && S.prac.photo && !S.photo) { alert(ar() ? "صورة الأميتر مطلوبة. ارجع إلى السؤال العملي والتقطها قبل التسليم." : "The ammeter photo is required. Go back to the practical question and take it first."); S.cur = 1; render(); return; }
+  if (S.prac && S.prac.photo && !S.photo) { quiet(() => alert(ar() ? "صورة الأميتر مطلوبة. ارجع إلى السؤال العملي والتقطها قبل التسليم." : "The ammeter photo is required. Go back to the practical question and take it first.")); S.cur = 1; render(); return; }
   const m = left ? (ar() ? `بقيت ${left} أسئلة بلا إجابة. هل تريد التسليم؟` : `${left} questions are unanswered. Submit anyway?`) : (ar() ? "تسليم الامتحان الآن؟" : "Submit the exam now?");
-  ignoreUntil = Date.now() + 60000; const ok = confirm(m); ignoreUntil = Date.now() + 800; if (ok) submit("");
+  if (quiet(() => confirm(m))) submit("");
 };
+
+// ---------- a practical question done on the simulator (online exams at home) ----------
+// The bench opens over the exam page (the student never leaves it), with every aid off (exam/sim.html). What is done is kept on the
+// device; "finish" or the end of its time sends it, locks the question and moves on (the server takes one answer only).
+let SIM = {q: null, end: null};
+const simEndKey = q => "exam-qend-" + S.sid + "-" + S.paper.indexOf(q), simDraftKey = q => `exam-simd-${S.user.uid}-${S.sid}-${q.id}`;
+const simDraft = q => X.simAns(LS.get(simDraftKey(q)));
+const simSend = (q, a, by) => { a = a || {k: [0, 0, 0], rows: []}; a.done = 1; if (by) a.by = by; LS.set(simDraftKey(q), null); setAns(q, JSON.stringify(a)); };
+// work left on the simulator when its time ended, or when the paper is handed in, still counts
+const simSettle = all => (S.paper || []).forEach((q, i) => { if (!q.v2 || S.ans[q.id] || SIM.q === q) return; const d = simDraft(q), e = LS.get(simEndKey(q)); if (d && (all || (e && Date.now() >= e) || ((S.ex.nb || S.ex.qt) && i < S.cur))) simSend(q, d, "time"); });
+function simTaskBody(q, v, n) {
+  const a = X.simAns(v), d = simDraft(q), S0 = X.SIM[S.prac.sim.lab], end = LS.get(simEndKey(q)), out = end && !S.ex.qt && Date.now() >= end, idx = S.paper.indexOf(q) + 1;
+  return `<div class="qn">${bi(`السؤال ${idx} من ${n} · عملي على المحاكي · يُحسب بـ ${q.pt} درجات`, `Question ${idx} of ${n} · practical on the simulator · counts as ${q.pt}`)}</div>
+    <p class="qt" dir="${ar() ? "rtl" : "ltr"}">${ar() ? X.rtlHTML(q.t) : esc(q.te)}</p>
+    ${a || out ? `<p class="msg ok">🔒 ${bi("أُرسلت نتائجك وقُفل المحاكي لهذا السؤال. انتقل إلى السؤال التالي.", "Your results are sent and the simulator is locked for this question. Go on to the next one.")}</p>` : `
+    <div class="card"><b>🖥️ ${bi("هذا السؤال يُنفَّذ على المحاكي", "This question is done on the simulator")}</b>
+      <p class="lead" style="margin:6px 0 10px">${bi(`${S0.name[0]}. الوقت ${X.mins(q.m)}${end || S.ex.qt ? "، وقد بدأ" : " ويبدأ عند فتح المحاكي"}. وصّل الدائرة بنفسك واضبط الأجهزة وسجّل القراءات، ثم اضغط «إكمال وإرسال النتائج». التوصيل التلقائي والخطوات الإرشادية متوقفة في الامتحان.`, `${S0.name[1]}. ${q.m} minutes${end || S.ex.qt ? ", already running" : ", starting when you open it"}. Wire the circuit yourself, set the instruments, record the readings, then press “Finish and send”. Auto-wiring and guided steps are off in an exam.`)}</p>
+      <button class="btn blue big" id="sim-open" type="button">🧪 ${d || (end && !S.ex.qt) ? bi("متابعة التنفيذ على المحاكي", "Continue on the simulator") : bi("الانتقال إلى المحاكي وبدء التنفيذ", "Go to the simulator and start")}</button></div>`}`;
+}
+function openSim(q) {
+  if (SIM.q || S.done || S.ans[q.id]) return;
+  const k = simEndKey(q); if (!S.ex.qt && !LS.get(k)) LS.set(k, Date.now() + q.m * 60000);
+  SIM = {q, end: S.ex.qt ? qEnd : () => LS.get(k)};   // with a clock per question the server's stamp counts
+  window.MHKSIM = {q, state: simDraft(q), saved: j => { if (SIM.q === q) LS.set(simDraftKey(q), j); }, away: () => { if (SIM.q && !document.hasFocus() && !document.hidden) exitEvent(); }};
+  const d = document.createElement("div"); d.className = "simfull"; d.id = "simx";
+  d.innerHTML = `<div class="xbar"><div class="who">🧪 ${bi("السؤال العملي على المحاكي", "Practical question on the simulator")}</div><div class="timer" id="sim-t">--:--</div><button class="btn green" type="button" id="sim-fin">✅ ${bi("إكمال وإرسال النتائج", "Finish and send")}</button></div>
+    <div class="simq" id="sim-q" hidden role="alertdialog"></div><iframe src="/exam/sim.html" title="simulator"></iframe>`;
+  $("exam").appendChild(d);
+  $("sim-fin").onclick = () => { const b = $("sim-q"), api = simApi(), n = api ? api.rows() : 0; if (!api) return;
+    b.innerHTML = `<b>${n ? bi(`سجّلت ${n} قراءة. بعد الإرسال يُقفل المحاكي ولا تستطيع تعديل هذا السؤال.`, `${n} readings recorded. After sending, the simulator locks and this question cannot be changed.`) : bi("⚠️ لم تسجّل أي قراءة بعد. إذا أرسلت الآن تخسر درجة القراءات.", "⚠️ You have not recorded any reading. Sending now loses the readings mark.")}</b><div class="row"><button class="btn green" type="button" data-y>${bi("إرسال", "Send")}</button><button class="btn ghost" type="button" data-n>${bi("العودة إلى المحاكي", "Back to the simulator")}</button></div>`;
+    b.hidden = false; b.querySelector("[data-y]").onclick = () => finishSim(""); b.querySelector("[data-n]").onclick = () => { b.hidden = true; }; };
+}
+const simApi = () => { try { const w = $("simx").querySelector("iframe").contentWindow.MHKXM; return w && w.api ? w : null; } catch (e) { return null; } };
+// take the results, lock the question and close the bench
+function closeSim(by) {
+  const q = SIM.q; if (!q) return; const api = simApi(), a = X.simAns(api && api.finish()) || simDraft(q);
+  SIM = {q: null, end: null}; window.MHKSIM = null; $("simx").remove(); simSend(q, a, by);
+}
+function finishSim(by) {
+  const q = SIM.q; closeSim(by); const i = S.paper.indexOf(q), last = i >= S.paper.length - 1; if (!last && S.cur === i) advance(); render();
+  const t = document.createElement("p"); t.className = "msg ok xmore"; t.setAttribute("role", "status");
+  t.innerHTML = by === "time" ? bi("⏱️ انتهى وقت المحاكي، فأُرسل ما نفّذته تلقائياً.", "⏱️ The simulator's time is up; what you did was sent.") : bi("✅ أُضيفت نتائج المحاكي إلى إجاباتك.", "✅ The simulator's results are in your answers.") ; $("x-body").prepend(t);
+}
 
 // per-question time (S.ex.qt seconds for theory, four times that for practical); the deadline of each question
 // is kept on the device so leaving and coming back does not give a fresh clock
-const qSec = q => (S.ex.qt || 0) * ((q.c === "p" || /^prac/.test(q.ty || "")) ? 4 : 1);
-const qEnd = () => { const k = "exam-qend-" + S.sid + "-" + S.cur; let e = LS.get(k); if (!e) { e = Date.now() + qSec(S.paper[S.cur]) * 1000; LS.set(k, e); } return e; };
+const qSec = q => q.v2 ? q.m * 60 : (S.ex.qt || 0) * (((q.c || "p") === "p" || /^prac|^sim/.test(q.ty || "")) ? 4 : 1);
+const qEnd = () => { if (S.qAt && S.qAtCur === S.cur) return S.qAt + qSec(S.paper[S.cur]) * 1000;
+  const k = "exam-qend-" + S.sid + "-" + S.cur; let e = LS.get(k); if (!e) { e = Date.now() + qSec(S.paper[S.cur]) * 1000; LS.set(k, e); } return e; };
 function tick() {
   if (S.done) return;
   const left = (S.end - Date.now()) / 1000;
+  if (SIM.q) { const sl = Math.min(SIM.end(), S.end || Infinity) - Date.now(); if (sl <= 0) finishSim("time"); else { const t = $("sim-t"); t.textContent = X.fmtTime(sl / 1000); t.classList.toggle("low", sl < 60000); } }
   if (S.ex && S.ex.qt && S.paper) {
     const ql = (qEnd() - Date.now()) / 1000;
     $("x-timer").textContent = (ar() ? "هذا السؤال " : "This question ") + X.fmtTime(Math.max(0, ql)); $("x-timer").classList.toggle("low", ql < 10);
     if (ql <= 0) {
+      // a simulator task whose time ran out: ask the simulator for what the circuit reads now, then move on
+      const q = S.paper[S.cur], fr = document.querySelector("iframe.simx");
+      if (q && q.ty === "sim" && (S.ans[q.id] === undefined || S.ans[q.id] === "") && fr) {
+        if (!S.collect) { S.collect = Date.now(); try { fr.contentWindow.postMessage({t: "mhk-sim-collect"}, location.origin); } catch (e) {} }
+        if (Date.now() - S.collect < 3000) return setTimeout(tick, 200);   // the answer moves on by itself when it arrives
+      }
+      S.collect = 0;
       if (S.cur >= S.paper.length - 1) return submit("time");
-      S.cur++; LS.set("exam-cur-" + S.sid, S.cur); render();
+      advance(); render();
       const t = document.createElement("p"); t.className = "msg xmore"; t.setAttribute("role", "status"); t.innerHTML = bi("⏱️ انتهى وقت السؤال السابق، فانتقلت إلى هذا السؤال.", "⏱️ Time for the last question ran out; you moved on."); $("x-body").prepend(t);
     }
     if (S.end && left <= 0) return submit("time");
@@ -413,13 +505,15 @@ function tick() {
 
 // ---------- leaving the screen ----------
 let ignoreUntil = 0, away = 0, camAsk = false;
+// the exam's own questions: a browser dialog closes the full screen, which must not be counted as leaving the exam
+const quiet = f => { ignoreUntil = Date.now() + 600000; const r = f(); ignoreUntil = Date.now() + 1500; if (!isFull()) goFull(); return r; };
 function armGuards() {
   document.addEventListener("visibilitychange", () => { if (document.hidden) { away = Date.now(); } else if (away) { exitEvent(); away = 0; } });
   addEventListener("pagehide", () => { if (!S.done) { S.exits++; push({exits: S.exits}); } });
   const onFs = () => { if (!S.done && fsSupported && !isFull()) exitEvent(); };
   document.addEventListener("fullscreenchange", onFs); document.addEventListener("webkitfullscreenchange", onFs);
   let blurT = null;
-  addEventListener("blur", () => { if (S.done) return; blurT = setTimeout(() => { if (!document.hidden && !S.done && !camAsk) exitEvent(); }, 2500); });
+  addEventListener("blur", () => { if (S.done) return; blurT = setTimeout(() => { if (document.hasFocus()) return; if (!document.hidden && !S.done && !camAsk) exitEvent(); }, 2500); });
   addEventListener("focus", () => clearTimeout(blurT));
   addEventListener("popstate", () => { if (!S.done) { history.pushState({x: 1}, ""); exitEvent(); } });
   addEventListener("beforeunload", e => { if (!S.done) { e.preventDefault(); e.returnValue = ""; } });
@@ -443,7 +537,16 @@ const push = o => { if (S.mode === "on" && S.ref) S.ref.update(o).catch(() => {}
 
 // ---------- submit ----------
 function submit(why) {
-  if (S.done) return; S.done = true; clearTimeout(pushT);
+  if (S.done) return;
+  // the whole exam ends (time, exits) while a simulator task is open: ask the simulator for its reading first (up to 3 s)
+  if (why && S.subWait !== null) {
+    if (S.subWait) return;
+    const q = S.paper && S.paper[S.cur], fr = document.querySelector("iframe.simx");
+    if (q && q.ty === "sim" && (S.ans[q.id] === undefined || S.ans[q.id] === "") && fr) {
+      S.subWait = why; try { fr.contentWindow.postMessage({t: "mhk-sim-collect"}, location.origin); } catch (e) {}
+      return setTimeout(() => { const w = S.subWait; S.subWait = null; if (w) submit(w); }, 3000);
+    }
+  } if (SIM.q) closeSim(why === "exits" ? "exits" : "time"); simSettle(true); S.done = true; clearTimeout(pushT);
   leaveExam();
   if (S.mode === "on") {
     const o = {done: true, doneAt: firebase.firestore.FieldValue.serverTimestamp(), ans: S.ans, exits: S.exits, ids: S.paper.map(q => q.id)};
@@ -526,7 +629,7 @@ function offlineResult(r) {
       ${a.mark != null ? `<p class="lead">${bi("الدرجة", "Mark")}: <b>${a.mark}</b> ${bi("من", "of")} ${a.weight}</p>` : ""}`; }, () => {});
   $("d-qrinfo").textContent = r.name + " · " + r.stage;
   $("d-qrinfo").insertAdjacentHTML("afterend", uidNow() ? `<p class="msg ok">${bi("📲 ستصلك نتيجتك في التطبيق (صفحة الامتحان ← نتائجي) بعد أن يصحّحها الأستاذ.", "📲 Your result will reach you in the app (Exam → My results) after the teacher marks it.")}</p>` : `<p class="msg err">${bi("لم تسجّل الدخول في التطبيق، لذلك لن تصلك النتيجة فيه. اطلبها من الأستاذ.", "You are not signed in, so the result cannot reach you in the app. Ask the teacher.")}</p>`);
-  if (r.photo) $("d-qrinfo").insertAdjacentHTML("afterend", `<p><b>${bi("صورة الأميتر:", "Ammeter photo:")}</b></p><img src="${r.photo}" alt="" style="max-width:260px;border-radius:10px">`);
+  if (X.safeRaster(r.photo)) $("d-qrinfo").insertAdjacentHTML("afterend", `<p><b>${bi("صورة الأميتر:", "Ammeter photo:")}</b></p><img src="${X.safeRaster(r.photo)}" alt="" style="max-width:260px;border-radius:10px">`);
 }
 
 route();

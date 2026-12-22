@@ -67,9 +67,31 @@ function phoneHero(want, st) {
   hero.hidden = false; const msg = $("hero-msg"), btn = $("hero-btn"), chr = $("hero-chrome"), help = $("hero-help");
   if (isStandalone()) { msg.innerHTML = bi("✓ التطبيق مثبَّت وتستخدمه الآن.", "✓ The app is installed and you are using it."); btn.hidden = true; return; }
   if (isIOS) {
-    btn.hidden = true;
-    msg.innerHTML = bi("على iPhone وiPad يُثبَّت التطبيق من Safari بأربع خطوات:", "On iPhone and iPad the app is installed from Safari in four steps:");
-    help.hidden = false; help.innerHTML = "<ol style='margin:0;padding-inline-start:22px'>" + [["افتح هذه الصفحة في Safari (إن فُتحت في تطبيق آخر).", "Open this page in Safari (if it opened in another app)."], ["اضغط زر المشاركة ⬆️ أسفل الشاشة.", "Tap the Share button ⬆️."], ["اختر «إضافة إلى الشاشة الرئيسية».", "Choose “Add to Home Screen”."], ["اضغط «إضافة».", "Tap “Add”."]].map(([a, e]) => `<li>${bi(a, e)}</li>`).join("") + "</ol>";
+    btn.hidden = true; help.hidden = false;
+    // Only Safari (and, on iOS 16.4+, Chrome and Edge) can add a site to the Home Screen. A page opened by a QR scanner,
+    // Instagram, Facebook, Snapchat or the Google app opens in that app's own browser, which has no such option.
+    const inApp = !/Safari\//.test(ua) || /FBAN|FBAV|Instagram|Line\/|Snapchat|GSA\/|musical_ly|TikTok/i.test(ua);
+    const chromeIOS = /CriOS|EdgiOS/.test(ua), url = location.origin + "/app.html?p=ios";
+    const li = r => "<ol style='margin:0;padding-inline-start:22px;text-align:start;line-height:1.9'>" + r.map(([a, e]) => `<li>${bi(a, e)}</li>`).join("") + "</ol>";
+    const safariSteps = li([["اضغط زر المشاركة ⬆️ أسفل الشاشة. في iOS 26: اضغط «⋯» أسفل الشاشة ثم «مشاركة».", "Tap the Share button ⬆️ at the bottom. On iOS 26: tap “⋯” at the bottom, then “Share”."],
+      ["مرّر القائمة واختر «إضافة إلى الشاشة الرئيسية». إن لم تجده اضغط «عرض المزيد» أو «تعديل الإجراءات».", "Scroll and choose “Add to Home Screen”. If it is not there, tap “View More” or “Edit Actions”."],
+      ["اترك «فتح كتطبيق ويب» مفعّلاً إن ظهر، ثم اضغط «إضافة».", "Leave “Open as Web App” on if shown, then tap “Add”."],
+      ["تظهر أيقونة «الهندسة الكهربائية» بين تطبيقاتك. افتح التطبيق منها دائماً.", "The “Electrical Engineering” icon appears with your apps. Always open the app from it."]]);
+    if (inApp) {
+      msg.innerHTML = bi("هذه الصفحة مفتوحة داخل تطبيق آخر (الماسح أو إنستغرام أو غيرها)، ولا يمكن التثبيت منه. افتحها في Safari أولاً:", "This page is open inside another app (the scanner, Instagram or similar), which cannot install apps. Open it in Safari first:");
+      chr.hidden = false; chr.href = "x-safari-" + url; chr.innerHTML = "🧭 " + bi("افتح في Safari", "Open in Safari");
+      help.innerHTML = `<button type="button" id="ios-copy" class="tbtn" style="background:transparent;color:var(--cu);margin:6px 0 10px">📋 ${bi("نسخ الرابط", "Copy the link")}</button>`
+        + `<p style="margin:0 0 6px">${bi("إن لم يفتح الزر Safari: انسخ الرابط، وافتح Safari، والصقه في شريط العنوان. أو اضغط «⋯» أو أيقونة البوصلة 🧭 في هذا التطبيق واختر «فتح في Safari». ثم:", "If the button does not open Safari: copy the link, open Safari and paste it in the address bar. Or tap “⋯” or the compass 🧭 in this app and choose “Open in Safari”. Then:")}</p>` + safariSteps;
+      const cp = document.getElementById("ios-copy");
+      cp.onclick = async () => { try { await navigator.clipboard.writeText(url); cp.innerHTML = "✓ " + bi("نُسخ الرابط. الصقه في Safari.", "Copied. Paste it in Safari."); } catch (e) { prompt(bi("انسخ هذا الرابط", "Copy this link").replace(/<[^>]+>/g, ""), url); } };
+    } else if (chromeIOS) {
+      msg.innerHTML = bi("في Chrome أو Edge على iPhone (iOS 16.4 فما بعد):", "In Chrome or Edge on iPhone (iOS 16.4 or later):");
+      help.innerHTML = li([["اضغط زر المشاركة ⬆️ في شريط العنوان أعلى الشاشة.", "Tap the Share button ⬆️ in the address bar."], ["اختر «إضافة إلى الشاشة الرئيسية»، ثم «إضافة».", "Choose “Add to Home Screen”, then “Add”."]])
+        + `<p style="margin:10px 0 0">${bi("إن لم يظهر الخيار فافتح الصفحة في Safari:", "If the option is missing, open the page in Safari:")} <a class="tbtn" href="x-safari-${url}" style="margin-top:6px">🧭 ${bi("افتح في Safari", "Open in Safari")}</a></p>`;
+    } else {
+      msg.innerHTML = bi("على iPhone وiPad يُثبَّت التطبيق من Safari:", "On iPhone and iPad the app is installed from Safari:");
+      help.innerHTML = safariSteps + `<p style="margin:10px 0 0;opacity:.8">${bi("إذا كان Safari في وضع «التصفح الخاص» فأغلقه وافتح الصفحة في تبويب عادي.", "If Safari is in Private Browsing, switch to a normal tab first.")}</p>`;
+    }
     return;
   }
   const chrome = /Chrome\/\d/.test(ua) && !/SamsungBrowser|EdgA|OPR\/|Firefox|; wv\)|FBAN|FBAV|Instagram|GSA\//.test(ua);
@@ -112,5 +134,5 @@ if (/^\/(?:labs|sim|vlab)\//.test(location.pathname)) {
 
 /* The portal's one main menu (assets/sitenav.js), on every page that has the app shell. */
 if (!window.SiteNav && !document.querySelector('script[src^="/assets/sitenav.js"]')) {
-  const s = document.createElement("script"); s.src = "/assets/sitenav.js?v=c9db476d"; document.head.append(s);
+  const s = document.createElement("script"); s.src = "/assets/sitenav.js?v=3886f9e9"; document.head.append(s);
 }

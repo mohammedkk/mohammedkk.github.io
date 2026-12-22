@@ -44,26 +44,58 @@ service cloud.firestore {
     match /teachers/{em} {
       allow read: if owner() || (verified() && email() == em);
       allow write: if owner();
+      // automatic: a complete request from a university email, no question banks, in one write with the request
+      allow create: if verified() && email() == em && unverifiedYet() && autoOn('tch')
+        && em.matches('^[^@]+@([a-z0-9-]+[.])+(edu|ac)([.][a-z][a-z])?$') && !em.matches('^[^@]+@(st|std|stu|stud|student|students)[.].*$')
+        && request.resource.data.keys().hasOnly(['name', 'title', 'inst', 'college', 'dept', 'gen', 'spec', 'subjects', 'examSubj', 'stage', 'phone', 'note', 'banks', 'by', 'via', 'at'])
+        && filled(request.resource.data, ['name', 'title', 'inst', 'college', 'dept', 'spec', 'examSubj'])
+        && fullName(request.resource.data.name) && txt(request.resource.data.inst) && txt(request.resource.data.college) && txt(request.resource.data.dept)
+        && txt(request.resource.data.spec) && txt(request.resource.data.examSubj)
+        && request.resource.data.title in ['مهندس', 'مدرس مساعد', 'مدرس', 'أستاذ مساعد', 'أستاذ']
+        && request.resource.data.banks == [] && request.resource.data.by == 'auto' && request.resource.data.via == 'auto' && request.resource.data.at == request.time
+        && getAfter(/databases/$(database)/documents/teacherRequests/$(em)).data.status == 'auto';
     }
+    // Automatic verification, switched on by the developer for students (stu) or teachers (tch), until a given time.
+    match /settings/verify {
+      allow read: if owner();
+      allow write: if owner();
+    }
+    function autoOn(k) { return get(/databases/$(database)/documents/settings/verify).data[k].on == true
+      && request.time < get(/databases/$(database)/documents/settings/verify).data[k].until; }
+    function filled(d, ks) { return d.keys().hasAll(ks); }
+    function txt(v) { return v is string && v.size() > 1 && v.size() <= 120; }
+    function fullName(v) { return v is string && v.size() <= 120 && v.matches('^\\S{2,}(\\s+\\S{2,}){2,}$'); }
     // Public directory of approved teachers (name, title, institution, subject; never phone or notes).
     match /teacherDir/{em} {
       allow read: if verified();
       allow write: if owner();
+      allow create: if verified() && email() == em && getAfter(/databases/$(database)/documents/teachers/$(em)).data.via == 'auto'
+        && request.resource.data.keys().hasOnly(['name', 'title', 'inst', 'college', 'dept', 'spec', 'examSubj'])
+        && request.resource.data.name == getAfter(/databases/$(database)/documents/teachers/$(em)).data.name
+        && request.resource.data.title == getAfter(/databases/$(database)/documents/teachers/$(em)).data.title
+        && txt(request.resource.data.inst) && txt(request.resource.data.college) && txt(request.resource.data.dept) && txt(request.resource.data.spec) && txt(request.resource.data.examSubj);
     }
+    // already verified as a student or teacher: no further request from the person themself
+    function unverifiedYet() { return !exists(/databases/$(database)/documents/approved/$(email())) && !exists(/databases/$(database)/documents/teachers/$(email())); }
     // A teacher's request for access, with their profile; the owner reviews it.
     match /teacherRequests/{em} {
       allow read: if owner() || (verified() && email() == em);
-      allow create, update: if (verified() && email() == em && request.resource.data.status == 'pending'
+      allow create, update: if (verified() && email() == em && unverifiedYet() && request.resource.data.status == 'pending'
           && request.resource.data.email == em && request.resource.data.size() <= 20)
+        || (verified() && email() == em && unverifiedYet() && request.resource.data.status == 'auto' && request.resource.data.email == em
+          && request.resource.data.size() <= 20 && getAfter(/databases/$(database)/documents/teachers/$(em)).data.via == 'auto')
         || owner();
       allow delete: if owner();
     }
     // A user's request to be recognised as a student, sent to the owner (to == '') or to one approved teacher (to == their email).
     match /studentRequests/{em} {
       allow read: if owner() || (verified() && email() == em) || (teacher() && resource.data.to == email());
-      allow create, update: if (verified() && email() == em && request.resource.data.status == 'pending'
+      allow create, update: if (verified() && email() == em && unverifiedYet() && request.resource.data.status == 'pending'
           && request.resource.data.email == em && request.resource.data.size() <= 16
           && (request.resource.data.to == '' || exists(/databases/$(database)/documents/teacherDir/$(request.resource.data.to))))
+        || (verified() && email() == em && unverifiedYet() && request.resource.data.status == 'auto' && request.resource.data.to == ''
+          && request.resource.data.email == em && request.resource.data.size() <= 16
+          && getAfter(/databases/$(database)/documents/approved/$(em)).data.via == 'auto')
         || owner()
         || (teacher() && resource.data.to == email() && request.resource.data.to == email()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']));
@@ -103,6 +135,15 @@ service cloud.firestore {
         && request.resource.data.by == email()
         && get(/databases/$(database)/documents/studentRequests/$(em)).data.to == email());
       allow delete: if owner();
+      // automatic: a complete request while the developer has it switched on, in one write with the request
+      allow create: if verified() && email() == em && unverifiedYet() && autoOn('stu')
+        && request.resource.data.keys().hasOnly(['name', 'univ', 'college', 'dept', 'spec', 'stage', 'section', 'shift', 'ay', 'sno', 'phone', 'by', 'via', 'at'])
+        && filled(request.resource.data, ['name', 'univ', 'college', 'dept', 'spec', 'stage', 'section', 'shift'])
+        && fullName(request.resource.data.name) && txt(request.resource.data.univ) && txt(request.resource.data.college) && txt(request.resource.data.dept) && txt(request.resource.data.spec)
+        && request.resource.data.stage in ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'ماجستير', 'دكتوراه']
+        && request.resource.data.section in ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'بدون شعبة'] && request.resource.data.shift in ['صباحي', 'مسائي']
+        && request.resource.data.by == 'auto' && request.resource.data.via == 'auto' && request.resource.data.at == request.time
+        && getAfter(/databases/$(database)/documents/studentRequests/$(em)).data.status == 'auto';
       // self sign-up with a live QR code, taking one of its places in the same write
       allow create: if verified() && email() == em && request.resource.data.via == 'qr'
         && request.resource.data.code is string && request.resource.data.code.size() == 10
@@ -207,6 +248,57 @@ service cloud.firestore {
           allow delete: if mineCl();
         }
       }
+      // Booking a lab board: one round holds its time slots {"0": {s, e}, …} and the number of boards in each. A booking is two
+      // documents written together: seats/{slot}_{board} (so a board is never booked twice; it names nobody but the uid) and
+      // by/{uid} (so a student holds one board in a round). Both are taken back together, before the slot starts.
+      match /rounds/{rid} {
+        function mineR() { return owner() || (teacher() && cl().ownerEmail == email()); }
+        function rnd() { return get(/databases/$(database)/documents/classes/$(cid)/rounds/$(rid)).data; }
+        function free(k) { return rnd().open == true && request.time < rnd().slots[k].s; }
+        allow read: if mineR() || (verified() && classMember(cid, request.auth.uid));
+        allow create, update: if mineR()
+          && request.resource.data.keys().hasOnly(['title', 'boards', 'slots', 'open', 'ownerEmail', 'at'])
+          && request.resource.data.title is string && request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 120
+          && request.resource.data.boards is int && request.resource.data.boards >= 1 && request.resource.data.boards <= 30
+          && request.resource.data.slots is map && request.resource.data.slots.size() >= 1 && request.resource.data.slots.size() <= 40
+          && request.resource.data.open is bool;
+        allow delete: if mineR();
+        match /seats/{seat} {
+          allow read: if mineR() || (verified() && classMember(cid, request.auth.uid));
+          allow create: if verified() && classMember(cid, request.auth.uid)
+            && request.resource.data.keys().hasOnly(['uid', 'k', 'b', 'at'])
+            && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
+            && request.resource.data.k is string && request.resource.data.b is int
+            && seat == request.resource.data.k + '_' + string(request.resource.data.b)
+            && request.resource.data.b >= 1 && request.resource.data.b <= rnd().boards
+            && request.resource.data.k in rnd().slots && free(request.resource.data.k)
+            && getAfter(/databases/$(database)/documents/classes/$(cid)/rounds/$(rid)/by/$(request.auth.uid)).data.k == request.resource.data.k
+            && getAfter(/databases/$(database)/documents/classes/$(cid)/rounds/$(rid)/by/$(request.auth.uid)).data.b == request.resource.data.b;
+          allow delete: if mineR() || (verified() && resource.data.uid == request.auth.uid && free(resource.data.k)
+            && !existsAfter(/databases/$(database)/documents/classes/$(cid)/rounds/$(rid)/by/$(request.auth.uid)));
+        }
+        match /by/{uid} {
+          allow read: if mineR() || (verified() && request.auth.uid == uid);
+          allow create: if verified() && request.auth.uid == uid && classMember(cid, uid)
+            && request.resource.data.keys().hasOnly(['k', 'b', 'at']) && request.resource.data.at == request.time
+            && request.resource.data.k is string && request.resource.data.b is int
+            && getAfter(/databases/$(database)/documents/classes/$(cid)/rounds/$(rid)/seats/$(request.resource.data.k + '_' + string(request.resource.data.b))).data.uid == uid;
+          allow delete: if mineR() || (verified() && request.auth.uid == uid && free(resource.data.k)
+            && !existsAfter(/databases/$(database)/documents/classes/$(cid)/rounds/$(rid)/seats/$(resource.data.k + '_' + string(resource.data.b))));
+        }
+      }
+    }
+    // The lab safety test: one pass per student and term ({uid}_{term}), written once by the student.
+    match /safety/{id} {
+      allow get: if verified() && (resource == null || resource.data.uid == request.auth.uid || staff());
+      allow create: if verified() && id == request.auth.uid + '_' + request.resource.data.term
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'term', 'score', 'at'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.email == email()
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.term is string && request.resource.data.term.matches('^20[0-9]{2}-[12]$')
+        && request.resource.data.score is int && request.resource.data.score >= 10 && request.resource.data.score <= 12
+        && request.resource.data.at == request.time;
+      allow delete: if owner();
     }
     // Lab equipment: a device's guide opens from the QR on it; its teacher (or the developer) manages it.
     match /devices/{id} {
@@ -349,17 +441,35 @@ service cloud.firestore {
           && request.resource.data.uid == uid
           && request.resource.data.name is string && request.resource.data.name.size() <= 80
           && request.resource.data.stage is string && request.resource.data.stage.size() <= 20
-          && request.resource.data.done == false && request.resource.data.exits == 0
-          && request.resource.data.ans.size() == 0;
+          && request.resource.data.joined == request.time
+          && request.resource.data.done == false && request.resource.data.exits is int && request.resource.data.exits == 0
+          && request.resource.data.ans is map && request.resource.data.ans.size() == 0;
         allow update: if mine() || (classOk() && request.auth.uid == uid
           && resource.data.done == false
           && ex().status in ['running', 'ended']
-          && request.time < ex().startAt + duration.value((int(ex().dur) + int(resource.data.get('extra', 0))) * 60 + 600, 's')
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ans', 'exits', 'done', 'doneAt', 'ids', 'started', 'lastExit', 'forced', 'photo'])
-          && request.resource.data.ans is map && request.resource.data.ans.size() <= 200
+          // with a clock per question each student's paper runs from their own start: qtx extra seconds on top
+          && request.time < ex().startAt + duration.value((int(ex().dur) + int(resource.data.get('extra', 0))) * 60 + 600 + int(ex().get('qtx', 0)), 's')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ans', 'exits', 'done', 'doneAt', 'ids', 'started', 'lastExit', 'forced', 'photo', 'cur', 'qAt'])
+          // the paper is fixed once drawn; the current question only moves forward, stamped with the server's time
+          && (!('ids' in resource.data) || request.resource.data.ids == resource.data.ids)
+          && (!('cur' in resource.data) || 'cur' in request.resource.data)
+          && (!('cur' in request.resource.data) || (request.resource.data.cur is int && request.resource.data.cur >= resource.data.get('cur', 0) && request.resource.data.cur <= 214))
+          && (request.resource.data.get('qAt', null) == resource.data.get('qAt', null) || (request.resource.data.qAt == request.time
+            && (!('qAt' in resource.data) || request.resource.data.get('cur', 0) > resource.data.get('cur', 0))))
+          // the start time is stamped once
+          && (!('started' in resource.data) || request.resource.data.started == resource.data.started)
+          // a simulator task is locked once submitted
+          && (!('sim-1' in resource.data.ans) || request.resource.data.ans.get('sim-1', null) == resource.data.ans['sim-1']) && (!('sim-2' in resource.data.ans) || request.resource.data.ans.get('sim-2', null) == resource.data.ans['sim-2']) && (!('sim-3' in resource.data.ans) || request.resource.data.ans.get('sim-3', null) == resource.data.ans['sim-3']) && (!('sim-4' in resource.data.ans) || request.resource.data.ans.get('sim-4', null) == resource.data.ans['sim-4']) && (!('sim-5' in resource.data.ans) || request.resource.data.ans.get('sim-5', null) == resource.data.ans['sim-5']) && (!('sim-6' in resource.data.ans) || request.resource.data.ans.get('sim-6', null) == resource.data.ans['sim-6']) && (!('sim-7' in resource.data.ans) || request.resource.data.ans.get('sim-7', null) == resource.data.ans['sim-7']) && (!('sim-8' in resource.data.ans) || request.resource.data.ans.get('sim-8', null) == resource.data.ans['sim-8']) && (!('sim-9' in resource.data.ans) || request.resource.data.ans.get('sim-9', null) == resource.data.ans['sim-9']) && (!('sim-10' in resource.data.ans) || request.resource.data.ans.get('sim-10', null) == resource.data.ans['sim-10']) && (!('sim-11' in resource.data.ans) || request.resource.data.ans.get('sim-11', null) == resource.data.ans['sim-11']) && (!('sim-12' in resource.data.ans) || request.resource.data.ans.get('sim-12', null) == resource.data.ans['sim-12'])
+          && request.resource.data.ans is map && request.resource.data.ans.size() <= 214
           && request.resource.data.done is bool && request.resource.data.exits is int
-          && request.resource.data.exits >= resource.data.exits
-          && (!request.resource.data.done || request.resource.data.doneAt == request.time));
+          && request.resource.data.exits >= resource.data.exits && request.resource.data.exits <= 100000
+          && (!('ids' in request.resource.data) || (request.resource.data.ids is list && request.resource.data.ids.size() >= 1
+            && request.resource.data.ids.size() <= 214 && request.resource.data.ids.toSet().size() == request.resource.data.ids.size()))
+          && (!('forced' in request.resource.data) || request.resource.data.forced in ['', 'time', 'exits'])
+          && (!('photo' in request.resource.data) || request.resource.data.photo is bool)
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['started']) || request.resource.data.started == request.time)
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastExit']) || request.resource.data.lastExit == request.time)
+          && (!request.resource.data.done || ('ids' in request.resource.data && request.resource.data.doneAt == request.time)));
         allow delete: if mine();
       }
 
@@ -368,7 +478,10 @@ service cloud.firestore {
         allow read: if mine() || (classOk() && request.auth.uid == uid);
         allow create, update: if classOk() && request.auth.uid == uid && ex().status == 'hybrid'
           && request.resource.data.keys().hasOnly(['p', 'at'])
-          && request.resource.data.p is string && request.resource.data.p.size() < 30000;
+          && request.resource.data.at == request.time
+          && request.resource.data.p is string && request.resource.data.p.size() < 30000
+          && request.resource.data.p.matches('^EXR1:[A-Za-z0-9_-]+$')
+          && (resource == null || request.resource.data.p == resource.data.p);
         allow delete: if mine();
       }
 
@@ -378,7 +491,9 @@ service cloud.firestore {
         allow create, update: if classOk() && request.auth.uid == uid && ex().status == 'running'
           && exists(/databases/$(database)/documents/exams/$(sid)/att/$(uid))
           && request.resource.data.keys().hasOnly(['img', 'at'])
-          && request.resource.data.img is string && request.resource.data.img.size() < 900000;
+          && request.resource.data.at == request.time
+          && request.resource.data.img is string && request.resource.data.img.size() < 900000
+          && request.resource.data.img.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$');
         allow delete: if mine();
       }
     }
@@ -440,7 +555,8 @@ service cloud.firestore {
         && request.resource.data.name is string && request.resource.data.name.size() <= 80
         && request.resource.data.bio is string && request.resource.data.bio.size() <= 300
         && request.resource.data.handle is string && request.resource.data.handle.size() <= 20
-        && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() <= 90000));
+        && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() <= 90000
+          && (request.resource.data.photo == '' || request.resource.data.photo.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$'))));
       // The developer may migrate only this one field, after a matching private copy exists.
       allow update: if owner() && resource.data.keys().hasAny(['sno'])
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sno'])
@@ -472,6 +588,18 @@ service cloud.firestore {
     function partOk(d) {
       return d.keys().hasOnly(['u', 'i', 'n', 'd', 'at']) && d.u == request.auth.uid && d.d is string && d.d.size() <= 950000
         && d.i is int && d.n is int && d.i >= 0 && d.i < d.n && d.n <= 6 && d.at == request.time;
+    }
+    // Notices from the portal's information system: written by the developer, read by the person they are for,
+    // who may only mark them read.
+    match /notices/{uid}/n/{nid} {
+      allow read: if owner() || (verified() && request.auth.uid == uid);
+      allow create: if owner() && request.resource.data.keys().hasOnly(['title', 'text', 'from', 'read', 'at'])
+        && request.resource.data.text is string && request.resource.data.text.size() <= 4000
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.read == false;
+      allow update: if verified() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']) && request.resource.data.read == true;
+      allow delete: if owner();
     }
     match /chats/{cid} {
       function mem() { return get(/databases/$(database)/documents/chats/$(cid)).data.members; }

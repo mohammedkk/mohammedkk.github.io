@@ -136,8 +136,8 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 @media(max-width:600px){.vb{padding:0 9px;font-size:13px}.vpal button{width:72px}}
 </style>
 
-<script src="/assets/vlab-engine.js?v=da3308b3"></script>
-<script src="/assets/vlab-logic.js?v=157b1388"></script>
+<script src="/assets/vlab-engine.js?v=9c77e220"></script>
+<script src="/assets/vlab-logic.js?v=e5851807"></script>
 <script>
 (()=>{
 const E=window.VLAB,LG=window.VLOGIC,P=Object.assign({},E.PARTS,LG.LPARTS),$=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
@@ -386,7 +386,7 @@ function prop(){const p=$('prop');if(!sel){p.hidden=true;return}p.hidden=false;
   f=`<label>${bi('مفتاح الاختيار','Dial')} <select id="pdial">${Object.keys(g).map(m=>`<optgroup label="${L()?g[m][1]:g[m][0]}">${E.DIAL.filter(x=>x.m===m).map(x=>`<option value="${x.id}"${c.val===x.id?' selected':''}>${x.id.replace(/^ohm|^dcv|^dca|^acv|^aca|^cap/,'').replace('u','µ').replace(/^dio$/,'▶|').replace(/^hz$/,'Hz')} ${({ohm:'Ω',dcv:'V⎓',dca:'A⎓',acv:'V~',aca:'A~',cap:'F',dio:'',hz:''})[x.m]}</option>`).join('')}</optgroup>`).join('')}</select></label>`+
    (c.fuse?`<button type="button" class="vb" id="pfuse"${dis}>🔧 ${bi('استبدل الفيوز','Replace fuse')}</button>`:'')+
    `<span class="chip">${(()=>{const x=E.DIALS[c.val]||E.DIALS.dcv20;return x.m==='dca'||x.m==='aca'?(x.jack===0?bi('المجس الأحمر في 10A والأسود في COM','Red lead in 10A, black in COM'):bi('المجس الأحمر في mA والأسود في COM','Red lead in mA, black in COM')):bi('المجس الأحمر في VΩ والأسود في COM','Red lead in VΩ, black in COM')})()}</span>`}
- if(c.type==='ic'){const ic=LG.ICS[c.val];f=`<select id="pchip"${dis}>${LG.ON_BOARD.concat(LG.EXTRA).map(k=>`<option value="${k}"${c.val===k?' selected':''}>${k} · ${L()?LG.ICS[k].en:LG.ICS[k].ar}</option>`).join('')}</select><span class="chip">${bi(`VCC على الطرف ${ic.vcc} وGND على الطرف ${ic.gnd}: موصولان تلقائياً كما في بلوكات DEL 003. المدخل غير الموصول يُقرأ 1.`,`VCC is pin ${ic.vcc}, GND pin ${ic.gnd}: powered automatically, as on the DEL 003 blocks. An unconnected input reads 1.`)}</span>`}
+ if(c.type==='ic'){const ic=LG.ICS[c.val];f=`<select id="pchip"${dis}>${LG.ON_BOARD.concat(LG.EXTRA).map(k=>`<option value="${k}"${c.val===k?' selected':''}>${k} · ${L()?LG.ICS[k].en:LG.ICS[k].ar}</option>`).join('')}</select><span class="chip">${bi(`VCC على الطرف ${ic.vcc} وGND على الطرف ${ic.gnd}: تُعدّ موصولة بالتغذية في هذه اللوحة المبسّطة، أما في محاكي DEL 003 والمختبر فيجب توصيلهما. المدخل غير الموصول يُقرأ 1.`,`VCC is pin ${ic.vcc}, GND pin ${ic.gnd}: taken as supplied on this simplified board; on the DEL 003 simulator and the real bench you must patch them. An unconnected input reads 1.`)}</span>`}
  if(c.type==='opamp')f=`<span class="chip">${bi('الطرف 2 (−) و3 (+) مداخل، 6 المخرج، 7 للتغذية +V و4 للتغذية −V. صِل التغذية بنفسك (مثلاً ±12V).','Pins 2 (−) and 3 (+) are inputs, 6 is the output, 7 is +V and 4 is −V. Wire the supply yourself (e.g. ±12 V).')}</span>`;
  if(c.type==='cap'){const u=+c.val>=1e-6?[1e-6,'µF']:+c.val>=1e-9?[1e-9,'nF']:[1e-12,'pF'];f=`<label>${bi('السعة','Capacitance')} <input type="number" id="pcv" step="any" min="0" value="${+(+c.val/u[0]).toPrecision(4)}" style="width:80px"${dis}></label><select id="pcu"${dis}>${[[1e-12,'pF'],[1e-9,'nF'],[1e-6,'µF']].map(([k,l])=>`<option value="${k}"${k===u[0]?' selected':''}>${l}</option>`).join('')}</select><span class="chip">${bi('في التيار المستمر المستقر تعمل المتسعة كدائرة مفتوحة','In steady DC a capacitor acts as an open circuit')}</span>`}
  if(c.type==='npn'||c.type==='pnp'){const pol=c.type==='npn'?1:-1;f=`<label>${bi('الطراز','Model')} <select id="pmod"${dis}>${Object.entries(E.BJT).filter(([k,m])=>m.pol===pol).map(([k,m])=>`<option value="${k}"${c.val===k?' selected':''}>${k} (${m.pins})</option>`).join('')}</select></label><label>β (hFE) <input type="number" id="pbeta" min="10" max="1000" step="1" value="${c.beta||(E.BJT[c.val]||{}).beta||150}" style="width:70px"${dis}></label>`}
@@ -646,7 +646,7 @@ if(q.get('ex')||h)$('run').click();
 
 </main>
 <footer><span lang="ar">بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، قسم الهندسة الكهربائية، جامعة واسط</span><span lang="en">Electrical Engineering Hub · by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit</span></footer>
-<script src="/assets/app.js?v=48a24dc6"></script>
+<script src="/assets/app.js?v=e43d14c9"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');
 const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
 b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
@@ -655,6 +655,6 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=5dcb98a5"></script>
-<script src="/assets/account.js?v=a2ee4e60"></script>
+<script src="/assets/account.js?v=540b2152"></script>
 </body>
 </html>

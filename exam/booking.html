@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حجز لوحات المختبر | Lab board booking – بوابة الهندسة الكهربائية</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b4f6c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/assets/sub.css">
+<link rel="stylesheet" href="/exam/exam.css?v=b45500ad">
+<script>(()=>{const r=document.documentElement;let l='ar',m='auto';try{l=localStorage.getItem('mhk-lang')||'ar';m=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
+r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
+const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
+r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</script>
+<style>
+.bk-s{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:10px 0}.bk-s button{font:inherit;text-align:start;line-height:1.7;padding:10px 14px;border-radius:12px;border:2px solid rgba(127,127,127,.45);background:transparent;color:inherit;cursor:pointer;min-height:44px}.bk-s button[aria-pressed=true]{border-color:#b8571f}.bk-s button:disabled{opacity:.55;cursor:default}.bk-s b{display:block}
+.bk-b{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.bk-b button{font:inherit;font-size:18px;font-weight:700;width:56px;height:52px;border-radius:10px;border:2px solid #1f7a5a;background:transparent;color:inherit;cursor:pointer}.bk-b button:disabled{border-color:rgba(127,127,127,.35);opacity:.45;text-decoration:line-through;cursor:default}
+.bk-mine{text-align:center;line-height:1.9}.bk-mine>b{display:block;font-size:24px}
+.bk-l{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.bk-l span{border:1.5px solid rgba(127,127,127,.45);border-radius:10px;padding:4px 6px 4px 12px;display:inline-flex;align-items:center;gap:6px}[dir=rtl] .bk-l span{padding:4px 12px 4px 6px}.bk-x{font:inherit;min-width:40px;min-height:40px;border:0;background:transparent;color:inherit;cursor:pointer;border-radius:8px}
+.bk-w{overflow-x:auto}.bk-t{border-collapse:collapse;width:100%}.bk-t th,.bk-t td{padding:6px 10px;border-bottom:1px solid rgba(127,127,127,.28);text-align:start}
+.ex input[type=date],.ex input[type=time],.ex input[type=number]{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line,#c5d0d8);border-radius:10px;background:var(--bg,#fff);color:inherit;min-height:44px;box-sizing:border-box;width:100%}[data-theme=dark] .ex input[type=date],[data-theme=dark] .ex input[type=time]{color-scheme:dark}
+@media print{header.top,#bk-auth,.noprint,h1,#bk-top{display:none!important}body,.card{background:#fff!important;color:#000!important;box-shadow:none!important;border:0!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
+<div class="acts"><button id="lng" type="button">English</button></div></div></header>
+<main class="ex" style="max-width:1000px">
+<h1><span lang="ar">🗓️ حجز لوحات المختبر</span><span lang="en">🗓️ Lab board booking</span></h1>
+<div id="bk-auth"></div>
+<div id="bk-root"><p class="lead"><span lang="ar">جارٍ التحميل…</span><span lang="en">Loading…</span></p></div>
+</main>
+<script src="/exam/exam-core.js?v=dfeab730"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=5dcb98a5"></script>
+<script src="/assets/alerts.js?v=0981b3a2"></script>
+<script src="/exam/exam-fb.js?v=7f98c5c2"></script>
+<script src="/exam/booking.js?v=6240ad55"></script>
+<script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
+b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>
+</body>
+</html>

@@ -10,6 +10,7 @@ const L = () => (document.documentElement.dataset.lang === 'en' ? 1 : 0);
 const bi = (a, e) => `<span lang="ar">${a}</span><span lang="en">${e}</span>`;
 const tx = (a, e) => (L() ? e : a);
 const VL = window.VLAB;
+const XM = window.MHKXM || null;   // the simulator inside an exam (exam/sim.js): every aid is off
 const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
 const xesc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -437,15 +438,17 @@ function setItems() {
   return it;
 }
 function checklist() {
+  if (XM) return;
   const f = nets(), ok = E.w.map(([a, b]) => f(a) === f(b)), it = setItems();
   $('fchk').innerHTML = E.w.map(([a, b], k) => `<li class="${ok[k] ? 'ok' : ''}">${ok[k] ? '✅' : '⬜'} <b>${xesc(jlab(a))}</b> ↔ <b>${xesc(jlab(b))}</b></li>`).join('') + it.map(([t, o]) => `<li class="${o ? 'ok' : ''}">${o ? '✅' : '⚙️'} ${xesc(t)}</li>`).join('');
   $('fprog').textContent = `${ok.filter(Boolean).length + it.filter(x => x[1]).length}/${ok.length + it.length}`;
 }
 function status() {
+  if (XM) { $('fstat').innerHTML = XM.view ? '' : ['f1', 'f2'].filter(k => S[k]).map(k => { const m = k === 'f1' ? 'M1' : 'M2'; return `<span class="chip"><button type="button" class="vb fuse" data-k="${m}">🔧 ${tx(`استبدل مصهر ${MN(m)}`, `Replace the ${MN(m)} fuse`)}</button></span>`; }).join(''); return; }
   const st = [];
   const need = [1, 2].filter(n => cords.some(c => c.some(id => id.startsWith('S' + n))));
   need.forEach(n => { if (!S['pwr' + n]) st.push(tx(`شغّل POWER في المجهز ${n} ثم OUTPUT.`, `Switch supply ${n} POWER on, then OUTPUT.`)); else if (!S['out' + n]) st.push(tx(`المجهز ${n} يعرض القيم المضبوطة؛ اضغط OUTPUT لتوصيلها للمقابس.`, `Supply ${n} shows the set values; press OUTPUT to put them on the terminals.`)); });
-  if (!need.length && !cords.length) st.push(tx('اختر التجربة ثم صِل الأسلاك أو اضغط «توصيل تلقائي». الملتيميترات تعمل دائماً.', 'Pick an experiment, then run the cords or press Auto-wire. The meters are always on.'));
+  if (!need.length && !cords.length && !window.__mhkExam) st.push(tx('اختر التجربة ثم صِل الأسلاك أو اضغط «توصيل تلقائي». الملتيميترات تعمل دائماً.', 'Pick an experiment, then run the cords or press Auto-wire. The meters are always on.'));
   ['M1', 'M2'].forEach(k => {
     const d = VL.DIALS[S[k]], used = j => cords.some(c => c.includes(k + '.' + j)), nm = MN(k);
     if ((d.m === 'dca' || d.m === 'aca') && used('V') && !used('mA') && !used('A')) st.push('⚠️ ' + tx(`${nm} على تدريج تيار لكن المجس في VΩ: لن يقرأ تياراً.`, `${nm} is on a current range but the lead is in VΩ: it will read no current.`));
@@ -487,17 +490,46 @@ function judge(r, k) {
   return `${ok ? '✅' : '❌'} ${fmtN(t)}${ok ? '' : pc}`;
 }
 function table() {
-  const h = `<thead><tr><th>#</th>${E.cols.map(c => `<th>${xesc(tx(c.ar, c.en))}${c.u ? ` (${c.u})` : ''}</th>`).join('')}${E.th ? `<th>${tx('النظري', 'Theory')}</th>` : ''}</tr></thead>`;
+  const h = `<thead><tr><th>#</th>${E.cols.map(c => `<th>${xesc(tx(c.ar, c.en))}${c.u ? ` (${c.u})` : ''}</th>`).join('')}${E.th && !XM ? `<th>${tx('النظري', 'Theory')}</th>` : ''}</tr></thead>`;
   const R = rows.filter(r => r.e === E.id);
-  const b = R.map((r, i) => `<tr><td>${i + 1}</td>${r.v.map((v, k) => `<td>${fmtN(v)}${E.cols[k].u ? '' : ' ' + xesc(r.units[k] || '')}</td>`).join('')}${E.th ? `<td>${E.cols.map((c, k) => judge(r, k) ? `<div>${xesc(tx(c.ar, c.en))}: ${judge(r, k)}</div>` : '').join('')}</td>` : ''}</tr>`).join('');
+  const b = R.map((r, i) => `<tr><td>${i + 1}</td>${r.v.map((v, k) => `<td>${fmtN(v)}${E.cols[k].u ? '' : ' ' + xesc(r.units[k] || '')}</td>`).join('')}${E.th && !XM ? `<td>${E.cols.map((c, k) => judge(r, k) ? `<div>${xesc(tx(c.ar, c.en))}: ${judge(r, k)}</div>` : '').join('')}</td>` : ''}</tr>`).join('');
   $('ftab').innerHTML = h + `<tbody>${b || `<tr><td colspan="${E.cols.length + 2}">${tx('لا توجد قراءات بعد', 'No readings yet')}</td></tr>`}</tbody>`;
 }
 // tells the preparation task (assets/prelab.js) whether this reading was taken on a complete circuit and matches theory
 function announce(r) { const f = nets(), j = E.cols.map((c, k) => judge(r, k)); window.dispatchEvent(new CustomEvent('lab-rec', {detail: {e: E.id, need: 1,
   wired: E.w.every(([a, b]) => f(a) === f(b)) && setItems().filter((x, k) => k < ['M1', 'M2'].filter(n => (E.set || {})[n]).length).every(x => x[1]),
   ok: r.v.some(v => v !== null && Math.abs(v) > 1e-9) && !j.some(x => x[0] === '❌') && (!E.th || j.some(x => x[0] === '✅'))}})); }
-function record() { const r0 = rowFrom(); rows.push(r0); announce(r0); save(); table(); snd('rec'); if (window.XLABR) window.XLABR.onRecord(rows.filter(r => r.e === E.id).length); }
+function record() { const r0 = rowFrom(); if (XM) { r0.k = xmRow(r0); rows.push(r0); save(); table(); snd('rec'); return XM.push(); } rows.push(r0); announce(r0); save(); table(); snd('rec'); if (window.XLABR) window.XLABR.onRecord(rows.filter(r => r.e === E.id).length); }
 
+
+/* ---------------- inside an exam (exam/sim.js): the task's own values, and three points for the teacher ----------------
+   [circuit, settings, readings]. A circuit counts when its cords make the experiment's connections, or when it uses the
+   same parts another way (say, the ammeter on the return side) and still reads what it should. */
+let XTH = null;
+const partVals = w => w.flat().map(id => id.split('.')[0]).filter((id, k, a) => a.indexOf(id) === k && BMAP[id]).map(id => BMAP[id].val).sort((a, b) => a - b).join();
+const meterCols = () => E.cols.map((c, k) => k).filter(k => E.cols[k].src === 'meter');
+function xmStart(d) {
+  E = Object.assign({}, E, {set: Object.assign({}, E.set, XM.q.set)});
+  if (E.rmeas) { const keep = cords; cords = E.w; XTH = rowFrom().th; cords = keep; }   // the right resistance does not follow what the student connects
+  if (XM.view && d.S) Object.assign(S, d.S);
+  XM.api = {rows: () => rows.length, circuit: () => fCircuit(E), answer: xmAnswer};
+}
+function xmRow(r) {
+  const f = nets(), st = E.set || {}, wired = E.w.every(([a, b]) => f(a) === f(b)), th = XTH || r.th || [], M = meterCols().filter(k => th[k] !== null && th[k] !== undefined);
+  const ok = !M.length ? 0 : M.filter(k => r.v[k] !== null && (E.tolAbs || Math.abs(r.v[k]) > 1e-9) && judge(Object.assign({}, r, {th}), k)[0] === '✅').length / M.length;
+  const near = (a, b, t) => Math.abs(a - b) <= t;
+  const set = ['M1', 'M2'].every(m => !st[m] || VL.DIALS[S[m]].m === VL.DIALS[st[m]].m) && ['V1', 'V2'].every(k => st[k] === undefined || near(S[k], st[k], 0.05)) && [1, 2].every(n => st['V' + n] === undefined || on(n) || E.cap);
+  const same = !E.tolAbs && ok === 1 && partVals(cords) === partVals(E.w);
+  return [wired || same ? 1 : 0, set && cords.length ? 1 : 0, wired || same ? ok : 0];
+}
+function xmAnswer() {
+  if (XM.view) return {k: xmRow(rowFrom())};
+  let k = [0, 0, 0]; const R = rows.filter(r => r.k);
+  if (E.cap) { if (R.length) k = [Math.max(...R.map(r => r.k[0])), Math.max(...R.map(r => r.k[1])), Math.min(1, new Set(R.filter(r => r.k[2] === 1).map(r => r.v[0].toFixed(1))).size / 3)]; }
+  else R.forEach(r => { if (r.k[0] + r.k[1] + r.k[2] > k[0] + k[1] + k[2]) k = r.k; });
+  if (!R.length) { const l = xmRow(rowFrom()); k = [l[0], l[1], 0]; }   // nothing recorded: only the bench as it stands
+  return {k: k.map(x => Math.round(x * 100) / 100), cords, e: E.id, h: E.cols.map(c => tx(c.ar, c.en) + (c.u ? ` (${c.u})` : '')), rows: rows.map(r => Object.assign({}, r, {x: r.v.map(fmtN).join(' | ')})), S: Object.assign({}, S)};
+}
 
 /* ---------------- guided mode: the simulator performs the experiment one step at a time ---------------- */
 let G = {i: 0, hist: [], list: null}, HL = [], hlUntil = 0;
@@ -536,6 +568,7 @@ function doStep(st) {
   hlUntil = performance.now() + 1500; dirty = true; save();
 }
 function guideUI() {
+  if (XM) return;
   if (!G.list) G.list = stepsFor(E);
   const n = G.list.length, cur = G.list[G.i];
   $('fstepn').textContent = `${Math.min(G.i + 1, n)} / ${n}`;
@@ -597,7 +630,7 @@ function humStop() { if (!SND.hum) return; const h = SND.hum, t = SND.ac.current
 const LIM = {V1: [0, 30, 0.5], V2: [0, 30, 0.5], I1: [0, 3, 0.1], I2: [0, 3, 0.1], V1f: [0, 30, 0.01, 1], V2f: [0, 30, 0.01, 1], I1f: [0, 3, 0.001, 0.1], I2f: [0, 3, 0.001, 0.1], P10: [0, 100, 0.1], P500: [0, 100, 0.1]};
 const baseK = k => k.replace(/f$/, '');
 function setVal(k, v) { const [a, b] = LIM[k]; k = baseK(k); const nv = Math.min(b, Math.max(a, Math.round(v * 1000) / 1000)); if (nv !== S[k]) { S[k] = nv; dirty = true; snd('tick'); save(); } }
-const save = () => store.set('mhk-flab2', {cords, e: E.id, rows, S: Object.assign({}, S, {pwr1: 0, out1: 0, pwr2: 0, out2: 0, sw: {run: 0, t: 0, v0: 0}})});
+const save = () => XM ? XM.save() : window.__mhkExam ? 0 : store.set('mhk-flab2', {cords, e: E.id, rows, S: Object.assign({}, S, {pwr1: 0, out1: 0, pwr2: 0, out2: 0, sw: {run: 0, t: 0, v0: 0}})});
 function capV() { const b = BOARD.find(x => x.pol && cords.some(c => c.some(id => id.startsWith(x.id + '.')))) || BMAP[C32]; return TS.vc ? (TS.vc[b.id] || 0) : 0; }
 function swStart() { S.sw = {run: 1, t: 0, v0: capV()}; }
 let capSig = '', lastDraw = 0;
@@ -609,14 +642,75 @@ function tick(now) {
   solveNow(dt); if (now - lastDraw > 50) { lastDraw = now; draw(); } requestAnimationFrame(tick);
 }
 function renderAll() {
-  $('fexp').innerHTML = EXPS.map(x => `<option value="${x.id}"${x === E ? ' selected' : ''}>${xesc(tx(x.t[0], x.t[1]))}</option>`).join('');
-  $('fnote').textContent = tx(E.n[0], E.n[1]); table(); draw(); if (G.list) { G.list = stepsFor(E); guideUI(); }
+  if (!XM) $('fexp').innerHTML = EXPS.map(x => `<option value="${x.id}"${x === E ? ' selected' : ''}>${xesc(tx(x.t[0], x.t[1]))}</option>`).join('');
+  if (!XM) $('fnote').textContent = tx(E.n[0], E.n[1]); table(); draw(); if (G.list) { G.list = stepsFor(E); guideUI(); }
+}
+
+/* ---------------- exam mode ----------------
+   A clean bench with nothing from earlier visits: no auto-wiring, no step-by-step guide, no wiring checklist,
+   no readings table and nothing is saved. The task is shown on top; "Submit the answer" reads the multimeter
+   that is set to the task's quantity and sends its reading (in the task's unit) to the exam page, then locks. */
+function examMode(T) {
+  E = EXPS.find(x => x.id === 'free') || EXPS[0]; rows = []; cords = []; S = init();
+  window.__mhkExam = 1;
+  const css = document.createElement('style');
+  css.textContent = `body.fexam>*:not(main):not(.xlock):not(script):not(style),body.fexam main>*:not(#fl),body.fexam #fexp,body.fexam label:has(#fexp),body.fexam #fauto,body.fexam .gbar,body.fexam #fnote,body.fexam .mgrid,body.fexam #prelab,body.fexam a{display:none!important}
+  body.fexam main{padding-top:6px}.xtask{position:sticky;top:0;z-index:20;background:#0f2633;color:#e6f3fb;border:1px solid #1f5068;border-radius:14px;padding:10px 12px;margin:0 0 8px;line-height:1.8}
+  .xtask button{font:inherit;font-weight:700;min-height:40px;padding:0 16px;border-radius:10px;border:0;background:#1f7a4d;color:#fff;cursor:pointer}.xlock{position:fixed;inset:0;z-index:99;background:rgba(8,20,28,.82);color:#fff;display:grid;place-items:center;font-size:22px;text-align:center;padding:20px}`;
+  document.head.appendChild(css); document.body.classList.add('fexam');
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  const host = $('fl'); host.insertAdjacentHTML('afterbegin', `<div class="xtask" dir="rtl"><b>📝 ${tx('مهمة الامتحان', 'Exam task')}:</b> ${xesc(T.ar).replace(/([A-Za-z0-9][A-Za-z0-9 .,+−\-×\/Ωµ\[\]]*[A-Za-z0-9\]Ωµ]|[A-Za-z0-9])/g, '<bdi dir="ltr">$1</bdi>')}<br>
+    <small>${tx('المطلوب في الجواب', 'Answer read as')}: ${({ohm: tx('مقاومة', 'resistance'), dcv: tx('جهد مستمر', 'DC voltage'), dca: tx('تيار مستمر', 'DC current')})[T.m] || ''} (${xesc(T.u)}) · ${tx('تُقرأ القيمة من الملتيميتر المضبوط على هذا النوع من القياس.', 'The value is read from the multimeter set to this kind of measurement.')}</small>
+    <div style="margin-top:6px"><button type="button" id="xsend">✅ ${tx('تسليم الجواب', 'Submit the answer')}</button></div></div>`);
+  addEventListener('blur', () => { try { parent.postMessage({t: 'mhk-sim-blur'}, location.origin); } catch (e) {} });
+  const U = String(T.u).normalize('NFKC'), conv = U === 'k\u03a9' ? 1e-3 : U === 'mA' ? 1e3 : 1;
+  // the circuit must be the task's: exactly the named board parts, each with both ends wired, the supply at the task's
+  // voltage (supply 2 unused), and no supply at all for a resistance task. Otherwise the answer is sent empty.
+  const fits = () => {
+    const used = new Set(), ends = {};
+    cords.forEach(c => c.forEach(id => { const b = id.split('.')[0]; if (BMAP[b]) { used.add(b); (ends[b] = ends[b] || new Set()).add(id); } }));
+    const need = new Set(T.parts || []);
+    if (need.size && (used.size !== need.size || [...need].some(b => !used.has(b) || ends[b].size < 2))) return false;
+    { const f = nets(); if ([...need].some(b => new Set([...ends[b]].map(id => f(id))).size < 2)) return false; }   // both ends on different nodes
+    const sup = n => cords.some(c => c.some(id => id.startsWith('S' + n)));
+    if (sup(2)) return false;
+    if (T.v == null) return !sup(1);
+    return sup(1) && Math.abs(S.V1 - T.v) < 0.02 && !cvcc('S1');   // the supply in constant-current mode would be doing the work
+  };
+  const readFor = () => {
+    solveNow(0.01);
+    for (const k of ['M1', 'M2']) {
+      const used = j => cords.some(c => c.includes(k + '.' + j)), r = meter(k);
+      if (!r || r.dial.m !== T.m || !used('COM')) continue;
+      if (T.m === 'dca' ? !(used('mA') || used('A')) : !used('V')) continue;
+      if (r.ol || !isFinite(r.read) || (T.m === 'ohm' && r.live)) return null;
+      const shown = parseFloat(VL.dmmText(r)); if (!isFinite(shown)) return null;
+      return {v: Math.abs(shown / r.dial.k) * conv, ok: fits()};          // the value as the display shows it, in the task's unit
+    }
+    return null;
+  };
+  let sent = 0;
+  const send = rd => { if (sent) return; sent = 1; $('xsend').disabled = true;
+    try { parent.postMessage({t: 'mhk-sim', id: T.id, v: rd && rd.ok ? rd.v : null}, location.origin); } catch (e) {}
+    document.body.insertAdjacentHTML('beforeend', `<div class="xlock">🔒 ${tx('سُلِّم الجواب وقُفل المحاكي.', 'Answer submitted; the simulator is locked.')}</div>`); };
+  addEventListener('message', e => { if (e.source === parent && e.origin === location.origin && e.data && e.data.t === 'mhk-sim-collect') send(readFor()); });
+  $('xsend').onclick = () => {
+    if (sent) return;
+    const rd = readFor(), v = rd ? rd.v : null;
+    window.LABASK.yes(v == null ? tx('لا يقرأ أيّ ملتيميتر مضبوط على نوع القياس المطلوب قيمة صالحة الآن. تسليم المهمة دون قيمة؟', 'No multimeter set to the asked quantity shows a valid reading now. Submit without a value?')
+      : !rd.ok ? tx('الدائرة لا تطابق المهمة المطلوبة (القطع المذكورة فقط، كلٌّ بطرفيه على نقطتين مختلفتين، والمجهز على الجهد المطلوب دون تحديد للتيار). إن سلّمت الآن يُحسب الجواب خاطئاً. تسليم؟', 'The circuit does not match the task (only the named parts, each across two different nodes, the supply at the task voltage with no current limit). Submitting now counts as wrong. Submit?')
+      : tx(`ستُسلَّم القراءة ${+v.toPrecision(4)} ${T.u}، ولا يمكن تعديلها بعد التسليم. متابعة؟`, `The reading ${+v.toPrecision(4)} ${T.u} will be submitted and cannot be changed. Go on?`), () => send(rd));
+  };
 }
 document.addEventListener('DOMContentLoaded', () => {
   if (!$('fpanel')) return;
-  const d = store.get('mhk-flab2', {}); E = EXPS.find(x => x.id === d.e) || EXPS[0]; rows = d.rows || []; if (d.S) Object.assign(S, d.S, {pwr1: 0, out1: 0, pwr2: 0, out2: 0, f1: 0, f2: 0, sw: {run: 0, t: 0, v0: 0}});
+  if (/[?&]exam=1/.test(location.search) && window.parent === window) { $('fl').innerHTML = `<p class="note" style="font-size:18px">${tx('هذه مهمة امتحان: تُؤدّى من شاشة الامتحان فقط.', 'This is an exam task: it is done from the exam screen only.')}</p>`; return; }
+  // exam mode (الامتحان الأونلاين المدمج بالمحاكي): opened inside the exam page with ?exam=1&task=…
+  const XQ = new URLSearchParams(location.search), XT = (() => { try { return XQ.get('exam') && window.parent !== window ? JSON.parse(decodeURIComponent(escape(atob(XQ.get('task') || '')))) : null; } catch (e) { return null; } })();
+  const d = XM ? XM.state : store.get('mhk-flab2', {}); E = EXPS.find(x => x.id === (XM ? XM.q.e : d.e)) || EXPS[0]; rows = d.rows || []; if (d.S) Object.assign(S, d.S, {pwr1: 0, out1: 0, pwr2: 0, out2: 0, f1: 0, f2: 0, sw: {run: 0, t: 0, v0: 0}});
   cords = (d.cords || []).filter(([a, b]) => JX[a] && JX[b]);
-  const qe = new URLSearchParams(location.search).get('e'); if (qe) { const m = EXPS.find(x => x.id === qe) || EXPS.find(x => x.id.startsWith(qe)); if (m) E = m; }
+  const qe = !XM && new URLSearchParams(location.search).get('e'); if (qe) { const m = EXPS.find(x => x.id === qe) || EXPS.find(x => x.id.startsWith(qe)); if (m) E = m; }
+  if (XT) examMode(XT);
   const warn = () => { snd('warn'); $('fstat').insertAdjacentHTML('afterbegin', `<span class="chip bad">🔒 ${tx('أطفئ OUTPUT في المجهزين قبل تغيير الأسلاك', 'Switch both supplies’ OUTPUT off before changing cords')}</span>`); };
   const live = anyOn;
   let drag = null;
@@ -628,7 +722,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const ob = t.closest('.outb'); if (ob) { const n = ob.dataset.n; if (!S['pwr' + n]) return; S['out' + n] ^= 1; snd(S['out' + n] ? 'outOn' : 'outOff'); dirty = true; return; }
     const kb = t.closest('.kb'); if (kb) { const k = kb.dataset.k; setVal(k, S[baseK(k)] + LIM[k][2] * +kb.dataset.d); return; }
     const kn = t.closest('.knob,.pknob'); if (kn) { drag = {k: kn.dataset.k, y: e.clientY, x: e.clientX, v: S[baseK(kn.dataset.k)], s: svgPt(e).k}; P.setPointerCapture(e.pointerId); return; }
-    const ds = t.closest('.disp'); if (ds) { const k = ds.dataset.k, u = k[0] === 'V' ? 'V' : 'A'; const v = prompt(tx(`القيمة الجديدة (${u})`, `New value (${u})`), S[k]); if (v !== null && v.trim() !== '' && isFinite(+v)) { setVal(k, +v); } return; }
+    const ds = t.closest('.disp'); if (ds) { const k = ds.dataset.k, u = k[0] === 'V' ? 'V' : 'A'; if (XM || window.__mhkExam) return (XM ? XM.ask : window.LABASK.value)(tx(`القيمة الجديدة (${u})`, `New value (${u})`), S[k], x => setVal(k, x)); const v = prompt(tx(`القيمة الجديدة (${u})`, `New value (${u})`), S[k]); if (v !== null && v.trim() !== '' && isFinite(+v)) { setVal(k, +v); } return; }
     const dp = t.closest('.dpos'); if (dp) { const k = dp.dataset.m; if (S[k] !== dp.dataset.d) { S[k] = dp.dataset.d; snd('dial'); dirty = true; save(); } return; }
     const ms = t.closest('.mstep'); if (ms) { const k = ms.dataset.m, L2 = DORDER, i = L2.indexOf(S[k]); S[k] = L2[(i + +ms.dataset.d + L2.length) % L2.length]; snd('dial'); dirty = true; save(); return; }
     const kq = t.closest('.kn'); if (kq) { const k = kq.dataset.m, i = DORDER.indexOf(S[k]); S[k] = DORDER[(i + 1) % DORDER.length]; snd('dial'); dirty = true; save(); return; }
@@ -639,7 +733,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (live()) return warn();
     const id = j.dataset.j; if (!pick) { pick = id; snd('pick'); return; }
     if (pick !== id) { const f0 = nets(), b0 = E.w.filter(([a, c]) => f0(a) === f0(c)).length; cords.push([pick, id]); save(); dirty = true;
-      const f1 = nets(), b1 = E.w.filter(([a, c]) => f1(a) === f1(c)).length; snd(E.w.length && b1 === E.w.length && b1 > b0 ? 'done' : b1 > b0 ? 'ok' : 'plug'); }
+      const f1 = nets(), b1 = E.w.filter(([a, c]) => f1(a) === f1(c)).length; snd(XM ? 'plug' : E.w.length && b1 === E.w.length && b1 > b0 ? 'done' : b1 > b0 ? 'ok' : 'plug'); }
     pick = null;
   });
   P.addEventListener('pointermove', e => { if (!drag) return; const dy = (drag.y - e.clientY) * drag.s, dx = (e.clientX - drag.x) * drag.s, d = (Math.abs(dy) > Math.abs(dx) ? dy : dx); const k = drag.k, span = LIM[k][3] || (LIM[k][1] - LIM[k][0]); setVal(k, drag.v + d / 400 * span); });
@@ -647,13 +741,13 @@ document.addEventListener('DOMContentLoaded', () => {
   P.addEventListener('wheel', e => { const kn = e.target.closest('.knob,.pknob'); if (!kn) return; e.preventDefault(); const k = kn.dataset.k; setVal(k, S[baseK(k)] - Math.sign(e.deltaY) * LIM[k][2]); }, {passive: false});
   $('fstat').addEventListener('click', e => { const b = e.target.closest('.fuse'); if (b) { S[b.dataset.k === 'M1' ? 'f1' : 'f2'] = 0; dirty = true; snd('btn'); } });
   $('fdel').onclick = () => { if (live()) return warn(); if (selCord >= 0) { cords.splice(selCord, 1); snd('unplug'); selCord = -1; $('fdel').hidden = true; dirty = true; save(); } };
-  $('fexp').onchange = e => { E = EXPS.find(x => x.id === e.target.value); capSig = ''; save(); gReset(); renderAll(); if (window.XLABR) window.XLABR.onExp(); };
-  $('fnext').onclick = () => { sndInit(); gNext(); }; $('fprev').onclick = gPrev;
-  $('fauto').onclick = () => { if (live()) return warn(); window.dispatchEvent(new Event('lab-help')); const st = E.set || {}; Object.entries(st).forEach(([k, v]) => { S[k] = v; }); cords = E.w.map(p => p.slice()); if (!E.keepCap) TS = {}; capSig = E.cap ? '#' : ''; dirty = true; snd('plug'); setTimeout(() => snd('plug'), 90); save(); renderAll(); };
-  $('fclear').onclick = () => { if (live()) return warn(); if (cords.length && !confirm(tx('إزالة كل الأسلاك؟', 'Remove all cords?'))) return; cords = []; window.dispatchEvent(new Event('lab-clear')); snd('unplug'); dirty = true; save(); draw(); };
+  if (!XM) $('fexp').onchange = e => { E = EXPS.find(x => x.id === e.target.value); capSig = ''; save(); gReset(); renderAll(); if (window.XLABR) window.XLABR.onExp(); };
+  if (!XM) { $('fnext').onclick = () => { sndInit(); gNext(); }; $('fprev').onclick = gPrev; }
+  if (!XM) $('fauto').onclick = () => { if (live()) return warn(); window.dispatchEvent(new Event('lab-help')); const st = E.set || {}; Object.entries(st).forEach(([k, v]) => { S[k] = v; }); cords = E.w.map(p => p.slice()); if (!E.keepCap) TS = {}; capSig = E.cap ? '#' : ''; dirty = true; snd('plug'); setTimeout(() => snd('plug'), 90); save(); renderAll(); };
+  $('fclear').onclick = () => { if (live()) return warn(); if (window.__mhkExam) return cords.length && window.LABASK.yes(tx('إزالة كل الأسلاك؟', 'Remove all cords?'), () => { cords = []; snd('unplug'); dirty = true; draw(); }); if (cords.length && !confirm(tx('إزالة كل الأسلاك؟', 'Remove all cords?'))) return; cords = []; window.dispatchEvent(new Event('lab-clear')); snd('unplug'); dirty = true; save(); draw(); };
   $('frec').onclick = record;
   $('frst').onclick = () => { rows = rows.filter(r => r.e !== E.id); save(); table(); if (window.XLABR) window.XLABR.onClear(); };
-  $('fcsv').onclick = () => { if (window.XLABR) return window.XLABR.excel(); const R2 = rows.filter(r => r.e === E.id), head = E.cols.map(c => `${tx(c.ar, c.en)}${c.u ? ' (' + c.u + ')' : ''}`).concat(E.th ? E.cols.map(c => tx('نظري ', 'theory ') + tx(c.ar, c.en)) : []);
+  if (!XM) $('fcsv').onclick = () => { if (window.XLABR) return window.XLABR.excel(); const R2 = rows.filter(r => r.e === E.id), head = E.cols.map(c => `${tx(c.ar, c.en)}${c.u ? ' (' + c.u + ')' : ''}`).concat(E.th ? E.cols.map(c => tx('نظري ', 'theory ') + tx(c.ar, c.en)) : []);
     const csv = [head.join(',')].concat(R2.map(r => r.v.map(fmtN).concat(E.th ? (r.th || []).map(fmtN) : []).join(','))).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], {type: 'text/csv'})); a.download = 'measurements-' + E.id + '.csv'; a.click(); };
   const sb = () => { $('fsnd').innerHTML = (SND.on ? '🔊 ' : '🔇 ') + bi('الصوت', 'Sound'); }; sb();
   $('fsnd').onclick = () => { SND.on = SND.on ? 0 : 1; store.set('mhk-flab-snd', SND.on); if (SND.on) { sndInit(); if (anyPwr()) humStart(); snd('btn'); } else humStop(); sb(); };
@@ -661,6 +755,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('fzin').onclick = () => { viewK = Math.min(2.5, viewK * 1.25); P.style.width = (100 * viewK) + '%'; };
   $('fzout').onclick = () => { viewK = Math.max(1, viewK / 1.25); P.style.width = (100 * viewK) + '%'; };
   new MutationObserver(renderAll).observe(document.documentElement, {attributes: true, attributeFilter: ['data-lang']});
+  if (XM) xmStart(d);
   renderAll(); gReset(); requestAnimationFrame(tick);
 });
 
@@ -735,5 +830,5 @@ if (window.XLABR) window.XLABR.use({
   circuit: () => fCircuit(E),
   parts: () => [$('fpanel')], step: () => (G.list && G.list[G.i - 1] ? G.list[G.i - 1].t : null)
 });
-window.FLAB = {fCircuit, gNext, gPrev, get G() { return G; }, on, MG, PS, EXPS, BOARD, J, SND, eqR, buildCirc, record, rowFrom, get S() { return S; }, get RES() { return RES; }, get cords() { return cords; }, set cords(v) { cords = v; dirty = true; }, get E() { return E; }, setE: id => { E = EXPS.find(x => x.id === id); renderAll(); }, get rows() { return rows; }, solveNow};
+if (!XM) window.FLAB = {fCircuit, gNext, gPrev, get G() { return G; }, on, MG, PS, EXPS, BOARD, J, SND, eqR, buildCirc, record, rowFrom, get S() { return S; }, get RES() { return RES; }, get cords() { return cords; }, set cords(v) { cords = v; dirty = true; }, get E() { return E; }, setE: id => { E = EXPS.find(x => x.id === id); renderAll(); }, get rows() { return rows; }, solveNow};
 })();

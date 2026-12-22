@@ -8,6 +8,7 @@ const L = () => (document.documentElement.dataset.lang === 'en' ? 1 : 0);
 const bi = (a, e) => `<span lang="ar">${a}</span><span lang="en">${e}</span>`;
 const tx = (a, e) => (L() ? e : a);
 const ICS = window.VLOGIC.ICS;
+const XM = window.MHKXM || null;   // the trainer inside an exam (exam/sim.js): every aid is off
 const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
 
 /* ---------------- board layout: traced from the DEL 003 photo (photo pixels × 2), 1988 × 1310 ---------------- */
@@ -316,22 +317,27 @@ const EXPS = [
 ];
 
 const RAILS = {V: [...Array(8)].map((_, i) => 330 + i * 28).concat([...Array(8)].map((_, i) => 980 + i * 28)), G: [...Array(8)].map((_, i) => 300 + i * 28).concat([...Array(8)].map((_, i) => 980 + i * 28))};
-const nearRail = (k, x) => k + RAILS[k].reduce((bi, v, i, a) => (Math.abs(v - x) < Math.abs(a[bi] - x) ? i : bi), 0);
 EXPS.forEach(e => {
   const blks = [...new Set(e.w.flat().map(j => (/^(\w+)\.\d+$/.exec(j) || [])[1]).filter(Boolean))], tb = Object.assign({tb14: '7410', tb16: '74153'}, e.setup || {});
-  const pw = [];
+  const pw = [], taken = new Set(e.w.flat());
+  const freeRail = (k, x) => { const order = RAILS[k].map((v, i) => [Math.abs(v - x), i]).sort((a, c) => a[0] - c[0]); const hit = order.find(([, i]) => !taken.has(k + i)) || order[0]; taken.add(k + hit[1]); return k + hit[1]; };
   blks.forEach(id => { const b = BLOCKS.find(x => x.id === id), ic = b && ICS[b.chip || tb[id]]; if (!ic) return;
     const pin = p => { const half = ic.pins / 2, k = p <= half ? p - 1 : ic.pins - p; return b.x + k * PITCH; };
-    pw.push([nearRail('V', pin(ic.vcc)), `${id}.${ic.vcc}`], [nearRail('G', pin(ic.gnd)), `${id}.${ic.gnd}`]); });
+    pw.push([freeRail('V', pin(ic.vcc)), `${id}.${ic.vcc}`], [freeRail('G', pin(ic.gnd)), `${id}.${ic.gnd}`]); });
   e.pw = pw.length; e.w = pw.concat(e.w.filter(([a, c]) => !pw.some(([x, y]) => (x === a && y === c) || (x === c && y === a))));
 });
 
 /* ---------------- UI ---------------- */
 let S, E, cords = [], pick = null, selCord = -1, rows = [], R = null, last = 0, clkAcc = 0, viewK = 1, J = [];
 const init = () => ({power: 0, sw: Array(12).fill(0), ck: CLKS.map(() => 0), t: 0, p1: 0, p2: 0, tb: {tb14: '7410', tb16: '74153'}, out: {}});
-const save = () => store.set('mhk-dlab2', {cords, e: E.id, rows, tb: S.tb});
+const save = () => XM ? XM.save() : window.__mhkExam ? 0 : store.set('mhk-dlab2', {cords, e: E.id, rows, tb: S.tb});
 const jackXY = id => J.find(j => j.id === id);
-const lab = id => { const j = jackXY(id); if (!j) return id; if (j.blk) { const b = BLOCKS.find(x => x.id === j.blk); return `${b.title.split(' ')[0]} ${j.lab}`; } return j.n || j.lab || id; };
+const BNAME = {jk1: 'J-K 1', jk2: 'J-K 2', not1: 'NOT 1', not2: 'NOT 2', d: 'D-FF', add: '7483', cmp: '7485', dec: '7442', enc: '74147', tb14: 'TEST-14', tb16: 'TEST-16', and: 'AND', or: 'OR', nand: 'NAND', nor: 'NOR', xor: 'XOR'};
+const lab = id => { const j = jackXY(id); if (!j) return id;
+  if (j.blk) { const b = BLOCKS.find(x => x.id === j.blk), ic = ICS[b.chip || S.tb[b.id]], sup = ic && (j.pin === ic.vcc ? 'VCC' : j.pin === ic.gnd ? 'GND' : '');
+    return `${BNAME[b.id] || b.title.split(' ')[0]} ${!b.chip ? `pin ${j.pin}${sup ? ` (${sup})` : ''}` : j.lab}`; }
+  return j.n === 'VCC' ? '+5 V' : j.n === 'GND' ? 'GND' : j.lab || id; };
+const chipName = b => { const c = b.chip || S.tb[b.id]; return !b.chip ? tx(`${c} (لوحة الاختبار ${b.id.slice(2)})`, `${c} (${b.id.slice(2)}-pin test board)`) : /^(not|jk)\d$/.test(b.id) ? `${c} (${BNAME[b.id]})` : c; };
 function autoCords(pairs) { return pairs.map(p => p.slice()); }
 function cordPath(a, b) { const A = jackXY(a), B = jackXY(b); if (!A || !B) return ''; const sag = 40 + Math.hypot(A.x - B.x, A.y - B.y) * .18; return `M${A.x} ${A.y} C ${A.x} ${A.y + sag}, ${B.x} ${B.y + sag}, ${B.x} ${B.y}`; }
 const CC = ['#d62f2f', '#1b1b1b', '#e6b400', '#2563eb', '#16a37a', '#8e44ad'];
@@ -395,35 +401,61 @@ function draw() {
   s += cords.map(([a, b], k) => [a, b].map(id => { const q = jackXY(id); return q ? `<circle cx="${q.x}" cy="${q.y}" r="7" fill="${CC[k % 6]}" stroke="#000" stroke-width="1.5" pointer-events="none"/>` : ''; }).join('')).join('');
   s += `<text x="994" y="1345" font-size="28" font-weight="700" text-anchor="middle" fill="#cfe9ff" stroke="#06131c" stroke-width="6" paint-order="stroke">Designed by Mohammed Hamzah Khudhur</text>`;
   $('dpanel').innerHTML = s;
-  const f = nets(J, cords), ok = E.w.map(([a, b]) => f(a) === f(b));
+  const f = nets(J, cords), shortNow = f('VCC') === f('GND'), ok = E.w.map(([a, b], k) => f(a) === f(b) && !(shortNow && k < (E.pw || 0)));
+  if (XM) { $('dstat').innerHTML = S.power && !XM.view ? `<span class="chip"><span dir="ltr">${E.ins.map(i => `${i}=${S.sw[+i.slice(1) - 1]}`).join(' ')} → ${E.outs.map(o => `${o}=${R ? R.val(o) ?? '·' : '·'}`).join(' ')}</span></span>` : ''; return; }
   $('dchk').innerHTML = E.w.map(([a, b], k) => `<li class="${ok[k] ? 'ok' : ''}">${ok[k] ? '✅' : '⬜'} <b dir="ltr">${lab(a)} ↔ ${lab(b)}</b></li>`).join('');
   $('dprog').textContent = `${ok.filter(Boolean).length}/${ok.length}`;
   const st = [];
   if (!S.power) st.push(tx('شغّل POWER لتعمل اللوحة. غيّر الأسلاك والقدرة مطفأة.', 'Switch POWER on to run the board. Change cords with the power off.'));
-  { const f2 = nets(J, cords), bad = [];
-    if (f2('VCC') === f2('GND')) st.push('⛔ ' + tx('قصر: +5 V موصول بالأرضي مباشرة. افصل هذا السلك.', 'Short: +5 V is patched straight to ground. Remove that cord.'));
-    BLOCKS.forEach(b => { const chip = b.chip || S.tb[b.id], ic = ICS[chip]; if (!ic || !cords.some(c => c.some(x => x.startsWith(b.id + '.') && +x.split('.')[1] !== ic.vcc && +x.split('.')[1] !== ic.gnd))) return;
-      const v = f2(b.id + '.' + ic.vcc) === f2('VCC'), g0 = f2(b.id + '.' + ic.gnd) === f2('GND');
-      if (!v || !g0) bad.push(tx(`${chip}: ${!v ? `الطرف ${ic.vcc} (VCC) بـ +5 V` : ''}${!v && !g0 ? ' و' : ''}${!g0 ? `الطرف ${ic.gnd} (GND) بالأرضي` : ''}`, `${chip}: ${!v ? `pin ${ic.vcc} (VCC) to +5 V` : ''}${!v && !g0 ? ' and ' : ''}${!g0 ? `pin ${ic.gnd} (GND) to ground` : ''}`)); });
-    if (bad.length) st.push('⚠️ ' + tx('شرائح بلا تغذية لا تعمل حتى توصلها: ', 'Unpowered chips do nothing until you patch them: ') + bad.join(tx('، ', '; '))); }
-  if (R && R.clash) st.push('⚠️ ' + tx('مخرجان موصولان معاً بقيمتين مختلفتين (تعارض).', 'Two outputs with different levels are tied together (clash).'));
+  { const f2 = nets(J, cords), bad = [], rev = [], P5 = '<bdi dir="ltr">+5 V</bdi>';
+    if (E.setup) Object.entries(E.setup).forEach(([id, c]) => { if (S.tb[id] !== c) st.push('⚠️ ' + tx(`هذه التجربة تحتاج ${c} في لوحة الاختبار ذات ${id.slice(2)} طرفاً، والموجود الآن ${S.tb[id]}. أطفئ POWER واضغط اسم الشريحة لتغييرها.`, `This experiment needs a ${c} in the ${id.slice(2)}-pin test board; it now holds a ${S.tb[id]}. Switch POWER off and tap the chip name to change it.`)); });
+    if (f2('VCC') === f2('GND')) st.push('⛔ ' + tx(`قصر: ${P5} والأرضي صارا موصولين معاً (مباشرةً أو عبر طرف شريحة). افصل السلك الذي ربطهما.`, `Short: ${P5} and ground are joined (directly or through a chip pin). Remove the cord that joins them.`));
+    else BLOCKS.forEach(b => { const chip = b.chip || S.tb[b.id], ic = ICS[chip]; if (!ic || !cords.some(c => c.some(x => x.startsWith(b.id + '.')))) return;
+      const pv = f2(b.id + '.' + ic.vcc), pg = f2(b.id + '.' + ic.gnd), v = pv === f2('VCC'), g0 = pg === f2('GND'), nm = chipName(b);
+      if (pv === f2('GND') || pg === f2('VCC')) rev.push(tx(`${nm}: الطرف ${ic.vcc} (VCC) إلى ${P5} والطرف ${ic.gnd} (GND) إلى الأرضي`, `${nm}: pin ${ic.vcc} (VCC) goes to ${P5} and pin ${ic.gnd} (GND) to ground`));
+      else if (!v || !g0) bad.push(tx(`${nm} – ${!v ? `الطرف ${ic.vcc} (VCC) بـ ${P5}` : ''}${!v && !g0 ? ' و' : ''}${!g0 ? `الطرف ${ic.gnd} (GND) بالأرضي` : ''}`, `${nm} – ${!v ? `pin ${ic.vcc} (VCC) to ${P5}` : ''}${!v && !g0 ? ' and ' : ''}${!g0 ? `pin ${ic.gnd} (GND) to ground` : ''}`)); });
+    if (rev.length) st.push('⛔ ' + tx('قطبية التغذية معكوسة. في المختبر هذا يُتلف الشريحة. الصحيح: ', 'Reversed supply. On the real board this ruins the chip. Correct: ') + rev.join(tx('، ', '; ')));
+    if (bad.length) st.push('⚠️ ' + tx('هذه الشرائح بلا تغذية فلا تعمل. صِل: ', 'No supply on these chips, so they do nothing. Patch: ') + bad.join(tx('، ', '; '))); }
+  if (R && R.clash && !R.short) st.push('⚠️ ' + tx('مخرجان موصولان معاً بقيمتين مختلفتين (تعارض).', 'Two outputs with different levels are tied together (clash).'));
   if (R && R.osc) st.push('⚠️ ' + tx('الدائرة تتذبذب ولا تستقر.', 'The circuit oscillates and does not settle.'));
   if (S.power) st.push(`<span dir="ltr">${E.ins.map(i => `${i}=${S.sw[+i.slice(1) - 1]}`).join(' ')} → ${E.outs.map(o => `${o}=${R ? R.val(o) ?? '·' : '·'}`).join(' ')}</span>`);
-  $('dstat').innerHTML = st.map(x => `<span class="chip">${x}</span>`).join('');
+  if (window.__mhkExam) st.splice(S.power ? 0 : 1);   // exam: no wiring or chip-supply hints
+  $('dstat').innerHTML = st.map(x => `<span class="chip${/^(⛔|⚠️)/.test(x) ? ' bad' : ''}">${x}</span>`).join('');
 }
 function table() {
-  const h = `<thead><tr><th>#</th>${E.ins.map(i => `<th>${i}</th>`).join('')}${E.outs.map(o => `<th>${o}</th>`).join('')}${E.fx ? `<th>${tx('النظري', 'Theory')}</th>` : ''}</tr></thead>`;
-  const b = rows.filter(r => r.e === E.id).map((r, k) => `<tr><td>${k + 1}</td>${r.i.map(v => `<td>${v}</td>`).join('')}${r.o.map(v => `<td>${v}</td>`).join('')}${E.fx ? `<td>${r.ok ? '✅' : '❌ ' + r.th.join('')}</td>` : ''}</tr>`).join('');
+  const h = `<thead><tr><th>#</th>${E.ins.map(i => `<th>${i}</th>`).join('')}${E.outs.map(o => `<th>${o}</th>`).join('')}${E.fx && !XM ? `<th>${tx('النظري', 'Theory')}</th>` : ''}</tr></thead>`;
+  const b = rows.filter(r => r.e === E.id).map((r, k) => `<tr><td>${k + 1}</td>${r.i.map(v => `<td>${v}</td>`).join('')}${r.o.map(v => `<td>${v}</td>`).join('')}${E.fx && !XM ? `<td>${r.ok ? '✅' : '❌ ' + r.th.join('')}</td>` : ''}</tr>`).join('');
   $('dtab').innerHTML = h + `<tbody>${b || `<tr><td colspan="${E.ins.length + E.outs.length + 2}">${tx('لا توجد قراءات بعد', 'No readings yet')}</td></tr>`}</tbody>`;
 }
 function record() {
   if (!S.power || !R) return;
   const i = E.ins.map(x => S.sw[+x.slice(1) - 1]), o = E.outs.map(x => (R.val(x) === 1 ? 1 : 0)), th = E.fx ? E.fx(i) : null;
-  rows.push({e: E.id, i, o, th, ok: th ? th.every((v, k) => v === o[k]) : true}); save(); table();
-  { const f = nets(J, cords), n = E.ins.length; window.dispatchEvent(new CustomEvent('lab-rec', {detail: {e: E.id, key: i.join('') + (E.fx ? '' : '/' + rows.length), wired: E.w.every(([a, b]) => f(a) === f(b)), ok: rows[rows.length - 1].ok, need: E.fx ? (n > 4 ? 8 : 1 << n) : 4}})); }
+  rows.push({e: E.id, i, o, th, ok: th ? th.every((v, k) => v === o[k]) : true}); save(); table(); if (XM) { snd('sw'); return XM.push(); }
+  { const f = nets(J, cords), n = E.ins.length; window.dispatchEvent(new CustomEvent('lab-rec', {detail: {e: E.id, key: i.join('') + (E.fx ? '' : '/' + rows.length), wired: f('VCC') !== f('GND') && E.w.every(([a, b]) => f(a) === f(b)), ok: rows[rows.length - 1].ok, need: E.fx ? (n > 4 ? 8 : 1 << n) : 4}})); }
   if (window.XLABR && !bulk) { const n = rows.filter(r => r.e === E.id).length; window.XLABR.onRecord(n); }
 }
+/* inside an exam (exam/sim.js): the student's own switches and lamps, and three points for the teacher:
+   [the circuit gives the right output for every input, the named ICs are used and supplied, truth table recorded] */
+function xmStart(d) {
+  const m = {}; E.ins.forEach((x, k) => { m[x] = XM.q.io.i[k]; }); E.outs.forEach((x, k) => { m[x] = XM.q.io.o[k]; });
+  E = Object.assign({}, E, {ins: E.ins.map(x => m[x]), outs: E.outs.map(x => m[x]), w: E.w.map(p => p.map(j => m[j] || j))});
+  if (d.sw) S.sw = d.sw.slice(); if (XM.view) S.power = 1;
+  XM.api = {rows: () => rows.length, answer: xmAnswer};
+}
+function xmAnswer() {
+  const f = nets(J, cords), chipOf = id => { const b = BLOCKS.find(x => x.id === id); return b && (b.chip || S.tb[id]); }, blk = w => [...new Set(w.flat().map(j => (/^(\w+)\.\d+$/.exec(j) || [])[1]).filter(Boolean))];
+  const fed = id => { const ic = ICS[chipOf(id)]; return ic && f('VCC') !== f('GND') && f(`${id}.${ic.vcc}`) === f('VCC') && f(`${id}.${ic.gnd}`) === f('GND'); };
+  const mine = blk(cords).filter(fed).map(chipOf), chips = [...new Set(blk(E.w).map(chipOf))].every(c => mine.includes(c)) ? 1 : 0;
+  // try every input on the student's own wiring
+  const n = E.ins.length, keep = {sw: S.sw.slice(), power: S.power, out: S.out}; let right = 0; S.power = 1;
+  for (let v = 0; v < (1 << n); v++) { const i = E.ins.map((x, k) => (v >> (n - 1 - k)) & 1); E.ins.forEach((x, k) => { S.sw[+x.slice(1) - 1] = i[k]; }); let r = evaluate(S, J, cords); r = evaluate(S, J, cords);
+    if (E.fx(i).every((t, k) => r.val(E.outs[k]) === t)) right++; }
+  S.sw = keep.sw; S.power = keep.power; S.out = keep.out; R = evaluate(S, J, cords);
+  const works = chips && right === 1 << n ? 1 : 0, seen = new Set(rows.filter(r => r.ok).map(r => r.i.join('')));
+  return {k: [works, chips, works ? Math.round(seen.size / (1 << n) * 100) / 100 : 0], cords, e: E.id, tb: S.tb, sw: S.sw, h: [...E.ins, ...E.outs], rows: rows.map(r => Object.assign({}, r, {x: [...r.i, ...r.o].join(' | ')}))};
+}
 function renderAll() {
+  if (XM) { table(); draw(); return; }
   $('dexp').innerHTML = EXPS.map(x => `<option value="${x.id}"${x === E ? ' selected' : ''}>${(L() ? x.t[1] : x.t[0])}</option>`).join('');
   $('dnote').innerHTML = bi(E.note[0], E.note[1]);
   $('dall').hidden = !E.fx || E.ins.length > 4;
@@ -439,39 +471,93 @@ function tick(now) {
   }
   R = evaluate(S, J, cords); draw(); requestAnimationFrame(tick);
 }
+
+/* ---------------- exam mode ----------------
+   A clean board: nothing from earlier visits, no experiment, auto-wiring, checklist, truth table, hints or
+   "correct cord" sounds, nothing saved. The task is on top. "Submit the answer" runs every combination of the
+   task's inputs on S1…Sn, reads L1…Lk (floating = 0) and sends the output columns ("0110-0001") to the exam. */
+function examMode(T) {
+  window.__mhkExam = 1; cords = []; rows = []; S = init(); J = jacksFor(S);
+  E = Object.assign({}, EXPS[0], {id: 'exam', w: [], pw: 0, ins: [], outs: [], fx: null, setup: null, note: ['', '']});
+  const css = document.createElement('style');
+  css.textContent = `body.dexam>*:not(main):not(.xlock):not(script):not(style),body.dexam main>*:not(#dl),body.dexam label:has(#dexp),body.dexam #dauto,body.dexam #dnote,body.dexam .mgrid,body.dexam #prelab,body.dexam a{display:none!important}
+  body.dexam main{padding-top:6px}.xtask{position:sticky;top:0;z-index:20;background:#0f2633;color:#e6f3fb;border:1px solid #1f5068;border-radius:14px;padding:10px 12px;margin:0 0 8px;line-height:1.8}
+  .xtask button{font:inherit;font-weight:700;min-height:40px;padding:0 16px;border-radius:10px;border:0;background:#1f7a4d;color:#fff;cursor:pointer}.xlock{position:fixed;inset:0;z-index:99;background:rgba(8,20,28,.82);color:#fff;display:grid;place-items:center;font-size:22px;text-align:center;padding:20px}`;
+  document.head.appendChild(css); document.body.classList.add('dexam');
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  $('dl').insertAdjacentHTML('afterbegin', `<div class="xtask" dir="rtl"><b>📝 ${tx('مهمة الامتحان', 'Exam task')}:</b> ${xesc(T.ar)}.replace(/([A-Za-z0-9][A-Za-z0-9 .,+−\-×\/·'⊕()=<>Ωµ\[\]]*[A-Za-z0-9\])'Ωµ]|[A-Za-z0-9])/g, '<bdi dir="ltr">$1</bdi>')}
+    <div style="margin-top:6px"><button type="button" id="xsend">✅ ${tx('تسليم الجواب', 'Submit the answer')}</button></div></div>`);
+  addEventListener('blur', () => { try { parent.postMessage({t: 'mhk-sim-blur'}, location.origin); } catch (e) {} });
+  // only the basic gate blocks may be used (no MSI blocks, test boards, flip-flops or clocks); a clash, oscillation,
+  // short or an undefined LED level in any input combination makes the answer invalid ("x")
+  const GATES = new Set(['and', 'nand', 'nor', 'or', 'xor', 'not1', 'not2']);
+  const allowed = () => cords.every(c => c.every(id => { const b = id.split('.')[0]; return !id.includes('.') ? /^(S\d+|L\d+|V\d+|G\d+|VCC|GND|PRB)$/.test(id) : GATES.has(b); }));
+  const check = () => {
+    if (!S.power) return null;
+    if (!allowed()) return 'x';
+    const keep = S.sw.slice(), n = T.n || 2, k = T.k || 1, cols = Array(k).fill(''); let bad = 0;
+    for (let v = 0; v < (1 << n); v++) {
+      for (let i = 0; i < n; i++) S.sw[i] = (v >> (n - 1 - i)) & 1;
+      const r = evaluate(S, J, cords);
+      if (r.clash || r.osc || r.short) bad = 1;
+      for (let j = 0; j < k; j++) { const x = r.val('L' + (j + 1)); if (x === 'X') bad = 1; cols[j] += x === 1 ? '1' : '0'; }
+    }
+    S.sw = keep; R = evaluate(S, J, cords);
+    return bad ? 'x' : cols.join('-');
+  };
+  let sent = 0;
+  const send = v => { if (sent) return; sent = 1; $('xsend').disabled = true;
+    try { parent.postMessage({t: 'mhk-sim', id: T.id, v}, location.origin); } catch (e) {}
+    document.body.insertAdjacentHTML('beforeend', `<div class="xlock">🔒 ${tx('سُلِّم الجواب وقُفل المحاكي.', 'Answer submitted; the simulator is locked.')}</div>`); };
+  // the exam page asks for the answer when the question's time runs out
+  addEventListener('message', e => { if (e.source === parent && e.origin === location.origin && e.data && e.data.t === 'mhk-sim-collect') send(check()); });
+  $('xsend').onclick = () => {
+    if (sent) return;
+    const v = check();
+    window.LABASK.yes(v == null ? tx('اللوحة مطفأة (POWER)، فلا يمكن فحص الدائرة. تسليم المهمة دون جواب؟', 'The board is off (POWER), so the circuit cannot be checked. Submit without an answer?')
+      : v === 'x' ? tx('الدائرة لا تطابق شروط المهمة (استعمل بوابات اللوحة الأساسية فقط، بلا تعارض بين المخارج). إن سلّمت الآن يُحسب الجواب خاطئاً. تسليم؟', 'The circuit does not meet the task rules (basic gate blocks only, no clashing outputs). Submitting now counts as wrong. Submit?')
+      : tx('ستُفحص دائرتك الآن لكل تراكيب المداخل ويُسلَّم الجواب، ولا يمكن تعديله بعد التسليم. متابعة؟', 'Your circuit will be checked for every input combination and submitted; it cannot be changed afterwards. Go on?'), () => send(v));
+  };
+}
 document.addEventListener('DOMContentLoaded', () => {
   if (!$('dpanel')) return;
-  S = init(); const d = store.get('mhk-dlab2', {}); E = EXPS.find(x => x.id === d.e) || EXPS[0]; rows = d.rows || []; if (d.tb) S.tb = d.tb;
+  if (/[?&]exam=1/.test(location.search) && window.parent === window) { $('dl').innerHTML = `<p class="note" style="font-size:18px">${tx('هذه مهمة امتحان: تُؤدّى من شاشة الامتحان فقط.', 'This is an exam task: it is done from the exam screen only.')}</p>`; return; }
+  S = init(); const d = XM ? XM.state : store.get('mhk-dlab2', {}); E = EXPS.find(x => x.id === (XM ? XM.q.e : d.e)) || EXPS[0]; rows = d.rows || []; if (d.tb) S.tb = d.tb;
   J = jacksFor(S); cords = (d.cords || []).filter(([a, b]) => jackXY(a) && jackXY(b));
-  const qe = new URLSearchParams(location.search).get('e'); if (qe && EXPS.find(x => x.id === qe)) E = EXPS.find(x => x.id === qe);
+  const qe = !XM && new URLSearchParams(location.search).get('e'); if (qe && EXPS.find(x => x.id === qe)) E = EXPS.find(x => x.id === qe);
+  // exam mode (الامتحان الأونلاين المدمج بالمحاكي): opened inside the exam page with ?exam=1&task=…
+  { const XQ = new URLSearchParams(location.search); let XT = null; try { XT = XQ.get('exam') && window.parent !== window ? JSON.parse(decodeURIComponent(escape(atob(XQ.get('task') || '')))) : null; } catch (e) {} if (XT) examMode(XT); }
   const warn = () => { snd('warn'); $('dstat').insertAdjacentHTML('afterbegin', `<span class="chip bad">🔒 ${tx('أطفئ POWER قبل تغيير الأسلاك أو الشرائح', 'Switch POWER off before changing cords or chips')}</span>`); };
   $('dpanel').addEventListener('pointerdown', e => {
     const t = e.target;
     if (t.closest('.pwr')) { S.power = S.power ? 0 : 1; snd(S.power ? 'pwrOn' : 'pwrOff'); if (!S.power) { Object.keys(FFST).forEach(k => delete FFST[k]); S.out = {}; } return; }
     const sw = t.closest('.sw'); if (sw) { S.sw[+sw.dataset.s] ^= 1; snd(S.sw[+sw.dataset.s] ? 'sw1' : 'sw0'); return; }
     const pb = t.closest('.pbtn'); if (pb) { const k = pb.dataset.p; S[k] = 1; snd('btnDn'); const up = () => { S[k] = 0; snd('btnUp'); window.removeEventListener('pointerup', up); }; window.addEventListener('pointerup', up); return; }
-    const tb = t.closest('.tbsel'); if (tb) { if (S.power) return warn(); const L2 = TB[tb.dataset.tb], i = L2.indexOf(S.tb[tb.dataset.tb]); S.tb[tb.dataset.tb] = L2[(i + 1) % L2.length]; snd('chip'); delete FFST[tb.dataset.tb]; J = jacksFor(S); cords = cords.filter(([a, b]) => jackXY(a) && jackXY(b)); save(); draw(); return; }
+    const tb = t.closest('.tbsel'); if (tb) { if (S.power) return warn(); const L2 = TB[tb.dataset.tb], i = L2.indexOf(S.tb[tb.dataset.tb]), was = ICS[S.tb[tb.dataset.tb]]; S.tb[tb.dataset.tb] = L2[(i + 1) % L2.length];
+      // the old chip's supply cords would land on the new chip's inputs: they come off with the chip
+      if (was) { const old = [`${tb.dataset.tb}.${was.vcc}`, `${tb.dataset.tb}.${was.gnd}`]; cords = cords.filter(c => !c.some(x => old.includes(x))); } snd('chip'); delete FFST[tb.dataset.tb]; J = jacksFor(S); cords = cords.filter(([a, b]) => jackXY(a) && jackXY(b)); save(); draw(); return; }
     const cd = t.closest('.dcord'); if (cd) { selCord = +cd.dataset.k; pick = null; $('ddel').hidden = false; return; }
     const j = t.closest('.dj'); if (!j) { pick = null; selCord = -1; $('ddel').hidden = true; return; }
     if (S.power) return warn();
     const id = j.dataset.j; if (!pick) { pick = id; snd('pick'); return; }
     if (pick !== id) { const f0 = nets(J, cords), b0 = E.w.filter(([a, c]) => f0(a) === f0(c)).length; cords.push([pick, id]); save();
-      const f1 = nets(J, cords), b1 = E.w.filter(([a, c]) => f1(a) === f1(c)).length; snd(b1 === E.w.length && b1 > b0 ? 'done' : b1 > b0 ? 'ok' : 'plug'); } pick = null;
+      const f1 = nets(J, cords), b1 = E.w.filter(([a, c]) => f1(a) === f1(c)).length; snd(XM ? 'plug' : b1 === E.w.length && b1 > b0 ? 'done' : b1 > b0 ? 'ok' : 'plug'); } pick = null;
   });
   $('ddel').onclick = () => { if (S.power) return warn(); if (selCord >= 0) { cords.splice(selCord, 1); snd('unplug'); selCord = -1; $('ddel').hidden = true; save(); } };
-  $('dexp').onchange = e => { E = EXPS.find(x => x.id === e.target.value); save(); renderAll(); if (window.XLABR) window.XLABR.onExp(); };
-  $('dauto').onclick = () => { if (S.power) return warn(); window.dispatchEvent(new Event('lab-help')); if (E.setup) Object.assign(S.tb, E.setup); Object.keys(FFST).forEach(k => delete FFST[k]); J = jacksFor(S); cords = autoCords(E.w); snd('plug'); setTimeout(() => snd('plug'), 90); save(); renderAll(); };
-  $('dclear').onclick = () => { if (S.power) return warn(); if (cords.length && !confirm(tx('إزالة كل الأسلاك؟', 'Remove all cords?'))) return; cords = []; window.dispatchEvent(new Event('lab-clear')); snd('unplug'); save(); draw(); };
+  if (!XM) $('dexp').onchange = e => { E = EXPS.find(x => x.id === e.target.value); save(); renderAll(); if (window.XLABR) window.XLABR.onExp(); };
+  if (!XM) $('dauto').onclick = () => { if (S.power) return warn(); window.dispatchEvent(new Event('lab-help')); if (E.setup) Object.assign(S.tb, E.setup); Object.keys(FFST).forEach(k => delete FFST[k]); J = jacksFor(S); cords = autoCords(E.w); snd('plug'); setTimeout(() => snd('plug'), 90); save(); renderAll(); };
+  $('dclear').onclick = () => { if (S.power) return warn(); if (window.__mhkExam) return cords.length && window.LABASK.yes(tx('إزالة كل الأسلاك؟', 'Remove all cords?'), () => { cords = []; snd('unplug'); draw(); }); if (cords.length && !confirm(tx('إزالة كل الأسلاك؟', 'Remove all cords?'))) return; cords = []; window.dispatchEvent(new Event('lab-clear')); snd('unplug'); save(); draw(); };
   $('drec').onclick = record;
-  $('dall').onclick = () => { if (!S.power) return; const n = E.ins.length, keep = S.sw.slice(); bulk = true; for (let v = 0; v < (1 << n); v++) { E.ins.forEach((x, k) => { S.sw[+x.slice(1) - 1] = (v >> (n - 1 - k)) & 1; }); R = evaluate(S, J, cords); R = evaluate(S, J, cords); record(); } bulk = false; S.sw = keep; R = evaluate(S, J, cords); draw(); if (window.XLABR) window.XLABR.snapAs(['جدول الصدق لكل الحالات', 'Truth table for all combinations']); };
+  if (!XM) $('dall').onclick = () => { if (!S.power) return; const n = E.ins.length, keep = S.sw.slice(); bulk = true; for (let v = 0; v < (1 << n); v++) { E.ins.forEach((x, k) => { S.sw[+x.slice(1) - 1] = (v >> (n - 1 - k)) & 1; }); R = evaluate(S, J, cords); R = evaluate(S, J, cords); record(); } bulk = false; S.sw = keep; R = evaluate(S, J, cords); draw(); if (window.XLABR) window.XLABR.snapAs(['جدول الصدق لكل الحالات', 'Truth table for all combinations']); };
   $('drst').onclick = () => { rows = rows.filter(r => r.e !== E.id); save(); table(); if (window.XLABR) window.XLABR.onClear(); };
-  $('dcsv').onclick = () => { if (window.XLABR) return window.XLABR.excel(); const R2 = rows.filter(r => r.e === E.id), csv = [[...E.ins, ...E.outs, 'theory'].join(',')].concat(R2.map(r => [...r.i, ...r.o, r.th ? r.th.join('') : ''].join(','))).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], {type: 'text/csv'})); a.download = 'del003-' + E.id + '.csv'; a.click(); };
+  if (!XM) $('dcsv').onclick = () => { if (window.XLABR) return window.XLABR.excel(); const R2 = rows.filter(r => r.e === E.id), csv = [[...E.ins, ...E.outs, 'theory'].join(',')].concat(R2.map(r => [...r.i, ...r.o, r.th ? r.th.join('') : ''].join(','))).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], {type: 'text/csv'})); a.download = 'del003-' + E.id + '.csv'; a.click(); };
   const sb = () => { $('dsnd').innerHTML = (SND.on ? '🔊 ' : '🔇 ') + bi('الصوت', 'Sound'); }; sb();
   $('dsnd').onclick = () => { SND.on = SND.on ? 0 : 1; store.set('mhk-dlab-snd', SND.on); if (SND.on) { sndInit(); if (S.power) humStart(); snd('sw'); } else humStop(); sb(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) humStop(); else if (S.power && SND.on && SND.ac) humStart(); });
   $('dzin').onclick = () => { viewK = Math.min(2.5, viewK * 1.25); $('dpanel').style.width = (100 * viewK) + '%'; };
   $('dzout').onclick = () => { viewK = Math.max(1, viewK / 1.25); $('dpanel').style.width = (100 * viewK) + '%'; };
   new MutationObserver(renderAll).observe(document.documentElement, {attributes: true, attributeFilter: ['data-lang']});
+  if (XM) xmStart(d);
   renderAll(); requestAnimationFrame(tick);
 });
 
@@ -504,8 +590,7 @@ function logicOf(E) {
   [...used].filter(j => !pinOf(j)).sort((a, c) => a.localeCompare(c, 'en', {numeric: true})).forEach(j => {
     const k = net(j); if (seen[j]) return; seen[j] = 1;
     if (isOut(j)) outs.push({net: k, label: j === 'PRB' ? 'PROBE' : j});
-    else if (/^V\d+$/.test(j)) ins.push({net: k, label: '1 (VCC)'});
-    else if (/^G\d+$/.test(j)) ins.push({net: k, label: '0 (GND)'});
+    else if (/^[VG]\d+$/.test(j)) { const c = j[0] === 'V' ? '1 (VCC)' : '0 (GND)'; if (!ins.some(x => x.label === c && x.net === k)) ins.push({net: k, label: c}); }
     else if (!/^(VCC|GND)$/.test(j)) ins.push({net: k, label: j});
   });
   // a net driven only by VCC/GND shows as a constant input
@@ -519,9 +604,9 @@ let bulk = false;
 if (window.XLABR) window.XLABR.use({
   id: 'del003', eid: () => E.id, idx: () => EXPS.indexOf(E) + 1, title: () => E.t,
   aim: () => [`التحقق عملياً من عمل «${E.t[0]}» على جهاز التدريب DEL 003، وبناء جدول الصدق ومقارنته بالجدول النظري.`, `Check "${E.t[1]}" on the DEL 003 trainer, build its truth table and compare it with the theoretical table.`],
-  theory: () => [`${E.note[0]} المستوى المنطقي 1 في TTL يعني جهداً قرب 5 V، و0 يعني جهداً قرب 0 V، والمدخل غير الموصول يُقرأ 1.`, `${E.note[1]} In TTL a logic 1 is near 5 V and a 0 near 0 V; an unconnected input reads 1.`],
-  steps: () => [['أطفئ POWER واختر الشرائح المطلوبة على لوحة الاختبار إن وجدت.', 'Switch POWER off and fit the chips the experiment needs on the test board.']]
-    .concat(E.w.map(([a, b]) => [`وصّل ${lab(a)} ← ${lab(b)}`, `Connect ${lab(a)} → ${lab(b)}`]))
+  theory: () => [`${E.note[0]} المستوى المنطقي 1 في TTL يعني جهداً قرب 5 V، و0 يعني جهداً قرب 0 V، والمدخل غير الموصول يُقرأ 1. ولا تعمل أي شريحة حتى يوصل طرف VCC فيها بـ +5 V وطرف GND بالأرضي.`, `${E.note[1]} In TTL a logic 1 is near 5 V and a 0 near 0 V; an unconnected input reads 1. No chip works until its VCC pin is patched to +5 V and its GND pin to ground.`],
+  steps: () => [E.setup ? [`أطفئ POWER وضع ${Object.entries(E.setup).map(([id, c]) => `${c} في لوحة الاختبار ذات ${id.slice(2)} طرفاً`).join(' و')}.`, `Switch POWER off and fit ${Object.entries(E.setup).map(([id, c]) => `a ${c} in the ${id.slice(2)}-pin test board`).join(' and ')}.`] : ['أطفئ POWER قبل التوصيل.', 'Switch POWER off before wiring.']]
+    .concat(E.w.map(([a, b], k) => k < (E.pw || 0) ? [`صِل تغذية الشريحة: ${lab(a)} ← ${lab(b)}`, `Supply the chip: ${lab(a)} → ${lab(b)}`] : [`وصّل ${lab(a)} ← ${lab(b)}`, `Connect ${lab(a)} → ${lab(b)}`]))
     .concat([['شغّل POWER.', 'Switch POWER on.'], E.ins.length ? [`غيّر المفاتيح ${E.ins.join('، ')} لكل التركيبات، وسجّل حالة المخارج ${E.outs.join('، ')} بعد كل تغيير (أو اضغط «كل الحالات»).`, `Set switches ${E.ins.join(', ')} through every combination and record outputs ${E.outs.join(', ')} each time (or press All combinations).`] : ['راقب المخارج مع نبضات الساعة وسجّل الحالات.', 'Watch the outputs with the clock and record the states.'], ['قارن الجدول العملي بالنظري.', 'Compare the measured table with theory.']]),
   conn: () => E.w.map(([a, b]) => `${lab(a)} ↔ ${lab(b)}`),
   circuit: () => logicOf(E),
@@ -530,5 +615,5 @@ if (window.XLABR) window.XLABR.use({
   tasks: () => [...document.querySelectorAll('#dchk li')].map(li => ({ok: li.classList.contains('ok'), t: li.textContent.replace(/^\s*\S+\s*/, '')})),
   parts: () => [$('dpanel')]
 });
-window.DLAB = {logicOf, SND,EXPS, BLOCKS, evaluate, jacksFor, nets, get S() { return S; }, get R() { return R; }, get cords() { return cords; }, set cords(v) { cords = v; save(); }};
+if (!XM) window.DLAB = {logicOf, SND,EXPS, BLOCKS, evaluate, jacksFor, nets, get S() { return S; }, get R() { return R; }, get cords() { return cords; }, set cords(v) { cords = v; save(); }};
 })();

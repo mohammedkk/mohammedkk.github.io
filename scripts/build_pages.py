@@ -172,7 +172,7 @@ def sync_sitenav():
         t2 = re.sub(r"/assets/account\.js\?v=\w+", "/assets/account.js?v=" + ver("assets/account.js"), t2)
         if t2 != t: hp.write_text(t2, encoding="utf-8")
     # exam pages: every /exam/*.js they load carries its version, so the installed app gets a change at once
-    for f in ["exam/index.html", "exam/me.html", "exam/teacher.html", "exam/attendance.html", "exam/devices.html"]:
+    for f in ["exam/index.html", "exam/me.html", "exam/teacher.html", "exam/attendance.html", "exam/devices.html", "exam/safety.html", "exam/sim.html", "exam/booking.html"]:
         p = ROOT / f
         if not p.exists(): continue
         t = p.read_text(encoding="utf-8")
@@ -180,6 +180,7 @@ def sync_sitenav():
         t2 = re.sub(r'href="/exam/exam\.css(?:\?v=\w+)?"', 'href="/exam/exam.css?v=' + ver("exam/exam.css") + '"', t2)
         t2 = re.sub(r"/assets/alerts\.js\?v=\w+", "/assets/alerts.js?v=" + ver("assets/alerts.js"), t2)
         t2 = re.sub(r"/assets/bell\.js\?v=\w+", "/assets/bell.js?v=" + ver("assets/bell.js"), t2)
+        if f == "exam/sim.html": t2 = re.sub(r'src="/assets/([\w-]+\.js)(?:\?v=\w+)?"', lambda m: 'src="/assets/' + m.group(1) + "?v=" + ver("assets/" + m.group(1)) + '"', t2)
         if t2 != t: p.write_text(t2, encoding="utf-8")
     ix0 = ROOT / "index.html"; t = ix0.read_text(encoding="utf-8")
     t2 = re.sub(r"/assets/challenges\.js\?v=\w+", "/assets/challenges.js?v=" + ver("assets/challenges.js"), t)
@@ -624,8 +625,8 @@ def app_page():
 <button class="instb tbtn" type="button" hidden>📲 {bi('ثبّت التطبيق', 'Install the app')}</button>
 <ol id="ios-steps" hidden style="margin:10px 0 0;padding-inline-start:20px;line-height:2">
 <li>{bi('افتح الموقع في Safari.', 'Open the site in Safari.')}</li>
-<li>{bi('اضغط زر المشاركة ⬆️ أسفل الشاشة.', 'Tap the Share button ⬆️.')}</li>
-<li>{bi('اختر «إضافة إلى الشاشة الرئيسية».', 'Choose “Add to Home Screen”.')}</li>
+<li>{bi('اضغط زر المشاركة ⬆️ أسفل الشاشة (في iOS 26: اضغط «⋯» ثم «مشاركة»).', 'Tap the Share button ⬆️ (on iOS 26: tap “⋯”, then “Share”).')}</li>
+<li>{bi('اختر «إضافة إلى الشاشة الرئيسية» (إن لم تجده: «عرض المزيد»).', 'Choose “Add to Home Screen” (if missing: “View More”).')}</li>
 <li>{bi('اضغط «إضافة». ستظهر أيقونة البوابة مع تطبيقاتك.', 'Tap “Add”. The hub icon appears with your apps.')}</li></ol></div>
 <div class="card" style="margin-top:16px" id="pc"><h2 style="margin-top:0">💻 {bi('على الحاسبة (Windows أو Mac)', 'On a computer (Windows or Mac)')}</h2>
 <ol style="margin:0;padding-inline-start:20px;line-height:2">
@@ -891,7 +892,7 @@ def del003_page():
 
 def write_sw(teach):
     arts = load_articles()
-    pages = ["/", "/team/", "/challenges/", "/writing/", "/exam/", "/exam/teacher.html", "/exam/me.html", "/exam/attendance.html", "/exam/devices.html", "/vlab/", "/vlab/machines/", "/vlab/comm/", "/vlab/del003/", "/vlab/net/", "/vlab/fund/"] + [f"/vlab/{x[0]}/" for x in XLABS if x[1]] + ["/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
+    pages = ["/", "/team/", "/challenges/", "/writing/", "/exam/", "/exam/teacher.html", "/exam/me.html", "/exam/attendance.html", "/exam/devices.html", "/exam/safety.html", "/exam/booking.html", "/vlab/", "/vlab/machines/", "/vlab/comm/", "/vlab/del003/", "/vlab/net/", "/vlab/fund/"] + [f"/vlab/{x[0]}/" for x in XLABS if x[1]] + ["/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
     assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/bell.js?v={ver('assets/bell.js')}", f"/assets/alerts.js?v={ver('assets/alerts.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", f"/assets/sitenav.js?v={ver('assets/sitenav.js')}", f"/assets/challenges.js?v={ver('assets/challenges.js')}", "/assets/challenges.json", f"/assets/writing-guide.js?v={ver('assets/writing-guide.js')}", f"/assets/vlab-engine.js?v={ver('assets/vlab-engine.js')}", f"/assets/vlab-logic.js?v={ver('assets/vlab-logic.js')}", f"/assets/mlab.js?v={ver('assets/mlab.js')}", f"/assets/clab.js?v={ver('assets/clab.js')}", f"/assets/dlab.js?v={ver('assets/dlab.js')}", f"/assets/flab.js?v={ver('assets/flab.js')}", f"/assets/nlab.js?v={ver('assets/nlab.js')}", f"/assets/xlab-core.js?v={ver('assets/xlab-core.js')}", f"/assets/xlab-report.js?v={ver('assets/xlab-report.js')}", f"/assets/schem.js?v={ver('assets/schem.js')}"] + [f"/assets/{x[1]}.js?v={ver('assets/' + x[1] + '.js')}" for x in XLABS if x[1]] + [
               f"/assets/search-index.json?v={ver('assets/search-index.json')}", "/manifest.webmanifest",
               "/icons/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/icons/qr-android.svg", "/icons/qr-ios.svg", FONT_CSS] + FB_SDK
@@ -900,7 +901,7 @@ def write_sw(teach):
     imgs += [u for u in ("/icons/favicon-48.png",) if (ROOT / u.lstrip("/")).exists()]
     assets += imgs
     # exam system: scripts, QR libraries and the encrypted question packs (questions only, no answers)
-    assets += ["/assets/alerts.js", "/exam/exam.css", "/exam/exam-core.js", "/exam/exam-fb.js", "/exam/me.js", "/exam/profile-lists.js", "/exam/profile.js", "/exam/teacher-ui.js", "/exam/owner-live.js", "/exam/student.js", "/exam/teacher.js", "/exam/lib/qrcode.min.js", "/exam/lib/jsQR.min.js"]
+    assets += ["/assets/alerts.js", "/exam/exam.css", "/exam/exam-core.js", "/exam/simtasks.js", "/exam/sim.js", "/exam/exam-fb.js", "/exam/me.js", "/exam/profile-lists.js", "/exam/profile.js", "/exam/teacher-ui.js", "/exam/owner-live.js", "/exam/student.js", "/exam/teacher.js", "/exam/lib/qrcode.min.js", "/exam/lib/jsQR.min.js"]
     assets += sorted("/" + str(q.relative_to(ROOT)).replace("\\", "/") for q in (ROOT / "exam" / "banks").glob("*.pack.json"))
     if (ROOT / "hub" / "index.html").exists():
         pages.append("/hub/")

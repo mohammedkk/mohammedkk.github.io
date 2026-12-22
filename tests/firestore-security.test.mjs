@@ -194,3 +194,80 @@ test('Site: an accepted phone check follows the confirmed email to an account ma
   const unconfirmed=site.authenticatedContext('fake',{...identity('fake',em),email_verified:false}).firestore();
   await assertFails(mine(unconfirmed,em));
 });
+
+test('Exam: attempts validate server timestamps, unique paper IDs, and safe photos',async()=>{
+  const sid='syntheticRunning',uid='examlearner',em=uid+'@example.test';
+  await exam.withSecurityRulesDisabled(async c=>{
+    const db=c.firestore();
+    await setDoc(doc(db,'approved/'+em),{by:ownerEmail});
+    await setDoc(doc(db,'exams/'+sid),{ownerEmail,owner:'developer',status:'running',startAt:Timestamp.fromMillis(Date.now()-30000),dur:10,bank:'synthetic',classId:'',groupId:''});
+  });
+  const db=dbFor(exam,uid),path='exams/'+sid+'/att/'+uid;
+  const attempt={uid,name:'Synthetic Student',stage:'1',joined:serverTimestamp(),ans:{},exits:0,done:false};
+  await assertFails(setDoc(doc(db,path),{...attempt,joined:Timestamp.fromMillis(0)}));
+  await assertFails(setDoc(doc(db,path),{...attempt,ans:[]}));
+  await assertSucceeds(setDoc(doc(db,path),attempt));
+  await assertFails(updateDoc(doc(db,path),{ids:['q1','q1']}));
+  await assertFails(updateDoc(doc(db,path),{ids:{q1:1}}));
+  await assertFails(updateDoc(doc(db,path),{forced:'untrusted'}));
+  await assertFails(updateDoc(doc(db,path),{photo:'not boolean'}));
+  await assertSucceeds(updateDoc(doc(db,path),{ids:['q1','q2'],started:serverTimestamp()}));
+  const photoPath='exams/'+sid+'/photo/'+uid;
+  await assertFails(setDoc(doc(db,photoPath),{img:'not an image',at:serverTimestamp()}));
+  await assertFails(setDoc(doc(db,photoPath),{img:'data:image/jpeg;base64,AAA" invalid',at:serverTimestamp()}));
+  await assertSucceeds(setDoc(doc(db,photoPath),{img:'data:image/jpeg;base64,AQID',at:serverTimestamp()}));
+  await assertSucceeds(updateDoc(doc(db,path),{done:true,doneAt:serverTimestamp(),ans:{q1:1},ids:['q1','q2']}));
+  await assertFails(updateDoc(doc(db,path),{ans:{q1:2}}));
+});
+test('Exam: hybrid submissions cannot be replaced or sent as another account',async()=>{
+  const sid='syntheticHybrid',uid='hybridlearner',em=uid+'@example.test';
+  await exam.withSecurityRulesDisabled(async c=>{
+    const db=c.firestore();
+    await setDoc(doc(db,'approved/'+em),{by:ownerEmail});
+    await setDoc(doc(db,'exams/'+sid),{ownerEmail,owner:'developer',status:'hybrid',classId:'',groupId:'',bank:'synthetic'});
+  });
+  const db=dbFor(exam,uid),p='exams/'+sid+'/sub/'+uid;
+  await assertFails(setDoc(doc(db,p),{p:'not a result',at:serverTimestamp()}));
+  await assertFails(setDoc(doc(db,'exams/'+sid+'/sub/other'),{p:'EXR1:ABC',at:serverTimestamp()}));
+  await assertSucceeds(setDoc(doc(db,p),{p:'EXR1:ABC',at:serverTimestamp()}));
+  await assertSucceeds(setDoc(doc(db,p),{p:'EXR1:ABC',at:serverTimestamp()}));
+  await assertFails(setDoc(doc(db,p),{p:'EXR1:DEF',at:serverTimestamp()}));
+});
+test('Exam: profile photos accept only raster data, not injected HTML or remote URLs',async()=>{
+  const db=dbFor(exam,'photoeligible'),p='profiles/photoeligible',base=profile('photoeligible@example.test');
+  await assertFails(setDoc(doc(db,p),{...base,photo:'data:image/jpeg;base64,AAA" invalid'}));
+  await assertFails(setDoc(doc(db,p),{...base,photo:'https://example.test/avatar'}));
+  await assertSucceeds(setDoc(doc(db,p),{...base,photo:'data:image/jpeg;base64,AQID'}));
+});
+test('Verification requests: open to a plain user, closed to a verified student or teacher',async()=>{
+  await exam.withSecurityRulesDisabled(async c=>{const db=c.firestore();
+    await setDoc(doc(db,'approved/vstu@example.test'),{name:'Synthetic'});await setDoc(doc(db,'teachers/vtch@example.test'),{name:'Synthetic',banks:[]});
+    await setDoc(doc(db,'studentRequests/vstu@example.test'),{email:'vstu@example.test',status:'pending',to:''});});
+  const s=em=>({email:em,status:'pending',to:''}),t=em=>({email:em,status:'pending'});
+  await assertSucceeds(setDoc(doc(dbFor(exam,'plain'),'studentRequests/plain@example.test'),s('plain@example.test')));
+  await assertSucceeds(setDoc(doc(dbFor(exam,'plain'),'teacherRequests/plain@example.test'),t('plain@example.test')));
+  for(const u of ['vstu','vtch']){const em=u+'@example.test',db=dbFor(exam,u);
+    await assertFails(setDoc(doc(db,'studentRequests/'+em),s(em)));
+    await assertFails(setDoc(doc(db,'teacherRequests/'+em),t(em)));}
+  await assertSucceeds(updateDoc(doc(dbFor(exam,'developer',ownerEmail),'studentRequests/vstu@example.test'),{status:'approved'}));
+});
+
+test('Automatic verification: only while switched on, only complete, teachers only with a university email',async()=>{
+  const set=(stu,tch,ms=864e5)=>exam.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'settings/verify'),{stu:{on:stu,until:Timestamp.fromMillis(Date.now()+ms)},tch:{on:tch,until:Timestamp.fromMillis(Date.now()+ms)}}));
+  const S={name:'علي حسن كاظم',univ:'جامعة واسط',college:'الهندسة',dept:'الكهرباء',spec:'قدرة',stage:'الثانية',section:'أ',shift:'صباحي'};
+  const D={name:'علي حسن كاظم',title:'مدرس',inst:'جامعة واسط',college:'الهندسة',dept:'الكهرباء',spec:'قدرة',examSubj:'القياسات'};
+  const stu=(u,x={})=>{const em=u+'@example.test',db=dbFor(exam,u),b=writeBatch(db),r={...S,...x};b.set(doc(db,'studentRequests/'+em),{...r,email:em,status:'auto',to:'',at:serverTimestamp()});b.set(doc(db,'approved/'+em),{...r,by:'auto',via:'auto',at:serverTimestamp()});return b.commit();};
+  const tch=(u,em,x={},banks=[])=>{const db=dbFor(exam,u,em),b=writeBatch(db),r={...D,...x};b.set(doc(db,'teacherRequests/'+em),{...r,email:em,status:'auto',at:serverTimestamp()});b.set(doc(db,'teachers/'+em),{...r,banks,by:'auto',via:'auto',at:serverTimestamp()});b.set(doc(db,'teacherDir/'+em),r);return b.commit();};
+  await assertFails(stu('au0'));
+  await set(false,false);await assertFails(stu('au1'));await assertFails(tch('at1','at1@uni.edu.iq'));
+  await set(true,true,-1000);await assertFails(stu('au2'));
+  await set(true,true);
+  await assertFails(stu('au3',{name:'علي'}));await assertFails(stu('au3',{stage:'x'}));await assertFails(stu('au3',{dept:''}));
+  await assertSucceeds(stu('au3'));
+  await assertFails(setDoc(doc(dbFor(exam,'au4'),'approved/au4@example.test'),{...S,by:'auto',via:'auto',at:serverTimestamp()}));
+  await assertFails(tch('at2','at2@gmail.com'));await assertFails(tch('at3','at3@std.uni.edu.iq'));await assertFails(tch('at4','at4@uni.edu.iq',{},['bank1']));
+  await assertSucceeds(tch('at5','at5@uni.edu.iq'));
+  await assertFails(tch('au3','au3@example.test'));
+  await assertFails(setDoc(doc(dbFor(exam,'au5'),'settings/verify'),{stu:{on:true}}));
+  await assertSucceeds(setDoc(doc(dbFor(exam,'developer',ownerEmail),'settings/verify'),{stu:{on:false,until:Timestamp.now()}},{merge:true}));
+});

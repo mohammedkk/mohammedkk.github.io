@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المحاكي في الامتحان | Exam simulator – بوابة الهندسة الكهربائية</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/assets/sub.css">
+<script>(()=>{const r=document.documentElement;let l='ar',m='auto';try{l=localStorage.getItem('mhk-lang')||'ar';m=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
+r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
+const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
+r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</script>
+<style>
+body{margin:0;padding:10px 12px 40px;user-select:none;-webkit-user-select:none}
+#xm-task{border:1px solid var(--line,#c5d0d8);border-inline-start:5px solid #d9692e;border-radius:12px;padding:10px 14px;margin:0 0 10px;line-height:1.8}#xm-task p{margin:4px 0 0;font-size:16.5px;font-weight:600}
+#xm-schw{margin:0 0 10px}#xm-schw summary{cursor:pointer;font-weight:700;min-height:32px}#xm-sch{direction:ltr;background:#fff;border-radius:10px;padding:8px;overflow:auto}#xm-sch img{display:block;max-width:460px;width:100%;height:auto;margin:auto}
+#xm-ask{position:fixed;inset:0;z-index:50;background:rgba(6,19,28,.6);display:flex;align-items:center;justify-content:center}#xm-ask[hidden]{display:none}
+#xm-ask form{background:var(--card,#fff);color:inherit;border-radius:14px;padding:18px;display:flex;flex-wrap:wrap;gap:10px;max-width:320px}[data-theme=dark] #xm-ask form{background:#12303d}#xm-ask label{flex:1 1 100%;font-weight:700}#xm-ask input{font:inherit;font-size:20px;width:100%;box-sizing:border-box;padding:8px;margin-top:6px;border-radius:8px;border:1px solid #7a93a3;background:transparent;color:inherit}#xm-ask button{font:inherit;font-weight:700;flex:1;min-height:44px;border-radius:10px;border:1px solid #7a93a3;background:transparent;color:inherit;cursor:pointer}#xm-ask button[type=submit]{background:#1f7a5a;color:#fff;border:0}
+#xm-none{padding:40px 16px;text-align:center}
+.xm-view .mrow,.xm-view .ta,.xm-view .mgrid>section:first-child{display:none!important}.xm-view #fpanel,.xm-view #dpanel{pointer-events:none}
+@media (max-width:760px){#fpanel,#dpanel{min-width:980px}}
+@media (pointer:coarse){#fpanel,#dpanel{touch-action:pan-x pan-y!important}}
+</style>
+</head>
+<body>
+<p id="xm-none" hidden><span lang="ar">يُفتح هذا المحاكي من داخل الامتحان فقط. للتدريب استعمل <a href="/vlab/">المختبر الافتراضي</a>.</span><span lang="en">This simulator opens only inside an exam. To practise, use the <a href="/vlab/">virtual lab</a>.</span></p>
+<div id="xm-top"><div id="xm-task"></div><details id="xm-schw" open hidden><summary><span lang="ar">📐 مخطط الدائرة</span><span lang="en">📐 Circuit diagram</span></summary><div id="xm-sch"></div></details></div>
+<div id="xm-ask" hidden></div>
+<div id="fl">
+<div class="mrow">
+  <button type="button" class="vb" id="fclear">🗑️ <span lang="ar">إزالة الأسلاك</span><span lang="en">Remove cords</span></button>
+ <button type="button" class="vb" id="fdel" hidden>✕ <span lang="ar">احذف السلك المحدد</span><span lang="en">Delete selected cord</span></button>
+ <button type="button" class="vb" id="fsnd">🔊</button> <button type="button" class="vb" id="fzin">＋</button><button type="button" class="vb" id="fzout">－</button>
+</div>
+<div class="mstage"><svg id="fpanel" viewBox="0 0 2000 1420" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<div class="mread" id="fstat"></div>
+<div class="mgrid">
+ <section class="card">
+  <p class="note"><span lang="ar">اضغط على مقبس ثم على آخر لتمد سلكاً (المقبس يقبل أكثر من سلك). لتغيير الجهد أو حد التيار أو المقاومة المتغيرة: اسحب المقبض للأعلى أو للأسفل، أو استخدم ▲▼، أو اضغط على شاشة المجهز واكتب القيمة. لتغيير تدريج الملتيميتر اضغط على نقطة التدريج حول المفتاح أو على ↺ ↻. غيّر الأسلاك وOUTPUT مطفأ.</span><span lang="en">Tap a jack, then another, to run a cord (a jack takes several). To change voltage, current limit or the pot: drag the knob up or down, use ▲▼, or tap the supply display and type. To change a meter range tap its dot around the dial or ↺ ↻. Change cords with OUTPUT off.</span></p></section>
+ <section class="card"><h3>📋 <span lang="ar">جدول القراءات</span><span lang="en">Readings</span></h3>
+  <div class="ta" style="margin:0 0 8px"><button type="button" class="tbtn" id="frec">➕ <span lang="ar">سجّل القراءة</span><span lang="en">Record reading</span></button><button type="button" class="tbtn ghost" id="frst">↺ <span lang="ar">مسح</span><span lang="en">Clear</span></button></div>
+  <div style="overflow:auto"><table class="mtab" id="ftab"></table></div></section>
+</div>
+</div>
+<style>
+#fl .mrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+#fl select{font:inherit;min-height:36px;max-width:100%}
+#fl .vb{font:inherit;font-size:14px;font-weight:700;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #1f4a60;background:#0f2633;color:#cfeaf5;cursor:pointer}
+#fl .mstage{direction:ltr;border:1px solid #1f5068;border-radius:16px;overflow:auto;background:#0e1d27;padding:6px}
+#fpanel{direction:ltr;display:block;width:100%;height:auto;user-select:none;touch-action:none}
+#fpanel .fcord.sel{stroke-width:10;filter:drop-shadow(0 0 4px #38d6ff)}
+#fl .gbar{display:flex;align-items:stretch;gap:10px;margin:0 0 10px;padding:10px;border:1px solid #1f5068;border-radius:14px;background:#0f2633;color:#e6f3fb}#fl .gb{min-width:96px;font-size:16px}#fl .gnx{background:#1f7a4d;border-color:#2aa36a;color:#fff}#fl .gb:disabled{opacity:.45;cursor:not-allowed}#fl .gmid{flex:1;min-width:0}#fl .gtop{display:flex;justify-content:space-between;gap:8px;font-size:14px}#fl .gn{font-family:ui-monospace,monospace;color:#8fd3ff}#fl .gt{font-size:16px;font-weight:700;margin:4px 0 6px;direction:auto}#fl .gpb{height:6px;border-radius:4px;background:#1c3a4a;overflow:hidden}#fl .gpb i{display:block;height:100%;width:0;background:#38d6ff;transition:width .3s}
+#fl .mread{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}#fl .mread .bad{background:#7a1b14;color:#fff}
+#fl .mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:12px}
+#fl .mchk{font-size:13px;padding-inline-start:20px;margin:6px 0;line-height:1.8}#fl .mchk li.ok{color:#1f9d55}
+#fl .mtab{border-collapse:collapse;width:100%;font-size:14px}#fl .mtab th,#fl .mtab td{border:1px solid var(--line);padding:4px 7px;text-align:center}
+</style>
+<div id="dl">
+<div class="mrow">
+  <button type="button" class="vb" id="dclear">🗑️ <span lang="ar">إزالة الأسلاك</span><span lang="en">Remove cords</span></button>
+ <button type="button" class="vb" id="ddel" hidden>✕ <span lang="ar">احذف السلك المحدد</span><span lang="en">Delete selected cord</span></button>
+ <button type="button" class="vb" id="dsnd">🔊</button> <button type="button" class="vb" id="dzin">＋</button><button type="button" class="vb" id="dzout">－</button>
+</div>
+<div class="mstage"><svg id="dpanel" viewBox="0 0 1988 1370" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<div class="mread" id="dstat"></div>
+<div class="mgrid">
+ <section class="card">
+  <p class="note"><span lang="ar">اضغط على مقبس ثم على آخر لتمد سلكاً. اضغط على المفاتيح لتغيير قيمتها، وعلى أزرار النبضة P1 وP2، ووصّل أحد مخارج مولّد النبضات حسب التردد، واضغط على اسم الشريحة في لوحة الاختبار لتغييرها. غيّر الأسلاك والقدرة مطفأة.</span><span lang="en">Tap a jack, then another, to run a cord. Tap switches to flip them, P1/P2 for pulses, pick a clock output by its frequency, and tap the test-board chip name to change it. Change cords with the power off.</span></p></section>
+ <section class="card"><h3>📋 <span lang="ar">جدول الحقيقة</span><span lang="en">Truth table</span></h3>
+  <div class="ta" style="margin:0 0 8px"><button type="button" class="tbtn" id="drec">➕ <span lang="ar">سجّل الحالة الحالية</span><span lang="en">Record this state</span></button><button type="button" class="tbtn ghost" id="drst">↺ <span lang="ar">مسح</span><span lang="en">Clear</span></button></div>
+  <div style="overflow:auto"><table class="mtab" id="dtab"></table></div></section>
+</div>
+</div>
+<style>
+#dl .mrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+#dl select{font:inherit;min-height:36px;max-width:100%}
+#dl .vb{font:inherit;font-size:14px;font-weight:700;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #1f4a60;background:#0f2633;color:#cfeaf5;cursor:pointer}
+#dl .mstage{direction:ltr;border:1px solid #1f5068;border-radius:16px;overflow:auto;background:radial-gradient(120% 90% at 50% 0%,#0f2a3a,#050e14);padding:8px}
+#dpanel{direction:ltr;display:block;width:100%;height:auto;user-select:none;touch-action:manipulation}
+#dpanel .dj,#dpanel .dcord{cursor:pointer}#dpanel .dcord.sel{stroke-width:9;filter:drop-shadow(0 0 4px #38d6ff)}
+#dl .mread{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}#dl .mread .chip{font-family:ui-monospace,Consolas,monospace}#dl .mread .bad{background:#7a1b14;color:#fff}
+#dl .mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px}
+#dl .mchk{columns:2;font-size:13px;padding-inline-start:20px;margin:6px 0}#dl .mchk li.ok{color:#1f9d55}
+#dl .mtab{border-collapse:collapse;width:100%;font-size:14px}#dl .mtab th,#dl .mtab td{border:1px solid var(--line);padding:4px 7px;text-align:center}
+</style>
+<script src="/exam/exam-core.js?v=dfeab730"></script>
+<script src="/exam/sim.js?v=6a48f673"></script>
+<script src="/assets/vlab-engine.js?v=9c77e220"></script>
+<script src="/assets/vlab-logic.js?v=e5851807"></script>
+<script src="/assets/schem.js?v=1914e246"></script>
+<script src="/assets/flab.js?v=2daa65cc"></script>
+<script src="/assets/dlab.js?v=445cef62"></script>
+</body>
+</html>

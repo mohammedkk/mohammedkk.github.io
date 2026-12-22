@@ -27,7 +27,7 @@ function solve(nodes, elems) {
   const n = nodes.length, id = {}; nodes.forEach((k, i) => { id[k] = i; });
   const A = Array.from({length: n}, () => Array.from({length: n}, () => C(0))), b = Array.from({length: n}, () => C(0));
   const stampY = (p, q, y) => { const i = id[p], j = id[q]; if (i != null) A[i][i] = add(A[i][i], y); if (j != null) A[j][j] = add(A[j][j], y); if (i != null && j != null) { A[i][j] = sub(A[i][j], y); A[j][i] = sub(A[j][i], y); } };
-  for (let i = 0; i < n; i++) A[i][i] = add(A[i][i], C(1e-6));
+  for (let i = 0; i < n; i++) A[i][i] = add(A[i][i], C(1e-9));   // a tiny leak so a floating node solves; meters carry their own internal resistance
   elems.forEach(e => {
     if (e.y) stampY(e.p, e.q, e.y);
     if (e.src) { const y = inv(C(e.rs)); stampY(e.p, e.q, y); const I = sc(e.src, 1 / e.rs); if (id[e.p] != null) b[id[e.p]] = add(b[id[e.p]], I); if (id[e.q] != null) b[id[e.q]] = sub(b[id[e.q]], I); }
@@ -51,7 +51,9 @@ const JACKS = ['VA.L', 'VA.N', 'DC.p', 'DC.n', 'A1.p', 'A1.n', 'A2.p', 'A2.n', '
 function benchA(S) {
   const N = nets(S.cords), root = j => N.find(j), nodes = [...new Set(JACKS.map(root))];
   const zl = S.lp > 0 ? (S.lm === 'R' ? C(TR.VL * TR.VL / S.lp) : sc(C(0.8, S.lm === 'RL' ? 0.6 : -0.6), TR.VL * TR.VL / S.lp)) : null;
-  const common = [{p: root('A1.p'), q: root('A1.n'), y: C(100)}, {p: root('A2.p'), q: root('A2.n'), y: C(100)}, {p: root('W.M'), q: root('W.L'), y: C(100)}];
+  const common = [{p: root('A1.p'), q: root('A1.n'), y: C(100)}, {p: root('A2.p'), q: root('A2.n'), y: C(100)}, {p: root('W.M'), q: root('W.L'), y: C(100)},
+    // voltmeters and the wattmeter voltage coil: 100 kΩ inside, so a meter with one lead off reads about 0, as on the bench
+    {p: root('V1.p'), q: root('V1.n'), y: C(1e-5)}, {p: root('V2.p'), q: root('V2.n'), y: C(1e-5)}, {p: root('W.V'), q: root('W.C'), y: C(1e-5)}];
   if (zl) common.push({p: root('LB.1'), q: root('LB.2'), y: inv(zl)});
   const ac = common.concat([{p: root('VA.L'), q: root('VA.N'), src: C(S.va), rs: 0.15}, {two: trY(), h1: root('T.H1'), h2: root('T.H2'), x1: root('T.X1'), x2: root('T.X2')}]);
   const dcE = common.map(e => (zl && e.p === root('LB.1') && e.q === root('LB.2') ? {p: e.p, q: e.q, y: C(S.lm === 'RC' ? 0 : 1 / Math.max(1e-3, zl[0]))} : e))
