@@ -63,9 +63,8 @@
       <p>${ROLE === "tch" || ROLE === "own" ? (SN() ? SN().levelBadge("tch", min) : "") : lb} · ${bi("وقتك في التطبيق:", "Your time in the app:")} <b>${SN() ? SN().usageText(min) : min}</b></p>
       <div id="t-inv"></div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0;padding:10px 12px;border:1px dashed rgba(127,127,127,.5);border-radius:12px">
-        <span style="flex:1;min-width:200px">📷 ${bi("عندك باركود مجموعة من أستاذك أو زميلك؟ امسحه وتنضم فوراً.", "Have a group QR from your teacher or classmate? Scan it to join at once.")}</span>
-        <button class="tbtn" type="button" id="t-scan">📷 ${bi("مسح باركود المجموعة", "Scan group QR")}</button></div>
-      <div id="t-cam"></div>
+        <span style="flex:1;min-width:200px">📷 ${bi("امسح باركود مجموعة لتنضم فوراً، أو باركود شخص لتضيفه إلى مجموعتك.", "Scan a group's QR to join at once, or a person's QR to add them to your group.")}</span>
+        <button class="tbtn" type="button" id="t-scan">📷 ${bi("مسح باركود", "Scan QR")}</button></div>
       <h2 id="new" style="margin:14px 0 6px">➕ ${bi("إنشاء مجموعة", "Create a group")}</h2>
       ${canCreate() ? `<form id="t-new" class="row" style="flex-wrap:wrap;align-items:flex-end"><label style="flex:1 1 260px"><span>${bi("اسم المجموعة", "Group name")}</span><input id="t-name" required maxlength="60" placeholder="${ar() ? "مشروع منظومة الإنارة الذكية" : "Smart lighting project"}"></label><button class="tbtn" type="submit">➕ ${bi("فتح مجموعة", "Open a group")}</button></form>`
         : `<p class="note">🔒 ${ROLE === "stu" || !EX ? bi(`تستطيع إنشاء مجموعة حين تصل المستوى الثاني (ساعة في التطبيق). باقي لك ${Math.max(0, 60 - min)} دقيقة. وتستطيع الآن الانضمام إلى مجموعة بدعوة من زميلك.`, `You can create a group at level 2 (one hour in the app): ${Math.max(0, 60 - min)} min to go. You can still join with a classmate's invite.`)
@@ -93,25 +92,31 @@
     };
   }
 
-  // ---------- join by scanning the group's QR (the camera reads /team/?g=…&c=…) ----------
-  const loadJs = src => new Promise((ok, no) => { if (window.jsQR) return ok(); const x = document.createElement("script"); x.src = src; x.onload = ok; x.onerror = no; document.head.appendChild(x); });
-  async function scan() {
-    const box = $("t-cam"); let st = null, on = true;
-    box.innerHTML = `<div style="margin:8px 0"><video id="t-vid" playsinline muted style="width:100%;max-width:360px;border-radius:12px;background:#000"></video>
-      <p class="note">${bi("وجّه الكاميرا إلى باركود المجموعة.", "Point the camera at the group QR.")} <button class="tbtn ghost" type="button" id="t-stop">✖ ${bi("إيقاف", "Stop")}</button></p></div>`;
-    const stop = () => { on = false; if (st) st.getTracks().forEach(t => t.stop()); box.innerHTML = ""; };
-    $("t-stop").onclick = stop;
-    try { await loadJs("/exam/lib/jsQR.min.js"); st = await navigator.mediaDevices.getUserMedia({video: {facingMode: "environment"}, audio: false}); }
-    catch (e) { box.innerHTML = msg(bi("تعذّر فتح الكاميرا. اسمح للتطبيق باستعمالها، أو افتح رابط الدعوة مباشرة.", "Could not open the camera. Allow it, or open the invite link directly.")); return; }
-    const v = $("t-vid"); v.srcObject = st; await v.play().catch(() => {});
-    const c = document.createElement("canvas"), g = c.getContext("2d", {willReadFrequently: true});
-    const tick = async () => { if (!on) return;
-      if (v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; g.drawImage(v, 0, 0); const r = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
-        if (r && r.data) { let u = null; try { u = new URL(r.data, location.origin); } catch (e) {}
-          const gid = u && u.searchParams.get("g"), code = u && u.searchParams.get("c");
-          if (gid && code) { stop(); await join(gid, code); await loadGroups(); if ((me.groups || []).includes(gid)) return open(gid); return home(); } } }
-      requestAnimationFrame(tick); };
-    tick();
+  // ---------- scanning (assets/scan.js) ----------
+  const needEX = () => bi("لقراءة باركود الأشخاص افتح «صفحتي» مرة واحدة وسجّل فيها بنفس الحساب.", "To read people's QR codes, open “My page” once and sign in there with the same account.");
+  // home: a group's QR joins it; a person's QR offers my groups
+  function scan() {
+    const S = window.MHKScan;
+    S.open({title: `📷 ${bi("مسح باركود", "Scan a QR")}`, hint: bi("وجّه الكاميرا إلى باركود المجموعة لتنضم، أو باركود شخص لتضيفه إلى إحدى مجاميعك.", "Point the camera at a group's QR to join, or a person's QR to add them to one of your groups."), onHit: async (hit, ui) => {
+      if (hit.k === "group") { ui.close(); await join(hit.g, hit.c); await loadGroups(); return (me.groups || []).includes(hit.g) ? open(hit.g) : home(); }
+      if (hit.k !== "person") return ui.say(bi("هذا ليس باركود مجموعة أو شخص.", "This is not a group's or a person's QR."));
+      if (!EX) return ui.say(needEX());
+      const p = await S.person(EX, hit); if (!p) return ui.say(bi("لا يوجد حساب بهذا الباركود.", "No account for this QR."));
+      if (low(p.email) === low(U.email)) return ui.say(bi("هذا باركودك أنت 🙂", "This is your own QR 🙂"));
+      const el = ui.show(S.row(p) + `<div class="sc-m"></div><div class="sc-a"><button type="button" data-again>📷 ${bi("مسح آخر", "Scan another")}</button></div>`);
+      el.querySelector("[data-again]").onclick = ui.again; S.pickGroup(el.querySelector(".sc-m"), p, me.name); }});
+  }
+  // inside a group: one student after another without closing the camera
+  function scanInto(g) {
+    const S = window.MHKScan, done = new Set(); let n = 0;
+    S.open({many: true, title: `📷 ${bi("إضافة بالباركود", "Add by QR")} · ${esc(g.name)}`, hint: bi("امسح باركود كل شخص من صفحته، واحداً بعد الآخر، ثم اضغط «تم».", "Scan each person's QR from their page, one after another, then press “Done”."), onHit: async (hit, ui) => {
+      if (hit.k !== "person") return ui.say(bi("هذا ليس باركود شخص. اطلب منه فتح «صفحتي» وعرض باركوده.", "This is not a person's QR. Ask them to open “My page” and show theirs."));
+      if (!EX) return ui.say(needEX());
+      const p = await S.person(EX, hit); if (!p) return ui.say(bi("لا يوجد حساب بهذا الباركود.", "No account for this QR."));
+      if (low(p.email) === low(U.email)) return ui.say(bi("هذا باركودك أنت 🙂", "This is your own QR 🙂"));
+      if (done.has(p.uid)) return ui.say(bi("مسحته قبل قليل.", "Already scanned."), true);
+      const r = await S.invite(g, p, me.name); done.add(p.uid); if (r !== "in") n++;
+      ui.say(`✅ ${bi(`العدد: ${n}`, `Count: ${n}`)}`, true); ui.log(S.row(p, `<small class="sc-ok">${bi(...S.SAID[r])}</small>`)); }});
   }
   // ---------- the developer: simulator requests from teachers, and which simulators are locked ----------
   const SIMS = () => (SN() && SN().SIMS) || [];
@@ -192,6 +197,7 @@
           <h3 style="margin:14px 0 6px">🧪 ${bi("محاكيات المجموعة", "Group simulators")}</h3><div id="t-sims"></div>
           <h3 style="margin:14px 0 6px">${mine ? bi("إضافة طلاب", "Add students") : bi("دعوة زميل", "Invite a classmate")}</h3>
           <div class="row" style="gap:6px"><input id="t-q" placeholder="${ar() ? "@اليوزر أو الإيميل أو الاسم" : "@username, email or name"}" style="flex:1;min-width:0"><button class="tbtn" type="button" id="t-qb">🔍</button></div>
+          <button class="tbtn" type="button" id="t-scan2" style="margin-top:6px;width:100%;justify-content:center">📷 ${mine ? bi("إضافة بمسح الباركود", "Add by scanning QR") : bi("دعوة بمسح الباركود", "Invite by scanning QR")}</button>
           <div id="t-qr2" style="margin:6px 0 10px"></div>
           <p class="note" style="margin:0 0 6px">${bi("أو أرسل الرابط أو اعرض الباركود؛ من يفتحه وهو مسجّل الدخول ينضم.", "Or send the link or show the QR; whoever opens it signed in joins.")}</p>
           <div id="t-qr" style="background:#fff;border-radius:10px;padding:6px;width:150px"></div>
@@ -212,6 +218,7 @@
         catch (e) { b.outerHTML = `<small style="color:#b3261e">${esc(e.code || e)}</small>`; } };
       box.querySelectorAll("[data-inv]").forEach(b => b.onclick = () => send(b, false));
       box.querySelectorAll("[data-add]").forEach(b => b.onclick = () => send(b, true)); };
+    $("t-scan2").onclick = () => scanInto(g);
     $("t-qb").onclick = search; $("t-q").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); search(); } };
     $("t-copy").onclick = () => navigator.clipboard.writeText(link).then(() => $("t-copy").innerHTML = "✅");
     try { if (window.qrcode) { const q = qrcode(0, "M"); q.addData(link); q.make(); $("t-qr").innerHTML = q.createSvgTag({scalable: true}); } else $("t-qr").innerHTML = `<small style="color:#000;word-break:break-all">${esc(link)}</small>`; } catch (e) {}

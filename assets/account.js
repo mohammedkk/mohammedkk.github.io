@@ -598,7 +598,8 @@ function accountPage() {
   const r = $("acct-root"); if (!r) return;
   const LABS = window.LABS || [];
   auth.onAuthStateChanged(async u => {
-    $("a-out").hidden = !!u; $("a-in").hidden = !u; if (!u) return;
+    $("a-out").hidden = !!u; $("a-in").hidden = !u;
+    if (!u) { const l = $("a-out").querySelector("a.tbtn"); if (l) l.href = loginHref0(); return; }   // back to the same page after signing in (someone's QR: ?id=)
     $("a-name").textContent = nameOf(u); $("a-mail").textContent = u.email || "";
     const av = $("a-av"); if (av) { av.textContent = ""; if (u.photoURL) { const im = new Image(); im.alt = ""; im.referrerPolicy = "no-referrer"; im.src = u.photoURL; av.appendChild(im); } else av.textContent = (nameOf(u)[0] || "?").toUpperCase(); }
     roleCard(u);

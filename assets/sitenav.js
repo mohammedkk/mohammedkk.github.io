@@ -7,6 +7,7 @@ const MENU = [
     ["/#about", "عن المطور", "About the developer"],
     ["/team/#new", "➕ إنشاء مجموعة", "➕ Create a group"],
     ["/team/", "👥 مجاميع العمل المشتركة", "👥 Work groups"],
+    ["/account.html#scan", "📷 مسح باركود", "📷 Scan a QR"],
     ["/app.html", "تطبيق البوابة", "The hub app"],
     ["/#contact", "تواصل", "Contact"]]},
   {ar: "المختبرات", en: "Labs", items: [
