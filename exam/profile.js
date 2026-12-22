@@ -164,7 +164,7 @@
     try { const sd = su && await firebase.firestore().collection("users").doc(su.uid).get(); const m = window.MHKLab ? (await window.MHKLab.score(su.uid, su.email).catch(() => ({points: (sd && sd.data() || {}).usageMin || 0}))).points : (sd && sd.data() || {}).usageMin || 0, SN = window.SiteNav;
       p.hrs = Math.floor(m / 60); p.lv = SN && (role === "stu" || role === "tch") ? SN.level(role, m).n : 0; p._min = m; } catch (e) {}
     const min = p._min || 0; delete p._min;
-    if (old && old.photo) p.photo = old.photo;
+    if (old && okPhoto(old.photo)) p.photo = old.photo;
     const g = gUrl(su) || gUrl(u);
     if (!p.photo && g) p.photo = await fromUrl(g).catch(() => "");   // saved, so others see it too
     if (!p.photo) delete p.photo;
@@ -173,7 +173,9 @@
     try { ownNumber = (await moveNumber(u.uid, ownNumber)).number; }
     catch (_) { /* older rules, conflict, or offline: leave original record intact */ }
     keepProf(u.uid, p); syncName(u, p.name);
-    ref.set(p,{merge:true}).catch(e => console.warn("profile", e.code || e));
+    const safeWrite = {...p};
+    if (old && old.photo && !okPhoto(old.photo) && !p.photo) safeWrite.photo = FV.delete();
+    ref.set(safeWrite,{merge:true}).catch(e => console.warn("profile", e.code || e));
     return Object.assign({}, p, {sno:ownNumber,lastSeen: new Date(), min}, !p.photo && g ? {gphoto: g} : {});
   }
 

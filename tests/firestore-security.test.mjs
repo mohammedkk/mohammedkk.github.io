@@ -194,3 +194,48 @@ test('Site: an accepted phone check follows the confirmed email to an account ma
   const unconfirmed=site.authenticatedContext('fake',{...identity('fake',em),email_verified:false}).firestore();
   await assertFails(mine(unconfirmed,em));
 });
+
+test('Exam: attempts validate server timestamps, unique paper IDs, and safe photos',async()=>{
+  const sid='syntheticRunning',uid='examlearner',em=uid+'@example.test';
+  await exam.withSecurityRulesDisabled(async c=>{
+    const db=c.firestore();
+    await setDoc(doc(db,'approved/'+em),{by:ownerEmail});
+    await setDoc(doc(db,'exams/'+sid),{ownerEmail,owner:'developer',status:'running',startAt:Timestamp.fromMillis(Date.now()-30000),dur:10,bank:'synthetic',classId:'',groupId:''});
+  });
+  const db=dbFor(exam,uid),path='exams/'+sid+'/att/'+uid;
+  const attempt={uid,name:'Synthetic Student',stage:'1',joined:serverTimestamp(),ans:{},exits:0,done:false};
+  await assertFails(setDoc(doc(db,path),{...attempt,joined:Timestamp.fromMillis(0)}));
+  await assertFails(setDoc(doc(db,path),{...attempt,ans:[]}));
+  await assertSucceeds(setDoc(doc(db,path),attempt));
+  await assertFails(updateDoc(doc(db,path),{ids:['q1','q1']}));
+  await assertFails(updateDoc(doc(db,path),{ids:{q1:1}}));
+  await assertFails(updateDoc(doc(db,path),{forced:'untrusted'}));
+  await assertFails(updateDoc(doc(db,path),{photo:'not boolean'}));
+  await assertSucceeds(updateDoc(doc(db,path),{ids:['q1','q2'],started:serverTimestamp()}));
+  const photoPath='exams/'+sid+'/photo/'+uid;
+  await assertFails(setDoc(doc(db,photoPath),{img:'not an image',at:serverTimestamp()}));
+  await assertFails(setDoc(doc(db,photoPath),{img:'data:image/jpeg;base64,AAA" invalid',at:serverTimestamp()}));
+  await assertSucceeds(setDoc(doc(db,photoPath),{img:'data:image/jpeg;base64,AQID',at:serverTimestamp()}));
+  await assertSucceeds(updateDoc(doc(db,path),{done:true,doneAt:serverTimestamp(),ans:{q1:1},ids:['q1','q2']}));
+  await assertFails(updateDoc(doc(db,path),{ans:{q1:2}}));
+});
+test('Exam: hybrid submissions cannot be replaced or sent as another account',async()=>{
+  const sid='syntheticHybrid',uid='hybridlearner',em=uid+'@example.test';
+  await exam.withSecurityRulesDisabled(async c=>{
+    const db=c.firestore();
+    await setDoc(doc(db,'approved/'+em),{by:ownerEmail});
+    await setDoc(doc(db,'exams/'+sid),{ownerEmail,owner:'developer',status:'hybrid',classId:'',groupId:'',bank:'synthetic'});
+  });
+  const db=dbFor(exam,uid),p='exams/'+sid+'/sub/'+uid;
+  await assertFails(setDoc(doc(db,p),{p:'not a result',at:serverTimestamp()}));
+  await assertFails(setDoc(doc(db,'exams/'+sid+'/sub/other'),{p:'EXR1:ABC',at:serverTimestamp()}));
+  await assertSucceeds(setDoc(doc(db,p),{p:'EXR1:ABC',at:serverTimestamp()}));
+  await assertSucceeds(setDoc(doc(db,p),{p:'EXR1:ABC',at:serverTimestamp()}));
+  await assertFails(setDoc(doc(db,p),{p:'EXR1:DEF',at:serverTimestamp()}));
+});
+test('Exam: profile photos accept only raster data, not injected HTML or remote URLs',async()=>{
+  const db=dbFor(exam,'photoeligible'),p='profiles/photoeligible',base=profile('photoeligible@example.test');
+  await assertFails(setDoc(doc(db,p),{...base,photo:'data:image/jpeg;base64,AAA" invalid'}));
+  await assertFails(setDoc(doc(db,p),{...base,photo:'https://example.test/avatar'}));
+  await assertSucceeds(setDoc(doc(db,p),{...base,photo:'data:image/jpeg;base64,AQID'}));
+});

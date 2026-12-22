@@ -293,16 +293,16 @@ function pracBody(q, v, n) {
   h += `<p class="lead" dir="rtl">${X.rtlHTML(intro)}</p>`;
   if (q.ty === "pracR") h += `<p class="qt" dir="rtl">${X.rtlHTML(`الجزء الأول: قبل توصيل المصدر، قِس مقاومة ${rName} المؤشَّرة بالقيمة ${X.fmtR(p.rm)} باستعمال الأوميتر، واكتب القراءة بالكيلو أوم.`)}</p>
     <p class="lead">${bi("الغرض: التحقق من سلامة المقاومة ومطابقتها لقيمتها الاسمية، والتأكد من عمل جهاز القياس.", "Purpose: check that the resistor is sound and matches its marked value, and that the meter works.")}</p>
-    <div class="numin"><input type="text" inputmode="decimal" id="numv" value="${v ?? ""}" autocomplete="off" placeholder="0.000"><span>kΩ</span></div>`;
+    <div class="numin"><input type="text" inputmode="decimal" id="numv" value="${esc(v ?? "")}" autocomplete="off" placeholder="0.000"><span>kΩ</span></div>`;
   else {
     const task = p.k === "I" ? `الجزء الثاني: ابنِ الدائرة، واضبط جهد المصدر على ${p.v} V، وصِل الأميتر على التوالي مع المقاومة، ثم اكتب قراءة التيار بالملي أمبير.`
       : p.k === "V" ? `الجزء الثاني: ابنِ دائرة مقسِّم الجهد، واضبط جهد المصدر على ${p.v} V، وصِل الفولتميتر على طرفي R2، ثم اكتب قراءة الجهد بالفولت.`
       : `الجزء الثاني: ابنِ دائرة التوازي، واضبط جهد المصدر على ${p.v} V، وصِل الأميتر على التوالي مع فرع R2، ثم اكتب قراءة تيار الفرع بالملي أمبير.`;
-    h += `<p class="qt" dir="rtl">${X.rtlHTML(task)}</p><div class="numin"><input type="text" inputmode="decimal" id="numv" value="${v ?? ""}" autocomplete="off" placeholder="0.00"><span>${p.unit}</span></div>`;
+    h += `<p class="qt" dir="rtl">${X.rtlHTML(task)}</p><div class="numin"><input type="text" inputmode="decimal" id="numv" value="${esc(v ?? "")}" autocomplete="off" placeholder="0.00"><span>${p.unit}</span></div>`;
     if (p.photo) h += `<div class="card" style="margin-top:14px"><b>${bi("📷 التوثيق بالصورة (إلزامي)", "📷 Photo record (required)")}</b>
       <p class="lead" style="margin:6px 0 10px">${bi("صوِّر الدائرة كاملةً: مصدر الجهد والمقاومات والأسلاك وجهاز القياس، على أن تكون قراءة الجهاز واضحة ومقروءة في الصورة. التصوير يتم بكاميرا الجهاز من داخل الامتحان فقط.", "Photograph the whole circuit: the supply, resistors, leads and meter, with the meter reading clear. The photo is taken with the device camera from inside the exam only.")}</p>
       <button class="btn blue" id="ph-btn" type="button">📷 ${S.photo ? bi("إعادة التصوير", "Retake") : bi("فتح الكاميرا", "Open the camera")}</button>
-      ${S.photo ? `<p class="msg ok" style="margin-top:10px">${bi("✓ قُبلت الصورة.", "✓ Photo accepted.")}</p><img src="${S.photo}" alt="" style="max-width:260px;border-radius:10px;display:block">` : ""}</div>`;
+      ${X.safeRaster(S.photo) ? `<p class="msg ok" style="margin-top:10px">${bi("✓ قُبلت الصورة.", "✓ Photo accepted.")}</p><img src="${X.safeRaster(S.photo)}" alt="" style="max-width:260px;border-radius:10px;display:block">` : ""}</div>`;
   }
   return h;
 }
@@ -374,7 +374,7 @@ function render() {
   if (q.ty === "mcq") body += `<div class="opts">${q.ord.map(i => `<label class="opt${+v === i && v !== undefined ? " sel" : ""}"><input type="radio" name="o" value="${i}"${+v === i && v !== undefined ? " checked" : ""}><span dir="${tdir(q.o[i])}"${q.orc ? ' style="flex:1"' : ""}>${q.orc ? X.resistorSVG(q.orc[i]).replace("max-width:440px", "max-width:260px").replace("margin:8px auto", "margin:0") : X.rtlHTML(q.o[i])}${q.oe && q.oe[i] && q.oe[i] !== q.o[i] ? `<small>${esc(q.oe[i])}</small>` : ""}</span></label>`).join("")}</div>`;
   else if (q.ty === "tf") body += `<div class="opts">${[[true, "صح", "True"], [false, "خطأ", "False"]].map(([val, a, e]) => `<label class="opt${v === val ? " sel" : ""}"><input type="radio" name="o" value="${val}"${v === val ? " checked" : ""}><span>${bi(a, e)}</span></label>`).join("")}</div>`;
   else if (q.ty === "txt") body += `<div class="numin"><input type="text" dir="ltr" ${q.k === "bits" ? 'inputmode="numeric"' : 'autocapitalize="off"'} id="numv" value="${esc(v ?? "")}" autocomplete="off" spellcheck="false" placeholder="${q.k === "bits" ? "0110" : q.k === "seg" ? "abcdg" : ""}"></div><p class="lead" style="margin-top:8px">${q.k === "bits" ? bi("اكتب البتات متجاورة بالترتيب المطلوب، مثل 0110.", "Type the bits next to each other in the order asked, e.g. 0110.") : q.k === "seg" ? bi("اكتب أحرف القطع فقط، بأيّ ترتيب.", "Type the segment letters only, in any order.") : bi("اكتب الجواب فقط.", "Type the answer only.")}</p>`;
-  else if (q.ty === "num") body += `<div class="numin"><input type="text" inputmode="decimal" id="numv" value="${v ?? ""}" autocomplete="off" placeholder="0.0">${q.u ? `<span>${esc(q.u)}</span>` : ""}</div><p class="lead" style="margin-top:8px">${bi("اكتب الرقم فقط.", "Type the number only.")}</p>`;
+  else if (q.ty === "num") body += `<div class="numin"><input type="text" inputmode="decimal" id="numv" value="${esc(v ?? "")}" autocomplete="off" placeholder="0.0">${q.u ? `<span>${esc(q.u)}</span>` : ""}</div><p class="lead" style="margin-top:8px">${bi("اكتب الرقم فقط.", "Type the number only.")}</p>`;
   if (nb) body = `<p class="msg" style="margin-top:0">${bi("⚠️ في هذا الامتحان لا يمكنك الرجوع إلى سؤال سابق. إذا لم تعرف الجواب اضغط «تجاوز» وانتقل إلى السؤال التالي.", "⚠️ In this exam you cannot go back. If you do not know an answer, press Skip.")}</p>` + body;
   $("x-body").innerHTML = body; $("x-body").scrollTop = 0;
   $("x-body").querySelectorAll("input[type=radio]").forEach(r => r.onchange = () => { setAns(q, q.ty === "tf" ? r.value === "true" : +r.value); render(); });
@@ -548,7 +548,7 @@ function offlineResult(r) {
       ${a.mark != null ? `<p class="lead">${bi("الدرجة", "Mark")}: <b>${a.mark}</b> ${bi("من", "of")} ${a.weight}</p>` : ""}`; }, () => {});
   $("d-qrinfo").textContent = r.name + " · " + r.stage;
   $("d-qrinfo").insertAdjacentHTML("afterend", uidNow() ? `<p class="msg ok">${bi("📲 ستصلك نتيجتك في التطبيق (صفحة الامتحان ← نتائجي) بعد أن يصحّحها الأستاذ.", "📲 Your result will reach you in the app (Exam → My results) after the teacher marks it.")}</p>` : `<p class="msg err">${bi("لم تسجّل الدخول في التطبيق، لذلك لن تصلك النتيجة فيه. اطلبها من الأستاذ.", "You are not signed in, so the result cannot reach you in the app. Ask the teacher.")}</p>`);
-  if (r.photo) $("d-qrinfo").insertAdjacentHTML("afterend", `<p><b>${bi("صورة الأميتر:", "Ammeter photo:")}</b></p><img src="${r.photo}" alt="" style="max-width:260px;border-radius:10px">`);
+  if (X.safeRaster(r.photo)) $("d-qrinfo").insertAdjacentHTML("afterend", `<p><b>${bi("صورة الأميتر:", "Ammeter photo:")}</b></p><img src="${X.safeRaster(r.photo)}" alt="" style="max-width:260px;border-radius:10px">`);
 }
 
 route();

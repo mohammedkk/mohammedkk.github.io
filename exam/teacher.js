@@ -912,12 +912,12 @@ $("f-new").onsubmit = async e => {
   const filter = on.length ? on : null;
   const pool = b.questions.filter(q => !filter || filter.includes(q.x)).length;
   const n = Math.min(+$("f-n").value || 10, pool);
-  const cfg = {bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, classId: "", subject: $("f-subj").value.trim().slice(0, 100), nb: $("f-nb").checked || $("f-tm").value === "q" ? 1 : 0, ...($("f-tm").value === "q" ? {qt: qtSec()} : {}), stage: $("f-stage").value, prac: simCfg(pCfg()), pr: +$("f-pr").value, filter, exps: (filter || []).map(k => ({k: String(k), ar: ((b.experiments || {})[k] || [""])[0], en: ((b.experiments || {})[k] || ["", ""])[1]}))};
+  const cfg = {paperV: 1, bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, classId: "", subject: $("f-subj").value.trim().slice(0, 100), nb: $("f-nb").checked || $("f-tm").value === "q" ? 1 : 0, ...($("f-tm").value === "q" ? {qt: qtSec()} : {}), stage: $("f-stage").value, prac: simCfg(pCfg()), pr: +$("f-pr").value, filter, exps: (filter || []).map(k => ({k: String(k), ar: ((b.experiments || {})[k] || [""])[0], en: ((b.experiments || {})[k] || ["", ""])[1]}))};
   const mode = EMBED ? "on" : document.querySelector("input[name=mode]:checked").value, gp = GRP();
   if (cfg.qt) cfg.dur = qtTotal(cfg.n, cfg.pr, !!cfg.prac && !cfg.prac.none) + Math.ceil(((cfg.prac && cfg.prac.sim ? cfg.prac.sim.k : 0) * 4 * cfg.qt) / 60);   // the whole paper's time, as a ceiling behind the per-question clocks
   if ($("f-bd").checked) cfg.bd = Math.min(40, Math.max(1, Math.round(+$("f-bdn").value || 10)));
   if (mode === "on" && $("f-rot").checked) cfg.rot = 1;
-  if (EMBED) cfg.review = 1;   // the teacher checks each paper before its mark goes to the student
+  if (EMBED || (cfg.prac && cfg.prac.sim)) cfg.review = 1;   // the teacher checks each paper before its mark goes to the student
   // the students: a whole class by its id; a whole group, a part of either, or chosen students by their emails
   if (R.src) { const all = everyone(), cl = CLS.find(k => k.id === R.src), emails = [...R.on];
     Object.assign(cfg, {who: whoText().slice(0, 160), section: [...R.s].join("، "), shift: [...R.h].join("، ")});
@@ -1030,13 +1030,13 @@ function drawRows(list, weight) {
   T.redraw = null; T.rows = list; const rev = T.sess.cfg && T.sess.cfg.review && T.sess.approve, ed = T.sess.edit = T.sess.edit || {}; $("s-count").textContent = list.length;
   const st = r => r.done ? (r.forced === "exits" ? `<span class="tag bad">${bi("سُلّم بسبب الخروج", "Auto: exits")}</span>` : r.forced === "time" ? `<span class="tag done">${bi("سُلّم بانتهاء الوقت", "Auto: time")}</span>` : `<span class="tag done">${bi("سلّم", "Submitted")}</span>`)
     : r.ids ? `<span class="tag run">${bi("يمتحن", "Writing")}</span>` : `<span class="tag wait">${bi("بانتظار البدء", "Waiting")}</span>`;
-  const markCell = r => !rev || r.mark == null ? `<b>${r.mark != null ? r.mark : "—"}</b>` : `<span style="display:flex;gap:6px;align-items:center"><input type="number" data-mk="${esc(r.uid)}" value="${ed[r.uid] ?? r.mark}" min="0" max="${weight}" step="0.25" aria-label="${ar() ? "الدرجة" : "Mark"}" style="width:84px;min-height:40px;padding:4px 8px"><button class="btn${r.sentMark != null ? " ghost" : " green"}" type="button" data-app="${esc(r.uid)}" style="min-height:40px;padding:4px 12px;white-space:nowrap">${r.sentMark != null ? bi("إعادة الإرسال", "Send again") : bi("اعتماد وإرسال", "Approve and send")}</button></span>${r.sentMark != null ? `<small>✅ ${bi(`وصلت الطالب: ${r.sentMark}`, `Sent: ${r.sentMark}`)}</small>` : ""}`;
+  const markCell = r => r.securityHold ? `<span class="tag bad">${bi("موقوف للتدقيق", "Review required")}</span><br><small>${bi("ورقة غير مطابقة للبنك المعتمد؛ لا تُرسل درجة تلقائياً.", "Paper does not match the approved bank; no automatic mark.")}</small>${r.mark != null ? `<br>${bi("درجة محفوظة سابقاً: ", "Previously saved: ")}${esc(r.mark)}` : ""}` : !rev || r.mark == null ? `<b>${r.mark != null ? r.mark : "—"}</b>` : `<span style="display:flex;gap:6px;align-items:center"><input type="number" data-mk="${esc(r.uid)}" value="${ed[r.uid] ?? r.mark}" min="0" max="${weight}" step="0.25" aria-label="${ar() ? "الدرجة" : "Mark"}" style="width:84px;min-height:40px;padding:4px 8px"><button class="btn${r.sentMark != null ? " ghost" : " green"}" type="button" data-app="${esc(r.uid)}" style="min-height:40px;padding:4px 12px;white-space:nowrap">${r.sentMark != null ? bi("إعادة الإرسال", "Send again") : bi("اعتماد وإرسال", "Approve and send")}</button></span>${r.sentMark != null ? `<small>✅ ${bi(`وصلت الطالب: ${r.sentMark}`, `Sent: ${r.sentMark}`)}</small>` : ""}`;
   const seeBtn = r => T.banks[(T.sess.cfg || {}).bank] && r.ids && r.done ? `<br><button class="btn ghost" type="button" data-see="${esc(r.uid || r.rkey)}" style="min-height:34px;padding:3px 10px;margin-top:4px">👁️ ${bi("الأجوبة", "Answers")}</button>` : "";
   const seats = {}; list.forEach(r => { if (r.board) seats[r.board] = (seats[r.board] || 0) + 1; });
   const seat = r => !r.board ? "" : `<br><span class="tag${seats[r.board] > 1 ? " bad" : ""}">📍 ${bi("لوحة", "Board")} ${esc(r.board)}${seats[r.board] > 1 ? " · " + bi("مكررة", "repeated") : ""}</span>`;
   const more = r => { const s = T.sess; if (s.mode !== "on") return ""; const cap = s.newRules ? 30 : 5, x = r.extra || 0;
     return (x ? `<br><small>⏱️ +${x} ${bi("د", "min")}</small>` : "") + (s.cfg && s.cfg.status === "running" && r.ids && !r.done && x + 5 <= cap ? `<br><button class="btn ghost" type="button" data-more="${esc(r.uid)}" style="min-height:34px;padding:3px 10px;margin-top:4px">⏱️ ${bi("تمديد 5 دقائق", "+5 min")}</button>` : ""); };
-  $("s-rows").innerHTML = list.map((r, i) => `<tr data-u="${esc(r.uid || "")}"><td>${i + 1}</td><td><b>${esc(r.name)}</b>${seat(r)}</td><td>${esc(r.stage)}</td><td>${st(r)}${more(r)}</td><td>${r.answered}/${r.n || "—"}</td><td>${r.exits ? `<span class="tag ${r.exits > 0 ? "bad" : ""}">${r.exits}</span>` : 0}</td><td>${r.score != null ? r.score + "/" + r.total : "—"}${r.nP != null ? `<br><small>${bi("ع", "P")} ${r.sP}/${r.nP} · ${bi("ن", "T")} ${r.sT}/${r.nT}</small>` : ""}${seeBtn(r)}</td><td>${markCell(r)}</td><td>${pracCell(r)}</td></tr>`).join("")
+  $("s-rows").innerHTML = list.map((r, i) => `<tr data-u="${esc(r.uid || "")}"><td>${i + 1}</td><td><b>${esc(r.name)}</b>${seat(r)}</td><td>${esc(r.stage)}</td><td>${st(r)}${more(r)}</td><td>${r.answered}/${r.n || "—"}</td><td>${r.exits ? `<span class="tag ${r.exits > 0 ? "bad" : ""}">${esc(r.exits)}</span>` : 0}</td><td>${r.score != null ? esc(r.score) + "/" + esc(r.total) : "—"}${r.nP != null ? `<br><small>${bi("ع", "P")} ${r.sP}/${r.nP} · ${bi("ن", "T")} ${r.sT}/${r.nT}</small>` : ""}${seeBtn(r)}</td><td>${markCell(r)}</td><td>${pracCell(r)}</td></tr>`).join("")
     || `<tr><td colspan="9">${bi("لم يدخل أي طالب بعد.", "No students yet.")}</td></tr>`;
   $("s-rows").querySelectorAll("[data-mk]").forEach(i => { i.oninput = () => { ed[i.dataset.mk] = i.value; }; i.onblur = () => setTimeout(() => { if (T.redraw) T.redraw(); }, 400); });
   $("s-rows").querySelectorAll("[data-app]").forEach(b => b.onclick = async () => { b.disabled = true; await T.sess.approve([b.dataset.app]); });
@@ -1044,13 +1044,13 @@ function drawRows(list, weight) {
     T.db.collection("exams").doc(T.sess.code).collection("att").doc(b.dataset.more).update({extra: firebase.firestore.FieldValue.increment(5)}).catch(e => alert(e.code || e)); });
   $("s-rows").querySelectorAll("[data-see]").forEach(b => b.onclick = () => seeAnswers(list.find(r => (r.uid || r.rkey) === b.dataset.see)));
   let all = $("s-appall"); if (all) all.remove();
-  const wait = rev ? list.filter(r => r.mark != null && r.sentMark == null) : [];
+  const wait = rev ? list.filter(r => !r.securityHold && r.mark != null && r.sentMark == null) : [];
   if (wait.length) { $("s-csv").insertAdjacentHTML("beforebegin", `<button class="btn green" id="s-appall" type="button">✅ ${bi(`اعتماد الكل وإرسال الدرجات (${wait.length})`, `Approve all and send (${wait.length})`)}</button>`);
     $("s-appall").onclick = async e => { e.currentTarget.disabled = true; await T.sess.approve(wait.map(r => r.uid)); }; }
   focusRow(); drawStats(list, weight);
   $("s-rows").querySelectorAll("[data-ph]").forEach(b => b.onclick = async () => {
     const d = await T.db.collection("exams").doc(T.sess.code).collection("photo").doc(b.dataset.ph).get().catch(() => null);
-    const img = d && d.exists && d.data().img; if (!img) return alert(ar() ? "لا توجد صورة." : "No photo.");
+    const img = d && d.exists && X.safeRaster(d.data().img); if (!img) return alert(ar() ? "لا توجد صورة." : "No photo.");
     $("screen").hidden = false; $("sc-title").textContent = (list.find(x => x.uid === b.dataset.ph) || {}).name || ""; $("sc-qr").innerHTML = `<img src="${img}" alt="" style="width:100%;border-radius:10px">`; $("sc-sub").textContent = ""; });
   $("s-rows").querySelectorAll("[data-pok]").forEach(b => b.onclick = () => { const ok = b.dataset.v === "1" ? null : false;
     if (T.sess.mode === "on") T.db.collection("exams").doc(T.sess.code).collection("att").doc(b.dataset.pok).update({photoOk: ok === null ? firebase.firestore.FieldValue.delete() : false});
@@ -1068,7 +1068,7 @@ async function expected() {   // [{uid, name}] of everyone who should sit this e
 }
 async function drawStats(list, weight) {
   const box = $("s-stats"), S = T.sess, exp = await expected(); if (T.sess !== S || !box) return;
-  const M = list.filter(r => r.mark != null && r.total), pct = r => r.score / r.total * 100, avg = M.length ? M.reduce((a, r) => a + r.mark, 0) / M.length : 0, f = x => +x.toFixed(2);
+  const M = list.filter(r => !r.securityHold && r.mark != null && r.total), pct = r => r.score / r.total * 100, avg = M.length ? M.reduce((a, r) => a + r.mark, 0) / M.length : 0, f = x => +x.toFixed(2);
   const here = new Set(list.map(r => r.uid).filter(Boolean)), names = new Set(list.map(r => r.name)), away = exp ? exp.filter(x => !(x.uid && here.has(x.uid)) && !names.has(x.name)) : []; S.away = away;
   const out = exp && S.mode === "off" ? list.filter(r => r.uid && !exp.some(x => x.uid === r.uid)) : [];
   const b = T.banks[(S.cfg || {}).bank], Q = {};
@@ -1126,15 +1126,34 @@ function openOnline(sid) {
     const ended = ex.status === "ended" || (ex.startAt && Date.now() > ex.startAt.toMillis() + ex.dur * 60000 + 20000);
     const over = a => ended && (!a.extra || !ex.startAt || Date.now() > ex.startAt.toMillis() + (ex.dur + a.extra) * 60000 + 20000);
     const list = atts.map(a => { const r = {...a, answered: Object.values(a.ans || {}).filter(v => v !== "" && v !== null).length, n: (a.ids || []).length || ex.n};
-      if (b && a.ids && (a.done || over(a))) { const km = {...keyMap(b), ...X.pracKey(ex.prac, sid + ":" + a.uid, a.photoOk)}, g = X.grade(km, a.ids, a.ans || {}), sp = X.gradeSplit(km, a.ids, a.ans || {}); Object.assign(r, sp); r.score = g.ok; r.total = g.n; r.mark = markOf(g.ok, g.n, ex.weight); r.sentMark = ex.review && a.mark != null ? a.mark : null; if (r.sentMark != null && a.score === g.ok) r.mark = a.mark;
-        if (!ex.review && (a.score !== g.ok || a.total !== g.n || a.mark !== r.mark) && !T.gradeQ.has(a.uid + g.ok + ":" + a.photoOk)) { T.gradeQ.add(a.uid + g.ok + ":" + a.photoOk); ref.collection("att").doc(a.uid).update({score: g.ok, total: g.n, mark: r.mark, ...sp}).then(() => sendResult(a.uid, sid, ex, {...r, ...sp}).catch(() => {})).catch(() => T.gradeQ.delete(a.uid + g.ok + ":" + a.photoOk)); } }
-      r.split = r.nP != null ? {sP: r.sP, nP: r.nP, sT: r.sT, nT: r.nT} : {}; r.ans = a.ans; r.seed = sid + ":" + a.uid; return r; }).sort((a, b2) => (a.name || "").localeCompare(b2.name || "", "ar"));
+      if (b && (a.done || (a.ids && over(a)))) {
+        const g = X.assessPaper(b, ex, sid + ":" + a.uid, a.ids, a.ans, a.photoOk);
+        const historic = !ex.paperV && ex.status === "ended" && a.mark != null;
+        if (!g || !g.matches) {
+          r.securityHold = true;
+          if (g) { r.ids = g.ids; r.ans = g.ans; r.n = g.n; r.answered = Object.values(g.ans).filter(v => v !== "" && v !== null).length; }
+          if (!historic) { r.score = null; r.total = null; r.mark = null; }
+        } else if (!historic) {
+          const sp = {sP:g.sP,nP:g.nP,sT:g.sT,nT:g.nT};
+          Object.assign(r,sp); r.ids=g.ids; r.ans=g.ans; r.n=g.n; r.answered=Object.values(g.ans).filter(v=>v!==""&&v!==null).length;
+          r.score=g.ok; r.total=g.n; r.mark=markOf(g.ok,g.n,ex.weight);
+          r.sentMark=ex.review && a.mark!=null ? a.mark : null; if(r.sentMark!=null && a.score===g.ok)r.mark=a.mark;
+          const gradeKey=[sid,a.uid,g.ok,g.n,r.mark,a.photoOk].join(":");
+          if(!ex.review && (a.score!==g.ok||a.total!==g.n||a.mark!==r.mark) && !T.gradeQ.has(gradeKey)){
+            T.gradeQ.add(gradeKey);
+            sendResult(a.uid,sid,ex,{...r,...sp})
+              .then(()=>ref.collection("att").doc(a.uid).update({score:g.ok,total:g.n,mark:r.mark,...sp}))
+              .catch(()=>T.gradeQ.delete(gradeKey));
+          }
+        } else { r.ids=g.ids; r.ans=g.ans; r.n=g.n; r.sentMark=ex.review?a.mark:null; }
+      }
+      r.split = r.nP != null ? {sP: r.sP, nP: r.nP, sT: r.sT, nT: r.nT} : {}; r.ans = r.ans || a.ans; r.seed = sid + ":" + a.uid; return r; }).sort((a, b2) => (a.name || "").localeCompare(b2.name || "", "ar"));
     drawRows(list, ex.weight);
     if (!b) { $("s-msg").hidden = false; $("s-msg").className = "msg err"; $("s-msg").innerHTML = bi("بنك الأسئلة غير موجود على هذا الجهاز، فلا يمكن التصحيح. استورده أولاً.", "The question bank is not on this device, so marking is not possible. Import it first."); }
   };
   // the teacher's approval: the mark (as counted, or as changed by hand) goes to the student's record and notifies them
   T.sess.approve = async uids => { const bad = [];
-    for (const uid of uids) { const r = T.rows.find(x => x.uid === uid); if (!r) continue; const typed = (T.sess.edit || {})[uid], mark = Math.min(ex.weight, Math.max(0, typed === undefined || typed === "" || !isFinite(+typed) ? r.mark : +typed));
+    for (const uid of uids) { const r = T.rows.find(x => x.uid === uid); if (!r || r.securityHold || r.mark == null) continue; const typed = (T.sess.edit || {})[uid], mark = Math.min(ex.weight, Math.max(0, typed === undefined || typed === "" || !isFinite(+typed) ? r.mark : +typed));
       try { await sendResult(uid, sid, ex, {...r, mark}); await ref.collection("att").doc(uid).update({score: r.score, total: r.total, mark, ...r.split}); if (T.sess.edit) delete T.sess.edit[uid]; } catch (e) { bad.push(`${r.name}: ${e.code || e.message || e}`); } }
     regrade(); if (bad.length) alert((ar() ? "لم تُرسل: " : "Not sent: ") + bad.join("\n")); };
   // students who joined the group after the exam was made may sit it too
@@ -1213,31 +1232,38 @@ function openOffline(sid) {
   $("s-ctl").innerHTML = ""; $("s-scan-card").hidden = false; $("m-left").textContent = "—";
   const cur0 = () => LS.get("exam-offsess-" + sid);
   T.sess.regradeOff = (rkey, ok) => { const cur = cur0(), r = cur.results[rkey]; if (!r) return; r.photoOk = ok; const bank = T.banks[s.cfg.bank]; const ans = r.ans || {};
-    const km2 = {...keyMap(bank), ...X.pracKey(s.cfg.prac, r.seed, ok)}, g = X.grade(km2, r.ids || [], ans); Object.assign(r, X.gradeSplit(km2, r.ids || [], ans)); r.score = g.ok; r.total = g.n; r.mark = markOf(g.ok, g.n, s.cfg.weight); LS.set("exam-offsess-" + sid, cur); draw(); autoSend(rkey); };
-  const autoSend = rkey => { const cur = cur0(), r = cur.results[rkey]; if (!r || !r.uid || r.score == null || !T.db || !T.user) return;
+    const g = X.assessPaper(bank,s.cfg,r.seed,r.submittedIds || r.ids,ans,ok);
+    if(!g || !g.matches){r.securityHold=true;r.score=null;r.total=null;r.mark=null;}else{Object.assign(r,{securityHold:false,ids:g.ids,ans:g.ans,sP:g.sP,nP:g.nP,sT:g.sT,nT:g.nT,score:g.ok,total:g.n,mark:markOf(g.ok,g.n,s.cfg.weight)});}
+    LS.set("exam-offsess-" + sid, cur); draw(); autoSend(rkey); };
+  const autoSend = rkey => { const cur = cur0(), r = cur.results[rkey]; if (!r || !r.uid || r.securityHold || r.identitySource !== "online" || r.score == null || !T.db || !T.user) return;
     sendResult(r.uid, sid, cur.cfg, r).then(() => { const c2 = cur0(); if (c2.results[rkey]) { c2.results[rkey].sent = true; LS.set("exam-offsess-" + sid, c2); } }).catch(() => {}); };
   const draw = () => { const cur = cur0(); drawRows(Object.values(cur.results).sort((a, c) => (a.name || "").localeCompare(c.name || "", "ar")), cur.cfg.weight); };
   draw();
   // one result code, from the camera or from the online channel
-  const ingest = (txt, quiet) => {
-        const m = $("r-last"); if (!quiet) m.hidden = false;
-        if (!txt.startsWith("EXR1:")) { m.className = "msg err"; m.innerHTML = bi("هذا ليس باركود نتيجة.", "That is not a result code."); return; }
-        let r; try { r = X.unpackObj(txt.slice(5)); } catch (e) { return; }
-        if (r.s !== sid) { m.className = "msg err"; m.innerHTML = bi("هذه النتيجة من امتحان آخر.", "This result belongs to another exam."); return; }
-        const bank = T.banks[s.cfg.bank]; const ans = {}; (r.i || []).forEach((id, k) => ans[id] = r.a[k]);
-        const seed = sid + ":" + r.nm + ":" + r.d, key0 = cur0().results[r.nm + "|" + r.d], pOk = key0 ? key0.photoOk : undefined;
-        const kmo = bank ? {...keyMap(bank), ...X.pracKey(s.cfg.prac, seed, pOk)} : null, spo = kmo ? X.gradeSplit(kmo, r.i || [], ans) : {};
-        const g = bank ? X.grade(kmo, r.i || [], ans) : {ok: null, n: (r.i || []).length};
-        const cur = cur0();
-        cur.results[r.nm + "|" + r.d] = {...spo, ans, seed, photoOk: pOk, rkey: r.nm + "|" + r.d, uid: r.u || "", name: r.nm, stage: r.st, board: /^[1-9]\d?$/.test(r.b || "") ? r.b : "", exits: r.x, forced: r.f, done: true, ids: r.i, answered: Object.values(ans).filter(v => v !== null && v !== "").length, n: (r.i || []).length, score: g.ok, total: g.n, mark: g.ok == null ? null : markOf(g.ok, g.n, s.cfg.weight)};
-        LS.set("exam-offsess-" + sid, cur); draw(); autoSend(r.nm + "|" + r.d);
-        m.className = "msg ok"; m.innerHTML = bi(`✅ ${esc(r.nm)}: ${g.ok}/${g.n}`, `✅ ${esc(r.nm)}: ${g.ok}/${g.n}`); try { navigator.vibrate && (!quiet && navigator.vibrate(80)); } catch (e) {}
+  const ingest = (txt, quiet, authUid = "") => {
+    const m=$("r-last"); if (!quiet) m.hidden=false;
+    const reject=()=>{m.hidden=false;m.className="msg err";m.innerHTML=bi("⚠️ رُفضت نتيجة غير مطابقة للامتحان أو هوية الحساب؛ لم تُحفظ درجة.","Invalid result or account identity; no mark was saved.");return false;};
+    const r=X.decodeResult(txt,sid,authUid); if(!r)return reject();
+    const bank=T.banks[s.cfg.bank], seed=sid+":"+r.nm+":"+r.d;
+    // Authenticated submissions are keyed by the Firestore document UID; a claimed QR UID is not proof of identity.
+    const cur=cur0(),key=authUid?"uid:"+authUid:"qr:"+r.nm+"|"+r.d;
+    const existing=cur.results[key], pOk=existing?.photoOk;
+    if(!authUid && r.u && cur.results["uid:"+r.u]?.seed === seed) return true;
+    if(authUid){const qkey="qr:"+r.nm+"|"+r.d, old=cur.results[qkey];if(old && old.claimedUid===authUid && !old.sent)delete cur.results[qkey];}
+    if(existing?.sent)return true; // a published result is not overwritten by another scan or replay
+    const g=X.assessPaper(bank,s.cfg,seed,r.i,r.ans,pOk);
+    const hold=!g||!g.matches, score=hold?null:g.ok, total=hold?null:g.n;
+    cur.results[key]={ans:g?g.ans:r.ans,seed,photoOk:pOk,rkey:key,uid:authUid||"",claimedUid:authUid?"":r.u,identitySource:authUid?"online":"qr",name:r.nm,stage:r.st,board:r.b,exits:r.x,forced:r.f||"",done:true,ids:g?g.ids:r.i,submittedIds:r.i,answered:Object.values(g?g.ans:r.ans).filter(v=>v!==null&&v!=="").length,n:g?g.n:r.i.length,
+      ...(g?{sP:g.sP,nP:g.nP,sT:g.sT,nT:g.nT}:{}),securityHold:hold,score,total,mark:hold?null:markOf(score,total,s.cfg.weight)};
+    LS.set("exam-offsess-"+sid,cur);draw();autoSend(key);
+    m.hidden=false;m.className=hold?"msg err":"msg ok";m.innerHTML=hold?bi("⚠️ الورقة لا تطابق البنك المعتمد؛ تُراجع قبل اعتماد الدرجة.","Paper differs from approved bank; held for review."):bi("✅ "+esc(r.nm)+": "+score+"/"+total,"✅ "+esc(r.nm)+": "+score+"/"+total);
+    try{if(!quiet&&navigator.vibrate)navigator.vibrate(80)}catch(e){} return true;
   };
   if (hyb && T.db) {
     T.unsub.push(T.db.collection("exams").doc(sid).collection("sub").onSnapshot(q => q.docChanges().forEach(ch => {
       const d = ch.doc.data(); if (!d || !d.p) return;
-      const seen = (cur0().seenSub || {}); if (seen[ch.doc.id] === d.p.length) return;
-      ingest(d.p, true); const c = cur0(); c.seenSub = {...(c.seenSub || {}), [ch.doc.id]: d.p.length}; LS.set("exam-offsess-" + sid, c);
+      const seen = (cur0().seenSub || {}), fingerprint = d.p.length + ":" + X.hash(d.p); if (ch.type === "removed" || seen[ch.doc.id] === fingerprint) return;
+      ingest(d.p, true, ch.doc.id); const c = cur0(); c.seenSub = {...(c.seenSub || {}), [ch.doc.id]: fingerprint}; LS.set("exam-offsess-" + sid, c);
     }), () => {}));
     $("s-ctl").innerHTML = `<button class="btn ghost" type="button" id="h-stop">${bi("⏹️ إيقاف استلام الإجابات عبر الإنترنت", "⏹️ Stop receiving answers online")}</button>`;
     $("h-stop").onclick = () => { if (!confirm(ar() ? "بعد الإيقاف لن تُقبل إجابات جديدة عبر الإنترنت (يبقى المسح بالباركود). متأكد؟" : "After this, no new answers are accepted online (scanning still works). Sure?")) return;
@@ -1253,14 +1279,24 @@ function openOffline(sid) {
   $("r-send").onclick = async () => {
     const m = $("r-sent"); m.hidden = false; m.className = "msg";
     if (!T.db || !T.user) { m.className = "msg err"; m.innerHTML = bi("سجّل الدخول بحساب الأستاذ أولاً.", "Sign in with the teacher account first."); return; }
-    const cur = cur0(), all = Object.values(cur.results), withU = all.filter(r => r.uid && r.score != null);
+    const cur = cur0(), all = Object.values(cur.results);
+    const roster=await expected();
+    for(const r of all){
+      if(r.sent||r.securityHold||r.score==null)continue;
+      const claim=r.claimedUid || (!r.identitySource?r.uid:"");
+      if(!claim||r.identitySource==="online"||r.identitySource==="teacher-verified")continue;
+      let person=roster?.find(p=>p.uid===claim);
+      if(!roster){try{const d=await T.db.collection("profiles").doc(claim).get();if(d.exists)person={uid:d.id,name:d.data().name||d.data().email};}catch(e){}}
+      if(person&&confirm(ar() ? "تحقق شخصياً من هوية الطالب قبل ربط نتيجة الباركود بحساب: "+person.name+" (الاسم في الباركود: "+r.name+")" : "Verify the student's identity before linking this QR result to: "+person.name+" (QR name: "+r.name+")")){r.uid=person.uid;r.identitySource="teacher-verified";}
+    }
+    const withU = all.filter(r => r.uid && !r.securityHold && r.score != null && (r.identitySource==="online"||r.identitySource==="teacher-verified"));
     let ok = 0, fail = "";
     for (const r of withU) { try { await sendResult(r.uid, sid, cur.cfg, r); r.sent = true; ok++; } catch (e) { fail = (e && e.code) || String(e); } }
     LS.set("exam-offsess-" + sid, cur); draw();
     const noAcc = all.length - withU.length;
     m.className = fail ? "msg err" : "msg ok";
-    m.innerHTML = bi(`أُرسلت ${ok} نتيجة.` + (noAcc ? ` ${noAcc} طالب بلا حساب في التطبيق لم تُرسل لهم.` : "") + (fail === "permission-denied" ? " بعض الإرسال رُفض: تحقق من عضوية الشعبة وصلاحيات التدريسي." : fail ? " خطأ: " + esc(fail) : "") + (navigator.onLine ? "" : " لا يوجد إنترنت الآن: ستُرسل تلقائياً عند الاتصال."),
-      `Sent ${ok}.` + (noAcc ? ` ${noAcc} without an app account.` : "") + (fail ? " Error: " + esc(fail) : ""));
+    m.innerHTML = bi(`أُرسلت ${ok} نتيجة.` + (noAcc ? ` ${noAcc} نتيجة لم تُرسل: بحاجة إلى تدقيق الورقة أو تأكيد هوية الحساب.` : "") + (fail === "permission-denied" ? " بعض الإرسال رُفض: تحقق من عضوية الشعبة وصلاحيات التدريسي." : fail ? " خطأ: " + esc(fail) : "") + (navigator.onLine ? "" : " لا يوجد إنترنت الآن: ستُرسل تلقائياً عند الاتصال."),
+      `Sent ${ok}.` + (noAcc ? ` ${noAcc} held for paper or account-identity review.` : "") + (fail ? " Error: " + esc(fail) : ""));
   };
   T.unsub.push(() => { stopScan(); $("r-box").hidden = true; $("r-stop").hidden = true; $("r-scan").hidden = false; });
 }
