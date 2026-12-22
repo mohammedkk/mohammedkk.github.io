@@ -109,6 +109,11 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
   }
   const setMe = (label, photo) => { ME = {label: label || ME.label, photo: photo || ""}; if (SU) ls.set("mhk-me:" + low(SU.email), ME); paint(); };
 
+  // the public role card (exam project roleOf/{sha256(email)}): role only, read by pages where the exam section is not signed in
+  const sha = async t => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))), b => b.toString(16).padStart(2, "0")).join("");
+  async function roleCard(db, em, r, onlyIfDiff) { try { const ref = db.collection("roleOf").doc(await sha(low(em)));
+    if (onlyIfDiff) { const d = await ref.get(); if (d.exists && d.data().r === r) return; }
+    await ref.set({r, at: firebase.firestore.FieldValue.serverTimestamp()}); } catch (e) {} }
   /* ---------- the bell ---------- */
   let bell = null, panel = null, items = [], count = 0, EU = null, linked = false, EXDB = null, EXU = null;
   function placeBell() {
@@ -168,7 +173,7 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
       const seen = ls.get("exam-seen-msgs", {});
       SRC.mark = (await Promise.all(q.docs.filter(d => !seen[d.id]).map(async d => { const r = d.data(), t = r.title || {}; const nm = (en() ? t.en : t.ar) || t.ar || t.en || "", cn = await clsName(r.classId), gn = !cn && r.groupName || "";
         return {key: "m:" + d.id, nw: true, at: t0(r.at), em: "📝",
-          title: en() ? `${r.from || "Your teacher"} sent your mark${cn || gn ? " in " + (cn || gn) : ""}` : `أرسل لك ${r.from ? "الأستاذ " + r.from : "أستاذك"} درجتك${cn ? " في كلاس " + cn : gn ? " في مجموعة " + gn : ""}`,
+          title: en() ? `${r.from || "Your teacher"} sent your mark${cn || gn ? " in " + (cn || gn) : ""}` : `أرسل لك ${r.from ? "الأستاذ " + r.from : "أستاذك"} درجتك${cn ? " في شعبة " + cn : gn ? " في مجموعة " + gn : ""}`,
           body: `${r.subject ? r.subject + " · " : ""}${nm ? nm + " · " : ""}${r.mark ?? "—"} / ${r.weight ?? "—"}`, url: "/account.html#me-msgs"}; })));
       merge("mark"); }, () => {}));
     // a new class opened by a teacher: every verified student hears of it (last 14 days) and may ask to join
@@ -178,7 +183,7 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
         if (seen[d.id] || low(c.ownerEmail) === em || t0(c.at) < since) return null;
         const m = await db.collection("classes").doc(d.id).collection("members").doc(eu.uid).get().catch(() => null); if (m && m.exists) return null;
         return {key: "f:" + d.id, nw: true, at: t0(c.at), em: "📢", cf: d.id, c,
-          title: en() ? `${c.teacher} opened a new class: ${c.name}` : `أنشأ الأستاذ ${c.teacher} كلاساً جديداً: ${c.name}`,
+          title: en() ? `${c.teacher} opened a new class: ${c.name}` : `أنشأ الأستاذ ${c.teacher} شعبة دراسية جديدة: ${c.name}`,
           body: (c.subjectName ? (en() ? "Subject: " : "المادة: ") + c.subjectName + " · " : "") + (en() ? "Ask to join; the teacher accepts." : "اطلب الانضمام، والأستاذ يوافق."),
           url: "/account.html", acts: [["cjoin", d.id, en() ? "Ask to join" : "طلب الانضمام"], ["chide", d.id, en() ? "Hide" : "إخفاء"]]}; }))).filter(Boolean);
       merge("feed"); }, () => {}));
@@ -189,7 +194,7 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
       cs.docs.forEach(c => un.push(c.ref.collection("members").where("status", "==", "pending").onSnapshot(q => {
         per[c.id] = q.docs.map(m => { const x = m.data();
           return {key: "p:" + c.id + ":" + m.id, nw: true, at: t0(x.at), em: "🙋", cm: [c.id, m.id], x,
-            title: en() ? `${x.name} asks to join ${c.data().name}` : `${x.name} يطلب الانضمام إلى كلاس ${c.data().name}`, body: x.email || "", url: "/exam/teacher.html",
+            title: en() ? `${x.name} asks to join ${c.data().name}` : `${x.name} يطلب الانضمام إلى شعبة ${c.data().name}`, body: x.email || "", url: "/exam/teacher.html",
             acts: [["cok", c.id + "|" + m.id, en() ? "Accept" : "قبول"], ["cno", c.id + "|" + m.id, en() ? "Refuse" : "رفض"]]}; });
         SRC.creq = [].concat(...Object.values(per)); merge("creq"); }, () => {})));
     } catch (e) {} })();
@@ -233,6 +238,7 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
       ls.set(K, cur);
       // the profile card (read by everyone, and by the developer's lists) follows the real role at once
       if (role !== "ban") { try { localStorage.setItem("mhk-role:" + em, role); } catch (e) {}
+        if (role !== "own") roleCard(db, em, role, true);
         db.collection("profiles").doc(eu.uid).get().then(p => { if (p.exists && p.data().role !== role) return p.ref.update({role}); }).catch(() => {}); }
       const pend = ls.get(KN, []).concat(add.map(a => Object.assign(a, {nw: true, at: Date.now()}))).slice(-10); ls.set(KN, pend);
       SRC.rank = pend; merge("rank");
@@ -324,7 +330,8 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
         const s = ls.get("mhk-cf:" + EXU.uid, {}); s[id] = 1; ls.set("mhk-cf:" + EXU.uid, s); SRC.feed = SRC.feed.filter(i => i.cf !== id); merge(); return; }
       if (kind === "cok" || kind === "cno") { if (!EXDB) return; const [ci, mi] = id.split("|"), it = SRC.creq.find(i => i.cm && i.cm[0] === ci && i.cm[1] === mi), x = it ? it.x : {};
         await EXDB.collection("classes").doc(ci).collection("members").doc(mi).update({status: kind === "cok" ? "approved" : "rejected"});
-        if (kind === "cok" && x.email) await EXDB.collection("approved").doc(x.email).set({name: x.name || "", email: x.email, stage: "", by: em, via: "class", classId: ci, memberUid: mi, at: FV.serverTimestamp()}).catch(() => {});
+        if (kind === "cok" && x.email) await EXDB.collection("approved").doc(x.email).set({name: x.name || "", email: x.email, stage: "", by: em, via: "class", classId: ci, memberUid: mi, at: FV.serverTimestamp()})
+          .then(() => roleCard(EXDB, x.email, "stu")).catch(() => {});
         return; }
       if (kind === "ask" || kind === "skip") { const it = SRC.grp.find(i => i.key === "o:" + id), v = it && it.v || {};
         if (kind === "ask") {

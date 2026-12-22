@@ -115,7 +115,7 @@ function startOnline(sid) {
     const gate = await X.examGate(u);
     if (!gate.ok) { $("j-signin").hidden = false; $("j-signin").innerHTML = `<div class="card"><p class="msg err">${X.gateMsg(gate)}</p></div>`; return; }
     let ex;
-    try { ex = await S.db.collection("exams").doc(sid).get(); } catch (e) { if (!u) { showSignin(); return; } return err("j-err", e.code === "permission-denied" ? "لا تملك صلاحية هذا الامتحان أو لست عضواً في شعبته أو مجموعته. إن انضممت إلى المجموعة الآن فانتظر دقيقة ثم أعد المحاولة." : "تعذّر قراءة الامتحان. تأكد من الإنترنت.", e.code === "permission-denied" ? "You are not authorized for this exam or class." : "Could not load the exam. Check the connection."); }
+    try { ex = await S.db.collection("exams").doc(sid).get(); } catch (e) { if (!u) { showSignin(); return; } return err("j-err", e.code === "permission-denied" ? "هذا الامتحان مخصّص لطلبة محددين (شعبة دراسية أو مجموعة أو قائمة يحددها الأستاذ) ولست منهم. تأكد أنك دخلت بالحساب نفسه الذي أضافك به الأستاذ، أو راجع أستاذك." : "تعذّر قراءة الامتحان. تأكد من الإنترنت.", e.code === "permission-denied" ? "You are not authorized for this exam or class." : "Could not load the exam. Check the connection."); }
     if (!ex.exists) return err("j-err", "لا يوجد امتحان بهذا الرمز.", "No exam with this code.");
     S.ex = ex.data();
     S.expNames = (S.ex.exps || []).map(e => [e.k, e.ar, e.en]); S.prac = S.ex.prac || null;
@@ -125,7 +125,7 @@ function startOnline(sid) {
     const g = await X.examGate(u);
     if (!g.ok) { $("j-signin").hidden = false; $("j-signin").innerHTML = `<div class="card"><p class="msg err" style="margin:0">${X.gateMsg(g)}</p></div>`; $("j-form").hidden = true; return; }
     if (S.ex.classId && !X.isAdmin(u)) { const mem = await S.db.collection("classes").doc(S.ex.classId).collection("members").doc(u.uid).get().catch(() => null);
-      if (!mem || !mem.exists || mem.data().status !== "approved") { $("j-signin").hidden = false; $("j-signin").innerHTML = `<div class="card"><p class="msg err" style="margin:0">${bi("هذا الامتحان لطلاب كلاس معيّن، ولست عضواً موثّقاً فيه. انضم إليه من «ملفي» برمز الانضمام من أستاذك.", "This exam is for one class and you are not an approved member. Join it from your profile with the code from your teacher.")} <a class="btn" href="/exam/me.html">👤 ${bi("ملفي", "My profile")}</a></p></div>`; $("j-form").hidden = true; return; } }
+      if (!mem || !mem.exists || mem.data().status !== "approved") { $("j-signin").hidden = false; $("j-signin").innerHTML = `<div class="card"><p class="msg err" style="margin:0">${bi("هذا الامتحان لطلبة شعبة دراسية معيّنة، ولست عضواً موثّقاً فيها. انضم إليه من «صفحتي» برمز الانضمام من أستاذك.", "This exam is for one class and you are not an approved member. Join it from your profile with the code from your teacher.")} <a class="btn" href="/exam/me.html">👤 ${bi("ملفي", "My profile")}</a></p></div>`; $("j-form").hidden = true; return; } }
     $("j-signin").hidden = true; $("j-form").hidden = false;
     const att = await S.db.collection("exams").doc(sid).collection("att").doc(u.uid).get().catch(() => null);
     if (att && att.exists) { const a = att.data(); if (a.done) { LS.set(draftKey(u.uid,S.sid),null); return finishedView(a); } S.name = a.name; S.stage = a.stage; S.extra = a.extra || 0; S.board = a.board || ""; const d=draft(); S.ans = {...(a.ans||{}),...(d?.ans||{})}; S.exits = Math.max(a.exits||0,d?.exits||0);

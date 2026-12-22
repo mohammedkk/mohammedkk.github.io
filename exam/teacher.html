@@ -96,7 +96,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <label><span lang="ar">الوقت (دقيقة)</span><span lang="en">Time (min)</span><input type="number" id="f-dur" value="10" min="1" max="180"></label>
 <label><span lang="ar">نسبة الأسئلة العملية</span><span lang="en">Practical share</span><select id="f-pr"><option value="0.5">50% عملي · 50% نظري</option><option value="0.6" selected>60% عملي · 40% نظري</option><option value="0.7">70% عملي · 30% نظري</option><option value="0.8">80% عملي · 20% نظري</option><option value="1">عملي فقط</option><option value="0">نظري فقط</option></select></label>
 <label><span lang="ar">مرات الخروج المسموحة</span><span lang="en">Exits allowed</span><select id="f-x"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label>
-<label><span lang="ar">الكلاس (اختياري)</span><span lang="en">Class (optional)</span><select id="f-class"><option value="">كل الطلاب الموثّقين</option></select></label>
+<label><span lang="ar">الطلبة المشمولون بالامتحان</span><span lang="en">Who sits this exam</span><select id="f-class"><option value="">كل الطلاب الموثّقين</option></select></label>
 <label class="chk" style="align-self:end"><input type="checkbox" id="f-nb"> <span lang="ar">منع الرجوع إلى السؤال السابق (يستطيع الطالب تجاوز السؤال فقط)</span><span lang="en">No going back to earlier questions (students can only skip)</span></label>
 <label><span lang="ar">المرحلة</span><span lang="en">Stage</span><select id="f-stage"><option value="">—</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
 </div>
@@ -163,16 +163,16 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div id="vc-rows" style="margin-top:8px"></div>
 </div>
 <div class="card" id="c-mine" hidden>
-<h2 style="margin-top:0">📚 <span lang="ar">موادي وكلاساتي</span><span lang="en">My subjects and classes</span></h2>
-<h3><span lang="ar">موادي</span><span lang="en">My subjects</span></h3>
+<h2 style="margin-top:0">📚 <span lang="ar">المقررات الدراسية والشُّعب</span><span lang="en">Courses and class sections</span></h2>
+<h3><span lang="ar">المقررات الدراسية</span><span lang="en">Courses</span></h3>
 <div id="sj-rows"></div>
-<div class="row" style="flex-wrap:wrap"><label><span lang="ar">اسم المادة</span><span lang="en">Subject name</span><input type="text" id="sj-name"></label><label><span lang="ar">المرحلة</span><span lang="en">Year</span><input type="text" id="sj-stage"></label><label><span lang="ar">القسم</span><span lang="en">Department</span><input type="text" id="sj-dept"></label></div>
-<button class="btn" id="sj-add" type="button" style="margin-top:8px"><span lang="ar">تسجيل المادة</span><span lang="en">Register subject</span></button>
-<h3><span lang="ar">كلاساتي</span><span lang="en">My classes</span></h3>
-<p class="lead"><span lang="ar">لكل كلاس رمز انضمام تعطيه لطلابك. يطلب الطالب الموثّق الانضمام من «ملفي»، ويدخل بعد موافقتك.</span><span lang="en">Each class has a join code for your students. An approved student asks to join from their profile and is in after you accept.</span></p>
+<div class="row" style="flex-wrap:wrap"><label><span lang="ar">اسم المقرر الدراسي</span><span lang="en">Course name</span><input type="text" id="sj-name"></label><label><span lang="ar">المرحلة</span><span lang="en">Year</span><input type="text" id="sj-stage"></label><label><span lang="ar">القسم</span><span lang="en">Department</span><input type="text" id="sj-dept"></label></div>
+<button class="btn" id="sj-add" type="button" style="margin-top:8px"><span lang="ar">تسجيل المقرر</span><span lang="en">Register course</span></button>
+<h3><span lang="ar">الشُّعب الدراسية</span><span lang="en">Class sections</span></h3>
+<p class="lead"><span lang="ar">لكل شعبة دراسية رمز انضمام تعطيه لطلابك. يطلب الطالب الموثّق الانضمام من «صفحتي»، ويدخل بعد موافقتك.</span><span lang="en">Each class section has a join code for your students. An approved student asks to join from their profile and is in after you accept.</span></p>
 <div id="cl-rows"></div>
-<div class="row" style="flex-wrap:wrap"><label><span lang="ar">اسم الكلاس</span><span lang="en">Class name</span><input type="text" id="cl-name" placeholder="شعبة A"></label><label><span lang="ar">المادة</span><span lang="en">Subject</span><select id="cl-subj"></select></label></div>
-<button class="btn" id="cl-add" type="button" style="margin-top:8px"><span lang="ar">إنشاء كلاس</span><span lang="en">Create class</span></button>
+<div class="row" style="flex-wrap:wrap"><label><span lang="ar">اسم الشعبة</span><span lang="en">Section name</span><input type="text" id="cl-name" placeholder="شعبة A"></label><label><span lang="ar">المقرر الدراسي</span><span lang="en">Course</span><select id="cl-subj"></select></label></div>
+<button class="btn" id="cl-add" type="button" style="margin-top:8px"><span lang="ar">إنشاء شعبة</span><span lang="en">Create section</span></button>
 <p class="msg" id="mine-msg" hidden></p>
 </div>
 <div class="card" id="c-bed" hidden>
@@ -240,16 +240,16 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 
 <script src="/exam/lib/qrcode.min.js"></script>
 <script src="/exam/lib/jsQR.min.js"></script>
-<script src="/exam/exam-core.js?v=5d736fa9"></script>
+<script src="/exam/exam-core.js?v=56f157b1"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=5dcb98a5"></script>
 <script src="/assets/alerts.js?v=fbb00971"></script>
 <script src="/exam/exam-fb.js?v=aacba75c"></script>
-<script src="/assets/bell.js?v=d65aa12c"></script>
-<script src="/exam/teacher.js?v=906666c7"></script>
+<script src="/assets/bell.js?v=52f395f9"></script>
+<script src="/exam/teacher.js?v=d7561733"></script>
 <script src="/exam/owner-live.js?v=5bbdeb81"></script>
-<script src="/exam/teacher-ui.js?v=987fabb8"></script>
+<script src="/exam/teacher-ui.js?v=787e939f"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
 b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>
