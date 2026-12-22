@@ -474,7 +474,7 @@ function finishedView(a) {
 // ---------- the reply in the work group's chat ----------
 // It carries a code that opens this student's paper in the teacher's dashboard only; the answers themselves never go to the chat.
 async function replyToGroup() {
-  const gid = LS.get("exam-grp:" + S.sid); if (!gid || S.mode !== "on" || $("d-grp")) return;
+  const gid = LS.get("exam-grp:" + S.sid) || (S.ex && S.ex.groupId); if (!gid || S.mode !== "on" || $("d-grp")) return;
   const el = document.createElement("div"); el.className = "card"; el.id = "d-grp"; $("v-done").appendChild(el);
   const code = X.BASE + "/exam/teacher.html#s=" + S.sid + "&u=" + S.user.uid, back = `<a class="btn ghost" href="/team/?open=${encodeURIComponent(gid)}">👥 ${bi("العودة إلى محادثة المجموعة", "Back to the group chat")}</a>`;
   const draw = (h, again) => { el.innerHTML = `<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center"><div style="width:130px;background:#fff;border-radius:10px;flex:none">${typeof qrcode === "undefined" ? "" : X.qr(code, 3)}</div><div style="flex:1 1 220px">${h}<div class="row">${again ? `<button class="btn" type="button" data-again>📤 ${bi("إرسال باركودي إلى المحادثة", "Send my code to the chat")}</button>` : ""}${back}</div></div></div>`;
