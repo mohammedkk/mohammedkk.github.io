@@ -80,47 +80,87 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
     } catch (e) { console.warn("profile", e && e.code || e); }
   }
 
-  /* ---------- an approved student's year, section and study (morning / evening) ----------
-     Teachers choose who sits an exam by these three. A student whose page lacks any of them is asked once a day, on any page
-     but an exam, a simulator or the sign-in, until they are filled in. Saved on the profile (profiles/{uid}). */
-  let asked = false;
-  async function askDetails(db, eu, em) {
-    const K = "mhk-det:" + em, was = ls.get(K, 0);
-    if (asked || was === "ok" || Date.now() - was < 20 * 3600e3 || !navigator.onLine || /^\/(exam\/(index\.html)?$|login|vlab\/|sim\/|quiz)/.test(location.pathname)) return; asked = true;
-    const ref = db.collection("profiles").doc(eu.uid); let p, a;
-    try { p = await ref.get({source: "server"}); a = await db.collection("approved").doc(em).get(); } catch (e) { return; }
-    const old = p.exists ? p.data() : {}, rec = a.exists ? a.data() : {}, raw = k => String(old[k] || rec[k] || "").trim(), sc = raw("section");
-    const F = {stage: [["المرحلة", "Year"], [["الأولى", "1st"], ["الثانية", "2nd"], ["الثالثة", "3rd"], ["الرابعة", "4th"], ["الخامسة", "5th"], ["ماجستير", "MSc"], ["دكتوراه", "PhD"]]],
-      section: [["الشعبة", "Section"], [["أ", "A"], ["ب", "B"], ["ج", "C"], ["د", "D"], ["هـ", "E"], ["و", "F"], ["بدون شعبة", "No sections"]]],
-      shift: [["الدراسة", "Study"], [["صباحي", "Morning"], ["مسائي", "Evening"]]]};
-    const letter = sc.replace(/صباحي|مسائي|الشعبة|^شعبة|section|[\s.()\-_–·]/gi, "").toUpperCase();
-    const V = {stage: raw("stage"), section: sc === "بدون شعبة" ? sc : ({A: "أ", B: "ب", C: "ج", D: "د", E: "هـ", F: "و", "ا": "أ", "ه": "هـ"})[letter] || letter, shift: raw("shift") || (sc.match(/صباحي|مسائي/) || [""])[0]};
-    Object.keys(F).forEach(k => { if (!F[k][1].some(x => x[0] === V[k])) V[k] = ""; });
-    const save = () => p.exists ? ref.update(V) : ref.get().then(d => d.exists ? ref.update(V) : ref.set({email: em, name: String(rec.name || eu.displayName || em.split("@")[0]).slice(0, 80), handle: "", bio: "", role: "stu", joined: new Date(), lastSeen: firebase.firestore.FieldValue.serverTimestamp(), ...V}));
-    const full = () => V.stage && V.section && V.shift;
-    if (full()) { if (["stage", "section", "shift"].every(k => old[k] === V[k])) ls.set(K, "ok"); else save().then(() => ls.set(K, "ok")).catch(() => {}); return; }   // known from the approval: no need to ask
-    if (document.querySelector(".mhk-ov") || document.fullscreenElement) { asked = false; return; }
-    const css = document.createElement("style"); css.textContent = `#mhk-dt{position:fixed;inset:0;z-index:99980;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(6,19,28,.62)}
-#mhk-dt form{width:min(520px,100%);max-height:92vh;overflow:auto;box-sizing:border-box;background:#fff;color:#14202b;border-radius:18px;padding:20px;box-shadow:0 18px 60px rgba(0,0,0,.4);line-height:1.6}
-html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{margin:0 0 6px;font-size:21px;border:0;padding:0}#mhk-dt p{margin:0 0 12px;font-size:15px}
-#mhk-dt fieldset{border:0;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:8px}#mhk-dt legend{font-weight:700;padding:0;margin-bottom:6px}
-#mhk-dt button{font:inherit;min-height:44px;padding:6px 16px;border-radius:999px;border:1.5px solid rgba(127,127,127,.5);background:transparent;color:inherit;cursor:pointer}#mhk-dt [aria-pressed=true]{background:#2e6db4;border-color:#2e6db4;color:#fff;font-weight:700}
-#mhk-dt .f{display:flex;gap:10px;margin-top:6px}#mhk-dt [type=submit]{flex:1;background:#b9541f;border-color:#b9541f;color:#fff;font-weight:700}#mhk-dt [disabled]{opacity:.45;cursor:not-allowed}#mhk-dt .e{color:#c62828;min-height:1.4em;margin:6px 0 0}`;
-    document.head.appendChild(css);
-    const box = document.createElement("div"); box.id = "mhk-dt";
-    box.innerHTML = `<form role="dialog" aria-modal="true" aria-labelledby="mhk-dt-h"><h2 id="mhk-dt-h">🎓 ${bi("أكمل بياناتك الدراسية", "Complete your study details")}</h2>
-      <p>${bi("يعتمد الأستاذ على هذه البيانات ليحدد من يدخل الامتحان. تستطيع تعديلها لاحقاً من «صفحتي».", "Your teacher uses these to choose who sits an exam. You can change them later on My page.")}</p>
-      ${Object.keys(F).map(k => `<fieldset><legend>${bi(...F[k][0])}</legend>${F[k][1].map(([x, y]) => `<button type="button" data-k="${k}" data-v="${x}" aria-pressed="${V[k] === x}">${bi(x, y)}</button>`).join("")}</fieldset>`).join("")}
-      <div class="f"><button type="submit" disabled>${bi("حفظ البيانات", "Save")}</button><button type="button" data-later>${bi("لاحقاً", "Later")}</button></div><p class="e" role="alert"></p></form>`;
-    const back = document.activeElement, close = () => { removeEventListener("keydown", key); box.remove(); css.remove(); if (back && back.focus) back.focus(); }, later = () => { ls.set(K, Date.now()); close(); }, ok = box.querySelector("[type=submit]");
-    const key = e => { if (e.key === "Escape") return later(); if (e.key !== "Tab") return;
-      const B = [...box.querySelectorAll("button:not([disabled])")], i = B.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === B.length - 1 || i < 0) { e.preventDefault(); B[e.shiftKey ? B.length - 1 : 0].focus(); } };
-    box.onclick = e => { const b = e.target.closest("button"); if (!b) return; if ("later" in b.dataset) return later(); const k = b.dataset.k; if (!k) return;
-      V[k] = b.dataset.v; box.querySelectorAll(`[data-k=${k}]`).forEach(x => x.setAttribute("aria-pressed", x === b)); ok.disabled = !full(); };
-    box.firstElementChild.onsubmit = async e => { e.preventDefault(); if (!full()) return; ok.disabled = true;
-      try { await save(); ls.set(K, "ok"); close(); if (ON_ME) location.reload(); }
-      catch (x) { ok.disabled = false; box.querySelector(".e").textContent = (en() ? "Not saved: " : "لم تُحفظ البيانات: ") + (x.code || x); } };
-    document.body.appendChild(box); addEventListener("keydown", key); box.querySelector("[data-k]").focus();
+  /* ---------- an approved student's page is incomplete ----------
+     A welcome window lists what is missing and says where each part is filled in: every 3 hours, on any page but an exam, a
+     simulator or the sign-in, never while the person is typing. Year, section and study are chosen right there (teachers pick
+     who sits an exam by them). Once a day the same reminder goes to the bell and, where allowed, to the device's notifications.
+     Both stop by themselves when nothing is missing (the same list as «ملفك ناقص» on My page, exam/profile.js). */
+  const H3 = 3 * 3600e3, H24 = 24 * 3600e3; let detOn = false, detT = null;
+  function askDetails(db, eu, em) {
+    if (detT) return; const go = () => detCheck(db, eu, em).catch(() => {}); detT = setInterval(go, 5 * 60e3); go();
+  }
+  async function detCheck(db, eu, em) {
+    const K = "mhk-det2:" + em, KN = "mhk-detn:" + em, was = ls.get(K, 0), wn = ls.get(KN, 0), now = Date.now();
+    if (detOn || was === "ok" || document.hidden || !navigator.onLine || (now - was < H3 && now - wn < H24) || !SU || low(SU.email) !== em) return;
+    if (/^\/(exam\/(index\.html)?$|login|vlab\/|sim\/|quiz)/.test(location.pathname) || document.fullscreenElement || document.querySelector(".mhk-ov")) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName) || (ON_ME && (location.hash === "#edit" || ($("pf-dlg") && $("pf-dlg").childElementCount)))) return;
+    detOn = true;
+    try {
+      const ref = db.collection("profiles").doc(eu.uid), p = await ref.get({source: "server"}), a = await db.collection("approved").doc(em).get();
+      const ph = await firebase.firestore().collection("phones").doc(SU.uid).get().then(d => d.exists && d.data().status === "ok").catch(() => null);
+      const old = p.exists ? p.data() : {}, rec = a.exists ? a.data() : {}, raw = k => String(old[k] || rec[k] || "").trim(), sc = raw("section");
+      const F = {stage: [["المرحلة", "Year"], [["الأولى", "1st"], ["الثانية", "2nd"], ["الثالثة", "3rd"], ["الرابعة", "4th"], ["الخامسة", "5th"], ["ماجستير", "MSc"], ["دكتوراه", "PhD"]]],
+        section: [["الشعبة", "Section"], [["أ", "A"], ["ب", "B"], ["ج", "C"], ["د", "D"], ["هـ", "E"], ["و", "F"], ["بدون شعبة", "No sections"]]],
+        shift: [["الدراسة", "Study"], [["صباحي", "Morning"], ["مسائي", "Evening"]]]};
+      const letter = sc.replace(/صباحي|مسائي|الشعبة|^شعبة|section|[\s.()\-_–·]/gi, "").toUpperCase();
+      const V = {stage: raw("stage"), section: sc === "بدون شعبة" ? sc : ({A: "أ", B: "ب", C: "ج", D: "د", E: "هـ", F: "و", "ا": "أ", "ه": "هـ"})[letter] || letter, shift: raw("shift") || (sc.match(/صباحي|مسائي/) || [""])[0]};
+      Object.keys(F).forEach(k => { if (!F[k][1].some(x => x[0] === V[k])) V[k] = ""; });
+      const nm = String(old.name || rec.name || eu.displayName || "").trim(), full = () => !!(V.stage && V.section && V.shift);
+      const save = () => p.exists ? ref.update(V) : ref.get().then(d => d.exists ? ref.update(V) : ref.set({email: em, name: (nm || em.split("@")[0]).slice(0, 80), handle: "", bio: "", role: "stu", joined: new Date(), lastSeen: firebase.firestore.FieldValue.serverTimestamp(), ...V}));
+      const kept = ["stage", "section", "shift"].every(k => old[k] === V[k]); let three = !full();
+      if (!three && !kept) await save().catch(() => {});   // known from the approval: no need to ask
+      // the rest: what is missing, and where on «صفحتي» it is filled in
+      const rest = [], need = (ok, t, how, url) => { if (!ok) rest.push([t, how, url || "/account.html#edit"]); };
+      need(nm.split(/\s+/).filter(Boolean).length >= 3, ["الاسم الثلاثي", "Full name (three parts)"], ["اكتبه في خانة «الاسم الثلاثي».", "Type it in the “Full name” box."]);
+      need(chosen(old.handle, em), ["اسم المستخدم (يوزر) من اختيارك", "A username of your choice"], ["اكتبه في خانة «اسم المستخدم» بأحرف إنجليزية صغيرة، مثل ali_k.", "Type it in the “Username” box in small letters, e.g. ali_k."]);
+      need(raw("univ"), ["الجامعة", "University"], ["اخترها من القائمة في «معلوماتك الدراسية».", "Choose it from the list under “Your academic details”."]);
+      need(raw("dept"), ["القسم", "Department"], ["اختره من القائمة في «معلوماتك الدراسية».", "Choose it from the list under “Your academic details”."]);
+      need(raw("spec"), ["التخصص", "Specialisation"], ["اختره من القائمة في «معلوماتك الدراسية».", "Choose it from the list under “Your academic details”."]);
+      if (ph === false) need(false, ["توثيق رقم الهاتف", "Phone verification"], ["اضغط «توثيق الرقم» في «صفحتي»، ثم اتبع الخطوات.", "Press “Verify phone” on My page and follow the steps."], "/account.html#a-phone");
+      const total = () => (three ? Object.keys(F).filter(k => !V[k]).length || 1 : 0) + rest.length;
+      if (!three && !rest.length) { ls.set(K, "ok"); SRC.det = []; merge("det"); clearInterval(detT); return; }
+      const first = nm.split(/\s+/)[0] || "";
+      if (now - wn >= H24) { ls.set(KN, now);
+        const names = [...(three ? Object.keys(F).filter(k => !V[k]).map(k => F[k][0]) : []), ...rest.map(x => x[0])].map(x => x[en() ? 1 : 0]);
+        const it = {key: "d:" + Math.floor(now / H24), nw: true, at: now, em: "📋", title: en() ? "Your profile is incomplete" : `${first ? "مرحباً " + first + "، " : ""}ملفك غير مكتمل`,
+          body: (en() ? "Missing: " : "ينقصك: ") + names.join(en() ? ", " : "، ") + (en() ? ". Tap to complete it." : ". اضغط لإكماله."), url: "/account.html#edit"};
+        SRC.det = [it]; merge("det"); deviceNote(it); }
+      if (now - was < H3) return;
+      ls.set(K, now); detWindow();
+
+      function detWindow() {
+        const css = document.createElement("style"); css.textContent = `#mhk-dt{position:fixed;inset:0;z-index:99980;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(6,19,28,.62)}
+#mhk-dt form{width:min(540px,100%);max-height:92vh;overflow:auto;box-sizing:border-box;background:#fff;color:#14202b;border-radius:18px;padding:20px;box-shadow:0 18px 60px rgba(0,0,0,.4);line-height:1.6}
+html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{margin:0 0 6px;font-size:21px;border:0;padding:0}#mhk-dt h3{margin:14px 0 6px;font-size:16.5px;border:0;padding:0}#mhk-dt p{margin:0 0 10px;font-size:15px}
+#mhk-dt fieldset{border:0;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:8px}#mhk-dt legend{font-weight:700;padding:0;margin-bottom:6px}
+#mhk-dt button,#mhk-dt .a{font:inherit;box-sizing:border-box;min-height:44px;padding:7px 16px;border-radius:999px;border:1.5px solid rgba(127,127,127,.5);background:transparent;color:inherit;cursor:pointer;text-decoration:none;text-align:center}#mhk-dt [aria-pressed=true]{background:#2e6db4;border-color:#2e6db4;color:#fff;font-weight:700}
+#mhk-dt ul{margin:0 0 10px;padding:0;list-style:none}#mhk-dt li{padding:8px 0;border-bottom:1px solid rgba(127,127,127,.25);font-size:15px}#mhk-dt li small{display:block;opacity:.8;font-size:13.5px}#mhk-dt ol{margin:0 0 10px;padding-inline-start:22px;font-size:15px}
+#mhk-dt .f{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}#mhk-dt .go{flex:1 1 180px;background:#b9541f;border-color:#b9541f;color:#fff;font-weight:700}#mhk-dt [disabled]{opacity:.45;cursor:not-allowed}#mhk-dt .e{color:#c62828;margin:6px 0 0}#mhk-dt .k{color:#1f8a4c;font-weight:700}`;
+        document.head.appendChild(css);
+        const box = document.createElement("div"); box.id = "mhk-dt"; const back = document.activeElement;
+        const close = () => { removeEventListener("keydown", key); box.remove(); css.remove(); if (back && back.focus) back.focus(); };
+        const key = e => { if (e.key === "Escape") return close(); if (e.key !== "Tab") return;
+          const B = [...box.querySelectorAll("button:not([disabled]),a")], i = B.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === B.length - 1 || i < 0) { e.preventDefault(); B[e.shiftKey ? B.length - 1 : 0].focus(); } };
+        const paint = saved => {
+          box.innerHTML = `<form role="dialog" aria-modal="true" aria-labelledby="mhk-dt-h"><h2 id="mhk-dt-h">👋 ${bi("مرحباً" + (first ? " " + esc(first) : ""), "Welcome" + (first ? " " + esc(first) : ""))}</h2>
+            ${saved ? `<p class="k" role="status">✅ ${bi("حُفظت بياناتك الدراسية.", "Your study details are saved.")}</p>` : `<p>${bi("أهلاً بك في بوابة الهندسة الكهربائية. ملفك غير مكتمل، وإكماله يساعد أستاذك على إضافتك إلى الامتحانات والشُّعب الصحيحة.", "Welcome to the Electrical Engineering Hub. Your profile is incomplete; completing it helps your teacher add you to the right exams and classes.")}</p>`}
+            ${three ? `<h3>🎓 ${bi("اختر بياناتك الدراسية من هنا", "Choose your study details here")}</h3>` + Object.keys(F).map(k => `<fieldset><legend>${bi(...F[k][0])}</legend>${F[k][1].map(([x, y]) => `<button type="button" data-k="${k}" data-v="${x}" aria-pressed="${V[k] === x}">${bi(x, y)}</button>`).join("")}</fieldset>`).join("") + `<button type="submit" class="go" style="width:100%"${full() ? "" : " disabled"}>${bi("حفظ البيانات الدراسية", "Save study details")}</button>` : ""}
+            ${rest.length ? `<h3>📋 ${bi(three ? "وينقص ملفك أيضاً" : "ما ينقص ملفك", three ? "Also missing" : "What is missing")} (${rest.length})</h3><ul>${rest.map(([t, h]) => `<li>🔴 <b>${bi(...t)}</b><small>${bi(...h)}</small></li>`).join("")}</ul>
+              <h3>🧭 ${bi("كيفية الإكمال", "How to complete it")}</h3><ol><li>${bi("اضغط «إكمال الملف الآن»، فتُفتح نافذة «تعديل الملف» في «صفحتي».", "Press “Complete my profile”; “Edit profile” opens on My page.")}</li><li>${bi("املأ الخانات المذكورة أعلاه.", "Fill in the boxes listed above.")}</li><li>${bi("اضغط «حفظ» أسفل النافذة.", "Press “Save” at the bottom.")}</li></ol>` : ""}
+            <div class="f">${rest.length ? `<a class="a go" href="${rest.length === 1 ? rest[0][2] : "/account.html#edit"}" data-go>✏️ ${bi("إكمال الملف الآن", "Complete my profile")}</a>` : ""}
+              ${"Notification" in window && Notification.permission === "default" ? `<button type="button" data-n>🔔 ${bi("تفعيل الإشعارات", "Turn on notifications")}</button>` : ""}
+              <button type="button" data-later>${saved && !rest.length ? bi("إغلاق", "Close") : bi("لاحقاً", "Later")}</button></div><p class="e" role="alert"></p></form>`;
+          box.firstElementChild.onsubmit = async e => { e.preventDefault(); if (!full()) return; const ok = box.querySelector("[type=submit]"); ok.disabled = true;
+            try { await save(); three = false; if (!rest.length) { ls.set(K, "ok"); SRC.det = []; merge("det"); close(); if (ON_ME) location.reload(); return; } paint(true); box.querySelector("a,button").focus(); }
+            catch (x) { ok.disabled = false; box.querySelector(".e").textContent = (en() ? "Not saved: " : "لم تُحفظ البيانات: ") + (x.code || x); } };
+        };
+        box.onclick = e => { const b = e.target.closest("button,a"); if (!b) return; if ("later" in b.dataset) return close();
+          if ("go" in b.dataset) { if (ON_ME) setTimeout(() => location.reload(), 0); return; }   // already on My page: reopen it at the form
+          if ("n" in b.dataset) { unlock(); Notification.requestPermission().then(() => b.remove()).catch(() => {}); return; }
+          const k = b.dataset.k; if (!k) return; V[k] = b.dataset.v; box.querySelectorAll(`[data-k=${k}]`).forEach(x => x.setAttribute("aria-pressed", x === b)); box.querySelector("[type=submit]").disabled = !full(); };
+        paint(); document.body.appendChild(box); addEventListener("keydown", key); box.querySelector("button:not([disabled]),a").focus();
+      }
+    } finally { detOn = false; }
   }
 
   /* ---------- who I am: label and photo ---------- */
@@ -186,12 +226,12 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     try { const n = new Notification(title, opt); n.onclick = () => { focus(); location.href = it.url; }; } catch (e) {}
   }
   // the three sources each keep their list; together they make the bell
-  const SRC = {chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: [], feed: [], gm: [], creq: [], add: []};
+  const SRC = {chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: [], feed: [], gm: [], creq: [], add: [], det: []};
   const t0 = x => x && x.toMillis ? x.toMillis() : 0;
   const PRIMED = {};   // a source rings only from its second reading on: what was already waiting shows as a count, without a burst of sounds
   function merge(src) {
     const old = new Set(items.filter(i => i.nw).map(i => i.key)), loud = !src || PRIMED[src]; if (src) PRIMED[src] = true;
-    items = [].concat(SRC.chat, SRC.mark, SRC.cls, SRC.rank, SRC.grp, SRC.req, SRC.sim, SRC.upd, SRC.feed, SRC.creq, SRC.add, SRC.gm).sort((a, b) => b.at - a.at);
+    items = [].concat(SRC.chat, SRC.mark, SRC.cls, SRC.rank, SRC.grp, SRC.req, SRC.sim, SRC.upd, SRC.feed, SRC.creq, SRC.add, SRC.gm, SRC.det).sort((a, b) => b.at - a.at);
     const fresh = items.filter(i => i.nw && !old.has(i.key));
     count = items.filter(i => i.nw).reduce((a, i) => a + (i.n || 1), 0);
     placeBell();
@@ -398,7 +438,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
       SRC.upd.forEach(i => ls.set("mhk-ver-seen", i.ver));
       const g = ls.get("mhk-gseen:" + SU.uid, []); SRC.add.forEach(i => { if (!g.includes(i.gid)) g.push(i.gid); }); ls.set("mhk-gseen:" + SU.uid, g);
       const gm = ls.get("mhk-gmsg:" + SU.uid, {}); SRC.gm.forEach(i => gm[i.gid] = i.at); ls.set("mhk-gmsg:" + SU.uid, gm); }
-    SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.add = []; SRC.gm = []; merge();
+    SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.add = []; SRC.gm = []; SRC.det = []; merge();
   }
   function drawPanel() {
     const perm = "Notification" in window ? Notification.permission : "na";
@@ -443,7 +483,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     offBar();
     auth.onAuthStateChanged(async u => {
       if (!u && was) wipeKept(); was = !!u;
-      SU = u; if (stop) { stop(); stop = null; } SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; SRC.grp = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.feed = []; SRC.creq = []; SRC.add = []; SRC.gm = []; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
+      SU = u; if (stop) { stop(); stop = null; } SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; SRC.grp = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.feed = []; SRC.creq = []; SRC.add = []; SRC.gm = []; SRC.det = []; clearInterval(detT); detT = null; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
       if (!u) { placeBell(); return; }
       const em = low(u.email);
       const c = ls.get("mhk-me:" + em, null);

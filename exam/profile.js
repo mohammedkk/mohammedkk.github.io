@@ -490,6 +490,7 @@
     if (h && low(h) !== MYP.handle) return showOther(h);
     drawCard(prof, MYP, true); drawTeam();
     if (location.hash === "#scan") { history.replaceState(null, "", location.pathname + location.search); scanAny(); }
+    if (location.hash === "#edit") { editDlg(MYP); setTimeout(() => $("pf-dlg").scrollIntoView({block: "start", behavior: "smooth"}), 150); }   // from the reminder (assets/bell.js)
     const w = qp.get("chat"); if (w) { const d = await db.collection("handles").doc(low(w)).get().catch(() => null); if (d && d.exists) openChatWith(d.data().uid); }
   }
   addEventListener("hashchange", () => { if (location.hash === "#scan" && ME && MYP) { history.replaceState(null, "", location.pathname + location.search); scanAny(); } });
