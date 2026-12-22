@@ -1,0 +1,14 @@
+# Never commit private data or local credentials.
+*.eehub.enc
+.eehub-*.part
+application_default_credentials.json
+*service-account*.json
+*serviceAccount*.json
+.env
+.env.*
+node_modules/
+**/node_modules/
+firestore-debug.log
+firebase-debug.log
+ui-debug.log
+tests/.emulator.rules

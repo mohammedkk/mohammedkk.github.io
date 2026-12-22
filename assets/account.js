@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=fbb00971"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=041d8044"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=bd342047"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
@@ -482,6 +482,8 @@ ${o.skip ? `<button class="lnk" type="button" id="ph-skip">${o.skip}</button>` :
     const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
     const b = q("ph-wa"); b.disabled = true;
     try {
+      const was = await phoneRec(u);   // the same number accepted before: never put back to "waiting"
+      if (was && was.status === "ok" && was.phone === p) { done(bi("رقمك موثَّق مسبقاً ✓", "Your number is already confirmed ✓")); return; }
       await db.collection("phones").doc(u.uid).set({phone: p, via: "wa", status: "pending", code, name: nameOf(u).slice(0, 60), email: (u.email || "").slice(0, 100), at: TS()});
       const msg = waMsg(code, u.email, u.uid);
       const w = q("ph-wbox"); w.hidden = false;
@@ -747,6 +749,17 @@ async function linkedCard(u) {
   draw();
 }
 
+// this person's phone check: the record of the account, or (an account made again) an accepted one kept under the same
+// confirmed email. The rules let "ok" be written only for an SMS-confirmed number or by the developer, so "ok" is enough.
+// A failed read throws: callers must never take that for "not verified".
+async function phoneRec(u) {
+  if (u.phoneNumber) return {status: "ok", via: "sms", phone: u.phoneNumber};
+  const col = db.collection("phones"), d = await col.doc(u.uid).get(), x = d.exists ? d.data() : null;
+  if (x && x.status === "ok") return x;
+  if (canWrite(u) && u.email) try { const q = await col.where("email", "==", u.email).limit(5).get(), o = q.docs.map(y => y.data()).find(y => y.status === "ok"); if (o) return o; } catch (e) {}
+  return x;
+}
+window.MHKPhoneRec = phoneRec;
 function phoneCard(u) {
   let c = $("a-phone");
   if (!c) { const r = document.querySelector(".ahead"); if (!r) return; c = document.createElement("div"); c.className = "card"; c.id = "a-phone"; c.style.marginTop = "14px"; r.after(c); }
@@ -758,24 +771,22 @@ function phoneCard(u) {
   if (u.phoneNumber) { ok(u.phoneNumber, "sms"); return; }
   if (!db) { open(""); return; }
   c.innerHTML = H + `<p class="note">…</p>`;
-  db.collection("phones").doc(u.uid).get().then(d => { const x = d.exists ? d.data() : null;
-    // confirmed by SMS on this account, or a WhatsApp check the developer approved (only an admin can set status ok + okAt for "wa")
-    if (x && x.status === "ok" && ((x.via === "sms" && u.phoneNumber === x.phone) || (x.via === "wa" && x.okAt))) ok(x.phone, x.via);
-    else if (x && x.status === "ok") open(x.phone, bi("تحتاج إلى تأكيد ملكية الرقم عبر SMS.", "Verify ownership of this number by SMS."));
+  phoneRec(u).then(x => {
+    if (x && x.status === "ok") ok(x.phone, x.via);
     else if (x && x.status === "pending" && x.via === "wa") {
       const msg = waMsg(x.code, u.email, u.uid);
       c.innerHTML = H + `<p class="msg ok" style="margin:0 0 8px">⏳ ${bi(`طلبك لتوثيق الرقم <bdi dir="ltr">${esc(x.phone)}</bdi> وصل، وهو <b>بانتظار موافقة المطور</b>، فلا داعي لإعادته. إن لم ترسل الرمز بعد فأرسله إلى نفسك على واتساب بالزر أدناه.`, `Your WhatsApp check for <bdi>${esc(x.phone)}</bdi> is under review. If you haven't sent the code yet, send it to yourself on WhatsApp with the button below.`)}</p>
 <a class="tbtn" style="background:#1f8a4c;border-color:#1f8a4c" target="_blank" rel="noopener" href="https://wa.me/${String(x.phone).replace(/\D/g, "")}?text=${encodeURIComponent(msg)}">🟢 ${bi("أرسل الرمز إلى نفسك على واتساب", "Send the code to yourself on WhatsApp")} <bdi dir="ltr">${esc(x.code)}</bdi></a> <button class="lnk" type="button" id="a-phch">${bi("رقم آخر أو رسالة SMS", "Another number or SMS")}</button>`;
       chip(bi("الهاتف قيد التوثيق ⏳", "Phone check pending ⏳")); $("a-phch").onclick = () => open(x.phone); }
     else open(x ? x.phone : "", x && x.status === "no" ? `<p class="msg err" style="margin:0 0 8px">${bi("لم يُقبل طلب التوثيق السابق. تأكد أن الرسالة تُرسَل من الرقم نفسه ثم أعد المحاولة.", "Your last check wasn't accepted. Make sure the message comes from the same number, then try again.")}</p>` : "");
-  }).catch(() => open(""));
+  }).catch(() => { c.innerHTML = H + `<p class="note" style="margin:0 0 8px">📴 ${bi("تعذّرت قراءة حالة التوثيق الآن. إن كان رقمك موثَّقاً من قبل فتوثيقه محفوظ، ولا داعي لإعادته.", "Your phone status could not be read just now. An earlier confirmation is kept; no need to repeat it.")}</p><button class="tbtn ghost" type="button" id="a-phre">${bi("إعادة المحاولة", "Try again")}</button>`; $("a-phre").onclick = () => phoneCard(u); });
 }
 
 // the phone line inside "Edit profile": shows the number and lets it be changed; a new number is confirmed again (SMS or WhatsApp)
 window.MHKPhone = {async row(el) {
   const u = auth.currentUser; if (!u || !el) return;
   let cur = u.phoneNumber || "", st = cur ? "ok" : "";
-  if (!cur && db) try { const d = await db.collection("phones").doc(u.uid).get(); if (d.exists) { cur = d.data().phone || ""; st = d.data().status || ""; } } catch (e) {}
+  if (!cur && db) try { const x = await phoneRec(u); if (x) { cur = x.phone || ""; st = x.status || ""; } } catch (e) {}
   const state = st === "ok" ? `<span style="color:#1f8a4c">✓ ${bi("موثَّق", "verified")}</span>` : st === "pending" ? `⏳ ${bi("قيد التوثيق", "being checked")}` : st === "no" ? bi("لم يُقبل", "not accepted") : "";
   el.innerHTML = `<div class="row" style="margin-top:14px;align-items:center;flex-wrap:wrap;gap:8px"><b style="flex:1">📱 ${bi("رقم الهاتف", "Phone number")} <small style="font-weight:500;opacity:.75">${bi("(اختياري)", "(optional)")}</small>: ${cur ? `<bdi dir="ltr">${esc(cur)}</bdi> ${state}` : bi("لا يوجد", "none")}</b>
     <button class="btn ghost" type="button" id="pf-phb" style="flex:none">${cur ? bi("تغيير الرقم", "Change number") : bi("إضافة رقم وتوثيقه", "Add and confirm a number")}</button></div>
