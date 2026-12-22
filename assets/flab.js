@@ -675,7 +675,7 @@ function examMode(T) {
     const sup = n => cords.some(c => c.some(id => id.startsWith('S' + n)));
     if (sup(2)) return false;
     if (T.v == null) return !sup(1);
-    return sup(1) && Math.abs(S.V1 - T.v) < 0.02 && S.I1 >= 0.05;   // a current limit near the answer would make the supply do the work
+    return sup(1) && Math.abs(S.V1 - T.v) < 0.02 && !cvcc('S1');   // the supply in constant-current mode would be doing the work
   };
   const readFor = () => {
     solveNow(0.01);

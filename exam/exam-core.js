@@ -267,7 +267,7 @@ const digSpec = (p, seed) => {
   for (let i = 0; i < Math.min(12, p.sim.k); i++) {
     const t = X.DIGT[order[i % order.length]], ins = ["A", "B", "C"].slice(0, t.n), sws = ins.map((x, k) => `${x} على المفتاح S${k + 1}`).join("، "), leds = t.o.map((x, k) => `${x} على الثنائي L${k + 1}`).join("، ");
     out.push({id: "sim-" + (i + 1), kd: "dig", lab: "del003", m: "dig", n: t.n, k: t.o.length, u: "", a: X.digBits(t),
-      ar: `ابنِ على لوحة DEL 003 دائرةً تنفّذ ${t.e ? `الدالة ${t.e}` : t.ar}، مستعملاً شرائح اللوحة. المداخل: ${sws}. المخارج: ${leds}. غذِّ كل شريحة تستعملها (VCC وGND) وشغّل POWER. عند التسليم تُفحص دائرتك تلقائياً لكل تراكيب المداخل.`});
+      ar: `ابنِ على لوحة DEL 003 دائرةً تنفّذ ${t.e ? `الدالة ${t.e}` : t.ar}، مستعملاً بوابات اللوحة الأساسية فقط (AND وOR وNOT وNAND وNOR وXOR). المداخل: ${sws}. المخارج: ${leds}. غذِّ كل شريحة تستعملها (VCC وGND) وشغّل POWER. عند التسليم تُفحص دائرتك تلقائياً لكل تراكيب المداخل.`});
   }
   return out;
 };
