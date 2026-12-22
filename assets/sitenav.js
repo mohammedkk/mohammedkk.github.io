@@ -4,7 +4,7 @@
 const MENU = [
   {ar: "الرئيسية", en: "Home", items: [
     ["/", "الصفحة الرئيسية", "Home page"],
-    ["/#about", "عن المُعِدّ", "About the editor"],
+    ["/#about", "عن المطور", "About the developer"],
     ["/team/#new", "➕ إنشاء مجموعة", "➕ Create a group"],
     ["/team/", "👥 مجاميع العمل المشتركة", "👥 Work groups"],
     ["/app.html", "تطبيق البوابة", "The hub app"],

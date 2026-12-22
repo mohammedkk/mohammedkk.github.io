@@ -366,7 +366,7 @@ const drawBar = u => {
    Saved in phones/{uid} (see firestore.rules). */
 const OWNER_WA = "9647809908166";
 // the WhatsApp text: code and email for the owner to check, and a link that opens this very request in his dashboard
-const waMsg = (code, em, uid) => `توثيق حسابي في بوابة الهندسة الكهربائية\nالرمز: ${code}\nالبريد: ${em || ""}\n\nللمُعِدّ — قبول بضغطة:\n${location.origin}/admin.html?ph=${uid}#ad-ph`;
+const waMsg = (code, em, uid) => `توثيق حسابي في بوابة الهندسة الكهربائية\nالرمز: ${code}\nالبريد: ${em || ""}\n\nللمطور — قبول بضغطة:\n${location.origin}/admin.html?ph=${uid}#ad-ph`;
 const normPhone = s => { let d = String(s || "").replace(/[^\d+]/g, "");
   if (d.startsWith("00")) d = "+" + d.slice(2);
   if (/^0?7\d{9}$/.test(d)) d = "+964" + d.replace(/^0/, "");   // Iraqi mobile written locally: 07XX XXX XXXX
@@ -434,9 +434,9 @@ ${o.skip ? `<button class="lnk" type="button" id="ph-skip">${o.skip}</button>` :
       await db.collection("phones").doc(u.uid).set({phone: p, via: "wa", status: "pending", code, name: nameOf(u).slice(0, 60), email: (u.email || "").slice(0, 100), at: TS()});
       const msg = waMsg(code, u.email, u.uid);
       const w = q("ph-wbox"); w.hidden = false;
-      w.innerHTML = `<p style="margin:10px 0 6px">${bi(`الخطوة الأخيرة: اضغط الزر وأرسل الرسالة كما هي <b>من الرقم نفسه</b> <bdi dir="ltr">${esc(p)}</bdi>. يتأكد المُعِدّ من الرقم ثم تظهر علامة ✓ في «صفحتي».`, `Last step: tap the button and send the message as it is <b>from the same number</b> <bdi>${esc(p)}</bdi>. The developer checks it and a ✓ then shows on “My page”.`)}</p>
+      w.innerHTML = `<p style="margin:10px 0 6px">${bi(`الخطوة الأخيرة: اضغط الزر وأرسل الرسالة كما هي <b>من الرقم نفسه</b> <bdi dir="ltr">${esc(p)}</bdi>. يتأكد المطور من الرقم ثم تظهر علامة ✓ في «صفحتي».`, `Last step: tap the button and send the message as it is <b>from the same number</b> <bdi>${esc(p)}</bdi>. The developer checks it and a ✓ then shows on “My page”.`)}</p>
 <a class="tbtn" style="background:#1f8a4c;border-color:#1f8a4c;justify-content:center;width:100%" target="_blank" rel="noopener" href="https://wa.me/${OWNER_WA}?text=${encodeURIComponent(msg)}">🟢 ${bi("افتح واتساب وأرسل الرمز", "Open WhatsApp and send the code")} <bdi dir="ltr">${code}</bdi></a>`;
-      say(bi("✅ حُفظ طلبك. أرسل رسالة الواتساب، ثم ينتظر طلبك موافقة المُعِدّ (يدوياً، عادة خلال ساعات). لا داعي لإعادة المحاولة؛ ستظهر علامة ✓ في «صفحتي» حين يُقبل.", "✅ Saved. Send the WhatsApp message; your request then waits for the developer to accept it (by hand, usually within hours). No need to retry; a ✓ shows on “My page” once accepted."), true);
+      say(bi("✅ حُفظ طلبك. أرسل رسالة الواتساب، ثم ينتظر طلبك موافقة المطور (يدوياً، عادة خلال ساعات). لا داعي لإعادة المحاولة؛ ستظهر علامة ✓ في «صفحتي» حين يُقبل.", "✅ Saved. Send the WhatsApp message; your request then waits for the developer to accept it (by hand, usually within hours). No need to retry; a ✓ shows on “My page” once accepted."), true);
       MHKA("phone", p + " · " + code); if (o.ok) o.ok("wa");
     } catch (x) { say(errMsg(x)); }
     b.disabled = false;
@@ -552,7 +552,7 @@ function labPage() {
   const render = docs => {
     if (!docs.length) { list.innerHTML = `<p class="note">${bi("لا توجد تعليقات بعد. كن أول من يسأل أو يعلّق.", "No comments yet. Be the first to ask or comment.")}</p>`; return; }
     list.innerHTML = docs.map(d => { const c = d.data(), mine = user && (c.uid === user.uid || isAdmin(user));
-      return `<article class="cm"><div class="cmh"><span class="cav">${esc((c.name || "?")[0].toUpperCase())}</span><b>${esc(c.name)}</b>${c.admin ? `<span class="chip" style="font-size:12px">${bi("المُعِدّ", "Author")}</span>` : ""}<time>${fmtT(c.created)}</time>${mine ? `<button type="button" class="cmdel" data-id="${d.id}">${bi("حذف", "Delete")}</button>` : ""}</div><p>${esc(c.text).replace(/\n/g, "<br>")}</p></article>`; }).join("");
+      return `<article class="cm"><div class="cmh"><span class="cav">${esc((c.name || "?")[0].toUpperCase())}</span><b>${esc(c.name)}</b>${c.admin ? `<span class="chip" style="font-size:12px">${bi("المطور", "Author")}</span>` : ""}<time>${fmtT(c.created)}</time>${mine ? `<button type="button" class="cmdel" data-id="${d.id}">${bi("حذف", "Delete")}</button>` : ""}</div><p>${esc(c.text).replace(/\n/g, "<br>")}</p></article>`; }).join("");
   };
   const listen = () => { if (unsub) unsub();
     unsub = db.collection("comments").where("lab", "==", lab).limit(200).onSnapshot(s => {
@@ -698,7 +698,7 @@ function phoneCard(u) {
     if (x && x.status === "ok") ok(x.phone, x.via);
     else if (x && x.status === "pending" && x.via === "wa") {
       const msg = waMsg(x.code, u.email, u.uid);
-      c.innerHTML = H + `<p class="msg ok" style="margin:0 0 8px">⏳ ${bi(`طلبك لتوثيق الرقم <bdi dir="ltr">${esc(x.phone)}</bdi> وصل، وهو <b>بانتظار موافقة المُعِدّ</b>، فلا داعي لإعادته. إن لم ترسل رسالة الواتساب بعد فأرسلها من الرقم نفسه بالزر أدناه.`, `Your WhatsApp check for <bdi>${esc(x.phone)}</bdi> is under review. If you haven't sent the message yet, send it from that same number.`)}</p>
+      c.innerHTML = H + `<p class="msg ok" style="margin:0 0 8px">⏳ ${bi(`طلبك لتوثيق الرقم <bdi dir="ltr">${esc(x.phone)}</bdi> وصل، وهو <b>بانتظار موافقة المطور</b>، فلا داعي لإعادته. إن لم ترسل رسالة الواتساب بعد فأرسلها من الرقم نفسه بالزر أدناه.`, `Your WhatsApp check for <bdi>${esc(x.phone)}</bdi> is under review. If you haven't sent the message yet, send it from that same number.`)}</p>
 <a class="tbtn" style="background:#1f8a4c;border-color:#1f8a4c" target="_blank" rel="noopener" href="https://wa.me/${OWNER_WA}?text=${encodeURIComponent(msg)}">🟢 ${bi("أرسل الرمز عبر واتساب", "Send the code on WhatsApp")} <bdi dir="ltr">${esc(x.code)}</bdi></a> <button class="lnk" type="button" id="a-phch">${bi("رقم آخر أو رسالة SMS", "Another number or SMS")}</button>`;
       chip(bi("الهاتف قيد التوثيق ⏳", "Phone check pending ⏳")); $("a-phch").onclick = () => open(x.phone); }
     else open(x ? x.phone : "", x && x.status === "no" ? `<p class="msg err" style="margin:0 0 8px">${bi("لم يُقبل طلب التوثيق السابق. تأكد أن الرسالة تُرسَل من الرقم نفسه ثم أعد المحاولة.", "Your last check wasn't accepted. Make sure the message comes from the same number, then try again.")}</p>` : "");
@@ -723,8 +723,8 @@ function roleCard(u) {
   const tag = $("a-role"), box = $("a-rolenote"); if (!tag || !box) return;   // the badge sits beside the name; a line appears only when it matters
   const draw = r => {
     tag.innerHTML = roleBadge(r) || `<span class="chip" style="margin:0">${bi("مستخدم", "User")}</span>`;
-    if (r === "pst" || r === "ptc") box.innerHTML = `<p class="msg ok" style="margin:6px 0 0">⏳ ${bi("طلبك قيد المراجعة. ستتغير صفتك حين يوافق المُعِدّ.", "Your request is under review. Your status changes once the developer approves it.")}</p>`;
-    else if (r === "ban") box.innerHTML = `<p class="msg err" style="margin:6px 0 0">${bi("هذا الحساب موقوف من قِبل المُعِدّ.", "This account has been suspended by the developer.")}</p>`;
+    if (r === "pst" || r === "ptc") box.innerHTML = `<p class="msg ok" style="margin:6px 0 0">⏳ ${bi("طلبك قيد المراجعة. ستتغير صفتك حين يوافق المطور.", "Your request is under review. Your status changes once the developer approves it.")}</p>`;
+    else if (r === "ban") box.innerHTML = `<p class="msg err" style="margin:6px 0 0">${bi("هذا الحساب موقوف من قِبل المطور.", "This account has been suspended by the developer.")}</p>`;
     else box.innerHTML = "";
   };
   let cached = "sub"; try { cached = localStorage.getItem(roleKey(u)) || (OWNERS.includes((u.email || "").toLowerCase()) ? "own" : "sub"); } catch (e) {}
@@ -758,7 +758,7 @@ auth.onAuthStateChanged(u => {
 auth.onAuthStateChanged(async u => {
   if (!u || !db || !u.email) return;
   try { const b = await db.collection("blocked").doc(u.email.toLowerCase()).get();
-    if (b.exists) { await auth.signOut(); alert(document.documentElement.dataset.lang === "en" ? "This account has been banned by the site developer." : "هذا الحساب محظور من قِبل مُعِدّ الموقع."); location.reload(); } } catch (e) {}
+    if (b.exists) { await auth.signOut(); alert(document.documentElement.dataset.lang === "en" ? "This account has been banned by the site developer." : "هذا الحساب محظور من قِبل مطور الموقع."); location.reload(); } } catch (e) {}
 });
 
 /* ---------- profile: name and last visit, at most once per browser session ---------- */
@@ -818,8 +818,8 @@ function adminPage() {
   const fmtD = t => t && t.toDate ? new Intl.DateTimeFormat(ar() ? "ar-IQ" : "en-GB", {dateStyle: "medium", timeStyle: "short"}).format(t.toDate()) : "—";
   auth.onAuthStateChanged(async u => {
     $("ad-no").hidden = isAdmin(u); $("ad-yes").hidden = !isAdmin(u);
-    if (!u) { $("ad-no").innerHTML = bi("سجّل دخولك بحساب المُعِدّ.", "Sign in with the developer account.") + ` <a class="tbtn" href="${loginHref()}">${bi("دخول", "Sign in")}</a>`; return; }
-    if (!isAdmin(u)) { $("ad-no").innerHTML = bi("هذه الصفحة لمُعِدّ الموقع فقط.", "This page is for the site developer only."); if (u) MHKA("intrude", "/admin.html"); return; }
+    if (!u) { $("ad-no").innerHTML = bi("سجّل دخولك بحساب المطور.", "Sign in with the developer account.") + ` <a class="tbtn" href="${loginHref()}">${bi("دخول", "Sign in")}</a>`; return; }
+    if (!isAdmin(u)) { $("ad-no").innerHTML = bi("هذه الصفحة لمطور الموقع فقط.", "This page is for the site developer only."); if (u) MHKA("intrude", "/admin.html"); return; }
     reqBox(u); phoneBox();
     const PH = {}; try { (await db.collection("phones").get()).forEach(d => PH[d.id] = d.data()); } catch (e) {}
     const phCell = id => { const x = PH[id]; return !x ? "—" : x.status === "ok" ? `✓ <bdi dir="ltr">${esc(x.phone)}</bdi>` : x.status === "pending" ? `⏳ <bdi dir="ltr">${esc(x.phone)}</bdi>` : "—"; };

@@ -66,9 +66,9 @@ async function requestForm(u, ver) {
   const box = $("t-auth"), em = (u.email || "").toLowerCase();
   if (!ver) { box.innerHTML = `<div class="card"><p class="msg err" style="margin:0">${bi("أكّد بريدك أولاً من الرابط الذي وصلك، ثم أعد تحميل الصفحة.", "Confirm your email first, then reload.")}</p></div>`; return; }
   let old = null; try { const d = await T.db.collection("teacherRequests").doc(em).get(); if (d.exists) old = d.data(); } catch (e) {}
-  const status = old ? ({pending: bi("⏳ طلبك قيد المراجعة. سيُفعَّل حسابك حين يوافق المُعِدّ.", "⏳ Your request is under review."), rejected: bi("لم تتم الموافقة على طلبك. تستطيع تعديله وإعادة إرساله.", "Your request was not approved. You can edit and send it again."), approved: bi("✅ وافق المُعِدّ على طلبك. أعد تحميل الصفحة.", "✅ Approved. Reload the page.")}[old.status] || "") : "";
+  const status = old ? ({pending: bi("⏳ طلبك قيد المراجعة. سيُفعَّل حسابك حين يوافق المطور.", "⏳ Your request is under review."), rejected: bi("لم تتم الموافقة على طلبك. تستطيع تعديله وإعادة إرساله.", "Your request was not approved. You can edit and send it again."), approved: bi("✅ وافق المطور على طلبك. أعد تحميل الصفحة.", "✅ Approved. Reload the page.")}[old.status] || "") : "";
   box.innerHTML = `<div class="card"><h2 style="margin-top:0">${bi("طلب صلاحية أستاذ", "Request teacher access")}</h2>
-    ${status ? `<p class="msg ${old.status === "rejected" ? "err" : "ok"}">${status}</p>` : `<p class="lead">${bi("لوحة الأستاذ تجريبية ومتاحة بإذن. املأ معلوماتك كاملة ليراجعها المُعِدّ؛ ستكون امتحاناتك ومادتك خاصة بك.", "The dashboard is in trial and needs permission. Fill in your details for review; your exams and subject stay yours.")}</p>`}
+    ${status ? `<p class="msg ${old.status === "rejected" ? "err" : "ok"}">${status}</p>` : `<p class="lead">${bi("لوحة الأستاذ تجريبية ومتاحة بإذن. املأ معلوماتك كاملة ليراجعها المطور؛ ستكون امتحاناتك ومادتك خاصة بك.", "The dashboard is in trial and needs permission. Fill in your details for review; your exams and subject stay yours.")}</p>`}
     <form id="rq-f"><div class="row" style="flex-wrap:wrap">${RQ.map(([k, a, e, t, req]) => `<label style="min-width:240px;flex:1 1 240px"><span>${bi(a, e)}${req ? " *" : ""}</span>${
       t === "sel" ? `<select data-k="${k}">${TITLES.map(([x, y]) => `<option value="${esc(x)}">${bi(x, y)}</option>`).join("")}</select>`
       : t === "area" ? `<textarea data-k="${k}" rows="3"${req ? " required" : ""}></textarea>`
@@ -83,7 +83,7 @@ async function requestForm(u, ver) {
     const o = {email: em, status: "pending", at: firebase.firestore.FieldValue.serverTimestamp()};
     f.querySelectorAll("[data-k]").forEach(i => o[i.dataset.k] = i.value.trim().slice(0, i.tagName === "TEXTAREA" ? 1000 : 120));
     const m = $("rq-m"); m.hidden = false;
-    try { await T.db.collection("teacherRequests").doc(em).set(o); window.MHKA && MHKA.send("treq", [o.title, o.name, o.inst, o.dept, o.examSubj].filter(Boolean).join(" · "), {name: o.name, force: 1}); m.className = "msg ok"; m.innerHTML = bi("✅ أُرسل طلبك. سيُراجعه المُعِدّ ويتواصل معك.", "✅ Sent. The developer will review it and contact you."); }
+    try { await T.db.collection("teacherRequests").doc(em).set(o); window.MHKA && MHKA.send("treq", [o.title, o.name, o.inst, o.dept, o.examSubj].filter(Boolean).join(" · "), {name: o.name, force: 1}); m.className = "msg ok"; m.innerHTML = bi("✅ أُرسل طلبك. سيُراجعه المطور ويتواصل معك.", "✅ Sent. The developer will review it and contact you."); }
     catch (x) { m.className = "msg err"; m.innerHTML = esc(x.code || String(x)); } };
 }
 
@@ -136,7 +136,7 @@ function staffUI() {
   };
   $("ap-sync").onclick = async () => {
     const su = await X.siteUser;
-    if (!su || !X.isAdmin(su)) return say("ap-msg", bi("سجّل الدخول في التطبيق بحسابك (حساب المُعِدّ) أولاً، ثم أعد المحاولة.", "Sign in to the app with the developer account first."));
+    if (!su || !X.isAdmin(su)) return say("ap-msg", bi("سجّل الدخول في التطبيق بحسابك (حساب المطور) أولاً، ثم أعد المحاولة.", "Sign in to the app with the developer account first."));
     try { const us = await firebase.firestore().collection("users").get(); const list = [];
       us.forEach(d => { const x = d.data(), em = lowE(x.email); if (em && !X.ADMINS.includes(em)) list.push({em, nm: x.name || ""}); });
       const n = await approve(list); say("ap-msg", bi(`اعتُمد ${n} طالباً من التطبيق.`, `${n} app students approved.`), true); count();
@@ -330,7 +330,7 @@ function usersUI() {
   const ROLE = {sub: ["مستخدم", "User"], stu: ["طالب", "Student"], tch: ["أستاذ", "Teacher"], ban: ["محظور", "Banned"]};
   const load = async () => {
     const su = await X.siteUser;
-    if (!su || !X.isAdmin(su)) { $("us-rows").innerHTML = `<tr><td colspan="4">${bi("سجّل الدخول في التطبيق بحساب المُعِدّ ليظهر المستخدمون.", "Sign in to the app with the developer account to list subscribers.")}</td></tr>`; return; }
+    if (!su || !X.isAdmin(su)) { $("us-rows").innerHTML = `<tr><td colspan="4">${bi("سجّل الدخول في التطبيق بحساب المطور ليظهر المستخدمون.", "Sign in to the app with the developer account to list subscribers.")}</td></tr>`; return; }
     try {
       const subs = {}; try { (await firebase.firestore().collection("subs").get()).forEach(d => { const u = d.data().until; if (u) subs[d.id] = u.toMillis(); }); } catch (e) {}
       T.subs = subs;
