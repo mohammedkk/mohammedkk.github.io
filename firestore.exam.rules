@@ -29,7 +29,9 @@ service cloud.firestore {
     }
     function permittedExam(d) {
       return staff() && d.ownerEmail == email() && d.owner == request.auth.uid &&
-        (owner() || (ownsClass(d.get('classId','')) &&
+        (owner() || ((ownsClass(d.get('classId',''))
+            // or an exam for the members of one of the teacher's work groups (their emails are listed in the exam)
+            || (d.get('classId','') == '' && d.get('groupId','') != '' && d.emails is list && d.emails.size() > 0 && d.emails.size() <= 300)) &&
           (d.bank in tbanks() || get(/databases/$(database)/documents/examBanks/$(d.bank)).data.ownerEmail == email())));
     }
 
@@ -204,7 +206,8 @@ service cloud.firestore {
       // an exam tied to a class admits only its accepted members
       function classOk() { return owner() || (student() &&
         (classMember(ex().get('classId',''), request.auth.uid) ||
-         (ex().get('classId','') == '' &&
+         (ex().get('groupId','') != '' && email() in ex().get('emails',[])) ||
+         (ex().get('classId','') == '' && ex().get('groupId','') == '' &&
            (ownerEmail(ex().ownerEmail) ||
             get(/databases/$(database)/documents/approved/$(email())).data.by == ex().ownerEmail ||
             exists(/databases/$(database)/documents/exams/$(sid)/att/$(request.auth.uid)))))); }

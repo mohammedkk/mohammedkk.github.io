@@ -228,15 +228,16 @@
           ${r.nP != null ? ` · ${bi("العملي", "Practical")} ${r.sP}/${r.nP} · ${bi("النظري", "Theory")} ${r.sT}/${r.nT}` : ""}</div></div>`; };
       const rows = q.docs.map(d => ({d, html: one(d)}));
       (async () => {
-        const groups = {};
+        const groups = {}, GN = {};   // GN: exams given inside a work group, listed under the group with their subject
         for (const {d, html} of rows) { let c = d.data().classId;
           if (c === undefined) { c = CLS_OF[d.id]; if (c === undefined) { const e = await db.collection("exams").doc(d.id).get().catch(() => null); c = CLS_OF[d.id] = (e && e.exists && e.data().classId) || ""; } }
+          const r0 = d.data(); if (!c && r0.groupId) { c = "g:" + r0.groupId; GN[c] = {name: r0.groupName, subjectName: r0.subject, teacher: r0.from, grp: 1}; }
           (groups[c || ""] = groups[c || ""] || []).push(html); }
-        const names = {}; await Promise.all(Object.keys(groups).filter(Boolean).map(async c => { const x = await db.collection("classes").doc(c).get().catch(() => null); names[c] = x && x.exists ? x.data() : {}; }));
+        const names = {}; await Promise.all(Object.keys(groups).filter(Boolean).map(async c => { if (GN[c]) { names[c] = GN[c]; return; } const x = await db.collection("classes").doc(c).get().catch(() => null); names[c] = x && x.exists ? x.data() : {}; }));
         // the sheet: one row per exam, oldest first, like the teacher's grade sheet
-        const R = [...q.docs].reverse().map(d => { const r = d.data(), c = CLS_OF[d.id] ?? r.classId ?? "", k = names[c] || {}, ty = X.typeName(r.type), t = r.title || {};
+        const R = [...q.docs].reverse().map(d => { const r = d.data(), c = CLS_OF[d.id] || r.classId || (r.groupId ? "g:" + r.groupId : ""), k = names[c] || (r.groupId ? {name: r.groupName, subjectName: r.subject} : {}), ty = X.typeName(r.type), t = r.title || {};
           const dt = r.at && r.at.toDate ? r.at.toDate() : null;
-          return {sub: k.subjectName || "", stage: k.stage || p.stage || "", cls: k.name || "", ex: (ar() ? t.ar : t.en) || t.ar || t.en || "", ty: ar() ? ty[0] : ty[1],
+          return {sub: k.subjectName || "", stage: k.stage || r.stage || p.stage || "", cls: k.name || "", ex: (ar() ? t.ar : t.en) || t.ar || t.en || "", ty: ar() ? ty[0] : ty[1],
             date: dt ? dt.toLocaleDateString(ar() ? "ar-IQ" : "en-GB", {timeZone: "Asia/Baghdad"}) : "", mark: r.mark ?? "", w: r.weight ?? "", sc: `${r.score}/${r.total}`, pct: r.total ? Math.round(r.score / r.total * 100) + "%" : "", from: r.from || ""}; });
         const H = [["المادة", "Subject"], ["المرحلة", "Year"], ["الكلاس", "Class"], ["الامتحان", "Exam"], ["النوع", "Type"], ["التاريخ", "Date"], ["الدرجة", "Mark"], ["من", "Out of"], ["الإجابات", "Answers"], ["النسبة", "%"], ["الأستاذ", "Teacher"]];
         const K = ["sub", "stage", "cls", "ex", "ty", "date", "mark", "w", "sc", "pct", "from"];
@@ -245,7 +246,7 @@
           <p style="margin:10px 0 0"><button class="btn ghost" type="button" id="me-sheetx">📥 ${bi("تنزيل الكشف (Excel)", "Download sheet (Excel)")}</button></p>` : `<p style="opacity:.75;margin:0">${bi("لا توجد درجات بعد.", "No marks yet.")}</p>`;
         if (R.length) $("me-sheetx").onclick = () => X.csv([H.map(h => ar() ? h[0] : h[1]), ...R.map(x => K.map(k => x[k]))], "mark-sheet.csv");
         $("me-msgs").innerHTML = Object.keys(groups).sort((x, y) => (x ? 0 : 1) - (y ? 0 : 1)).map(c => `<div style="margin:14px 0 4px;font-weight:700">${c
-          ? `🏫 ${esc(names[c].name || "")}${names[c].subjectName ? " · " + esc(names[c].subjectName) : ""}${names[c].teacher ? ` <small style="opacity:.7">(${esc(names[c].teacher)})</small>` : ""}`
+          ? `${names[c].grp ? "👥" : "🏫"} ${esc(names[c].name || "")}${names[c].subjectName ? " · " + esc(names[c].subjectName) : ""}${names[c].teacher ? ` <small style="opacity:.7">(${esc(names[c].teacher)})</small>` : ""}`
           : `📄 ${bi("امتحانات خارج الكلاسات", "Exams outside classes")}`}</div>${groups[c].join("")}`).join("");
         keep(KM, JSON.stringify({m: $("me-msgs").innerHTML, s: $("me-sheet").innerHTML.replace(/<p style="margin:10px 0 0"><button[^]*?<\/p>/, ""), u: $("me-sum").innerHTML}));
       })();

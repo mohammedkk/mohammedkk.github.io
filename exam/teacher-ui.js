@@ -17,6 +17,9 @@
 .wz-nav{display:flex;gap:10px;justify-content:space-between;margin-top:14px}
 .wz-h{font-size:17px;margin:0 0 10px}`;
   document.head.appendChild(st);
+  // shown inside a work group: only the exam tools, no page header or menus
+  const EMBED = /[?&]embed=1/.test(location.search) && window.parent !== window;
+  if (EMBED) st.textContent += `header.top,footer,.snav,#sitenav,nav.crumb,main>h1,main>p.lead,#ex-acct,.mhk-nag,#s-sub{display:none!important}main.ex{padding:10px 10px 30px}body{padding:0;margin:0}`;
 
   // ----- the new-exam wizard -----
   function wizard() {
@@ -24,8 +27,8 @@
     const lab = id => $(id) ? $(id).closest("label") : null;
     const steps = [
       {t: ["لمن الامتحان؟", "Who is it for?"], h: ["👥 لمن هذا الامتحان؟", "👥 Who is this exam for?"],
-        note: ["اختر «كل الطلاب الموثّقين»، أو شُعبة معيّنة (كلاس) فلا يدخله إلا أعضاؤها. الشُّعب تُنشأ من «موادي وشُعبي».", "Choose all approved students, or one class so only its members can sit it. Classes are made under My subjects and classes."],
-        nodes: [lab("f-class"), lab("f-stage")]},
+        note: EMBED ? ["الامتحان لأعضاء هذه المجموعة. وتستطيع اختيار إحدى شُعبك بدلاً منها.", "The exam is for this group's members. You may choose one of your classes instead."] : ["اختر «كل الطلاب الموثّقين»، أو شُعبة معيّنة (كلاس) فلا يدخله إلا أعضاؤها. الشُّعب تُنشأ من «موادي وشُعبي».", "Choose all approved students, or one class so only its members can sit it. Classes are made under My subjects and classes."],
+        nodes: [lab("f-class"), lab("f-subj"), lab("f-stage")]},
       {t: ["البنك والتجارب", "Bank and experiments"], h: ["🗂️ بنك الأسئلة والتجارب", "🗂️ Question bank and experiments"], nodes: [lab("f-bank"), card($("f-exps"))]},
       {t: ["السؤال العملي", "Practical question"], h: ["🧪 السؤال العملي الأول", "🧪 The first practical question"], nodes: [card($("p-on"))]},
       {t: ["الإعدادات", "Settings"], h: ["⚙️ نوع الامتحان ووقته وطريقة الاتصال", "⚙️ Type, time and connection"],
@@ -54,10 +57,11 @@
       go(to); });
     f.addEventListener("invalid", () => go(steps.length - 1), true);
     go(0);
+    if (EMBED) { const md = f.querySelector("input[name=mode]"); if (md) md.closest("div").parentElement.outerHTML = `<p class="msg">🌐 ${bi("امتحان المجموعة يعمل بالإنترنت: ترسل الباركود إلى المحادثة، ويدخل الطلاب، ثم تضغط «ابدأ». وبعد التسليم تدقّق الأجوبة وتعتمد الدرجة.", "A group exam runs online: send the code to the chat, students enter, then you press Start. After they submit you check the answers and approve the marks.")}</p>`; }
     // the class list is the target: give the empty choice a clear name
     const ar = () => document.documentElement.dataset.lang !== "en";
     const fc = $("f-class"); if (fc && fc.options[0] && !fc.options[0].textContent.trim()) fc.options[0].textContent = ar() ? "اختر الشعبة" : "Choose class";
-    const fl = lab("f-class"); if (fl) { const sp = fl.querySelector("span[lang=ar]"), se = fl.querySelector("span[lang=en]"); if (sp) sp.textContent = "الشُّعبة الدراسية"; if (se) se.textContent = "Class"; }
+    const fl = lab("f-class"); if (fl) { const sp = fl.querySelector("span[lang=ar]"), se = fl.querySelector("span[lang=en]"); if (sp) sp.textContent = EMBED ? "المجموعة أو الشُّعبة" : "الشُّعبة الدراسية"; if (se) se.textContent = EMBED ? "Group or class" : "Class"; }
   }
 
   // ----- owner only: open any page as a user, a student or a teacher (assets/viewas.js) -----
@@ -90,11 +94,11 @@
       ["banks", ["🗂️ بنوك الأسئلة", "🗂️ Question banks"], [C.banks, C.bed]],
       ["mine", ["🏫 موادي وشُعبي", "🏫 Subjects and classes"], [C.mine]],
       ["qr", ["📷 باركود التسجيل", "📷 Sign-up QR"], [C.qr]]
-    ].concat(owner ? [] : [["req", ["🎓 طلبات الطلاب", "🎓 Student requests"], [C.inbox]]]);
+    ].filter(t => !EMBED || /^(new|past|banks)$/.test(t[0])).concat(owner || EMBED ? [] : [["req", ["🎓 طلبات الطلاب", "🎓 Student requests"], [C.inbox]]]);
     const all = Object.values(C).filter(Boolean);
     const nav = document.createElement("nav"); nav.className = "tnav";
     nav.innerHTML = tabs.map(([id, t]) => `<button type="button" data-tab="${id}">${bi(...t)}</button>`).join("") + `<span class="sp"></span>`
-      + (owner ? (ADMIN ? `<a href="${location.pathname}">📝 ${bi("لوحة الامتحانات الذكية", "Smart Exams dashboard")}</a>` : `<a href="${location.pathname}?admin">🛡️ ${bi("لوحة المطور", "Developer dashboard")}</a>`) : "");
+      + (owner && !EMBED ? (ADMIN ? `<a href="${location.pathname}">📝 ${bi("لوحة الامتحانات الذكية", "Smart Exams dashboard")}</a>` : `<a href="${location.pathname}?admin">🛡️ ${bi("لوحة المطور", "Developer dashboard")}</a>`) : "");
     home.prepend(nav);
     const show = id => {
       const t = tabs.find(x => x[0] === id) || tabs[0];

@@ -33,6 +33,8 @@ async function fromProfile(u) {
 
 function route() {
   const h = new URLSearchParams(location.hash.slice(1));
+  // opened from a work group's chat: remember the group, so the student's code goes back there as a reply
+  if (h.get("j") && /^[a-z0-9]{8,40}$/i.test(h.get("g") || "")) LS.set("exam-grp:" + h.get("j"), h.get("g"));
   if (h.get("j")) return startOnline(h.get("j"));
   if (h.get("o")) { try { return startOffline(X.unpackObj(h.get("o"))); } catch (e) { show("scan"); return err("scan-err", "الباركود غير صالح.", "This code is not valid."); } }
   show("scan"); myResults();
@@ -90,7 +92,7 @@ function startOnline(sid) {
     const gate = await X.examGate(u);
     if (!gate.ok) { $("j-signin").hidden = false; $("j-signin").innerHTML = `<div class="card"><p class="msg err">${X.gateMsg(gate)}</p></div>`; return; }
     let ex;
-    try { ex = await S.db.collection("exams").doc(sid).get(); } catch (e) { if (!u) { showSignin(); return; } return err("j-err", e.code === "permission-denied" ? "لا تملك صلاحية هذا الامتحان أو لست عضواً في شعبته." : "تعذّر قراءة الامتحان. تأكد من الإنترنت.", e.code === "permission-denied" ? "You are not authorized for this exam or class." : "Could not load the exam. Check the connection."); }
+    try { ex = await S.db.collection("exams").doc(sid).get(); } catch (e) { if (!u) { showSignin(); return; } return err("j-err", e.code === "permission-denied" ? "لا تملك صلاحية هذا الامتحان أو لست عضواً في شعبته أو مجموعته. إن انضممت إلى المجموعة الآن فانتظر دقيقة ثم أعد المحاولة." : "تعذّر قراءة الامتحان. تأكد من الإنترنت.", e.code === "permission-denied" ? "You are not authorized for this exam or class." : "Could not load the exam. Check the connection."); }
     if (!ex.exists) return err("j-err", "لا يوجد امتحان بهذا الرمز.", "No exam with this code.");
     S.ex = ex.data();
     S.expNames = (S.ex.exps || []).map(e => [e.k, e.ar, e.en]); S.prac = S.ex.prac || null;
@@ -388,7 +390,25 @@ function finishedView(a) {
     ${a2.nP != null ? `<div class="meta"><div><span>${bi("الأسئلة العملية", "Practical")}</span><b>${a2.sP} / ${a2.nP}</b></div><div><span>${bi("الأسئلة النظرية", "Theory")}</span><b>${a2.sT} / ${a2.nT}</b></div></div>` : ""}
     ${a2.mark != null ? `<p class="lead">${bi("الدرجة", "Mark")}: <b>${a2.mark}</b> ${bi("من", "of")} ${S.ex.weight}</p>` : ""}`; };
   paint(a);
+  if (S.ex && S.ex.review && a.mark == null) $("d-score").insertAdjacentHTML("beforeend", `<p class="msg">⏳ ${bi("أستاذك يدقّق إجاباتك، ثم تصلك الدرجة بإشعار وتُسجَّل في كشف درجاتك.", "Your teacher is checking your answers; the mark then arrives as a notification and is kept in your record.")}</p>`);
+  replyToGroup();
   if (S.mode === "on" && S.db) S.unsub.push(S.db.collection("exams").doc(S.sid).collection("att").doc(S.user.uid).onSnapshot(d => paint(d.data())));
+}
+// ---------- the reply in the work group's chat ----------
+// It carries a code that opens this student's paper in the teacher's dashboard only; the answers themselves never go to the chat.
+async function replyToGroup() {
+  const gid = LS.get("exam-grp:" + S.sid); if (!gid || S.mode !== "on" || $("d-grp")) return;
+  const el = document.createElement("div"); el.className = "card"; el.id = "d-grp"; $("v-done").appendChild(el);
+  const code = X.BASE + "/exam/teacher.html#s=" + S.sid + "&u=" + S.user.uid, back = `<a class="btn ghost" href="/team/?open=${encodeURIComponent(gid)}">👥 ${bi("العودة إلى محادثة المجموعة", "Back to the group chat")}</a>`;
+  const draw = (h, again) => { el.innerHTML = `<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center"><div style="width:130px;background:#fff;border-radius:10px;flex:none">${typeof qrcode === "undefined" ? "" : X.qr(code, 3)}</div><div style="flex:1 1 220px">${h}<div class="row">${again ? `<button class="btn" type="button" data-again>📤 ${bi("إرسال باركودي إلى المحادثة", "Send my code to the chat")}</button>` : ""}${back}</div></div></div>`;
+    const b = el.querySelector("[data-again]"); if (b) b.onclick = send; };
+  const send = async () => { draw(`<p>⏳ ${bi("جارٍ إرسال باركودك إلى الأستاذ في المحادثة…", "Sending your code to the teacher in the chat…")}</p>`);
+    try { const su = await X.siteUser, sdb = firebase.firestore(), ref = sdb.collection("groups").doc(gid).collection("msgs").doc("x_" + S.sid + "_" + su.uid);
+      const had = await ref.get().catch(() => null);
+      if (!had || !had.exists) await ref.set({uid: su.uid, name: String(S.name || su.displayName || su.email).slice(0, 60), text: `✅ سلّمت الامتحان: ${S.ex.title.ar}\n${code}`, at: firebase.firestore.FieldValue.serverTimestamp()});
+      draw(`<p class="msg ok">${bi("وصل باركودك إلى الأستاذ رداً على امتحانه في المحادثة. تصلك درجتك بإشعار بعد أن يدقّقها.", "Your code reached the teacher as a reply in the chat. You get a notification with your mark once it is checked.")}</p>`);
+    } catch (e) { draw(`<p class="msg err">${bi("استلم الأستاذ إجاباتك، لكن تعذّر إرسال الباركود إلى المحادثة.", "The teacher has your answers, but the code could not be sent to the chat.")} <small>${esc(e.code || "")}</small></p>`, true); } };
+  send();
 }
 function uidNow() { try { const u = EXA.auth().currentUser; return u ? u.uid : ""; } catch (e) { return ""; } }
 // "both" mode: also drop the result code into the exam's online channel; Firestore keeps it and sends it when the connection returns

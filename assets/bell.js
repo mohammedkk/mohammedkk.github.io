@@ -11,6 +11,7 @@
 (() => {
   "use strict";
   if (window.MHKBell) return; window.MHKBell = 1;
+  if (window.parent !== window && /[?&]embed=1/.test(location.search)) return;   // the page around the frame has the bell
   const EXAMCFG = {apiKey: "AIzaSyC3b99ygVIeJUlly9amj1MCodZhj5eA4iA", authDomain: "exam-test2026.firebaseapp.com", projectId: "exam-test2026", storageBucket: "exam-test2026.firebasestorage.app", messagingSenderId: "150655928165", appId: "1:150655928165:web:cfb84e17d973b42aac038c"};
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -137,12 +138,12 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
     try { const n = new Notification(title, opt); n.onclick = () => { focus(); location.href = it.url; }; } catch (e) {}
   }
   // the three sources each keep their list; together they make the bell
-  const SRC = {chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: [], feed: [], creq: [], add: []};
+  const SRC = {chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: [], feed: [], gm: [], creq: [], add: []};
   const t0 = x => x && x.toMillis ? x.toMillis() : 0;
   const PRIMED = {};   // a source rings only from its second reading on: what was already waiting shows as a count, without a burst of sounds
   function merge(src) {
     const old = new Set(items.filter(i => i.nw).map(i => i.key)), loud = !src || PRIMED[src]; if (src) PRIMED[src] = true;
-    items = [].concat(SRC.chat, SRC.mark, SRC.cls, SRC.rank, SRC.grp, SRC.req, SRC.sim, SRC.upd, SRC.feed, SRC.creq, SRC.add).sort((a, b) => b.at - a.at);
+    items = [].concat(SRC.chat, SRC.mark, SRC.cls, SRC.rank, SRC.grp, SRC.req, SRC.sim, SRC.upd, SRC.feed, SRC.creq, SRC.add, SRC.gm).sort((a, b) => b.at - a.at);
     const fresh = items.filter(i => i.nw && !old.has(i.key));
     count = items.filter(i => i.nw).reduce((a, i) => a + (i.n || 1), 0);
     placeBell();
@@ -165,10 +166,10 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
     const clsName = cid => !cid ? Promise.resolve("") : CN[cid] || (CN[cid] = db.collection("classes").doc(cid).get().then(c => c.exists ? c.data().name || "" : "").catch(() => ""));
     un.push(db.collection("examResults").doc(eu.uid).collection("r").orderBy("at", "desc").limit(20).onSnapshot(async q => {
       const seen = ls.get("exam-seen-msgs", {});
-      SRC.mark = (await Promise.all(q.docs.filter(d => !seen[d.id]).map(async d => { const r = d.data(), t = r.title || {}; const nm = (en() ? t.en : t.ar) || t.ar || t.en || "", cn = await clsName(r.classId);
+      SRC.mark = (await Promise.all(q.docs.filter(d => !seen[d.id]).map(async d => { const r = d.data(), t = r.title || {}; const nm = (en() ? t.en : t.ar) || t.ar || t.en || "", cn = await clsName(r.classId), gn = !cn && r.groupName || "";
         return {key: "m:" + d.id, nw: true, at: t0(r.at), em: "📝",
-          title: en() ? `${r.from || "Your teacher"} sent your mark${cn ? " in " + cn : ""}` : `أرسل لك ${r.from ? "الأستاذ " + r.from : "أستاذك"} درجتك${cn ? " في كلاس " + cn : ""}`,
-          body: `${nm ? nm + " · " : ""}${r.mark ?? "—"} / ${r.weight ?? "—"}`, url: "/account.html#me-msgs"}; })));
+          title: en() ? `${r.from || "Your teacher"} sent your mark${cn || gn ? " in " + (cn || gn) : ""}` : `أرسل لك ${r.from ? "الأستاذ " + r.from : "أستاذك"} درجتك${cn ? " في كلاس " + cn : gn ? " في مجموعة " + gn : ""}`,
+          body: `${r.subject ? r.subject + " · " : ""}${nm ? nm + " · " : ""}${r.mark ?? "—"} / ${r.weight ?? "—"}`, url: "/account.html#me-msgs"}; })));
       merge("mark"); }, () => {}));
     // a new class opened by a teacher: every verified student hears of it (last 14 days) and may ask to join
     un.push(db.collection("classFeed").orderBy("at", "desc").limit(15).onSnapshot(async q => {
@@ -261,6 +262,18 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
           : {key: "i:" + gid, nw: true, at: t0(v.at) || Date.now(), em: "📨", title: en() ? `Invitation to “${v.name}”` : `دعوة إلى مجموعة «${v.name}»`,
             body: (en() ? "From " : "من ") + (v.byName || ""), url: "/team/"}; }).filter(Boolean);
       redo(); }, () => {}));
+    // the newest message of each of my work groups (an exam sent by the teacher, a student's reply, or a plain message)
+    const KG = "mhk-gmsg:" + u.uid, GMS = {};
+    ls.get("mhk-groups:" + u.uid, []).slice(-8).forEach(gid => { let nm = null;
+      un.push(d.collection("groups").doc(gid).collection("msgs").orderBy("at", "desc").limit(1).onSnapshot(async q => {
+        const x = q.docs[0], m = x && x.data(), at = m && t0(m.at), seen = ls.get(KG, {});
+        if (seen[gid] == null) { seen[gid] = Date.now(); ls.set(KG, seen); }
+        if (!m || !at || m.uid === u.uid || at <= seen[gid] || (window.MHKChatOpen === gid && !document.hidden)) delete GMS[gid];
+        else { if (nm == null) nm = await d.collection("groups").doc(gid).get().then(g => (g.data() || {}).name || "").catch(() => "");
+          const t = String(m.text || ""), ex = /\/exam\/#j=/.test(t), rp = /\/exam\/teacher\.html#s=/.test(t);
+          GMS[gid] = {key: "gm:" + x.id, nw: true, at, gid, em: ex ? "📝" : rp ? "✅" : "💬", title: ex ? (en() ? `New exam in “${nm}”` : `امتحان جديد في مجموعة «${nm}»`) : rp ? (en() ? `${m.name} submitted the exam` : `سلّم ${m.name} الامتحان`) : (en() ? `Message in “${nm}”` : `رسالة في مجموعة «${nm}»`),
+            body: ex || rp ? t.split("\n")[0] : m.name + ": " + t.slice(0, 80), url: "/team/?open=" + gid}; }
+        SRC.gm = Object.values(GMS); merge("gm"); }, () => {})); });
     // my requests: accepted / refused (shown once)
     un.push(d.collection("joinReqs").where("uid", "==", u.uid).onSnapshot(q => {
       const seen = ls.get("mhk-jr:" + u.uid, {});
@@ -327,8 +340,9 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
     if (SU) { const a = ls.get("mhk-jr:" + SU.uid, {}); SRC.req.forEach(i => a[i.jr] = i.st); ls.set("mhk-jr:" + SU.uid, a);
       const b = ls.get("mhk-sr:" + SU.uid, {}); SRC.sim.forEach(i => b[i.sr] = i.st); ls.set("mhk-sr:" + SU.uid, b);
       SRC.upd.forEach(i => ls.set("mhk-ver-seen", i.ver));
-      const g = ls.get("mhk-gseen:" + SU.uid, []); SRC.add.forEach(i => { if (!g.includes(i.gid)) g.push(i.gid); }); ls.set("mhk-gseen:" + SU.uid, g); }
-    SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.add = []; merge();
+      const g = ls.get("mhk-gseen:" + SU.uid, []); SRC.add.forEach(i => { if (!g.includes(i.gid)) g.push(i.gid); }); ls.set("mhk-gseen:" + SU.uid, g);
+      const gm = ls.get("mhk-gmsg:" + SU.uid, {}); SRC.gm.forEach(i => gm[i.gid] = i.at); ls.set("mhk-gmsg:" + SU.uid, gm); }
+    SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.add = []; SRC.gm = []; merge();
   }
   function drawPanel() {
     const perm = "Notification" in window ? Notification.permission : "na";
@@ -373,7 +387,7 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
     offBar();
     auth.onAuthStateChanged(async u => {
       if (!u && was) wipeKept(); was = !!u;
-      SU = u; if (stop) { stop(); stop = null; } SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; SRC.grp = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.feed = []; SRC.creq = []; SRC.add = []; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
+      SU = u; if (stop) { stop(); stop = null; } SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; SRC.grp = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.feed = []; SRC.creq = []; SRC.add = []; SRC.gm = []; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
       if (!u) { placeBell(); return; }
       const em = low(u.email);
       const c = ls.get("mhk-me:" + em, null);

@@ -4,6 +4,9 @@
 const X = window.EXAM, $ = id => document.getElementById(id), bi = X.bi, esc = X.esc;
 const ar = () => document.documentElement.dataset.lang !== "en";
 const LS = {get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { alert("Storage full"); } }};
+// inside a work group (/team/ shows this page in a frame): window.MHKGroup of the page around it gives the group and its chat
+const EMBED = /[?&]embed=1/.test(location.search) && window.parent !== window;
+const GRP = () => { try { return EMBED ? window.parent.MHKGroup || null : null; } catch (e) { return null; } };
 const T = {user: null, db: null, banks: {}, sess: null, unsub: [], rows: [], gradeQ: new Set()};
 const localSessions = () => T.user && (LS.get("exam-offlist:" + T.user.uid) || (T.role === "owner" ? LS.get("exam-offlist") : [])) || [];
 const keyMap = b => { const m = {}; (b.questions || []).forEach(q => m[q.id] = q); return m; };
@@ -50,7 +53,11 @@ function ready() {
   $("t-app").hidden = false; drawBanks(); drawHistory();
   const h = new URLSearchParams(location.hash.slice(1));
   if (h.get("s")) openOnline(h.get("s")); else if (h.get("off")) openOffline(h.get("off"));
+  if (h.get("u") && T.sess) T.sess.focus = h.get("u");
+  window.MHKOpenExam = (sid, uid) => { if (!T.sess || T.sess.code !== sid) openOnline(sid); T.sess.focus = uid || ""; focusRow(); };
 }
+// the student whose reply was pressed in the group chat
+function focusRow() { const u = T.sess && T.sess.focus, tr = u && $("s-rows").querySelector(`tr[data-u="${CSS.escape(u)}"]`); if (!tr) return; T.sess.focus = ""; setTimeout(() => { const x = $("s-rows").querySelector(`tr[data-u="${CSS.escape(u)}"]`); if (x) x.scrollIntoView({block: "center"}); }, 250); tr.style.outline = "3px solid var(--cu,#d9692e)"; setTimeout(() => tr.style.outline = "", 4000); }
 
 // ---------- who may teach ----------
 const OWNER_EMAIL = "mhmdhmazahkut@gmail.com", OWNER_WA = "9647809908166";   // WhatsApp 07809908166 in international form
@@ -435,7 +442,7 @@ function mineUI() {
       $("sj-rows").innerHTML = subjects.length ? `<ul>${subjects.map(s => `<li><b>${esc(s.name)}</b> ${esc([s.stage, s.dept].filter(Boolean).join(" · "))} <button class="btn ghost" type="button" data-sjd="${esc(s.id)}" style="min-height:28px;padding:2px 8px">🗑️</button></li>`).join("")}</ul>` : `<p style="opacity:.7">${bi("لم تسجّل مادة بعد.", "No subjects yet.")}</p>`;
       $("sj-rows").querySelectorAll("[data-sjd]").forEach(b => b.onclick = async () => { if (!confirm(ar() ? "حذف هذه المادة؟" : "Delete this subject?")) return; await T.db.collection("subjects").doc(b.dataset.sjd).delete(); drawSubjects(); });
       const opts = subjects.filter(s => s.ownerEmail === em).map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
-      $("cl-subj").innerHTML = opts; $("be-subj").innerHTML = opts;
+      $("cl-subj").innerHTML = opts; $("be-subj").innerHTML = opts; groupFields(subjects.filter(s => s.ownerEmail === em));
     } catch (e) { $("sj-rows").innerHTML = esc(e.code || String(e)); }
   };
   $("sj-add").onclick = async () => {
@@ -446,7 +453,9 @@ function mineUI() {
   // classes and their members
   const drawClasses = async () => {
     try { const q = await mineQ("classes").get(); const cls = q.docs.map(d => ({id: d.id, ...d.data()}));
-      $("f-class").innerHTML = `<option value="">${T.role === "owner" ? bi("كل الطلاب الموثّقين", "All approved students") : bi("اختر الشعبة (إلزامي)", "Choose a class (required)")}</option>` + cls.map(c => `<option value="${esc(c.id)}">${esc(c.name)} · ${esc(c.subjectName || "")}</option>`).join("");
+      const gp = GRP();
+      $("f-class").innerHTML = (gp ? `<option value="@group" selected>👥 ${esc((ar() ? "مجموعة: " : "Group: ") + gp.name)}</option>` : "") + `<option value="">${T.role === "owner" ? bi("كل الطلاب الموثّقين", "All approved students") : bi("اختر الشعبة (إلزامي)", "Choose a class (required)")}</option>` + cls.map(c => `<option value="${esc(c.id)}">${esc(c.name)} · ${esc(c.subjectName || "")}</option>`).join("");
+      $("f-class").onchange = () => { const w = $("f-subj-w"); if (w) w.hidden = $("f-class").value !== "@group"; };
       if (!cls.length) { $("cl-rows").innerHTML = `<p style="opacity:.7">${bi("لا توجد كلاسات بعد.", "No classes yet.")}</p>`; return; }
       $("cl-rows").innerHTML = cls.map(c => `<div class="card" style="margin:8px 0;padding:10px"><b>${esc(c.name)}</b> · ${esc(c.subjectName || "")} · ${bi("رمز الانضمام:", "Join code:")} <b dir="ltr" style="font-size:1.2em;letter-spacing:2px">${esc(c.code)}</b>
         <button class="btn ghost" type="button" data-cld="${esc(c.id)}" style="min-height:28px;padding:2px 8px">🗑️</button><div data-mem="${esc(c.id)}">…</div></div>`).join("");
@@ -604,6 +613,14 @@ $("b-file").onchange = async e => {
 };
 
 // ---------- new exam ----------
+// an exam for a work group: the subject written here is the one shown in each student's record
+function groupFields(subjects) {
+  const gp = GRP(); if (!gp || $("f-subj-w")) return;
+  const l = document.createElement("label"); l.id = "f-subj-w";
+  l.innerHTML = `<span>${bi("المادة (تُسجَّل في كشف درجات الطالب)", "Subject (kept in the student's record)")}</span><input type="text" id="f-subj" list="f-subj-l" maxlength="100"><datalist id="f-subj-l">${subjects.map(s => `<option value="${esc(s.name)}">`).join("")}</datalist>`;
+  $("f-class").closest("label").after(l);
+  const b = T.banks[$("f-bank").value]; $("f-subj").value = (subjects[0] && subjects[0].name) || (b && b.title && b.title.ar) || "";
+}
 $("f-new").onsubmit = async e => {
   e.preventDefault(); $("f-err").hidden = true;
   const b = T.banks[$("f-bank").value]; if (!b) return;
@@ -613,8 +630,14 @@ $("f-new").onsubmit = async e => {
   const pool = b.questions.filter(q => !filter || filter.includes(q.x)).length;
   const n = Math.min(+$("f-n").value || 10, pool);
   const cfg = {bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, classId: $("f-class").value || "", nb: $("f-nb").checked ? 1 : 0, stage: $("f-stage").value, prac: pCfg(), pr: +$("f-pr").value, filter, exps: (filter || []).map(k => ({k: String(k), ar: ((b.experiments || {})[k] || [""])[0], en: ((b.experiments || {})[k] || ["", ""])[1]}))};
-  const mode = document.querySelector("input[name=mode]:checked").value;
-  if (T.role !== "owner" && !cfg.classId) {
+  const mode = EMBED ? "on" : document.querySelector("input[name=mode]:checked").value, gp = GRP();
+  if (EMBED) cfg.review = 1;   // the teacher checks each paper before its mark goes to the student
+  if (cfg.classId === "@group") {
+    const emails = gp ? gp.emails() : [];
+    if (!emails.length) { $("f-err").hidden = false; $("f-err").innerHTML = bi("لا يوجد طلاب في المجموعة بعد. أضف الطلاب من قسم «الطلاب» أولاً.", "The group has no students yet. Add them under Students first."); return; }
+    Object.assign(cfg, {classId: "", groupId: gp.id, groupName: gp.name, emails, subject: ($("f-subj").value || "").trim().slice(0, 100)});
+  }
+  if (T.role !== "owner" && !cfg.classId && !cfg.groupId) {
     $("f-err").hidden = false; $("f-err").textContent = bi("اختر إحدى شعبك أولاً؛ لا يمكن إجراء امتحان عام بصلاحية التدريسي.", "Choose one of your classes; only the developer can create a portal-wide exam."); return;
   }
   if (mode === "on") {
@@ -625,7 +648,9 @@ $("f-new").onsubmit = async e => {
       await ref.collection("key").doc("k").set({k: b.key});
     } catch (err) {
       $("f-err").hidden = false;
-      $("f-err").innerHTML = (err && err.code) === "permission-denied"
+      $("f-err").innerHTML = (err && err.code) === "permission-denied" && cfg.groupId
+        ? bi("رفضت قاعدة البيانات إنشاء امتحان للمجموعة: قواعد الامتحانات الجديدة لم تُنشر بعد. حتى تُنشر اختر إحدى شُعبك بدل المجموعة.", "The database refused a group exam: the new exam rules are not published yet. Until then choose one of your classes.")
+        : (err && err.code) === "permission-denied"
         ? bi("رفضت قاعدة البيانات الإنشاء: قواعد Firebase الخاصة بالامتحانات لم تُنشر بعد. انسخ ملف firestore.rules من المستودع والصقه في Firebase Console ← Firestore ← Rules ثم اضغط Publish. حتى ذلك الحين اختر «بدون إنترنت».", "The database refused: the exam rules are not published in Firebase yet. Paste firestore.rules into Firebase Console → Firestore → Rules and press Publish. Until then use offline mode.")
         : bi("تعذّر إنشاء الامتحان عبر الإنترنت: ", "Could not create the online exam: ") + esc((err && (err.code || err.message)) || String(err));
       $("f-err").scrollIntoView({behavior: "smooth", block: "center"}); return;
@@ -674,22 +699,42 @@ $("s-close").onclick = () => { T.unsub.forEach(f => f()); T.unsub = []; stopScan
 
 // ---------- session (shared) ----------
 function sessHeader(cfg, code, joinUrl, sub) {
-  $("v-home").hidden = true; $("v-sess").hidden = false; scrollTo(0, 0);
+  $("v-home").hidden = true; $("v-sess").hidden = false; if (!T.sess.shown) { T.sess.shown = true; scrollTo(0, 0); }
   $("s-title").innerHTML = bi(esc(cfg.title.ar) + " · " + X.typeName(cfg.type)[0], esc(cfg.title.en) + " · " + X.typeName(cfg.type)[1]);
   $("s-sub").innerHTML = sub;
   $("s-qr").innerHTML = X.qr(joinUrl, 5) + `<div style="text-align:center;margin-top:6px">${X.dlBtn()}</div>`; $("s-code").textContent = code;
   $("s-qr").querySelector("[data-qrdl]").onclick = () => X.qrPng(joinUrl, cfg.title && (ar() ? cfg.title.ar : cfg.title.en), (ar() ? "رمز الامتحان " : "Exam code ") + code, "exam-" + code);
   $("s-meta").innerHTML = `<div><span>${bi("الأسئلة", "Questions")}</span><b>${cfg.n}${cfg.pr != null ? ` <small style="font-weight:500">(${Math.round(cfg.pr * 100)}% ${bi("عملي", "practical")})</small>` : ""}</b></div><div><span>${bi("الوقت", "Time")}</span><b id="m-dur">${bi(cfg.dur + " د", cfg.dur + " min")}</b></div><div><span>${bi("الخروج المسموح", "Exits allowed")}</span><b>${cfg.maxExits}</b></div><div><span>${bi("الدرجة", "Marks")}</span><b>${cfg.weight}</b></div><div><span>${bi("الوقت المتبقي", "Time left")}</span><b id="m-left">—</b></div>${expsHTML(cfg)}${cfg.prac ? `<div style="grid-column:1/-1"><span>${bi("السؤال العملي الأول", "Practical first question")}</span><b style="font-size:14.5px;font-weight:500">${bi(...X.PK[cfg.prac.k || "I"])} · ${cfg.prac.rand ? bi("قيم مختلفة لكل طالب", "values per student") : `${cfg.prac.v} V · ${X.fmtR(cfg.prac.r1)}${cfg.prac.k !== "I" ? " · " + X.fmtR(cfg.prac.r2) : ""}`} · ±${cfg.prac.tol}%${cfg.prac.photo ? " · 📷" : ""}</b></div>` : ""}`;
+  const gp = GRP(); let sb = $("s-grp"); if (sb) sb.remove();
+  if (gp && T.sess.mode === "on" && cfg.status !== "ended" && (!cfg.groupId || cfg.groupId === gp.id)) {
+    $("s-screen").insertAdjacentHTML("afterend", `<div id="s-grp" style="margin-top:8px"><button class="btn" type="button">📤 ${bi("إرسال الباركود إلى المحادثة", "Send the code to the chat")}</button><p class="msg ok" style="margin:8px 0 0" hidden></p></div>`);
+    sb = $("s-grp"); const b = sb.querySelector("button"), m = sb.querySelector("p"), done = () => { m.hidden = false; m.innerHTML = bi("وصل الباركود إلى محادثة المجموعة.", "The code is in the group chat."); b.innerHTML = "📤 " + bi("إرسال مرة أخرى", "Send again"); };
+    if (T.sess.sent) done();
+    b.onclick = async () => { b.disabled = true; try {
+        await gp.send(`📝 ${cfg.title.ar} · ${X.typeName(cfg.type)[0]}\n${cfg.n} سؤال · ${cfg.dur} دقيقة · الدرجة ${cfg.weight}\n${X.BASE}/exam/#j=${code}&g=${gp.id}`);
+        T.sess.sent = true; done(); } catch (e) { m.hidden = false; m.className = "msg err"; m.textContent = e.code || e.message || e; } b.disabled = false; };
+  }
   $("s-screen").onclick = () => { $("screen").hidden = false; $("sc-title").innerHTML = $("s-title").innerHTML; $("sc-qr").innerHTML = X.qr(joinUrl, 8);
     $("sc-sub").innerHTML = bi(`امسح الباركود من تطبيق البوابة ← الامتحان · الرمز ${code}`, `Scan with the portal app → Exam · code ${code}`); try { $("screen").requestFullscreen(); } catch (e) {} };
 }
 $("sc-x").onclick = () => { $("screen").hidden = true; try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} };
 function drawRows(list, weight) {
-  T.rows = list; $("s-count").textContent = list.length;
+  if (document.activeElement && document.activeElement.matches("[data-mk]")) { T.redraw = () => drawRows(list, weight); return; }   // a mark is being typed
+  T.redraw = null; T.rows = list; const rev = T.sess.cfg && T.sess.cfg.review && T.sess.approve, ed = T.sess.edit = T.sess.edit || {}; $("s-count").textContent = list.length;
   const st = r => r.done ? (r.forced === "exits" ? `<span class="tag bad">${bi("سُلّم بسبب الخروج", "Auto: exits")}</span>` : r.forced === "time" ? `<span class="tag done">${bi("سُلّم بانتهاء الوقت", "Auto: time")}</span>` : `<span class="tag done">${bi("سلّم", "Submitted")}</span>`)
     : r.ids ? `<span class="tag run">${bi("يمتحن", "Writing")}</span>` : `<span class="tag wait">${bi("بانتظار البدء", "Waiting")}</span>`;
-  $("s-rows").innerHTML = list.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.stage)}</td><td>${st(r)}</td><td>${r.answered}/${r.n || "—"}</td><td>${r.exits ? `<span class="tag ${r.exits > 0 ? "bad" : ""}">${r.exits}</span>` : 0}</td><td>${r.score != null ? r.score + "/" + r.total : "—"}${r.nP != null ? `<br><small>${bi("ع", "P")} ${r.sP}/${r.nP} · ${bi("ن", "T")} ${r.sT}/${r.nT}</small>` : ""}</td><td><b>${r.mark != null ? r.mark : "—"}</b></td><td>${pracCell(r)}</td></tr>`).join("")
+  const markCell = r => !rev || r.mark == null ? `<b>${r.mark != null ? r.mark : "—"}</b>` : `<span style="display:flex;gap:6px;align-items:center"><input type="number" data-mk="${esc(r.uid)}" value="${ed[r.uid] ?? r.mark}" min="0" max="${weight}" step="0.25" aria-label="${ar() ? "الدرجة" : "Mark"}" style="width:84px;min-height:40px;padding:4px 8px"><button class="btn${r.sentMark != null ? " ghost" : " green"}" type="button" data-app="${esc(r.uid)}" style="min-height:40px;padding:4px 12px;white-space:nowrap">${r.sentMark != null ? bi("إعادة الإرسال", "Send again") : bi("اعتماد وإرسال", "Approve and send")}</button></span>${r.sentMark != null ? `<small>✅ ${bi(`وصلت الطالب: ${r.sentMark}`, `Sent: ${r.sentMark}`)}</small>` : ""}`;
+  const seeBtn = r => T.banks[(T.sess.cfg || {}).bank] && r.ids && r.done ? `<br><button class="btn ghost" type="button" data-see="${esc(r.uid || r.rkey)}" style="min-height:34px;padding:3px 10px;margin-top:4px">👁️ ${bi("الأجوبة", "Answers")}</button>` : "";
+  $("s-rows").innerHTML = list.map((r, i) => `<tr data-u="${esc(r.uid || "")}"><td>${i + 1}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.stage)}</td><td>${st(r)}</td><td>${r.answered}/${r.n || "—"}</td><td>${r.exits ? `<span class="tag ${r.exits > 0 ? "bad" : ""}">${r.exits}</span>` : 0}</td><td>${r.score != null ? r.score + "/" + r.total : "—"}${r.nP != null ? `<br><small>${bi("ع", "P")} ${r.sP}/${r.nP} · ${bi("ن", "T")} ${r.sT}/${r.nT}</small>` : ""}${seeBtn(r)}</td><td>${markCell(r)}</td><td>${pracCell(r)}</td></tr>`).join("")
     || `<tr><td colspan="9">${bi("لم يدخل أي طالب بعد.", "No students yet.")}</td></tr>`;
+  $("s-rows").querySelectorAll("[data-mk]").forEach(i => { i.oninput = () => { ed[i.dataset.mk] = i.value; }; i.onblur = () => setTimeout(() => { if (T.redraw) T.redraw(); }, 400); });
+  $("s-rows").querySelectorAll("[data-app]").forEach(b => b.onclick = async () => { b.disabled = true; await T.sess.approve([b.dataset.app]); });
+  $("s-rows").querySelectorAll("[data-see]").forEach(b => b.onclick = () => seeAnswers(list.find(r => (r.uid || r.rkey) === b.dataset.see)));
+  let all = $("s-appall"); if (all) all.remove();
+  const wait = rev ? list.filter(r => r.mark != null && r.sentMark == null) : [];
+  if (wait.length) { $("s-csv").insertAdjacentHTML("beforebegin", `<button class="btn green" id="s-appall" type="button">✅ ${bi(`اعتماد الكل وإرسال الدرجات (${wait.length})`, `Approve all and send (${wait.length})`)}</button>`);
+    $("s-appall").onclick = async e => { e.currentTarget.disabled = true; await T.sess.approve(wait.map(r => r.uid)); }; }
+  focusRow();
   $("s-rows").querySelectorAll("[data-ph]").forEach(b => b.onclick = async () => {
     const d = await T.db.collection("exams").doc(T.sess.code).collection("photo").doc(b.dataset.ph).get().catch(() => null);
     const img = d && d.exists && d.data().img; if (!img) return alert(ar() ? "لا توجد صورة." : "No photo.");
@@ -699,6 +744,16 @@ function drawRows(list, weight) {
     else T.sess.regradeOff(b.dataset.pok, ok === null ? undefined : false); });
   $("s-csv").onclick = () => X.csv([[ar() ? "الاسم" : "Name", ar() ? "المرحلة" : "Stage", ar() ? "الصحيح" : "Correct", ar() ? "من" : "Of", ar() ? "الدرجة" : "Mark", ar() ? "من" : "Out of", ar() ? "العملي" : "Practical", ar() ? "من" : "Of", ar() ? "النظري" : "Theory", ar() ? "من" : "Of", ar() ? "مرات الخروج" : "Exits", ar() ? "ملاحظة" : "Note"],
     ...list.map(r => [r.name, r.stage, r.score ?? "", r.total ?? "", r.mark ?? "", weight, r.sP ?? "", r.nP ?? "", r.sT ?? "", r.nT ?? "", r.exits || 0, r.forced === "exits" ? (ar() ? "سُلّم تلقائياً بسبب الخروج" : "auto-submitted: exits") : r.forced === "time" ? (ar() ? "انتهى الوقت" : "time up") : ""])], `exam-${T.sess.code}.csv`);
+}
+// one student's paper: each question, the answer given and the right one
+function seeAnswers(r) {
+  if (!r) return; const c = T.sess.cfg, b = T.banks[c.bank], km = {...keyMap(b), ...X.pracKey(c.prac, r.seed || "", r.photoOk)}, a = r.ans || {};
+  const val = (q, v) => v === undefined || v === null || v === "" ? "—" : q.ty === "tf" ? (v === true || v === "true" ? bi("صح", "True") : bi("خطأ", "False")) : q.ty === "mcq" || (!q.ty && q.o) ? X.rtlHTML((q.o || [])[+v] ?? String(v)) : `<bdi dir="ltr">${esc(v)}${q.u ? " " + esc(q.u) : ""}</bdi>`;
+  const d = document.createElement("dialog"); d.style.cssText = "width:min(720px,94vw);max-height:88vh;overflow:auto;border:0;border-radius:16px;padding:18px;background:var(--bg,#fff);color:inherit";
+  d.innerHTML = `<div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0;flex:1">${esc(r.name || "")} · ${r.score}/${r.total}</h3><button class="btn ghost" type="button" data-x>✕</button></div>` + (r.ids || []).map((id, i) => { const q = km[id] || {}, ok = km[id] && X.gradeOne(q, a[id]);
+    const t = q.t || (id === "prac-R" ? (ar() ? "العملي: قياس المقاومة" : "Practical: resistance") : id === "prac-X" ? (ar() ? "العملي: القياس الثاني" : "Practical: second reading") : id);
+    return `<div style="padding:10px 0;border-bottom:1px solid rgba(127,127,127,.25)"><b>${ok ? "✅" : "❌"} ${i + 1}.</b> ${X.rtlHTML(t)}<div>${bi("جواب الطالب:", "Answer:")} <b>${val(q, a[id])}</b></div>${ok ? "" : `<div>${bi("الصحيح:", "Correct:")} <b>${val(q, typeof q.a === "number" ? +(+q.a).toFixed(3) : q.a)}</b></div>`}</div>`; }).join("");
+  document.body.appendChild(d); d.showModal(); d.querySelector("[data-x]").onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); }; d.onclose = () => d.remove();
 }
 function expsHTML(cfg) {
   const b = T.banks[cfg.bank], ex = (b && b.experiments) || {};
@@ -729,15 +784,23 @@ function openOnline(sid) {
     if (!ex) return; const b = T.banks[ex.bank];
     const ended = ex.status === "ended" || (ex.startAt && Date.now() > ex.startAt.toMillis() + ex.dur * 60000 + 20000);
     const list = atts.map(a => { const r = {...a, answered: Object.values(a.ans || {}).filter(v => v !== "" && v !== null).length, n: (a.ids || []).length || ex.n};
-      if (b && a.ids && (a.done || ended)) { const km = {...keyMap(b), ...X.pracKey(ex.prac, sid + ":" + a.uid, a.photoOk)}, g = X.grade(km, a.ids, a.ans || {}), sp = X.gradeSplit(km, a.ids, a.ans || {}); Object.assign(r, sp); r.score = g.ok; r.total = g.n; r.mark = markOf(g.ok, g.n, ex.weight);
-        if ((a.score !== g.ok || a.total !== g.n || a.mark !== r.mark) && !T.gradeQ.has(a.uid + g.ok + ":" + a.photoOk)) { T.gradeQ.add(a.uid + g.ok + ":" + a.photoOk); ref.collection("att").doc(a.uid).update({score: g.ok, total: g.n, mark: r.mark, ...sp}).then(() => sendResult(a.uid, sid, ex, {...r, ...sp}).catch(() => {})).catch(() => T.gradeQ.delete(a.uid + g.ok + ":" + a.photoOk)); } }
-      r.ans = a.ans; r.seed = sid + ":" + a.uid; return r; }).sort((a, b2) => (a.name || "").localeCompare(b2.name || "", "ar"));
+      if (b && a.ids && (a.done || ended)) { const km = {...keyMap(b), ...X.pracKey(ex.prac, sid + ":" + a.uid, a.photoOk)}, g = X.grade(km, a.ids, a.ans || {}), sp = X.gradeSplit(km, a.ids, a.ans || {}); Object.assign(r, sp); r.score = g.ok; r.total = g.n; r.mark = markOf(g.ok, g.n, ex.weight); r.sentMark = ex.review && a.mark != null ? a.mark : null; if (r.sentMark != null && a.score === g.ok) r.mark = a.mark;
+        if (!ex.review && (a.score !== g.ok || a.total !== g.n || a.mark !== r.mark) && !T.gradeQ.has(a.uid + g.ok + ":" + a.photoOk)) { T.gradeQ.add(a.uid + g.ok + ":" + a.photoOk); ref.collection("att").doc(a.uid).update({score: g.ok, total: g.n, mark: r.mark, ...sp}).then(() => sendResult(a.uid, sid, ex, {...r, ...sp}).catch(() => {})).catch(() => T.gradeQ.delete(a.uid + g.ok + ":" + a.photoOk)); } }
+      r.split = r.nP != null ? {sP: r.sP, nP: r.nP, sT: r.sT, nT: r.nT} : {}; r.ans = a.ans; r.seed = sid + ":" + a.uid; return r; }).sort((a, b2) => (a.name || "").localeCompare(b2.name || "", "ar"));
     drawRows(list, ex.weight);
     if (!b) { $("s-msg").hidden = false; $("s-msg").className = "msg err"; $("s-msg").innerHTML = bi("بنك الأسئلة غير موجود على هذا الجهاز، فلا يمكن التصحيح. استورده أولاً.", "The question bank is not on this device, so marking is not possible. Import it first."); }
   };
+  // the teacher's approval: the mark (as counted, or as changed by hand) goes to the student's record and notifies them
+  T.sess.approve = async uids => { const bad = [];
+    for (const uid of uids) { const r = T.rows.find(x => x.uid === uid); if (!r) continue; const typed = (T.sess.edit || {})[uid], mark = Math.min(ex.weight, Math.max(0, typed === undefined || typed === "" || !isFinite(+typed) ? r.mark : +typed));
+      try { await sendResult(uid, sid, ex, {...r, mark}); await ref.collection("att").doc(uid).update({score: r.score, total: r.total, mark, ...r.split}); if (T.sess.edit) delete T.sess.edit[uid]; } catch (e) { bad.push(`${r.name}: ${e.code || e.message || e}`); } }
+    regrade(); if (bad.length) alert((ar() ? "لم تُرسل: " : "Not sent: ") + bad.join("\n")); };
+  // students who joined the group after the exam was made may sit it too
+  const syncGroup = () => { const gp = GRP(); if (!gp || !ex || ex.groupId !== gp.id || ex.status === "ended") return; const now = gp.emails(), miss = now.filter(e => !(ex.emails || []).includes(e)); if (miss.length) ref.update({emails: [...new Set((ex.emails || []).concat(miss))]}).catch(() => {}); };
+  if (GRP()) { const gt = setInterval(syncGroup, 5000); T.unsub.push(() => clearInterval(gt)); }
   T.unsub.push(ref.onSnapshot(d => {
     ex = d.data(); if (!ex) return;
-    T.sess.cfg = ex;
+    T.sess.cfg = ex; syncGroup();
     sessHeader(ex, sid, joinUrl, bi("🌐 بالإنترنت · افتح هذه اللوحة على هاتفك من الباركود الصغير", "🌐 Online · open this dashboard on your phone from the small code") + `<span style="display:inline-block;width:64px;vertical-align:middle;margin-inline-start:8px;background:#fff;border-radius:6px">${X.qr(X.BASE + "/exam/teacher.html#s=" + sid, 2)}</span>`);
     ctlOnline(ref, ex); regrade();
   }));
@@ -752,7 +815,7 @@ function openOnline(sid) {
 }
 function ctlOnline(ref, ex) {
   const c = $("s-ctl"); $("s-scan-card").hidden = true;
-  if (ex.status === "open") c.innerHTML = `<button class="btn big green" id="c-start" type="button">▶️ ${bi("ابدأ الامتحان للجميع", "Start the exam for everyone")}</button><p class="lead">${bi("اطلب من الطلاب مسح الباركود والتسجيل، ثم اضغط ابدأ.", "Ask students to scan and register, then press start.")}</p>`;
+  if (ex.status === "open") c.innerHTML = `<button class="btn big green" id="c-start" type="button">▶️ ${bi("ابدأ الامتحان للجميع", "Start the exam for everyone")}</button><p class="lead">${bi("اطلب من الطلاب مسح الباركود والتسجيل، ثم اضغط ابدأ.", "Ask students to scan and register, then press start.")}${GRP() ? " " + bi("أو أرسل الباركود إلى المحادثة ليدخلوا منها.", "Or send the code to the chat.") : ""}</p>`;
   else if (ex.status === "running") c.innerHTML = `<button class="btn blue" id="c-more" type="button">⏱️ ${bi("+5 دقائق", "+5 min")}</button><button class="btn red" id="c-end" type="button">⏹️ ${bi("إنهاء الامتحان الآن", "End the exam now")}</button>`;
   else c.innerHTML = `<p class="msg ok">${bi("انتهى الامتحان. الدرجات في الجدول ويمكن تصديرها.", "The exam has ended. Marks are in the table and can be exported.")}</p>`;
   const s = $("c-start"); if (s) s.onclick = () => ref.update({status: "running", startAt: firebase.firestore.FieldValue.serverTimestamp()});
@@ -770,7 +833,7 @@ const sendResult = async (uid, sid, cfg, r) => {
     const existing = await ref.get().catch(() => null);
     if (!existing || !existing.exists) await ref.set({title:cfg.title,type:cfg.type,n:cfg.n,dur:cfg.dur,weight:cfg.weight,status:"ended",bank:cfg.bank,classId:cfg.classId,owner:T.user.uid,ownerEmail:lowE(T.user.email),created:firebase.firestore.FieldValue.serverTimestamp()});
   }
-  const p = T.db.collection("examResults").doc(uid).collection("r").doc(sid).set({sid, from: T.tname || "", title: cfg.title || null, type: cfg.type, weight: cfg.weight, name: r.name || "", score: r.score, total: r.total, mark: r.mark, sP: r.sP ?? null, nP: r.nP ?? null, sT: r.sT ?? null, nT: r.nT ?? null, classId: cfg.classId || "", at: firebase.firestore.FieldValue.serverTimestamp()});
+  const p = T.db.collection("examResults").doc(uid).collection("r").doc(sid).set({sid, from: T.tname || "", title: cfg.title || null, type: cfg.type, weight: cfg.weight, name: r.name || "", score: r.score, total: r.total, mark: r.mark, sP: r.sP ?? null, nP: r.nP ?? null, sT: r.sT ?? null, nT: r.nT ?? null, classId: cfg.classId || "", ...(cfg.groupId ? {groupId: cfg.groupId, groupName: cfg.groupName || "", subject: cfg.subject || "", stage: cfg.stage || ""} : {}), at: firebase.firestore.FieldValue.serverTimestamp()});
   return p;
 };
 function openOffline(sid) {
