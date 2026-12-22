@@ -952,9 +952,12 @@ function labTimer(u) {
     const names = [...li.querySelectorAll('[lang="ar"]')].map(x => x.textContent.trim()).filter(t => t && !/^التجربة/.test(t) && !/شاهد|المحاكاة|أنجزت|الملزمة/.test(t));
     return {k: "e" + n, t: `التجربة ${n}${names[0] ? " · " + names[0] : ""}`.slice(0, 80)};
   };
-  const flush = () => { const keys = Object.keys(acc); if (!keys.length) return; const FV = firebase.firestore.FieldValue, up = {title: title(), kind: LAB_KEY.kind, at: FV.serverTimestamp()}; let tot = 0;
-    keys.forEach(k => { up["exps." + k + ".s"] = FV.increment(acc[k].s); up["exps." + k + ".t"] = acc[k].t; tot += acc[k].s; }); up.total = FV.increment(tot);
-    const sent = acc; acc = {};
+  // the rules take one write per 50 s and at most 75 s of time in it: anything above waits for the next one
+  let sentAt = 0;
+  const flush = () => { if (!Object.keys(acc).length || Date.now() - sentAt < 52000) return; sentAt = Date.now();
+    const sent = {}; let left = 70; for (const k in acc) { const s = Math.min(left, acc[k].s); if (s <= 0) continue; sent[k] = {t: acc[k].t, s}; left -= s; acc[k].s -= s; if (acc[k].s <= 0) delete acc[k]; }
+    const keys = Object.keys(sent), FV = firebase.firestore.FieldValue, up = {title: title(), kind: LAB_KEY.kind, at: FV.serverTimestamp()}; let tot = 0;
+    keys.forEach(k => { up["exps." + k + ".s"] = FV.increment(sent[k].s); up["exps." + k + ".t"] = sent[k].t; tot += sent[k].s; }); up.total = FV.increment(tot);
     ref.update(up).catch(() => ref.set({title: title(), kind: LAB_KEY.kind, total: tot, exps: Object.fromEntries(keys.map(k => [k, {t: sent[k].t, s: sent[k].s}])), at: FV.serverTimestamp()}, {merge: true}).catch(() => {
       Object.keys(sent).forEach(k => { acc[k] = acc[k] || {t: sent[k].t, s: 0}; acc[k].s += sent[k].s; }); })); };
   setInterval(() => { const now = Date.now(), dt = Math.min(30, Math.round((now - last) / 1000)); last = now;
