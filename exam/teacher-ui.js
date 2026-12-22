@@ -118,3 +118,26 @@
   const tick = () => { const app = $("t-app"); if (app && !app.hidden) { wizard(); menus(); return; } setTimeout(tick, 300); };
   tick();
 })();
+
+// the developer's inbox: WhatsApp number checks (site project phones/{uid}, status pending): accept or refuse here
+(() => {
+  const $ = id => document.getElementById(id), box = $("ib-ph"); if (!box) return;
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const bi = (a, e) => `<span lang="ar">${a}</span><span lang="en">${e}</span>`;
+  const go = () => { if (!window.firebase || !firebase.apps.length || !firebase.auth) return setTimeout(go, 500);
+    firebase.auth().onAuthStateChanged(u => { if (!u || String(u.email || "").toLowerCase() !== "mhmdhmazahkut@gmail.com") return;
+      firebase.firestore().collection("phones").where("status", "==", "pending").onSnapshot(q => {
+        box.hidden = false; $("ib-pn").textContent = q.size;
+        $("ph-rows").innerHTML = q.empty ? `<p style="opacity:.7">${bi("لا توجد طلبات.", "None.")}</p>` : q.docs.map(d => { const x = d.data();
+          return `<div class="row" style="align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap"><span style="flex:1;min-width:180px"><b>${esc(x.name)}</b> <small dir="ltr">${esc(x.email)}</small><br>
+            <span dir="ltr">${esc(x.phone)}</span> · ${bi("الرمز", "code")} <b dir="ltr">${esc(x.code || "")}</b></span>
+            <button class="btn" type="button" data-ph="ok" data-id="${esc(d.id)}" style="min-height:32px;padding:3px 12px">${bi("توثيق", "Verify")}</button>
+            <button class="btn ghost" type="button" data-ph="no" data-id="${esc(d.id)}" style="min-height:32px;padding:3px 12px">${bi("رفض", "Refuse")}</button></div>`; }).join("");
+        $("ph-rows").querySelectorAll("[data-ph]").forEach(b => b.onclick = async () => { b.disabled = true;
+          try { await firebase.firestore().collection("phones").doc(b.dataset.id).update({status: b.dataset.ph, okAt: firebase.firestore.FieldValue.serverTimestamp()}); }
+          catch (e) { b.disabled = false; alert(e.code || e); } });
+      }, () => {});
+    });
+  };
+  go();
+})();

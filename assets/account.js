@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=fbb00971"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=b117d187"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=d65aa12c"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
@@ -381,7 +381,7 @@ const drawBar = u => {
    Saved in phones/{uid} (see firestore.rules). */
 const OWNER_WA = "9647809908166";
 // the WhatsApp text: code and email for the owner to check, and a link that opens this very request in his dashboard
-const waMsg = (code, em, uid) => `توثيق حسابي في بوابة الهندسة الكهربائية\nالرمز: ${code}\nالبريد: ${em || ""}\n\nللمطور — قبول بضغطة:\n${location.origin}/admin.html?ph=${uid}#ad-ph`;
+const waMsg = (code, em, uid) => `توثيق حسابي في بوابة الهندسة الكهربائية\nالرمز: ${code}\nالبريد: ${em || ""}`;
 const normPhone = s => { let d = String(s || "").replace(/[^\d+]/g, "");
   if (d.startsWith("00")) d = "+" + d.slice(2);
   if (/^0?7\d{9}$/.test(d)) d = "+964" + d.replace(/^0/, "");   // Iraqi mobile written locally: 07XX XXX XXXX
@@ -449,8 +449,8 @@ ${o.skip ? `<button class="lnk" type="button" id="ph-skip">${o.skip}</button>` :
       await db.collection("phones").doc(u.uid).set({phone: p, via: "wa", status: "pending", code, name: nameOf(u).slice(0, 60), email: (u.email || "").slice(0, 100), at: TS()});
       const msg = waMsg(code, u.email, u.uid);
       const w = q("ph-wbox"); w.hidden = false;
-      w.innerHTML = `<p style="margin:10px 0 6px">${bi(`الخطوة الأخيرة: اضغط الزر وأرسل الرسالة كما هي <b>من الرقم نفسه</b> <bdi dir="ltr">${esc(p)}</bdi>. يتأكد المطور من الرقم ثم تظهر علامة ✓ في «صفحتي».`, `Last step: tap the button and send the message as it is <b>from the same number</b> <bdi>${esc(p)}</bdi>. The developer checks it and a ✓ then shows on “My page”.`)}</p>
-<a class="tbtn" style="background:#1f8a4c;border-color:#1f8a4c;justify-content:center;width:100%" target="_blank" rel="noopener" href="https://wa.me/${OWNER_WA}?text=${encodeURIComponent(msg)}">🟢 ${bi("افتح واتساب وأرسل الرمز", "Open WhatsApp and send the code")} <bdi dir="ltr">${code}</bdi></a>`;
+      w.innerHTML = `<p style="margin:10px 0 6px">${bi(`الخطوة الأخيرة: اضغط الزر، فتنفتح محادثة واتساب <b>مع رقمك نفسه</b> <bdi dir="ltr">${esc(p)}</bdi> (رسالة إلى نفسك)، وأرسل الرمز فيها. هذا يثبت أن واتساب مفعّل على الرقم، ويصل طلب التوثيق إلى المطور، وبعد موافقته تظهر علامة ✓ في «صفحتي».`, `Last step: tap the button; a WhatsApp chat <b>with your own number</b> <bdi>${esc(p)}</bdi> opens (a message to yourself). Send the code there. The request reaches the developer, and after approval a ✓ shows on “My page”.`)}</p>
+<a class="tbtn" style="background:#1f8a4c;border-color:#1f8a4c;justify-content:center;width:100%" target="_blank" rel="noopener" href="https://wa.me/${String(p).replace(/\D/g, "")}?text=${encodeURIComponent(msg)}">🟢 ${bi("افتح واتساب (رسالة إلى نفسك) وأرسل الرمز", "Open WhatsApp (message to yourself) and send the code")} <bdi dir="ltr">${code}</bdi></a>`;
       say(bi("✅ حُفظ طلبك. أرسل رسالة الواتساب، ثم ينتظر طلبك موافقة المطور (يدوياً، عادة خلال ساعات). لا داعي لإعادة المحاولة؛ ستظهر علامة ✓ في «صفحتي» حين يُقبل.", "✅ Saved. Send the WhatsApp message; your request then waits for the developer to accept it (by hand, usually within hours). No need to retry; a ✓ shows on “My page” once accepted."), true);
       MHKA("phone", p + " · " + code); if (o.ok) o.ok("wa");
     } catch (x) { say(errMsg(x)); }
@@ -714,8 +714,8 @@ function phoneCard(u) {
     if (x && x.status === "ok") ok(x.phone, x.via);
     else if (x && x.status === "pending" && x.via === "wa") {
       const msg = waMsg(x.code, u.email, u.uid);
-      c.innerHTML = H + `<p class="msg ok" style="margin:0 0 8px">⏳ ${bi(`طلبك لتوثيق الرقم <bdi dir="ltr">${esc(x.phone)}</bdi> وصل، وهو <b>بانتظار موافقة المطور</b>، فلا داعي لإعادته. إن لم ترسل رسالة الواتساب بعد فأرسلها من الرقم نفسه بالزر أدناه.`, `Your WhatsApp check for <bdi>${esc(x.phone)}</bdi> is under review. If you haven't sent the message yet, send it from that same number.`)}</p>
-<a class="tbtn" style="background:#1f8a4c;border-color:#1f8a4c" target="_blank" rel="noopener" href="https://wa.me/${OWNER_WA}?text=${encodeURIComponent(msg)}">🟢 ${bi("أرسل الرمز عبر واتساب", "Send the code on WhatsApp")} <bdi dir="ltr">${esc(x.code)}</bdi></a> <button class="lnk" type="button" id="a-phch">${bi("رقم آخر أو رسالة SMS", "Another number or SMS")}</button>`;
+      c.innerHTML = H + `<p class="msg ok" style="margin:0 0 8px">⏳ ${bi(`طلبك لتوثيق الرقم <bdi dir="ltr">${esc(x.phone)}</bdi> وصل، وهو <b>بانتظار موافقة المطور</b>، فلا داعي لإعادته. إن لم ترسل الرمز بعد فأرسله إلى نفسك على واتساب بالزر أدناه.`, `Your WhatsApp check for <bdi>${esc(x.phone)}</bdi> is under review. If you haven't sent the code yet, send it to yourself on WhatsApp with the button below.`)}</p>
+<a class="tbtn" style="background:#1f8a4c;border-color:#1f8a4c" target="_blank" rel="noopener" href="https://wa.me/${String(x.phone).replace(/\D/g, "")}?text=${encodeURIComponent(msg)}">🟢 ${bi("أرسل الرمز إلى نفسك على واتساب", "Send the code to yourself on WhatsApp")} <bdi dir="ltr">${esc(x.code)}</bdi></a> <button class="lnk" type="button" id="a-phch">${bi("رقم آخر أو رسالة SMS", "Another number or SMS")}</button>`;
       chip(bi("الهاتف قيد التوثيق ⏳", "Phone check pending ⏳")); $("a-phch").onclick = () => open(x.phone); }
     else open(x ? x.phone : "", x && x.status === "no" ? `<p class="msg err" style="margin:0 0 8px">${bi("لم يُقبل طلب التوثيق السابق. تأكد أن الرسالة تُرسَل من الرقم نفسه ثم أعد المحاولة.", "Your last check wasn't accepted. Make sure the message comes from the same number, then try again.")}</p>` : "");
   }).catch(() => open(""));

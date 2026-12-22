@@ -231,6 +231,9 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
           url: cur.lv === 2 && role === "stu" ? "/team/#new" : "/account.html"});
       }
       ls.set(K, cur);
+      // the profile card (read by everyone, and by the developer's lists) follows the real role at once
+      if (role !== "ban") { try { localStorage.setItem("mhk-role:" + em, role); } catch (e) {}
+        db.collection("profiles").doc(eu.uid).get().then(p => { if (p.exists && p.data().role !== role) return p.ref.update({role}); }).catch(() => {}); }
       const pend = ls.get(KN, []).concat(add.map(a => Object.assign(a, {nw: true, at: Date.now()}))).slice(-10); ls.set(KN, pend);
       SRC.rank = pend; merge("rank");
     };

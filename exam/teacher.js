@@ -419,6 +419,9 @@ function usersUI() {
       if (role === "tch") { const old = await db.collection("teachers").doc(em).get(); const t = old.exists ? old.data() : {name: r.name, banks: [], by, at: TSv};
         if (!old.exists) await db.collection("teachers").doc(em).set(t); await db.collection("teacherDir").doc(em).set(dirOf(em, t)); }
       if (role === "ban") { await db.collection("blocked").doc(em).set({by, at: TSv}); await firebase.firestore().collection("blocked").doc(em).set({by, at: TSv}); }
+      // the person's profile card shows the new role at once (on their page and in every list)
+      if (role !== "ban") { const ps = await db.collection("profiles").where("email", "==", em).get().catch(() => null);
+        if (ps) await Promise.all(ps.docs.map(d => d.ref.update({role}).catch(e => console.warn("profile role", e.code || e)))); }
       r.role = role; say(bi(`صار ${esc(em)}: ${ROLE[role][0]}.`, `${esc(em)} is now: ${ROLE[role][1]}.`) + (role === "tch" ? bi(" اختر بنوك مواده من «الأساتذة وصلاحياتهم».", " Choose their banks under Teachers.") : ""), true);
     } catch (e) { sel.value = prev; say(esc(e.code || String(e))); }
   };

@@ -76,6 +76,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <p class="lead" style="margin:4px 0 8px"><span lang="ar">مسجّلون طلبوا أن يصيروا طلاباً موثّقين أو أساتذة موثّقين. اقبل أو ارفض كل طلب من هنا.</span><span lang="en">Registered users asking to become approved students or approved teachers. Accept or reject each one here.</span></p>
 <h3 style="margin:10px 0 4px">🎓 <span lang="ar">طلبات التحويل إلى طالب موثّق</span><span lang="en">Requests to become a student</span> (<span id="ib-sn">…</span>)</h3>
 <div id="sr-rows"></div>
+<div id="ib-ph" hidden><h3 style="margin:14px 0 4px">📱 <span lang="ar">طلبات توثيق الرقم عبر واتساب</span><span lang="en">WhatsApp number checks</span> (<span id="ib-pn">…</span>)</h3><div id="ph-rows"></div></div>
 <div id="ib-tch" hidden>
 <h3 style="margin:14px 0 4px">👨‍🏫 <span lang="ar">طلبات التحويل إلى أستاذ موثّق</span><span lang="en">Requests to become a teacher</span> (<span id="ib-tn">…</span>)</h3>
 <div id="rq-rows"></div>
@@ -240,10 +241,10 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=5dcb98a5"></script>
 <script src="/assets/alerts.js?v=fbb00971"></script>
 <script src="/exam/exam-fb.js?v=aacba75c"></script>
-<script src="/assets/bell.js?v=b117d187"></script>
-<script src="/exam/teacher.js?v=e58a19bc"></script>
+<script src="/assets/bell.js?v=d65aa12c"></script>
+<script src="/exam/teacher.js?v=d72f5002"></script>
 <script src="/exam/owner-live.js?v=5bbdeb81"></script>
-<script src="/exam/teacher-ui.js?v=fe1c4fe0"></script>
+<script src="/exam/teacher-ui.js?v=987fabb8"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
 b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>

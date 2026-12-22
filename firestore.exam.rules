@@ -297,6 +297,11 @@ service cloud.firestore {
         && request.resource.data.bio is string && request.resource.data.bio.size() <= 300
         && request.resource.data.handle is string && request.resource.data.handle.size() <= 20
         && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() <= 90000));
+      // the developer changes someone's role from the users list: only the role, and only to one the lists above allow
+      allow update: if owner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+        && (request.resource.data.role == 'sub'
+          || (request.resource.data.role == 'stu' && exists(/databases/$(database)/documents/approved/$(resource.data.email)))
+          || (request.resource.data.role == 'tch' && exists(/databases/$(database)/documents/teachers/$(resource.data.email))));
       allow delete: if owner();
     }
     // @handles: one user each
