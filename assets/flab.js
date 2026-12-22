@@ -492,7 +492,11 @@ function table() {
   const b = R.map((r, i) => `<tr><td>${i + 1}</td>${r.v.map((v, k) => `<td>${fmtN(v)}${E.cols[k].u ? '' : ' ' + xesc(r.units[k] || '')}</td>`).join('')}${E.th ? `<td>${E.cols.map((c, k) => judge(r, k) ? `<div>${xesc(tx(c.ar, c.en))}: ${judge(r, k)}</div>` : '').join('')}</td>` : ''}</tr>`).join('');
   $('ftab').innerHTML = h + `<tbody>${b || `<tr><td colspan="${E.cols.length + 2}">${tx('لا توجد قراءات بعد', 'No readings yet')}</td></tr>`}</tbody>`;
 }
-function record() { rows.push(rowFrom()); save(); table(); snd('rec'); if (window.XLABR) window.XLABR.onRecord(rows.filter(r => r.e === E.id).length); }
+// tells the preparation task (assets/prelab.js) whether this reading was taken on a complete circuit and matches theory
+function announce(r) { const f = nets(), j = E.cols.map((c, k) => judge(r, k)); window.dispatchEvent(new CustomEvent('lab-rec', {detail: {e: E.id, need: 1,
+  wired: E.w.every(([a, b]) => f(a) === f(b)) && setItems().filter((x, k) => k < ['M1', 'M2'].filter(n => (E.set || {})[n]).length).every(x => x[1]),
+  ok: r.v.some(v => v !== null && Math.abs(v) > 1e-9) && !j.some(x => x[0] === '❌') && (!E.th || j.some(x => x[0] === '✅'))}})); }
+function record() { const r0 = rowFrom(); rows.push(r0); announce(r0); save(); table(); snd('rec'); if (window.XLABR) window.XLABR.onRecord(rows.filter(r => r.e === E.id).length); }
 
 
 /* ---------------- guided mode: the simulator performs the experiment one step at a time ---------------- */
@@ -516,6 +520,7 @@ function stepsFor(e) {
 }
 const snap = () => ({cords: cords.map(c => c.slice()), S: JSON.parse(JSON.stringify(S)), rows: rows.length, vc: TS.vc ? Object.assign({}, TS.vc) : null});
 function doStep(st) {
+  window.dispatchEvent(new Event('lab-help')); 
   HL = []; 
   switch (st.k) {
     case 'reset': S.out1 = S.out2 = 0; S.pwr1 = S.pwr2 = 0; humStop(); cords = []; snd('unplug'); break;
@@ -644,8 +649,8 @@ document.addEventListener('DOMContentLoaded', () => {
   $('fdel').onclick = () => { if (live()) return warn(); if (selCord >= 0) { cords.splice(selCord, 1); snd('unplug'); selCord = -1; $('fdel').hidden = true; dirty = true; save(); } };
   $('fexp').onchange = e => { E = EXPS.find(x => x.id === e.target.value); capSig = ''; save(); gReset(); renderAll(); if (window.XLABR) window.XLABR.onExp(); };
   $('fnext').onclick = () => { sndInit(); gNext(); }; $('fprev').onclick = gPrev;
-  $('fauto').onclick = () => { if (live()) return warn(); const st = E.set || {}; Object.entries(st).forEach(([k, v]) => { S[k] = v; }); cords = E.w.map(p => p.slice()); if (!E.keepCap) TS = {}; capSig = E.cap ? '#' : ''; dirty = true; snd('plug'); setTimeout(() => snd('plug'), 90); save(); renderAll(); };
-  $('fclear').onclick = () => { if (live()) return warn(); if (!cords.length || !confirm(tx('إزالة كل الأسلاك؟', 'Remove all cords?'))) return; cords = []; snd('unplug'); dirty = true; save(); draw(); };
+  $('fauto').onclick = () => { if (live()) return warn(); window.dispatchEvent(new Event('lab-help')); const st = E.set || {}; Object.entries(st).forEach(([k, v]) => { S[k] = v; }); cords = E.w.map(p => p.slice()); if (!E.keepCap) TS = {}; capSig = E.cap ? '#' : ''; dirty = true; snd('plug'); setTimeout(() => snd('plug'), 90); save(); renderAll(); };
+  $('fclear').onclick = () => { if (live()) return warn(); if (cords.length && !confirm(tx('إزالة كل الأسلاك؟', 'Remove all cords?'))) return; cords = []; window.dispatchEvent(new Event('lab-clear')); snd('unplug'); dirty = true; save(); draw(); };
   $('frec').onclick = record;
   $('frst').onclick = () => { rows = rows.filter(r => r.e !== E.id); save(); table(); if (window.XLABR) window.XLABR.onClear(); };
   $('fcsv').onclick = () => { if (window.XLABR) return window.XLABR.excel(); const R2 = rows.filter(r => r.e === E.id), head = E.cols.map(c => `${tx(c.ar, c.en)}${c.u ? ' (' + c.u + ')' : ''}`).concat(E.th ? E.cols.map(c => tx('نظري ', 'theory ') + tx(c.ar, c.en)) : []);

@@ -228,12 +228,12 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     try { const n = new Notification(title, opt); n.onclick = () => { focus(); location.href = it.url; }; } catch (e) {}
   }
   // the three sources each keep their list; together they make the bell
-  const SRC = {chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: [], feed: [], gm: [], creq: [], add: [], det: [], flt: []};
+  const SRC = {chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: [], feed: [], gm: [], creq: [], add: [], det: [], flt: [], prp: []};
   const t0 = x => x && x.toMillis ? x.toMillis() : 0;
   const PRIMED = {};   // a source rings only from its second reading on: what was already waiting shows as a count, without a burst of sounds
   function merge(src) {
     const old = new Set(items.filter(i => i.nw).map(i => i.key)), loud = !src || PRIMED[src]; if (src) PRIMED[src] = true;
-    items = [].concat(SRC.chat, SRC.mark, SRC.cls, SRC.rank, SRC.grp, SRC.req, SRC.sim, SRC.upd, SRC.feed, SRC.creq, SRC.add, SRC.gm, SRC.det, SRC.flt).sort((a, b) => b.at - a.at);
+    items = [].concat(SRC.chat, SRC.mark, SRC.cls, SRC.rank, SRC.grp, SRC.req, SRC.sim, SRC.upd, SRC.feed, SRC.creq, SRC.add, SRC.gm, SRC.det, SRC.flt, SRC.prp).sort((a, b) => b.at - a.at);
     const fresh = items.filter(i => i.nw && !old.has(i.key));
     count = items.filter(i => i.nw).reduce((a, i) => a + (i.n || 1), 0);
     placeBell();
@@ -294,7 +294,15 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
           title: x.st === "done" ? (en() ? `Resolved: ${x.devName}` : `عولج عطل الجهاز: ${x.devName}`) : (en() ? `In progress: ${x.devName}` : `بدأت معالجة عطل: ${x.devName}`), body: x.reply || "", url: "/exam/devices.html"}; }); put(); }, () => {}));
     } catch (e) {} })();
     EXDB = db; EXU = eu;
+    // a coming lab lecture with a preparation task in the simulators (exam/attendance.js), until this student finishes it
+    const prepOf = async docs => { const d = new Date(), now = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10), out = [];
+      await Promise.all(docs.filter(x => x.data().status === "approved").map(async m => { try { const c = m.ref.parent.parent, q = await c.collection("lectures").where("status", "==", "plan").get();
+        for (const x of q.docs) { const L = x.data(), t = (L.exps || []).filter(e => (e.lab === "fund" && +e.i <= 15) || (e.lab === "dig" && +e.i <= 27)); if (!t.length || L.date < now) continue;
+          const p = await c.collection("lectures").doc(x.id).collection("prep").doc(eu.uid).get(), dn = (p.exists && p.data().done) || {}, left = t.filter(e => !dn[e.lab + "_" + e.i]); if (!left.length) continue;
+          const key = "pp:" + x.id; out.push({key, nw: !ls.get("mhk-prp:" + key, 0), at: t0(L.startAt), em: "📝", title: en() ? `Preparation task for the lecture of ${L.date}` : `مهمة تحضيرية لمحاضرة ${L.date}`, body: left.map(e => en() ? e.en : e.ar).join(" · "), url: "/exam/attendance.html"}); } } catch (e) {} }));
+      SRC.prp = out; merge("prp"); };
     un.push(db.collectionGroup("members").where("uid", "==", eu.uid).onSnapshot(async q => {
+      prepOf(q.docs);
       const k = "mhk-cls:" + eu.uid, first = ls.get(k, null) == null, seen = ls.get(k, {});
       if (first) { q.docs.forEach(d => seen[d.ref.parent.parent.id] = d.data().status); ls.set(k, seen); }
       SRC.cls = (await Promise.all(q.docs.map(async d => { const m = d.data(), cid = d.ref.parent.parent.id;
@@ -445,6 +453,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
   function seeAll() {   // opening the panel marks marks and class news as seen; chats clear when the chat is read
     if (EU) { const k = "mhk-cls:" + EU.uid, s = ls.get(k, {}); SRC.cls.forEach(i => s[i.cid] = i.st); ls.set(k, s); }
     SRC.cls = []; if (EU) ls.set("mhk-rank-new:" + low(EU.email), []); SRC.rank = [];
+    SRC.prp.forEach(i => { ls.set("mhk-prp:" + i.key, 1); i.nw = false; });
     SRC.flt.forEach(i => { if (i.fl) { ls.set("mhk-flt:" + i.fl[0], i.fl[1]); i.nw = false; } });
     if (SU) { const a = ls.get("mhk-jr:" + SU.uid, {}); SRC.req.forEach(i => a[i.jr] = i.st); ls.set("mhk-jr:" + SU.uid, a);
       const b = ls.get("mhk-sr:" + SU.uid, {}); SRC.sim.forEach(i => b[i.sr] = i.st); ls.set("mhk-sr:" + SU.uid, b);
@@ -496,7 +505,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     offBar();
     auth.onAuthStateChanged(async u => {
       if (!u && was) wipeKept(); was = !!u;
-      SU = u; if (stop) { stop(); stop = null; } SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; SRC.grp = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.feed = []; SRC.creq = []; SRC.add = []; SRC.gm = []; SRC.det = []; SRC.flt = []; clearInterval(detT); detT = null; detR = ""; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
+      SU = u; if (stop) { stop(); stop = null; } SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; SRC.grp = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.feed = []; SRC.creq = []; SRC.add = []; SRC.gm = []; SRC.det = []; SRC.flt = []; SRC.prp = []; clearInterval(detT); detT = null; detR = ""; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
       if (!u) { placeBell(); return; }
       const em = low(u.email);
       const c = ls.get("mhk-me:" + em, null);

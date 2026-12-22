@@ -178,7 +178,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['date', 'exps', 'late', 'boards', 'status', 'ownerEmail', 'startAt', 'closedAt'])
           && request.resource.data.date is string && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
           && request.resource.data.exps is list && request.resource.data.exps.size() >= 1 && request.resource.data.exps.size() <= 10
-          && request.resource.data.status in ['open', 'closed'];
+          && request.resource.data.status in ['plan', 'open', 'closed'];
         allow delete: if mineCl();
         match /gate/{g} {
           allow read, write: if mineCl();
@@ -195,6 +195,15 @@ service cloud.firestore {
           allow update: if mineCl() || (verified() && request.auth.uid == uid && lec().status == 'open'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['board'])
             && request.resource.data.board is string && request.resource.data.board.matches('^([1-9][0-9]?)?$'));
+          allow delete: if mineCl();
+        }
+        // The preparation task: a student records only their own, until the lecture is closed.
+        match /prep/{uid} {
+          allow read: if mineCl() || (verified() && request.auth.uid == uid);
+          allow create, update: if verified() && request.auth.uid == uid && classMember(cid, uid) && lec().status in ['plan', 'open']
+            && request.resource.data.keys().hasOnly(['uid', 'email', 'done', 'at'])
+            && request.resource.data.uid == uid && request.resource.data.email == email() && request.resource.data.at == request.time
+            && request.resource.data.done is map && request.resource.data.done.size() >= 1 && request.resource.data.done.size() <= 20;
           allow delete: if mineCl();
         }
       }

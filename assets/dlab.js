@@ -403,6 +403,7 @@ function record() {
   if (!S.power || !R) return;
   const i = E.ins.map(x => S.sw[+x.slice(1) - 1]), o = E.outs.map(x => (R.val(x) === 1 ? 1 : 0)), th = E.fx ? E.fx(i) : null;
   rows.push({e: E.id, i, o, th, ok: th ? th.every((v, k) => v === o[k]) : true}); save(); table();
+  { const f = nets(J, cords), n = E.ins.length; window.dispatchEvent(new CustomEvent('lab-rec', {detail: {e: E.id, key: i.join('') + (E.fx ? '' : '/' + rows.length), wired: E.w.every(([a, b]) => f(a) === f(b)), ok: rows[rows.length - 1].ok, need: E.fx ? (n > 4 ? 8 : 1 << n) : 4}})); }
   if (window.XLABR && !bulk) { const n = rows.filter(r => r.e === E.id).length; window.XLABR.onRecord(n); }
 }
 function renderAll() {
@@ -442,8 +443,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   $('ddel').onclick = () => { if (S.power) return warn(); if (selCord >= 0) { cords.splice(selCord, 1); snd('unplug'); selCord = -1; $('ddel').hidden = true; save(); } };
   $('dexp').onchange = e => { E = EXPS.find(x => x.id === e.target.value); save(); renderAll(); if (window.XLABR) window.XLABR.onExp(); };
-  $('dauto').onclick = () => { if (S.power) return warn(); if (E.setup) Object.assign(S.tb, E.setup); Object.keys(FFST).forEach(k => delete FFST[k]); J = jacksFor(S); cords = autoCords(E.w); snd('plug'); setTimeout(() => snd('plug'), 90); save(); renderAll(); };
-  $('dclear').onclick = () => { if (S.power) return warn(); if (!cords.length || !confirm(tx('إزالة كل الأسلاك؟', 'Remove all cords?'))) return; cords = []; snd('unplug'); save(); draw(); };
+  $('dauto').onclick = () => { if (S.power) return warn(); window.dispatchEvent(new Event('lab-help')); if (E.setup) Object.assign(S.tb, E.setup); Object.keys(FFST).forEach(k => delete FFST[k]); J = jacksFor(S); cords = autoCords(E.w); snd('plug'); setTimeout(() => snd('plug'), 90); save(); renderAll(); };
+  $('dclear').onclick = () => { if (S.power) return warn(); if (cords.length && !confirm(tx('إزالة كل الأسلاك؟', 'Remove all cords?'))) return; cords = []; window.dispatchEvent(new Event('lab-clear')); snd('unplug'); save(); draw(); };
   $('drec').onclick = record;
   $('dall').onclick = () => { if (!S.power) return; const n = E.ins.length, keep = S.sw.slice(); bulk = true; for (let v = 0; v < (1 << n); v++) { E.ins.forEach((x, k) => { S.sw[+x.slice(1) - 1] = (v >> (n - 1 - k)) & 1; }); R = evaluate(S, J, cords); R = evaluate(S, J, cords); record(); } bulk = false; S.sw = keep; R = evaluate(S, J, cords); draw(); if (window.XLABR) window.XLABR.snapAs(['جدول الصدق لكل الحالات', 'Truth table for all combinations']); };
   $('drst').onclick = () => { rows = rows.filter(r => r.e !== E.id); save(); table(); if (window.XLABR) window.XLABR.onClear(); };
@@ -509,5 +510,5 @@ if (window.XLABR) window.XLABR.use({
   tasks: () => [...document.querySelectorAll('#dchk li')].map(li => ({ok: li.classList.contains('ok'), t: li.textContent.replace(/^\s*\S+\s*/, '')})),
   parts: () => [$('dpanel')]
 });
-window.DLAB = {logicOf, SND,EXPS, BLOCKS, evaluate, jacksFor, nets, get S() { return S; }, get R() { return R; }, get cords() { return cords; }};
+window.DLAB = {logicOf, SND,EXPS, BLOCKS, evaluate, jacksFor, nets, get S() { return S; }, get R() { return R; }, get cords() { return cords; }, set cords(v) { cords = v; save(); }};
 })();
