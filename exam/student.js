@@ -398,16 +398,16 @@ $("x-next").onclick = () => {
   if (S.cur >= S.paper.length - 1) return;
   if (S.ex && (S.ex.nb || S.ex.qt)) {
     const q = S.paper[S.cur], v = S.ans[q.id];
-    if ($("ph-btn") && S.prac && S.prac.photo && !S.photo) { alert(ar() ? "التقط صورة الدائرة أولاً: لن تستطيع الرجوع إلى هذا السؤال." : "Take the circuit photo first: you cannot come back to this question."); return; }
-    if ((v === undefined || v === null || v === "") && !confirm(ar() ? "تتجاوز هذا السؤال؟ لن تستطيع الرجوع إليه." : "Skip this question? You cannot come back to it.")) return;
+    if ($("ph-btn") && S.prac && S.prac.photo && !S.photo) { quiet(() => alert(ar() ? "التقط صورة الدائرة أولاً: لن تستطيع الرجوع إلى هذا السؤال." : "Take the circuit photo first: you cannot come back to this question.")); return; }
+    if ((v === undefined || v === null || v === "") && !quiet(() => confirm(ar() ? "تتجاوز هذا السؤال؟ لن تستطيع الرجوع إليه." : "Skip this question? You cannot come back to it."))) return;
   }
   S.cur++; render();
 };
 $("x-submit").onclick = () => {
   const left = S.paper.filter(q => S.ans[q.id] === undefined || S.ans[q.id] === "").length;
-  if (S.prac && S.prac.photo && !S.photo) { alert(ar() ? "صورة الأميتر مطلوبة. ارجع إلى السؤال العملي والتقطها قبل التسليم." : "The ammeter photo is required. Go back to the practical question and take it first."); S.cur = 1; render(); return; }
+  if (S.prac && S.prac.photo && !S.photo) { quiet(() => alert(ar() ? "صورة الأميتر مطلوبة. ارجع إلى السؤال العملي والتقطها قبل التسليم." : "The ammeter photo is required. Go back to the practical question and take it first.")); S.cur = 1; render(); return; }
   const m = left ? (ar() ? `بقيت ${left} أسئلة بلا إجابة. هل تريد التسليم؟` : `${left} questions are unanswered. Submit anyway?`) : (ar() ? "تسليم الامتحان الآن؟" : "Submit the exam now?");
-  ignoreUntil = Date.now() + 60000; const ok = confirm(m); ignoreUntil = Date.now() + 800; if (ok) submit("");
+  if (quiet(() => confirm(m))) submit("");
 };
 
 // per-question time (S.ex.qt seconds for theory, four times that for practical); the deadline of each question
@@ -435,13 +435,15 @@ function tick() {
 
 // ---------- leaving the screen ----------
 let ignoreUntil = 0, away = 0, camAsk = false;
+// the exam's own questions: a browser dialog closes the full screen, which must not be counted as leaving the exam
+const quiet = f => { ignoreUntil = Date.now() + 600000; const r = f(); ignoreUntil = Date.now() + 1500; if (!isFull()) goFull(); return r; };
 function armGuards() {
   document.addEventListener("visibilitychange", () => { if (document.hidden) { away = Date.now(); } else if (away) { exitEvent(); away = 0; } });
   addEventListener("pagehide", () => { if (!S.done) { S.exits++; push({exits: S.exits}); } });
   const onFs = () => { if (!S.done && fsSupported && !isFull()) exitEvent(); };
   document.addEventListener("fullscreenchange", onFs); document.addEventListener("webkitfullscreenchange", onFs);
   let blurT = null;
-  addEventListener("blur", () => { if (S.done) return; blurT = setTimeout(() => { const ae = document.activeElement; if (ae && ae.tagName === "IFRAME" && document.hasFocus && !document.hidden) return; if (!document.hidden && !S.done && !camAsk) exitEvent(); }, 2500); });
+  addEventListener("blur", () => { if (S.done) return; blurT = setTimeout(() => { if (document.hasFocus()) return; if (!document.hidden && !S.done && !camAsk) exitEvent(); }, 2500); });
   addEventListener("focus", () => clearTimeout(blurT));
   addEventListener("popstate", () => { if (!S.done) { history.pushState({x: 1}, ""); exitEvent(); } });
   addEventListener("beforeunload", e => { if (!S.done) { e.preventDefault(); e.returnValue = ""; } });

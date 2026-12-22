@@ -644,10 +644,11 @@ function examMode(T) {
   };
   $('xsend').onclick = () => {
     const v = readFor();
-    if (!confirm(v == null ? tx('لا يقرأ أيّ ملتيميتر مضبوط على نوع القياس المطلوب قيمة صالحة الآن. تسليم المهمة دون قيمة؟', 'No multimeter set to the asked quantity shows a valid reading now. Submit without a value?')
-      : tx(`ستُسلَّم القراءة ${+v.toPrecision(4)} ${T.u}، ولا يمكن تعديلها بعد التسليم. متابعة؟`, `The reading ${+v.toPrecision(4)} ${T.u} will be submitted and cannot be changed. Go on?`))) return;
+    window.LABASK.yes(v == null ? tx('لا يقرأ أيّ ملتيميتر مضبوط على نوع القياس المطلوب قيمة صالحة الآن. تسليم المهمة دون قيمة؟', 'No multimeter set to the asked quantity shows a valid reading now. Submit without a value?')
+      : tx(`ستُسلَّم القراءة ${+v.toPrecision(4)} ${T.u}، ولا يمكن تعديلها بعد التسليم. متابعة؟`, `The reading ${+v.toPrecision(4)} ${T.u} will be submitted and cannot be changed. Go on?`), () => {
     try { parent.postMessage({t: 'mhk-sim', id: T.id, v}, location.origin); } catch (e) {}
     document.body.insertAdjacentHTML('beforeend', `<div class="xlock">🔒 ${tx('سُلِّم الجواب وقُفل المحاكي.', 'Answer submitted; the simulator is locked.')}</div>`);
+    });
   };
 }
 document.addEventListener('DOMContentLoaded', () => {
@@ -669,7 +670,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const ob = t.closest('.outb'); if (ob) { const n = ob.dataset.n; if (!S['pwr' + n]) return; S['out' + n] ^= 1; snd(S['out' + n] ? 'outOn' : 'outOff'); dirty = true; return; }
     const kb = t.closest('.kb'); if (kb) { const k = kb.dataset.k; setVal(k, S[baseK(k)] + LIM[k][2] * +kb.dataset.d); return; }
     const kn = t.closest('.knob,.pknob'); if (kn) { drag = {k: kn.dataset.k, y: e.clientY, x: e.clientX, v: S[baseK(kn.dataset.k)], s: svgPt(e).k}; P.setPointerCapture(e.pointerId); return; }
-    const ds = t.closest('.disp'); if (ds) { const k = ds.dataset.k, u = k[0] === 'V' ? 'V' : 'A'; const v = prompt(tx(`القيمة الجديدة (${u})`, `New value (${u})`), S[k]); if (v !== null && v.trim() !== '' && isFinite(+v)) { setVal(k, +v); } return; }
+    const ds = t.closest('.disp'); if (ds) { const k = ds.dataset.k, u = k[0] === 'V' ? 'V' : 'A'; if (window.__mhkExam) return window.LABASK.value(tx(`القيمة الجديدة (${u})`, `New value (${u})`), S[k], x => setVal(k, x)); const v = prompt(tx(`القيمة الجديدة (${u})`, `New value (${u})`), S[k]); if (v !== null && v.trim() !== '' && isFinite(+v)) { setVal(k, +v); } return; }
     const dp = t.closest('.dpos'); if (dp) { const k = dp.dataset.m; if (S[k] !== dp.dataset.d) { S[k] = dp.dataset.d; snd('dial'); dirty = true; save(); } return; }
     const ms = t.closest('.mstep'); if (ms) { const k = ms.dataset.m, L2 = DORDER, i = L2.indexOf(S[k]); S[k] = L2[(i + +ms.dataset.d + L2.length) % L2.length]; snd('dial'); dirty = true; save(); return; }
     const kq = t.closest('.kn'); if (kq) { const k = kq.dataset.m, i = DORDER.indexOf(S[k]); S[k] = DORDER[(i + 1) % DORDER.length]; snd('dial'); dirty = true; save(); return; }
@@ -691,7 +692,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('fexp').onchange = e => { E = EXPS.find(x => x.id === e.target.value); capSig = ''; save(); gReset(); renderAll(); if (window.XLABR) window.XLABR.onExp(); };
   $('fnext').onclick = () => { sndInit(); gNext(); }; $('fprev').onclick = gPrev;
   $('fauto').onclick = () => { if (live()) return warn(); window.dispatchEvent(new Event('lab-help')); const st = E.set || {}; Object.entries(st).forEach(([k, v]) => { S[k] = v; }); cords = E.w.map(p => p.slice()); if (!E.keepCap) TS = {}; capSig = E.cap ? '#' : ''; dirty = true; snd('plug'); setTimeout(() => snd('plug'), 90); save(); renderAll(); };
-  $('fclear').onclick = () => { if (live()) return warn(); if (cords.length && !confirm(tx('إزالة كل الأسلاك؟', 'Remove all cords?'))) return; cords = []; window.dispatchEvent(new Event('lab-clear')); snd('unplug'); dirty = true; save(); draw(); };
+  $('fclear').onclick = () => { if (live()) return warn(); if (window.__mhkExam) return cords.length && window.LABASK.yes(tx('إزالة كل الأسلاك؟', 'Remove all cords?'), () => { cords = []; snd('unplug'); dirty = true; draw(); }); if (cords.length && !confirm(tx('إزالة كل الأسلاك؟', 'Remove all cords?'))) return; cords = []; window.dispatchEvent(new Event('lab-clear')); snd('unplug'); dirty = true; save(); draw(); };
   $('frec').onclick = record;
   $('frst').onclick = () => { rows = rows.filter(r => r.e !== E.id); save(); table(); if (window.XLABR) window.XLABR.onClear(); };
   $('fcsv').onclick = () => { if (window.XLABR) return window.XLABR.excel(); const R2 = rows.filter(r => r.e === E.id), head = E.cols.map(c => `${tx(c.ar, c.en)}${c.u ? ' (' + c.u + ')' : ''}`).concat(E.th ? E.cols.map(c => tx('نظري ', 'theory ') + tx(c.ar, c.en)) : []);
