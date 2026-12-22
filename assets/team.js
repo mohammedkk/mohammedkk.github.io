@@ -65,7 +65,9 @@
 .tg-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.tg-chips span{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:20px;padding:2px 12px;background:var(--pet2)}.tg-chips button{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;min-width:32px;min-height:32px}
 .tg-sims{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}.tg-sims label,.tg-my label{display:flex;gap:8px;align-items:center;font-weight:400;border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-height:44px;box-sizing:border-box;cursor:pointer}.tg-sims label:has(:checked),.tg-my label:has(:checked){border-color:var(--cu);background:var(--pet2);font-weight:700}.tg input[type=checkbox]{width:18px;height:18px;accent-color:var(--cu);flex:none}
 .tg-my{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;max-height:300px;overflow:auto;margin:8px 0}
-.tg-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.tg-tabs button{flex:1 1 100px;font:inherit;font-weight:700;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:inherit;cursor:pointer}.tg-tabs button[aria-selected=true]{background:var(--cu);border-color:var(--cu);color:#fff}.tg [hidden]{display:none!important}`;
+.tg-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.tg-tabs button{flex:1 1 100px;font:inherit;font-weight:700;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:inherit;cursor:pointer}.tg-tabs button[aria-selected=true]{background:var(--cu);border-color:var(--cu);color:#fff}.tg [hidden]{display:none!important}
+.ag-w{overflow-x:auto}.ag{width:100%;border-collapse:collapse;font-size:.92em}.ag th,.ag td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}.ag th{font-size:.86em;border-bottom-width:2px}.ag td small{opacity:.75;overflow-wrap:anywhere}.ag-l{display:none}.ag-hot{background:#b3261e;color:#fff;border-radius:999px;padding:1px 9px}.ag .tbtn{min-height:36px;padding:0 12px}
+@media(max-width:760px){.ag thead{display:none}.ag tr{display:block;border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin:10px 0}.ag td{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding:6px 0}.ag td:last-child{border:0}.ag td:last-child .tbtn{width:100%;justify-content:center}.ag-l{display:inline;opacity:.75;flex:none}.ag td>span:last-child{text-align:end}}`;
   document.head.appendChild(css);
   const myName = () => (me.name || U.displayName || U.email || "").slice(0, 60);
   const isDev = () => OWNERS.includes(low(U.email));
@@ -113,6 +115,7 @@
       <div id="t-inv"></div>
       <div class="tg-row" style="margin-top:10px"><span style="flex:1;min-width:200px">${bi("امسح باركود مجموعة لتنضم فوراً، أو باركود شخص لتضيفه إلى مجموعتك.", "Scan a group's QR to join at once, or a person's QR to add them to your group.")}</span>
         <button class="tbtn ghost" type="button" id="t-scan">📷 ${bi("مسح باركود", "Scan QR")}</button></div></div>
+      ${ROLE === "own" ? `<div class="card" style="margin-top:14px" id="all"><h2 style="margin-top:0">🗂️ ${bi("كل المجاميع", "All groups")} <small id="ag-n"></small></h2><div id="t-all">⏳</div></div>` : ""}
       ${groups.length ? `<div class="card" style="margin-top:14px"><h2 style="margin-top:0">${bi("مجموعاتي", "My groups")} (${groups.length})</h2>
       ${groups.map(g => `<div class="tg-p"><div><b>👥 ${esc(g.name)}</b><br><small>${g.by === U.uid ? bi("أنت منشئها", "You made it") : bi("أنشأها", "by") + " " + esc(g.byName || "")} · 🧪 ${(g.sims || []).length}</small></div>
         <button class="tbtn" type="button" data-open="${esc(g.id)}">${bi("دخول", "Open")}</button>${g.by === U.uid ? `<button class="tbtn ghost" type="button" data-open="${esc(g.id)}" data-tab="stu">🎓 ${bi("إضافة طلاب", "Add students")}</button><button class="tbtn ghost" type="button" data-open="${esc(g.id)}" data-tab="sim">🧪 ${bi("إضافة محاكيات", "Add simulators")}</button>` : ""}</div>`).join("")}</div>` : ""}
@@ -129,7 +132,8 @@
     root.querySelectorAll("[data-open]").forEach(a => a.onclick = () => open(a.dataset.open, a.dataset.tab));
     if (location.hash === "#new") setTimeout(() => { $("new").scrollIntoView({block: "start"}); if ($("t-name")) $("t-name").focus({preventScroll: true}); }, 100);
     drawInvites(); $("t-scan").onclick = scan;
-    if (ROLE === "own") devPanel();
+    if (ROLE === "own") { devPanel(); allGroups(); }
+    if (location.hash === "#all" && $("all")) setTimeout(() => $("all").scrollIntoView({block: "start"}), 100);
     const f = $("t-new"); if (!f) return;
     const chips = () => { $("t-pn").textContent = picked.length ? `(${picked.length})` : "";
       $("t-chips").innerHTML = picked.map((p, i) => `<span>${esc(p.name || p.email)}<button type="button" data-x="${i}" aria-label="${ar() ? "إزالة" : "Remove"}">✕</button></span>`).join("");
@@ -189,6 +193,39 @@
   // ---------- the developer: simulator requests from teachers, and which simulators are locked ----------
   const SIMS = () => (SN() && SN().SIMS) || [];
   const simName = id => { const x = SIMS().find(s => s[0] === id); return x ? x[2] : id; };
+  // every group on the site, for the developer only (the rules let nobody else list them)
+  let ALL = [], agN = 0;
+  async function allGroups() {
+    if (!$("t-all")) return; const run = ++agN;
+    const size = q => q.get().then(x => x.docs).catch(() => []);
+    let gs; try { gs = (await db.collection("groups").get()).docs.map(d => ({id: d.id, ...d.data()})); }
+    catch (e) { if ($("t-all")) $("t-all").innerHTML = msg(esc(e.code || String(e))); return; }
+    const [jr, sr, staff] = await Promise.all([size(db.collection("joinReqs").where("status", "==", "pending")), size(db.collection("simReqs").where("status", "==", "new")), size(db.collection("staff"))]);
+    const teachers = new Set(staff.map(d => low(d.id)));
+    await Promise.all(gs.map(async g => {
+      const [mm, last] = await Promise.all([db.collection("groups").doc(g.id).collection("members").get().then(q => q.docs).catch(() => null), size(db.collection("groups").doc(g.id).collection("msgs").orderBy("at", "desc").limit(1))]);
+      const boss = mm && mm.find(d => d.id === g.by), st = mm && mm.filter(d => d.id !== g.by);
+      g.x = {mail: boss ? low(boss.data().email) : "", n: st ? st.length : null, on: (mm || []).filter(d => Date.now() - tms(d.data().lastSeen) < ONLINE).length,
+        jr: jr.filter(d => d.data().gid === g.id).length, sr: sr.filter(d => d.data().gid === g.id).length, last: last.length ? tms(last[0].data().at) : 0};
+      g.x.tch = teachers.has(g.x.mail); g.x.own = OWNERS.includes(g.x.mail); }));
+    if (run !== agN || !$("t-all")) return;
+    ALL = gs.sort((a, b) => tms(b.at) - tms(a.at));
+    const day = ms => ms ? new Date(ms).toLocaleDateString(ar() ? "ar-IQ" : "en-GB", {timeZone: "Asia/Baghdad"}) : "—", sum = k => ALL.reduce((a, g) => a + (g.x[k] || 0), 0);
+    const H = [["المجموعة", "Group"], ["الأستاذ", "Teacher"], ["الطلبة المنضمون", "Students joined"], ["طلبات الانضمام", "Join requests"], ["المحاكيات", "Simulators"], ["طلبات المحاكيات", "Simulator requests"], ["المتصلون الآن", "Online now"], ["آخر رسالة", "Last message"], ["تاريخ الإنشاء", "Created"]];
+    $("ag-n").textContent = `(${ALL.length})`;
+    $("t-all").innerHTML = `<p class="note" style="margin:0 0 10px">🛡️ ${bi("تظهر لك وحدك.", "Only you see this.")} ${bi("مجموع الطلبة المنضمين:", "Students joined in total:")} <b>${sum("n")}</b></p>
+      <div class="tg-row" style="margin-bottom:10px"><input class="tg-in" id="ag-q" type="search" placeholder="${ar() ? "ابحث باسم المجموعة أو الأستاذ" : "Search by group or teacher"}" aria-label="${ar() ? "بحث في المجاميع" : "Search groups"}"><button class="tbtn ghost" type="button" id="ag-r">🔄 ${bi("تحديث", "Refresh")}</button></div>
+      <div class="ag-w"><table class="ag"><thead><tr>${H.map(h => `<th>${bi(...h)}</th>`).join("")}<th></th></tr></thead><tbody id="ag-b"></tbody></table></div>`;
+    const num = (n, hot) => n === null ? "؟" : hot && n ? `<b class="ag-hot">${n}</b>` : `<b>${n}</b>`;
+    const draw = () => { const q = low($("ag-q").value), L = ALL.filter(g => !q || low([g.name, g.byName, g.x.mail].join(" ")).includes(q));
+      $("ag-b").innerHTML = L.map(g => { const c = [`<b>👥 ${esc(g.name)}</b>`,
+          `${esc(g.byName || "—")}${g.x.own || g.x.tch ? "" : ` <small>(${bi("طالب", "student")})</small>`}<br><small dir="ltr">${esc(g.x.mail)}</small>`,
+          num(g.x.n), num(g.x.jr, true), num((g.sims || []).length), num(g.x.sr, true), num(g.x.on), day(g.x.last), day(tms(g.at))];
+        return `<tr>${c.map((v, i) => `<td><span class="ag-l">${bi(...H[i])}</span><span>${v}</span></td>`).join("")}<td><button class="tbtn" type="button" data-ag="${esc(g.id)}">${bi("دخول", "Open")}</button></td></tr>`; }).join("")
+        || `<tr><td colspan="10">${ALL.length ? bi("لا توجد نتيجة.", "No match.") : bi("لا توجد مجاميع بعد.", "No groups yet.")}</td></tr>`;
+      $("ag-b").querySelectorAll("[data-ag]").forEach(b => b.onclick = () => open(b.dataset.ag, "stu")); };
+    draw(); $("ag-q").oninput = draw; $("ag-r").onclick = () => { $("ag-r").disabled = true; allGroups(); };
+  }
   async function devPanel() {
     const box = $("t-dev"); if (!box) return;
     let reqs = [], cfg = {};
@@ -267,6 +304,7 @@
   // requests to join this group (students answering the teacher's announcement): accept adds them, refuse closes the request
   function drawReqs(g) {
     const box = $("t-reqs"); if (!box) return;
+    if (g.by !== U.uid) return;   // answered by the group's maker
     const un = db.collection("joinReqs").where("maker", "==", U.uid).where("gid", "==", g.id).where("status", "==", "pending").onSnapshot(q => {
       if (!$("t-reqs")) return un();
       box.innerHTML = q.empty ? "" : `<h3 style="margin:14px 0 6px">🙋 ${bi("طلبات الانضمام", "Join requests")} (${q.size})</h3>` + q.docs.map(d => { const r = d.data();
@@ -289,8 +327,13 @@
   }
 
   function open(gid, tab, note) {
+<<<<<<< ours
     stopAll(); const g = groups.find(x => x.id === gid); if (!g) return home(); cur = g;
     const mine = g.by === U.uid || isDev(), maker = g.by === U.uid, S = window.MHKScan, exams = maker && (ROLE === "tch" || ROLE === "own");
+=======
+    stopAll(); const g = groups.find(x => x.id === gid) || (isDev() && ALL.find(x => x.id === gid)); if (!g) return home(); cur = g;
+    const mine = g.by === U.uid || isDev(), maker = g.by === U.uid, S = window.MHKScan, looking = isDev() && !(me.groups || []).includes(g.id);   // looking: the developer in a group he is not a member of
+>>>>>>> theirs
     const link = `${location.origin}/team/?g=${g.id}&c=${g.code}`;
     root.innerHTML = `<div class="card tg"><div class="row" style="align-items:center;justify-content:space-between;flex-wrap:wrap">
         <h1 style="margin:0">👥 ${esc(g.name)}</h1><a href="#" id="t-back" class="tbtn ghost">→ ${bi("مجموعاتي", "My groups")}</a></div>
@@ -298,7 +341,7 @@
       <div class="tg-tabs" role="tablist"><button type="button" role="tab" data-t="chat">💬 ${bi("المحادثة", "Chat")}</button><button type="button" role="tab" data-t="stu">🎓 ${bi("الطلاب", "Students")} <small id="t-on"></small></button><button type="button" role="tab" data-t="sim">🧪 ${bi("المحاكيات", "Simulators")} <small id="t-sc"></small></button>${exams ? `<button type="button" role="tab" data-t="exam">📝 ${bi("الامتحانات", "Exams")}</button>` : ""}</div>
       <section data-p="chat"><div id="t-msgs" style="height:min(60vh,520px);overflow:auto;border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px">…</div>
         <form id="t-send" class="tg-row" style="margin-top:8px"><input class="tg-in" id="t-text" maxlength="1000" autocomplete="off" placeholder="${ar() ? "اكتب رسالة…" : "Write a message…"}"><button class="tbtn" type="submit">${bi("إرسال", "Send")}</button></form></section>
-      <section data-p="stu"><div class="tg-step"><h3>➕ ${maker ? bi("إضافة طلاب جدد", "Add new students") : bi("دعوة زميل", "Invite a classmate")}</h3>
+      <section data-p="stu"><div class="tg-step"${looking ? " hidden" : ""}><h3>➕ ${maker ? bi("إضافة طلاب جدد", "Add new students") : bi("دعوة زميل", "Invite a classmate")}</h3>
           <p class="note">${maker ? bi("«إضافة» تُدخل الطالب مباشرة أول ما يفتح التطبيق، و«دعوة» تترك له القبول أو الرفض.", "“Add” puts the student in when they next open the app; “Invite” lets them accept or decline.") : bi("تصل زميلك دعوة يقبلها أو يرفضها.", "Your classmate gets an invitation to accept or decline.")}</p>
           <div id="t-ppl"></div><div id="t-pm" role="status"></div></div>
         <div class="tg-step"><h3>▦ ${bi("باركود المجموعة", "Group QR")}</h3><p class="note">${bi("اعرضه على الشاشة أو أرسل الرابط؛ من يفتحه وهو مسجّل الدخول ينضم مباشرة.", "Show it on the screen or send the link; whoever opens it signed in joins at once.")}</p>
@@ -320,6 +363,7 @@
     if (exams) window.MHKGroup = {id: g.id, name: g.name, emails: () => [...new Set((members || []).map(m => low(m.email)).filter(e => e && e !== low(U.email)))],
       send: text => db.collection("groups").doc(g.id).collection("msgs").add({uid: U.uid, name: myName(), text: String(text).slice(0, 1000), at: FV.serverTimestamp()})};
     root.querySelectorAll("[data-t]").forEach(b => b.onclick = () => show(b.dataset.t)); show(tab || "chat");
+    if (looking) { $("t-send").hidden = true; $("t-send").insertAdjacentHTML("afterend", `<p class="note">🛡️ ${bi("تتصفح هذه المجموعة بصفتك المطور ولست عضواً فيها، لذلك لا تستطيع الكتابة أو الدعوة. للانضمام امسح باركود المجموعة أو افتح رابطها.", "You are viewing this group as the developer, not as a member, so you cannot write or invite. To join, open the group's link.")}</p>`); }
     if (mine) drawReqs(g);
     $("t-back").onclick = e => { e.preventDefault(); home(); };
     // people on their way in: added or invited, not a member yet
