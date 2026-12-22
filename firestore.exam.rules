@@ -507,6 +507,18 @@ service cloud.firestore {
       return d.keys().hasOnly(['u', 'i', 'n', 'd', 'at']) && d.u == request.auth.uid && d.d is string && d.d.size() <= 950000
         && d.i is int && d.n is int && d.i >= 0 && d.i < d.n && d.n <= 6 && d.at == request.time;
     }
+    // Notices from the portal's information system: written by the developer, read by the person they are for,
+    // who may only mark them read.
+    match /notices/{uid}/n/{nid} {
+      allow read: if owner() || (verified() && request.auth.uid == uid);
+      allow create: if owner() && request.resource.data.keys().hasOnly(['title', 'text', 'from', 'read', 'at'])
+        && request.resource.data.text is string && request.resource.data.text.size() <= 4000
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.read == false;
+      allow update: if verified() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']) && request.resource.data.read == true;
+      allow delete: if owner();
+    }
     match /chats/{cid} {
       function mem() { return get(/databases/$(database)/documents/chats/$(cid)).data.members; }
       allow read: if verified() && request.auth.uid in resource.data.members;

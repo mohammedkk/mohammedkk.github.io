@@ -1370,7 +1370,7 @@ function remText(p, miss, inf) {
     miss.forEach((x, i) => L.push(`${i + 1}. ${x}`));
     L.push("", `يُرجى إكمالها من «صفحتي» ثم «تعديل الملف»:`, `${X.BASE}/account.html`, `الملف المكتمل يُظهر اسمك صحيحاً في الامتحانات والتقارير وكشوف الدرجات.`);
   } else L.push("", "نشكرك على إكمال جميع متطلبات ملفك الشخصي، فهو مكتمل ويُظهر بياناتك صحيحة في الامتحانات والتقارير وكشوف الدرجات.");
-  L.push("", "مع التحية،", "المطوّر");
+  L.push("", "مع التحية،", "نظام معلومات بوابة الهندسة الكهربائية");
   return L.join("\n");
 }
 async function remindUI() {
@@ -1406,7 +1406,7 @@ async function remindUI() {
         <br><small style="color:${r.miss.length ? "#d32f2f" : "#16a34a"}">${r.miss.length ? "✖ " + r.miss.map(esc).join(" · ") : "✔ " + bi("مكتمل", "Complete")}</small>${r.sent ? `<br><small style="opacity:.75">📨 ${bi("أُرسلت له رسالة في ", "Messaged on ")}${fmtDate(r.sent)}</small>` : ""}</span>
         <button type="button" class="btn ghost" data-pv="${i}" style="min-height:26px;padding:0 8px">👁️ ${bi("المعاينة", "Preview")}</button></label>`).join("")}</div>
       <pre id="rm-pv" style="white-space:pre-wrap;font-family:inherit;background:rgba(11,79,108,.08);border-radius:10px;padding:10px;margin:10px 0;max-height:30vh;overflow:auto">${esc(rows[0] ? remText(rows[0], rows[0].miss, rows[0].inf) : "")}</pre>
-      <div class="row" style="gap:8px;align-items:center"><button class="btn" type="button" id="rm-go">📨 ${bi("إرسال إلى المحددين", "Send to selected")} (<span id="rm-n"></span>)</button><span id="rm-m" role="status"></span></div>`;
+      <div class="row" style="gap:8px;align-items:center;position:sticky;bottom:0;background:var(--card,#fff);padding:10px 0;border-top:1px solid rgba(127,127,127,.3)"><button class="btn" type="button" id="rm-go">📨 ${bi("إرسال إلى المحددين", "Send to selected")} (<span id="rm-n"></span>)</button><span id="rm-m" role="status"></span></div>`;
     const sel = () => [...box.querySelectorAll("input[data-i]")].filter(c => c.checked).map(c => rows[+c.dataset.i]);
     const count = () => { box.querySelector("#rm-n").textContent = sel().length; };
     box.querySelectorAll("input[data-i]").forEach(c => c.onchange = count); count();
@@ -1414,16 +1414,14 @@ async function remindUI() {
     box.querySelectorAll("[data-sel]").forEach(b => b.onclick = () => { const k = b.dataset.sel; box.querySelectorAll("input[data-i]").forEach(c => { const r = rows[+c.dataset.i]; c.checked = k === "all" || (k === "miss" && r.miss.length > 0) || (k === "new" && !r.sent); }); count(); });
     box.querySelector("#rm-go").onclick = async () => {
       const list = sel(); if (!list.length) return;
-      if (!confirm(ar() ? `ستُرسل رسالة خاصة من حساب المطوّر إلى ${list.length} طالباً. متابعة؟` : `Send a private message from the developer account to ${list.length} students?`)) return;
+      if (!confirm(ar() ? `سيُرسل إشعار من نظام معلومات البوابة إلى ${list.length} طالباً. متابعة؟` : `Send a notice from the portal's information system to ${list.length} students?`)) return;
       const btn = box.querySelector("#rm-go"), m = box.querySelector("#rm-m"); btn.disabled = true; let ok = 0, bad = 0;
       for (const r of list) {
         m.textContent = `⏳ ${ok + bad + 1} / ${list.length}`;
         try {
-          const mem = [me.uid, r.uid].sort(), ref = db.collection("chats").doc(mem[0] + "_" + mem[1]), text = remText(r, r.miss, r.inf).slice(0, 2000);
-          // a chat that does not exist yet cannot be read (the rule checks its members), so a refused read means a new chat
-          const c = await ref.get().catch(() => null); if (!c || !c.exists) await ref.set({members: mem, last: "", at: FV.serverTimestamp(), by: me.uid, unread: {[mem[0]]: 0, [mem[1]]: 0}});
-          await ref.collection("m").add({from: me.uid, text, at: FV.serverTimestamp()});
-          await ref.update({last: text.slice(0, 120), at: FV.serverTimestamp(), by: me.uid, ["unread." + r.uid]: FV.increment(1)});
+          // a notice from the portal's information system (the student's bell), not a chat from the developer's own account
+          const text = remText(r, r.miss, r.inf).slice(0, 4000);
+          await db.collection("notices").doc(r.uid).collection("n").add({title: r.miss.length ? "إكمال الملف الشخصي" : "تحية وشكر", text, from: "sys", read: false, at: FV.serverTimestamp()});
           r.sent = Date.now(); LS.set("rem-sent:" + r.uid, r.sent); ok++;
         } catch (e) { bad++; }
       }

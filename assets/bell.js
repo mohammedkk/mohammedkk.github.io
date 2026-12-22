@@ -232,12 +232,12 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     try { const n = new Notification(title, opt); n.onclick = () => { focus(); location.href = it.url; }; } catch (e) {}
   }
   // the three sources each keep their list; together they make the bell
-  const SRC = {chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: [], feed: [], gm: [], creq: [], add: [], det: [], flt: [], prp: [], vreq: [], preq: []};
+  const SRC = {sys: [], chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: [], feed: [], gm: [], creq: [], add: [], det: [], flt: [], prp: [], vreq: [], preq: []};
   const t0 = x => x && x.toMillis ? x.toMillis() : 0;
   const PRIMED = {};   // a source rings only from its second reading on: what was already waiting shows as a count, without a burst of sounds
   function merge(src) {
     const old = new Set(items.filter(i => i.nw).map(i => i.key)), loud = !src || PRIMED[src]; if (src) PRIMED[src] = true;
-    items = [].concat(SRC.chat, SRC.mark, SRC.cls, SRC.rank, SRC.grp, SRC.req, SRC.sim, SRC.upd, SRC.feed, SRC.creq, SRC.add, SRC.gm, SRC.det, SRC.flt, SRC.prp, SRC.vreq, SRC.preq).sort((a, b) => b.at - a.at);
+    items = [].concat(SRC.sys, SRC.chat, SRC.mark, SRC.cls, SRC.rank, SRC.grp, SRC.req, SRC.sim, SRC.upd, SRC.feed, SRC.creq, SRC.add, SRC.gm, SRC.det, SRC.flt, SRC.prp, SRC.vreq, SRC.preq).sort((a, b) => b.at - a.at);
     const fresh = items.filter(i => i.nw && !old.has(i.key));
     count = items.filter(i => i.nw).reduce((a, i) => a + (i.n || 1), 0);
     placeBell();
@@ -249,6 +249,12 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
   const profOf = (db, uid) => PC[uid] || (PC[uid] = db.collection("profiles").doc(uid).get().then(d => d.exists ? d.data() : {}).catch(() => ({})));
   function listen(ea, eu) {
     const db = ea.firestore(), un = [];
+    // notices from the portal's information system (sent by the developer from the dashboard): notices/{uid}/n/{id}
+    un.push(db.collection("notices").doc(eu.uid).collection("n").where("read", "==", false).onSnapshot(q => {
+      SRC.sys = q.docs.map(d => { const x = d.data(); return {key: "n:" + d.id, nw: true, at: t0(x.at), em: "📢",
+        title: (en() ? "Portal information system · " : "نظام معلومات البوابة · ") + (x.title || ""), body: String(x.text || "").split("\n").filter(Boolean).slice(0, 2).join(" · ").slice(0, 140),
+        url: location.pathname + location.search + "#notice=" + d.id}; });
+      merge("sys"); noticeFromHash(); }, () => {}));
     un.push(db.collection("chats").where("members", "array-contains", eu.uid).onSnapshot(async q => {
       SRC.chat = await Promise.all(q.docs.map(async d => { const c = d.data(), n = (c.unread && c.unread[eu.uid]) || 0; if (!n) return null;
         const o = (c.members || []).find(x => x !== eu.uid), p = await profOf(db, o);
@@ -505,6 +511,24 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
       const gm = ls.get("mhk-gmsg:" + SU.uid, {}); SRC.gm.forEach(i => gm[i.gid] = i.at); ls.set("mhk-gmsg:" + SU.uid, gm); }
     SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.add = []; SRC.gm = []; SRC.det = []; merge();
   }
+  // the full text of a notice from the information system, opened from the bell (#notice=<id>)
+  async function noticeFromHash() {
+    const m = /#notice=([A-Za-z0-9]{6,40})/.exec(location.hash); if (!m || !EXDB || !EXU || document.getElementById("mhk-ntc")) return;
+    const ref = EXDB.collection("notices").doc(EXU.uid).collection("n").doc(m[1]); let x;
+    try { const d = await ref.get(); if (!d.exists) return; x = d.data(); } catch (e) { return; }
+    const ov = document.createElement("div"); ov.id = "mhk-ntc";
+    ov.style.cssText = "position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px";
+    ov.innerHTML = `<div style="background:#fff;color:#10202a;max-width:520px;width:100%;max-height:88vh;overflow:auto;border-radius:16px;padding:18px 18px 14px;box-shadow:0 12px 40px rgba(0,0,0,.35)">
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><span style="font-size:26px">📢</span><div><b>${bi("نظام معلومات البوابة", "Portal information system")}</b><br><small style="opacity:.7">${esc(x.title || "")}</small></div></div>
+      <div style="white-space:pre-wrap;line-height:1.85;word-break:break-word">${esc(x.text || "").replace(/(https:\/\/mohammedkk\.github\.io\/[^\s<]*)/g, '<a href="$1" style="color:#0b4f6c">$1</a>')}</div>
+      <div style="text-align:end;margin-top:12px"><button type="button" style="font:inherit;font-weight:700;border:0;border-radius:10px;padding:9px 18px;background:#0b4f6c;color:#fff;cursor:pointer">${bi("تم", "OK")}</button></div></div>`;
+    const close = () => { ov.remove(); try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} };
+    ov.onclick = e => { if (e.target === ov || e.target.tagName === "BUTTON") close(); };
+    document.body.appendChild(ov);
+    if (!x.read) ref.update({read: true}).catch(() => {});
+  }
+  addEventListener("hashchange", () => noticeFromHash());
+
   function drawPanel() {
     const perm = "Notification" in window ? Notification.permission : "na";
     const row = i => { const inner = `<span class="ic">${typeof i.ic === "string" && i.ic.length <= 90000 && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(i.ic) ? `<img src="${esc(i.ic)}" alt="">` : esc(i.em)}</span><span class="t"><div><b>${esc(i.title)}</b></div><div style="opacity:.8${/^r:/.test(i.key) ? ";white-space:normal" : ""}">${esc(i.body)}</div><small>${i.at ? new Intl.DateTimeFormat(en() ? "en-GB" : "ar-IQ", {dateStyle: "short", timeStyle: "short", timeZone: "Asia/Baghdad"}).format(new Date(i.at)) : ""}</small>${i.acts ? `<span style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${i.acts.map((a, n) => `<button type="button" data-act="${a[0]}" data-id="${esc(a[1])}" style="font:inherit;font-size:13px;font-weight:700;border-radius:9px;padding:5px 12px;border:1.5px solid #c2571a;cursor:pointer;${n ? "background:transparent;color:#c2571a" : "background:#c2571a;color:#fff"}">${a[2]}</button>`).join("")}</span>` : ""}</span>`;
@@ -548,7 +572,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     offBar();
     auth.onAuthStateChanged(async u => {
       if (!u && was) wipeKept(); was = !!u;
-      SU = u; if (stop) { stop(); stop = null; } SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; SRC.grp = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.feed = []; SRC.creq = []; SRC.vreq = []; SRC.preq = []; SRC.add = []; SRC.gm = []; SRC.det = []; SRC.flt = []; SRC.prp = []; clearInterval(detT); detT = null; detR = ""; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
+      SU = u; if (stop) { stop(); stop = null; } SRC.sys = []; SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; SRC.grp = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.feed = []; SRC.creq = []; SRC.vreq = []; SRC.preq = []; SRC.add = []; SRC.gm = []; SRC.det = []; SRC.flt = []; SRC.prp = []; clearInterval(detT); detT = null; detR = ""; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
       if (!u) { placeBell(); return; }
       const em = low(u.email);
       const c = ls.get("mhk-me:" + em, null);
