@@ -8,7 +8,7 @@ const L = () => (document.documentElement.dataset.lang === 'en' ? 1 : 0);
 const bi = (a, e) => `<span lang="ar">${a}</span><span lang="en">${e}</span>`;
 const tx = (a, e) => (L() ? e : a);
 const ICS = window.VLOGIC.ICS;
-const XM = window.MHKXM || null;   // the trainer inside an exam (exam/sim.js): every aid is off
+const XM = window.MHKXM || null; let xmMsg = null;   // the trainer inside an exam (exam/sim.js): every aid is off
 const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
 
 /* ---------------- board layout: traced from the DEL 003 photo (photo pixels × 2), 1988 × 1310 ---------------- */
@@ -399,10 +399,20 @@ function draw() {
   s += cords.map(([a, b], k) => { const d = cordPath(a, b); return `<path d="${d}" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="8" stroke-linecap="round"/><path class="dcord${k === selCord ? ' sel' : ''}" data-k="${k}" d="${d}" fill="none" stroke="${CC[k % 6]}" stroke-width="5" stroke-linecap="round"/>`; }).join('');
   s += J.map(j => jackSvg(j, pick === j.id)).join('');
   s += cords.map(([a, b], k) => [a, b].map(id => { const q = jackXY(id); return q ? `<circle cx="${q.x}" cy="${q.y}" r="7" fill="${CC[k % 6]}" stroke="#000" stroke-width="1.5" pointer-events="none"/>` : ''; }).join('')).join('');
+  // inside an exam: the task's own switches and lamps are ringed, so the circuit is built on them
+  if (XM && !XM.view) [...E.ins.map(id => [id, '#38b6ff']), ...E.outs.map(id => [id, '#ff9f43'])].forEach(([id, c]) => { const q = jackXY(id); if (q) s += `<circle cx="${q.x}" cy="${q.y}" r="22" fill="none" stroke="${c}" stroke-width="5" pointer-events="none"/><text x="${q.x}" y="${q.y - 28}" font-size="24" font-weight="800" text-anchor="middle" fill="${c}" stroke="#06131c" stroke-width="5" paint-order="stroke" pointer-events="none">${id}</text>`; });
   s += `<text x="994" y="1345" font-size="28" font-weight="700" text-anchor="middle" fill="#cfe9ff" stroke="#06131c" stroke-width="6" paint-order="stroke">Designed by Mohammed Hamzah Khudhur</text>`;
   $('dpanel').innerHTML = s;
   const f = nets(J, cords), shortNow = f('VCC') === f('GND'), ok = E.w.map(([a, b], k) => f(a) === f(b) && !(shortNow && k < (E.pw || 0)));
-  if (XM) { $('dstat').innerHTML = S.power && !XM.view ? `<span class="chip"><span dir="ltr">${E.ins.map(i => `${i}=${S.sw[+i.slice(1) - 1]}`).join(' ')} → ${E.outs.map(o => `${o}=${R ? R.val(o) ?? '·' : '·'}`).join(' ')}</span></span>` : ''; return; }
+  if (XM) { if (XM.view) { $('dstat').innerHTML = ''; return; }
+    const f3 = nets(J, cords), wired = id => cords.some(c => c.some(j => f3(j) === f3(id))), loose = E.outs.filter(o => !wired(o)), lin = E.ins.filter(i => !wired(i));
+    const other = [...new Set(cords.flat().filter(j => /^[SL]\d+$/.test(j) && !E.ins.includes(j) && !E.outs.includes(j)))], B = t => `<bdi dir="ltr">${t}</bdi>`;
+    const ch = [];
+    if (!S.power) ch.push('⚠️ ' + tx('شغّل POWER لتعمل اللوحة.', 'Switch POWER on.'));
+    else ch.push(`<span dir="ltr">${E.ins.map(i => `${i}=${S.sw[+i.slice(1) - 1]}`).join(' ')} → ${E.outs.map(o => `${o}=${R ? R.val(o) ?? '·' : '·'}`).join(' ')}</span>`);
+    if (other.length) ch.push('⚠️ ' + tx(`وصّلت ${B(other.join(' ، '))} وهي ليست من المهمة. المهمة تطلب المداخل على ${B(E.ins.join(' ، '))} والمخارج على ${B(E.outs.join(' ، '))} (المؤشَّرة بحلقات على اللوحة)، والقراءات تُؤخذ منها فقط.`, `You wired ${B(other.join(', '))}, which the task does not use. Inputs go on ${B(E.ins.join(', '))} and outputs on ${B(E.outs.join(', '))} (ringed on the board); readings are taken from them only.`));
+    else if (cords.length && (loose.length || lin.length)) ch.push('⚠️ ' + tx(`غير موصول بعد: ${B([...lin, ...loose].join(' ، '))}.`, `Not wired yet: ${B([...lin, ...loose].join(', '))}.`));
+    $('dstat').innerHTML = (xmMsg && Date.now() < xmMsg.t ? xmMsg.h : '') + ch.map(x => `<span class="chip${/^⚠️/.test(x) ? ' bad' : ''}" style="white-space:normal;font-family:inherit;line-height:1.7">${x}</span>`).join(''); return; }
   $('dchk').innerHTML = E.w.map(([a, b], k) => `<li class="${ok[k] ? 'ok' : ''}">${ok[k] ? '✅' : '⬜'} <b dir="ltr">${lab(a)} ↔ ${lab(b)}</b></li>`).join('');
   $('dprog').textContent = `${ok.filter(Boolean).length}/${ok.length}`;
   const st = [];
@@ -429,6 +439,9 @@ function table() {
 }
 function record() {
   if (!S.power || !R) return;
+  // in an exam a lamp of the task that is not wired would be written as 0: say so instead of recording it
+  if (XM) { const f3 = nets(J, cords), loose = E.outs.filter(o => !cords.some(c => c.some(j => f3(j) === f3(o))));
+    if (loose.length) { snd('warn'); xmMsg = {t: Date.now() + 6000, h: `<span class="chip bad" style="white-space:normal;font-family:inherit;line-height:1.7">⛔ ${tx(`لم تُسجَّل: المخرج <bdi dir="ltr">${loose.join(' ، ')}</bdi> غير موصول. وصّل مخرج دائرتك بالثنائي المطلوب في المهمة.`, `Not recorded: output <bdi dir="ltr">${loose.join(', ')}</bdi> is not wired. Wire your circuit's output to the lamp the task names.`)}</span>`}; return; }  xmMsg = null; }
   const i = E.ins.map(x => S.sw[+x.slice(1) - 1]), o = E.outs.map(x => (R.val(x) === 1 ? 1 : 0)), th = E.fx ? E.fx(i) : null;
   rows.push({e: E.id, i, o, th, ok: th ? th.every((v, k) => v === o[k]) : true}); save(); table(); if (XM) { snd('sw'); return XM.push(); }
   { const f = nets(J, cords), n = E.ins.length; window.dispatchEvent(new CustomEvent('lab-rec', {detail: {e: E.id, key: i.join('') + (E.fx ? '' : '/' + rows.length), wired: f('VCC') !== f('GND') && E.w.every(([a, b]) => f(a) === f(b)), ok: rows[rows.length - 1].ok, need: E.fx ? (n > 4 ? 8 : 1 << n) : 4}})); }
