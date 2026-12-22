@@ -1294,17 +1294,30 @@ function remMissing(p) {
   REM_FIELDS.forEach(([k, l]) => { if (!String(p[k] || "").trim()) m.push(l); });
   return m;
 }
-function remText(p, miss) {
-  const first = String(p.name || "").trim().split(/\s+/)[0] || "";
-  return `السلام عليكم${first ? " " + first : ""}،\n`
-    + `المطوّر يهديك تحياته، ويرحّب بك في بوابة الهندسة الكهربائية.\n`
-    + (miss.length
-      ? `\nلدى مراجعة ملفك الشخصي تبيّن أن ${miss.length === 1 ? "فيه نقصاً واحداً يلزم إكماله" : miss.length === 2 ? "فيه نقصين يلزم إكمالهما" : `فيه ${miss.length} نواقص يلزم إكمالها`}:\n`
-        + miss.map((x, i) => `${i + 1}. ${x}`).join("\n")
-        + `\n\nيُرجى إكمالها من «صفحتي» ثم «تعديل الملف»:\n${X.BASE}/account.html\n`
-        + `الملف المكتمل يُظهر اسمك صحيحاً في الامتحانات والتقارير وكشوف الدرجات.\n`
-      : `\nملفك الشخصي مكتمل، شكراً لك.\n`)
-    + `\nمع التحية،\nالمطوّر`;
+const remHM = sec => { const m = Math.round((sec || 0) / 60), h = Math.floor(m / 60), r = m % 60; return h ? `${h} ساعة${r ? ` و${r} دقيقة` : ""}` : `${m} دقيقة`; };
+// a message written for this one student: role and level, time in the app and in each lab, experiments done, and only the missing items
+function remText(p, miss, inf) {
+  inf = inf || {};
+  const first = String(p.name || "").trim().split(/\s+/)[0] || "", SNv = window.SiteNav, use = inf.use || 0, lv = SNv && SNv.level ? SNv.level("stu", use) : null;
+  const ago = inf.seen ? (Date.now() - inf.seen) / 864e5 : 99, labs = (inf.labs || []).filter(l => l.total >= 60).sort((x, y) => y.total - x.total);
+  const L = [];
+  L.push(`السلام عليكم${first ? " " + first : ""}،`, `المطوّر يهديك تحياته، ويرحّب بك في بوابة الهندسة الكهربائية.`, "");
+  L.push(`صفتك الحالية في التطبيق: طالب موثّق${lv ? `، ومستواك: ${lv.icon} ${lv.ar}` : ""}.`);
+  if (use > 0) L.push(`مجموع وقتك في التطبيق حتى الآن: ${remHM(use * 60)}${ago < 1 ? "، وآخر نشاط لك اليوم" : ago < 2 ? "، وآخر نشاط لك أمس" : ""}.`);
+  if (labs.length) { L.push(`وقتك في المختبرات:`);
+    labs.slice(0, 4).forEach(l => { const top = Object.values(l.exps || {}).filter(e => e && e.s >= 60 && e.t && !/صفحة المختبر/.test(e.t)).sort((x, y) => y.s - x.s).slice(0, 2);
+      L.push(`• ${l.title}: ${remHM(l.total)}${top.length ? ` (أكثرها: ${top.map(e => `${e.t} ${remHM(e.s)}`).join("، ")})` : ""}`); }); }
+  if (inf.done) L.push(`وأنجزت ${inf.done === 1 ? "تجربة واحدة" : inf.done === 2 ? "تجربتين" : inf.done + " تجارب"} وأشّرت عليها في صفحات المختبرات.`);
+  L.push(use >= 60 && ago < 3 ? "استمرارك في استعمال التطبيق ملحوظ ومقدَّر، فواصل على هذا النحو."
+    : use >= 60 ? "لديك استعمال جيد للتطبيق، ونتطلع إلى عودتك ومتابعة تجاربك."
+    : "نتطلع إلى أن نراك أكثر في المختبرات الافتراضية والتجارب.");
+  if (miss.length) {
+    L.push("", `ولإكمال ملفك الشخصي ${miss.length === 1 ? "بقي نقص واحد" : miss.length === 2 ? "بقي نقصان" : `بقيت ${miss.length} نواقص`}:`);
+    miss.forEach((x, i) => L.push(`${i + 1}. ${x}`));
+    L.push("", `يُرجى إكمالها من «صفحتي» ثم «تعديل الملف»:`, `${X.BASE}/account.html`, `الملف المكتمل يُظهر اسمك صحيحاً في الامتحانات والتقارير وكشوف الدرجات.`);
+  } else L.push("", "ملفك الشخصي مكتمل، شكراً لك.");
+  L.push("", "مع التحية،", "المطوّر");
+  return L.join("\n");
 }
 async function remindUI() {
   const ea = firebase.app("exam"), me = ea.auth().currentUser, db = ea.firestore(), FV = firebase.firestore.FieldValue;
@@ -1322,6 +1335,12 @@ async function remindUI() {
     rows = p.docs.map(d => ({uid: d.id, ...d.data()})).filter(x => A.has(lowE(x.email)) && x.uid !== me.uid)
       .map(x => ({...x, miss: remMissing(x), sent: LS.get("rem-sent:" + x.uid)})).sort((x, y) => y.miss.length - x.miss.length);
     box.dataset.noprof = [...A].filter(e => !p.docs.some(d => lowE(d.data().email) === e)).length;
+    // time in the app (site users), time per lab and experiments done (site labtime / progress), per student
+    const sdb = firebase.firestore(), US = {};
+    (await sdb.collection("users").get()).forEach(d => { const x = d.data(); if (x.email) US[lowE(x.email)] = {suid: d.id, use: x.usageMin || 0, seen: x.lastSeen && x.lastSeen.toMillis ? x.lastSeen.toMillis() : 0}; });
+    await Promise.all(rows.map(async r => { const u = US[lowE(r.email)] || {}; r.inf = {use: u.use || 0, seen: u.seen || 0, labs: [], done: 0};
+      try { (await sdb.collection("labtime").doc(lowE(r.email)).collection("labs").get()).forEach(d => r.inf.labs.push(d.data())); } catch (e) {}
+      if (u.suid) try { (await sdb.collection("users").doc(u.suid).collection("progress").get()).forEach(d => { r.inf.done += Object.values((d.data() || {}).done || {}).filter(Boolean).length; }); } catch (e) {} }));
   } catch (e) { box.innerHTML = `<p class="msg err">${esc(e.code || String(e))}</p>`; return; }
   const draw = () => {
     const withMiss = rows.filter(r => r.miss.length).length;
@@ -1332,12 +1351,12 @@ async function remindUI() {
         <input type="checkbox" data-i="${i}"${r.miss.length && !r.sent ? " checked" : ""} style="margin-top:4px"><span style="flex:1;min-width:0"><b>${esc(r.name || r.email)}</b> <small dir="ltr" style="opacity:.7">${esc(r.email || "")}</small>
         <br><small style="color:${r.miss.length ? "#d32f2f" : "#16a34a"}">${r.miss.length ? "✖ " + r.miss.map(esc).join(" · ") : "✔ " + bi("مكتمل", "Complete")}</small>${r.sent ? `<br><small style="opacity:.75">📨 ${bi("أُرسلت له رسالة في ", "Messaged on ")}${fmtDate(r.sent)}</small>` : ""}</span>
         <button type="button" class="btn ghost" data-pv="${i}" style="min-height:26px;padding:0 8px">👁️ ${bi("المعاينة", "Preview")}</button></label>`).join("")}</div>
-      <pre id="rm-pv" style="white-space:pre-wrap;font-family:inherit;background:rgba(11,79,108,.08);border-radius:10px;padding:10px;margin:10px 0;max-height:30vh;overflow:auto">${esc(rows[0] ? remText(rows[0], rows[0].miss) : "")}</pre>
+      <pre id="rm-pv" style="white-space:pre-wrap;font-family:inherit;background:rgba(11,79,108,.08);border-radius:10px;padding:10px;margin:10px 0;max-height:30vh;overflow:auto">${esc(rows[0] ? remText(rows[0], rows[0].miss, rows[0].inf) : "")}</pre>
       <div class="row" style="gap:8px;align-items:center"><button class="btn" type="button" id="rm-go">📨 ${bi("إرسال إلى المحددين", "Send to selected")} (<span id="rm-n"></span>)</button><span id="rm-m" role="status"></span></div>`;
     const sel = () => [...box.querySelectorAll("input[data-i]")].filter(c => c.checked).map(c => rows[+c.dataset.i]);
     const count = () => { box.querySelector("#rm-n").textContent = sel().length; };
     box.querySelectorAll("input[data-i]").forEach(c => c.onchange = count); count();
-    box.querySelectorAll("[data-pv]").forEach(b => b.onclick = e => { e.preventDefault(); const r = rows[+b.dataset.pv]; box.querySelector("#rm-pv").textContent = remText(r, r.miss); });
+    box.querySelectorAll("[data-pv]").forEach(b => b.onclick = e => { e.preventDefault(); const r = rows[+b.dataset.pv]; box.querySelector("#rm-pv").textContent = remText(r, r.miss, r.inf); });
     box.querySelectorAll("[data-sel]").forEach(b => b.onclick = () => { const k = b.dataset.sel; box.querySelectorAll("input[data-i]").forEach(c => { const r = rows[+c.dataset.i]; c.checked = k === "all" || (k === "miss" && r.miss.length > 0) || (k === "new" && !r.sent); }); count(); });
     box.querySelector("#rm-go").onclick = async () => {
       const list = sel(); if (!list.length) return;
@@ -1346,7 +1365,7 @@ async function remindUI() {
       for (const r of list) {
         m.textContent = `⏳ ${ok + bad + 1} / ${list.length}`;
         try {
-          const mem = [me.uid, r.uid].sort(), ref = db.collection("chats").doc(mem[0] + "_" + mem[1]), text = remText(r, r.miss).slice(0, 2000);
+          const mem = [me.uid, r.uid].sort(), ref = db.collection("chats").doc(mem[0] + "_" + mem[1]), text = remText(r, r.miss, r.inf).slice(0, 2000);
           const c = await ref.get(); if (!c.exists) await ref.set({members: mem, last: "", at: FV.serverTimestamp(), by: me.uid, unread: {[mem[0]]: 0, [mem[1]]: 0}});
           await ref.collection("m").add({from: me.uid, text, at: FV.serverTimestamp()});
           await ref.update({last: text.slice(0, 120), at: FV.serverTimestamp(), by: me.uid, ["unread." + r.uid]: FV.increment(1)});
