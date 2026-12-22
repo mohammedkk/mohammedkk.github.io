@@ -346,7 +346,7 @@ async function openCam() {
 function simBody(q, v, n) {
   const t = q.task, lab = X.SIMLABS[t.lab] || {}, idx = S.paper.indexOf(q) + 1, done = v !== undefined && v !== null && v !== "";
   let h = `<div class="qn">${bi(`السؤال ${idx} من ${n} · عملي على المحاكي`, `Question ${idx} of ${n} · on the simulator`)}</div><p class="qt" dir="rtl">${X.rtlHTML(t.ar)}</p>`;
-  if (done) return h + `<p class="msg ok">🔒 ${bi("سُلِّم جواب هذه المهمة وقُفل المحاكي.", "This task was submitted and the simulator is locked.")} ${String(v) === "x" ? bi("لم تُقرأ قيمة صالحة من الجهاز.", "No valid meter reading was read.") : `<b dir="ltr">${esc(String(v))} ${esc(t.u)}</b>`}</p>`;
+  if (done) return h + `<p class="msg ok">🔒 ${bi("سُلِّم جواب هذه المهمة وقُفل المحاكي.", "This task was submitted and the simulator is locked.")} ${String(v) === "x" ? bi("لم تُقرأ قيمة صالحة من الجهاز.", "No valid meter reading was read.") : t.m === "dig" ? bi("فُحصت دائرتك لكل تراكيب المداخل.", "Your circuit was checked for every input combination.") : `<b dir="ltr">${esc(String(v))} ${esc(t.u)}</b>`}</p>`;
   const src = `${lab.url}?exam=1&task=${encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(t)))))}`;
   return h + `<p class="lead">${bi(`ابنِ الدائرة في ${lab.ar || "المحاكي"} واضبط الأجهزة بنفسك، ثم اضغط «تسليم الجواب» داخل المحاكي. تُقرأ النتيجة من الجهاز مباشرة، ولا يمكن تعديلها بعد التسليم.`, `Build the circuit in the ${lab.en || "simulator"} and set the instruments yourself, then press "Submit the answer" inside it. The result is read from the meter and cannot be changed afterwards.`)}</p>
     <iframe class="simx" src="${esc(src)}" title="simulator" allow="fullscreen" style="width:100%;height:72vh;border:1px solid var(--line);border-radius:12px;background:#0e1d27"></iframe>`;
@@ -358,7 +358,7 @@ addEventListener("message", e => {
   if (d.t === "mhk-sim-blur") { setTimeout(() => { if (!document.hasFocus() && !document.hidden && !S.done && !camAsk) exitEvent(); }, 2500); return; }
   if (d.t !== "mhk-sim" || !q || q.ty !== "sim" || q.id !== d.id) return;
   if (S.ans[q.id] !== undefined && S.ans[q.id] !== "") return;
-  setAns(q, d.v == null || !isFinite(d.v) ? "x" : String(+(+d.v).toPrecision(4)));
+  setAns(q, q.task.m === "dig" ? (typeof d.v === "string" && /^[01-]+$/.test(d.v) ? d.v : "x") : d.v == null || !isFinite(d.v) ? "x" : String(+(+d.v).toPrecision(4)));
   if (S.cur < S.paper.length - 1) { S.cur++; LS.set("exam-cur-" + S.sid, S.cur); }
   render();
 });
