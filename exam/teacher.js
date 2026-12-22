@@ -33,12 +33,12 @@ function boot() {
       return;
     }
     // No unverified or shared-device offline teacher bypass. Keep offline banks scoped to a verified account.
-    T.banks = LS.get("exam-banks:" + u.uid) || (T.role === "owner" ? LS.get("exam-banks") || {} : {}); $("no-admin").hidden = true; $("t-auth").innerHTML = "";
+    T.banks = {}; $("no-admin").hidden = true; $("t-auth").innerHTML = "";
     try {
       if (T.role === "owner") { const s = await T.db.collection("examBanks").get(); s.forEach(d => mergeBank(d.data())); }
       else { for (const id of T.allowed) { const d = await T.db.collection("examBanks").doc(id).get().catch(() => null); if (d && d.exists) mergeBank(d.data()); }
         const own = await T.db.collection("examBanks").where("ownerEmail", "==", em).get().catch(() => null); if (own) own.forEach(d => { mergeBank(d.data()); T.allowed.push(d.id); }); }
-      LS.set("exam-banks:" + T.user.uid, T.banks);
+      /* bank content is not persisted on the browser */
     } catch (e) {}
     if (T.role === "teacher") Object.keys(T.banks).forEach(id => { if (!T.allowed.includes(id)) delete T.banks[id]; });
     $("b-imp").hidden = T.role !== "owner"; $("c-staff").hidden = T.role !== "owner"; $("c-stu").hidden = false; $("c-inbox").hidden = false; $("ib-tch").hidden = T.role !== "owner"; $("ap-direct").hidden = T.role !== "owner"; $("ap-sync").hidden = T.role !== "owner";
@@ -643,7 +643,7 @@ function bankEditor(em) {
     try { const {key, pack} = await X.makePack(B); B.key = key;
       await T.db.collection("examPacks").doc(B.id).set({...pack, ownerEmail: em, at: firebase.firestore.FieldValue.serverTimestamp()});
       await T.db.collection("examBanks").doc(B.id).set({json: JSON.stringify(B), title: B.title, count: B.questions.length, ownerEmail: em, subject: B.subject || "", updated: firebase.firestore.FieldValue.serverTimestamp()});
-      T.banks[B.id] = JSON.parse(JSON.stringify(B)); if (T.allowed && !T.allowed.includes(B.id)) T.allowed.push(B.id); LS.set("exam-banks:" + T.user.uid, T.banks);
+      T.banks[B.id] = JSON.parse(JSON.stringify(B)); if (T.allowed && !T.allowed.includes(B.id)) T.allowed.push(B.id); /* bank content is not persisted on the browser */
       drawBanks(); pick(); $("be-pick").value = B.id;
       say(bi(`✅ حُفظ البنك (${B.questions.length} سؤالاً) وصار متاحاً في «امتحان جديد».`, `✅ Saved (${B.questions.length} questions); available in New exam.`), true);
     } catch (e) { say(esc(e.code || e.message || String(e))); }
@@ -658,7 +658,7 @@ function drawBanks() {
     : `<tr><td colspan="3">${bi("لا توجد بنوك بعد. استورد ملف البنك.", "No banks yet. Import a bank file.")}</td></tr>`;
   if (T.role === "teacher") $("b-rows").querySelectorAll("[data-del]").forEach(b => b.remove());
   $("b-rows").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { const id = b.dataset.del; if (!confirm(ar() ? "حذف هذا البنك من هذا الجهاز وحسابك؟" : "Delete this bank from this device and your account?")) return;
-    delete T.banks[id]; LS.set("exam-banks:" + T.user.uid, T.banks); if (T.db && T.user) T.db.collection("examBanks").doc(id).delete().catch(() => {}); drawBanks(); });
+    delete T.banks[id]; /* bank content is not persisted on the browser */ if (T.db && T.user) T.db.collection("examBanks").doc(id).delete().catch(() => {}); drawBanks(); });
   $("f-bank").innerHTML = ids.map(id => `<option value="${esc(id)}">${esc(ar() ? T.banks[id].title.ar : T.banks[id].title.en)} (${T.banks[id].questions.length})</option>`).join("");
   drawExps();
 }
@@ -696,8 +696,9 @@ $("b-file").onchange = async e => {
   try {
     const b = JSON.parse(await f.text());
     if (!b.id || !b.key || !Array.isArray(b.questions) || !b.questions.every(q => q.id && "a" in q)) throw new Error("format");
-    T.banks[b.id] = b; LS.set("exam-banks:" + T.user.uid, T.banks); drawBanks();
-    if (T.db && T.user) await T.db.collection("examBanks").doc(b.id).set({json: JSON.stringify(b), title: b.title, count: b.questions.length, updated: firebase.firestore.FieldValue.serverTimestamp()});
+    if (!T.db || !T.user || !navigator.onLine) throw new Error("online-required");
+    await T.db.collection("examBanks").doc(b.id).set({json: JSON.stringify(b), title: b.title, count: b.questions.length, ownerEmail: lowE(T.user.email), updated: firebase.firestore.FieldValue.serverTimestamp()});
+    T.banks[b.id] = b; drawBanks();
     m.className = "msg ok"; m.innerHTML = bi(`تم استيراد ${b.questions.length} سؤالاً.`, `Imported ${b.questions.length} questions.`);
   } catch (err) { m.className = "msg err"; m.innerHTML = bi("الملف ليس بنك أسئلة صالحاً (يجب أن يكون ملف teacher.json فيه الإجابات).", "Not a valid bank file (it must be the teacher.json file with answers)."); }
 };
@@ -921,6 +922,8 @@ $("f-new").onsubmit = async e => {
     }
     location.hash = "s=" + ref.id; openOnline(ref.id);
   } else {
+    let trusted=false; try{trusted=localStorage.getItem("mhk-trusted-device")==="1"}catch(_){}
+    if(!trusted){$("f-err").hidden=false;$("f-err").innerHTML=bi("لحماية الأسئلة والدرجات، الامتحان دون الإنترنت متاح فقط على جهاز شخصي موثوق. استخدم الوضع المتصل في المختبر.","Offline examinations are available only on a trusted personal device. Use online mode in shared labs.");return;}
     const hyb = mode === "both", sid = (hyb ? "HYB" : "OFF") + Math.random().toString(36).slice(2, 7).toUpperCase();
     if (hyb) {
       cfg.hyb = true;

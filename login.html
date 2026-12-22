@@ -44,6 +44,8 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <label for="lem"><span lang="ar">البريد الإلكتروني</span><span lang="en">Email</span> <small class="lup" hidden><span lang="ar">(إلزامي)</span><span lang="en">(required)</span></small></label><input id="lem" type="email" autocomplete="email" required dir="ltr">
 <label for="lpw"><span lang="ar">كلمة السر (6 أحرف على الأقل)</span><span lang="en">Password (at least 6 characters)</span></label><input id="lpw" type="password" autocomplete="current-password" minlength="6" required dir="ltr">
 <div id="lphw" hidden><label for="lph"><span lang="ar">رقم الهاتف أو الواتساب</span><span lang="en">Phone or WhatsApp number</span> <small><span lang="ar">(اختياري)</span><span lang="en">(optional)</span></small></label><input id="lph" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" dir="ltr" placeholder="07XX XXX XXXX"><p class="sso-n" style="text-align:start;margin:0"><span lang="ar">اختياري: بعد إنشاء الحساب تستطيع توثيقه برقمك عبر رسالة SMS أو واتساب، أو تتخطّى ذلك وتوثّقه لاحقاً من «صفحتي». الدخول يبقى بالبريد وكلمة السر.</span><span lang="en">Optional: after creating the account you can confirm it with your number by SMS or WhatsApp, or skip and do it later from “My page”. You still sign in with email and password.</span></p></div>
+<label style="display:flex;align-items:center;gap:9px;margin-top:12px;text-align:start;font-weight:600"><input type="checkbox" id="l-trusted" style="width:20px;height:20px;flex:none"><span><span lang="ar">هذا جهازي الشخصي — أبقِ حسابي مسجلاً</span><span lang="en">This is my personal device — keep me signed in</span></span></label>
+<p class="sso-n" style="text-align:start"><span lang="ar">اترك الخيار غير محدد في حواسيب المختبر والأجهزة المشتركة. ستُغلق جلسة الدخول عند إغلاق التبويب.</span><span lang="en">Leave unchecked on shared devices. Your session ends when you close the tab.</span></p>
 <button class="tbtn" type="submit" id="lsub" style="width:100%;justify-content:center;margin-top:6px"><span lang="ar">دخول</span><span lang="en">Sign in</span></button>
 <button class="lnk" type="button" id="lfg"><span lang="ar">نسيت كلمة السر؟</span><span lang="en">Forgot password?</span></button>
 </form>
@@ -65,6 +67,6 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=5dcb98a5"></script>
-<script src="/assets/account.js?v=5640f2d3"></script>
+<script src="/assets/account.js?v=4886b22a"></script>
 </body>
 </html>

@@ -47,7 +47,7 @@ service cloud.firestore {
     }
     // Public directory of approved teachers (name, title, institution, subject; never phone or notes).
     match /teacherDir/{em} {
-      allow read: if signedIn();
+      allow read: if verified();
       allow write: if owner();
     }
     // A teacher's request for access, with their profile; the owner reviews it.
@@ -72,7 +72,7 @@ service cloud.firestore {
     // Sign-up QR codes made by the owner or a teacher: whoever scans one while signed in becomes an approved student
     // at once (see approved/{em} below). Anyone signed in may open one code by its id, but only its maker lists them.
     match /joinCodes/{code} {
-      allow get: if signedIn();
+      allow get: if verified();
       allow list: if owner() || (teacher() && resource.data.by == email());
       allow create: if (owner() || teacher()) && request.resource.data.by == email() && request.resource.data.used == 0
         && request.resource.data.max is int && request.resource.data.max >= 1 && request.resource.data.max <= 500
@@ -97,7 +97,8 @@ service cloud.firestore {
         || (teacher() && request.resource.data.by == email() && request.resource.data.via == 'class'
           && request.resource.data.classId is string && request.resource.data.memberUid is string
           && get(/databases/$(database)/documents/classes/$(request.resource.data.classId)).data.ownerEmail == email()
-          && get(/databases/$(database)/documents/classes/$(request.resource.data.classId)/members/$(request.resource.data.memberUid)).data.email == em);
+          && get(/databases/$(database)/documents/classes/$(request.resource.data.classId)/members/$(request.resource.data.memberUid)).data.email == em
+          && get(/databases/$(database)/documents/classes/$(request.resource.data.classId)/members/$(request.resource.data.memberUid)).data.status == 'approved');
       allow update: if owner() || (teacher() && resource.data.by == email()
         && request.resource.data.by == email()
         && get(/databases/$(database)/documents/studentRequests/$(em)).data.to == email());
@@ -131,14 +132,14 @@ service cloud.firestore {
     }
 
     match /examPacks/{id} {
-      allow read: if signedIn();
+      allow read: if verified();
       allow create: if owner() || (teacher() && request.resource.data.ownerEmail == email());
       allow update: if owner() || (teacher() && resource.data.ownerEmail == email() && request.resource.data.ownerEmail == email());
       allow delete: if owner() || (teacher() && resource.data.ownerEmail == email());
     }
     // A teacher's subjects.
     match /subjects/{id} {
-      allow read: if signedIn();
+      allow read: if verified();
       allow create: if staff() && request.resource.data.ownerEmail == email();
       allow update: if owner() || (teacher() && resource.data.ownerEmail == email() && request.resource.data.ownerEmail == email());
       allow delete: if owner() || (teacher() && resource.data.ownerEmail == email());
@@ -198,7 +199,10 @@ service cloud.firestore {
       allow create, update: if (owner() || teachesResult())
         && request.resource.data.sid == sid
         && request.resource.data.mark is number && request.resource.data.weight is number
-        && request.resource.data.mark >= 0 && request.resource.data.mark <= request.resource.data.weight;
+        && request.resource.data.mark >= 0 && request.resource.data.mark <= request.resource.data.weight
+        && (owner() || (request.resource.data.weight == resultExam().weight
+          && request.resource.data.get('classId','') == resultExam().get('classId','')
+          && request.resource.data.get('groupId','') == resultExam().get('groupId','')));
       allow delete: if owner();
     }
     // An exam session: students read its settings; only its teacher (or the owner) controls it.
@@ -222,6 +226,9 @@ service cloud.firestore {
       allow update: if mine() && request.resource.data.ownerEmail == resource.data.ownerEmail
         && request.resource.data.owner == resource.data.owner
         && request.resource.data.get('classId','') == resource.data.get('classId','')
+        && request.resource.data.get('groupId','') == resource.data.get('groupId','')
+        && request.resource.data.get('fromClass','') == resource.data.get('fromClass','')
+        && request.resource.data.get('only',0) == resource.data.get('only',0)
         && request.resource.data.bank == resource.data.bank;
       allow delete: if owner() || (teacher() && resource.data.ownerEmail == email());
 
@@ -230,7 +237,7 @@ service cloud.firestore {
         allow read, write: if mine();
       }
       match /in/{uid} {
-        allow read: if mine() || (signedIn() && request.auth.uid == uid);
+        allow read: if mine() || (verified() && request.auth.uid == uid);
         allow create: if student() && request.auth.uid == uid && ex().status in ['open', 'running']
           && request.resource.data.keys().hasOnly(['email', 'name', 'code', 'at'])
           && request.resource.data.email == email() && request.resource.data.name is string && request.resource.data.name.size() <= 80
@@ -375,7 +382,7 @@ service cloud.firestore {
       match /f/{fid} {
         allow read: if verified() && request.auth.uid in mem();
         allow create: if verified() && request.auth.uid in mem() && partOk(request.resource.data);
-        allow delete: if owner() || (signedIn() && resource.data.u == request.auth.uid);
+        allow delete: if owner() || (verified() && resource.data.u == request.auth.uid);
       }
     }
 
@@ -383,11 +390,10 @@ service cloud.firestore {
     // not signed in read it to know a verified student or teacher. Written by the developer, by a teacher (student role
     // only), or by the person themself when the lists above confirm it.
     match /roleOf/{h} {
-      allow get: if true;
+      allow get: if verified() && (owner() || h == hashing.sha256(email()).toHexString().lower());
       allow list: if false;
       allow create, update: if request.resource.data.keys().hasOnly(['r', 'at']) && request.resource.data.r in ['stu', 'tch', 'sub']
         && (owner()
-          || (teacher() && request.resource.data.r == 'stu')
           || (verified() && h == hashing.sha256(email()).toHexString().lower()
             && ((request.resource.data.r == 'stu' && exists(/databases/$(database)/documents/approved/$(email())))
               || (request.resource.data.r == 'tch' && exists(/databases/$(database)/documents/teachers/$(email())))

@@ -96,7 +96,7 @@ async function subUntil(em) {
 const useId = key => key.replace(/[^a-z0-9]+/gi, "-").slice(0, 20);
 async function usedSec(u, key) {
   const loc = lsGet("mhk-use:" + u.uid + ":" + key) || 0; let rem = 0;
-  if (db && navigator.onLine) { try { const d = await db.collection("users").doc(u.uid).collection("usage").doc(useId(key)).get(); rem = d.exists ? d.data().sec || 0 : 0; } catch (e) {} }
+  if (db && navigator.onLine) { try { const d = await db.collection("users").doc(u.uid).collection("usage").doc(useId(key)).get({source:"server"}); rem = d.exists ? d.data().sec || 0 : 0; } catch (e) { throw e; } }
   return Math.max(loc, rem);
 }
 let useTimer = null;
@@ -119,22 +119,35 @@ function trackUse(u, key, used, limit) {
 // the simulator id used by work groups (assets/sitenav.js): "vlab/fund" -> "fund", "sim/circuit" -> "s-circuit"
 const simId = key => key.startsWith("vlab/") ? key.slice(5).split(":")[0] : key.startsWith("sim/") ? "s-" + key.slice(4) : key;
 async function groupHasSim(u, key) {
-  try { const d = firebase.firestore(), me = (await d.collection("users").doc(u.uid).get()).data() || {}, id = simId(key);
-    const gs = await Promise.all((me.groups || []).slice(0, 20).map(g => d.collection("groups").doc(g).get().then(x => x.data() || {}).catch(() => ({}))));
+  try { const d = firebase.firestore(), me = (await d.collection("users").doc(u.uid).get({source:"server"})).data() || {}, id = simId(key);
+    const gs = await Promise.all((me.groups || []).slice(0, 20).map(g => d.collection("groups").doc(g).collection("members").doc(u.uid).get({source:"server"}).then(m => m.exists ? d.collection("groups").doc(g).get({source:"server"}).then(x => x.data() || {}) : {}).catch(() => ({}))));
     return gs.some(g => (g.sims || []).includes(id));
   } catch (e) { return false; }
 }
 async function simAccess(u, key = SIM_KEY) {
   if (!key) return {ok: true};
+  if (!navigator.onLine || !db) return {ok: false, need: "offline"};
   const em = (u.email || "").toLowerCase(), ver = u.emailVerified || (u.providerData || []).some(p => p.providerId === "google.com");
-  if (OWNERS.includes(em) && ver) return {ok: true};
-  const until = await subUntil(em);
+  if (!ver || !em) return {ok: false, need: "sub"};
+  const blocked = await db.collection("blocked").doc(em).get({source:"server"});
+  if (blocked.exists) return {ok:false, need:"ban"};
+  if (OWNERS.includes(em)) return {ok: true};
+  const sd = await db.collection("subs").doc(em).get({source:"server"});
+  const until = sd.exists && sd.data().until ? sd.data().until.toMillis() : 0;
   if (until > Date.now()) return {ok: true};
-  let r = "sub"; try { r = await roleOf(u); try { localStorage.setItem("mhk-role:" + em, r); } catch (e) {} } catch (e) { try { r = localStorage.getItem("mhk-role:" + em) || "sub"; } catch (x) {} }
+  let r = "sub";
+  const eapp = examApp(), eu = eapp && await new Promise(resolve => { const stop = eapp.auth().onAuthStateChanged(u => { stop(); resolve(u); }, () => resolve(null)); });
+  if (eu && (eu.email || "").toLowerCase() === em) {
+    const ed = eapp.firestore();
+    const [b,t,a] = await Promise.all(["blocked","teachers","approved"].map(c=>ed.collection(c).doc(em).get({source:"server"})));
+    if (b.exists) return {ok:false, need:"ban"};
+    r = t.exists ? "tch" : a.exists ? "stu" : "sub";
+  }
   // a teacher has no simulator by default: each one opens through a request from inside a work group, approved by the developer
   if (r === "tch") return (await groupHasSim(u, key)) ? {ok: true} : {ok: false, until, need: "tgrp"};
   if (r !== "stu") return {ok: false, until, need: r, linked: roleLinked};
-  const cfg = await simConfig();
+  const raw = await db.collection("config").doc("sims").get({source:"server"});
+  const rc = raw.data() || {}, cfg = {paid:rc.paid || [],trial:rc.trial || {},locked:rc.locked || [],all:!!rc.all,open:rc.open || []};
   // locked by the developer (config/sims.locked, or all but config/sims.open): a student opens it only through a work group it was approved for
   const sid = simId(key), lockd = cfg.all ? !(cfg.open || []).includes(sid) : (cfg.locked || []).includes(sid);
   if (lockd) return (await groupHasSim(u, key)) ? {ok: true} : {ok: false, until, need: "tgrp", stu: true};
@@ -148,7 +161,7 @@ async function simAccess(u, key = SIM_KEY) {
 function lockPaid(u, until, o = {}) {
   document.documentElement.classList.add("mhk-locked");
   const em = u.email || "", msg = encodeURIComponent(`أرغب بالاشتراك في محاكيات بوابة الهندسة الكهربائية (${PRICE[0]}). بريدي في التطبيق: ${em}`);
-  const need = o.need === "tgrp" && o.stu ? bi("هذا المحاكي مقفل من المطوّر. يُفتح لك حين يضيفه أستاذك إلى مجموعتكم في «مجاميع العمل»، أو إذا اشتركت.", "This simulator is locked by the developer. It opens once your teacher adds it to your work group, or with a subscription.")
+  const need = o.need === "offline" ? bi("يلزم اتصال بالإنترنت للتحقق من صلاحية فتح المحاكي.", "An internet connection is required to verify simulator access.") : o.need === "tgrp" && o.stu ? bi("هذا المحاكي مقفل من المطوّر. يُفتح لك حين يضيفه أستاذك إلى مجموعتكم في «مجاميع العمل»، أو إذا اشتركت.", "This simulator is locked by the developer. It opens once your teacher adds it to your work group, or with a subscription.")
     : o.need === "tgrp" ? bi("المحاكيات للأستاذ تُفتح بطلب: أنشئ مجموعة عمل باسم المختبر، ومن داخلها اطلب هذا المحاكي من المطوّر. حين يوافق ينفتح لك ولطلبة المجموعة.", "Simulators open for teachers on request: make a work group for the lab and request this simulator inside it. Once the developer approves, it opens for you and the group's students.")
     : o.need ? (o.need === "ban" ? bi("هذا الحساب محظور من المطور.", "This account is banned by the developer.")
     : (o.need === "pst" || o.need === "ptc") ? bi("طلبك قيد المراجعة. تُفتح المحاكيات بعد أن يُعتمد حسابك، أو فوراً إذا اشتركت.", "Your request is under review. The simulators open once your account is approved, or at once with a subscription.")
@@ -193,7 +206,7 @@ window.mhkRedeemErr = redeemErr;
 window.mhkSimGate = async key => {
   const u = await new Promise(res => { const off = auth.onAuthStateChanged(x => { off(); res(x); }); });
   if (!u) return true;                                   // the page's own sign-in gate handles visitors
-  const a = await simAccess(u, key).catch(() => ({ok: true}));
+  const a = await simAccess(u, key).catch(() => ({ok: false, need: "sub"}));
   if (!a.ok) lockPaid(u, a.until, {panel: !a.need, trialOver: a.trialOver, hours: a.hours, need: a.need, linked: a.linked});
   return a.ok;
 };
@@ -259,7 +272,7 @@ if (document.body) siteMark(); else document.addEventListener("DOMContentLoaded"
 function gate(u) {
   try { if (u) localStorage.setItem(SEEN, "1"); else if (navigator.onLine) localStorage.removeItem(SEEN); } catch (e) {}
   if (SIM) { if (!u) { lockSim("out"); return; }
-    simAccess(u).then(a => { if (!a.ok) return lockPaid(u, a.until, a); closeOverlay(); if (!OWNERS.includes((u.email || "").toLowerCase()) || /[?&]guard=1/.test(location.search)) simGuard(u); if (a.trial) trackUse(u, SIM_KEY, a.trial.used, a.trial.limit); }).catch(() => closeOverlay()); return; }
+    simAccess(u).then(a => { if (!a.ok) return lockPaid(u, a.until, a); closeOverlay(); if (!OWNERS.includes((u.email || "").toLowerCase()) || /[?&]guard=1/.test(location.search)) simGuard(u); if (a.trial) trackUse(u, SIM_KEY, a.trial.used, a.trial.limit); }).catch(() => lockSim("nofb")); return; }
   if (NO_NAG) return;
   if (u) nagStop(); else if (!nagT && !nagOn) nagSchedule(NAG_FIRST);
 }
@@ -293,14 +306,29 @@ html.mhk-fsx-on{overflow:hidden}`;
 }
 if (SIM) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", simFull); else simFull(); }
 // offline with no answer from the sign-in library: a device that was signed in before keeps its simulators
-if (SIM) setTimeout(() => { if (!window.__mhkGateDone && seen()) closeOverlay(); }, navigator.onLine ? 6000 : 1500);
+if (SIM) setTimeout(() => { if (!window.__mhkGateDone) lockSim("nofb"); }, navigator.onLine ? 12000 : 1500);
 if (SIM) { if (document.body) lockSim("wait"); else document.addEventListener("DOMContentLoaded", () => { if (!window.__mhkGateDone) lockSim("wait"); }); }
 
-if (!window.firebase) { if (SIM) { const f = () => { if (seen()) closeOverlay(); else lockSim("nofb"); }; if (document.body) f(); else document.addEventListener("DOMContentLoaded", f); } return; }
+if (!window.firebase) { if (SIM) { const f = () => { lockSim("nofb"); }; if (document.body) f(); else document.addEventListener("DOMContentLoaded", f); } return; }
 try { firebase.app(); } catch (e) { firebase.initializeApp(CFG); }
 const auth = firebase.auth(); auth.useDeviceLanguage();
 const db = firebase.firestore ? firebase.firestore() : null;
-if (db) db.enablePersistence({synchronizeTabs: true}).catch(() => {});  // keep ticks and notes on the device; sync when online
+// Sensitive Firestore snapshots use memory only. Never enable persistent IndexedDB on shared lab computers.
+const trustedDevice = () => { try { return localStorage.getItem("mhk-trusted-device") === "1"; } catch (_) { return false; } };
+const authPersistence = () => trustedDevice() ? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION;
+async function logoutAll() {
+  try { const ea = examApp(); if (ea) await ea.auth().signOut(); } catch (_) {}
+  await auth.signOut();
+  // Never delete unsent exam drafts or offline exam records; they require explicit backup/export.
+  try {
+    Object.keys(localStorage).filter(k => /^mhk-(prof|marks|cls-html|appr|me|gwait|role|sub|pname|groups)(:|$)/.test(k)
+      || k.startsWith("exam-me") || k.startsWith("exam-adm:")).forEach(k => localStorage.removeItem(k));
+    localStorage.removeItem("mhk-signed");
+    Object.keys(sessionStorage).filter(k => /^mhk-(prof|marks|cls-html|appr|me|gwait|role|sub|pname|groups)(:|$)/.test(k)
+      || k.startsWith("exam-me") || k.startsWith("exam-adm:")).forEach(k => sessionStorage.removeItem(k));
+  } catch (_) {}
+}
+window.MHKSecurity = {trustedDevice, authPersistence, logoutAll};
 const TS = () => firebase.firestore.FieldValue.serverTimestamp();
 
 const ERR = {
@@ -339,6 +367,7 @@ function examApp() { try { return firebase.app("exam"); } catch (e) { try { retu
 async function linkExam(em, pw) {
   const ea = examApp(); if (!ea || !pw) return;
   const a = ea.auth();
+  await a.setPersistence(authPersistence());
   try { await a.signInWithEmailAndPassword(em, pw); return; }
   catch (e) { if (!/invalid-credential|user-not-found|invalid-login/.test((e && e.code) || "")) return; }
   try { const c = await a.createUserWithEmailAndPassword(em, pw); await c.user.sendEmailVerification({url: location.origin + "/account.html"}).catch(() => {}); } catch (e) {}
@@ -346,7 +375,7 @@ async function linkExam(em, pw) {
 // Google: the same Google access token signs in the exam account too, so the person has one sign-in and a profile page from the start
 async function linkExamGoogle(c) {
   try { const t = c && c.credential && c.credential.accessToken, ea = examApp(); if (!t || !ea || c.credential.providerId !== "google.com") return;
-    const r = await ea.auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(null, t));
+    await ea.auth().setPersistence(authPersistence()); const r = await ea.auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(null, t));
     if ((r.user.email || "").toLowerCase() !== (c.user.email || "").toLowerCase()) await ea.auth().signOut(); } catch (e) {}
 }
 const linkExamGoogleSoon = c => Promise.race([linkExamGoogle(c), new Promise(r => setTimeout(r, 6000))]);
@@ -456,10 +485,10 @@ ${o.skip ? `<button class="lnk" type="button" id="ph-skip">${o.skip}</button>` :
       await db.collection("phones").doc(u.uid).set({phone: p, via: "wa", status: "pending", code, name: nameOf(u).slice(0, 60), email: (u.email || "").slice(0, 100), at: TS()});
       const msg = waMsg(code, u.email, u.uid);
       const w = q("ph-wbox"); w.hidden = false;
-      w.innerHTML = `<p style="margin:10px 0 6px">${bi(`الخطوة الأخيرة: اضغط الزر، فتنفتح محادثة واتساب <b>مع رقمك نفسه</b> <bdi dir="ltr">${esc(p)}</bdi> (رسالة إلى نفسك)، وأرسل الرمز فيها. هذا يثبت أن واتساب مفعّل على الرقم، ويصل طلب التوثيق إلى المطور، وبعد موافقته تظهر علامة ✓ في «صفحتي».`, `Last step: tap the button; a WhatsApp chat <b>with your own number</b> <bdi>${esc(p)}</bdi> opens (a message to yourself). Send the code there. The request reaches the developer, and after approval a ✓ shows on “My page”.`)}</p>
+      w.innerHTML = `<p style="margin:10px 0 6px">${bi(`الخطوة الأخيرة: اضغط الزر، فتنفتح محادثة واتساب <b>مع رقمك نفسه</b> <bdi dir="ltr">${esc(p)}</bdi> (رسالة إلى نفسك)، وأرسل الرمز فيها. إرسال رسالة لنفسك لا يثبت ملكية الرقم. يظل الطلب بانتظار تحقق فعلي من المطور أو التوثيق عبر SMS.`, `Last step: tap the button; a WhatsApp chat <b>with your own number</b> <bdi>${esc(p)}</bdi> opens (a message to yourself). Send the code there. Sending a message to yourself does not prove ownership. Manual verification or SMS is required.`)}</p>
 <a class="tbtn" style="background:#1f8a4c;border-color:#1f8a4c;justify-content:center;width:100%" target="_blank" rel="noopener" href="https://wa.me/${String(p).replace(/\D/g, "")}?text=${encodeURIComponent(msg)}">🟢 ${bi("افتح واتساب (رسالة إلى نفسك) وأرسل الرمز", "Open WhatsApp (message to yourself) and send the code")} <bdi dir="ltr">${code}</bdi></a>`;
       say(bi("✅ حُفظ طلبك. أرسل رسالة الواتساب، ثم ينتظر طلبك موافقة المطور (يدوياً، عادة خلال ساعات). لا داعي لإعادة المحاولة؛ ستظهر علامة ✓ في «صفحتي» حين يُقبل.", "✅ Saved. Send the WhatsApp message; your request then waits for the developer to accept it (by hand, usually within hours). No need to retry; a ✓ shows on “My page” once accepted."), true);
-      MHKA("phone", p + " · " + code); if (o.ok) o.ok("wa");
+      MHKA("phone", "WhatsApp verification request"); if (o.ok) o.ok("wa");
     } catch (x) { say(errMsg(x)); }
     b.disabled = false;
   };
@@ -470,6 +499,11 @@ ${o.skip ? `<button class="lnk" type="button" id="ph-skip">${o.skip}</button>` :
 function loginPage() {
   const r = $("login-root"); if (!r) return;
   let mode = new URLSearchParams(location.search).get("mode") === "up" ? "up" : "in";
+  const selectPersistence = async () => {
+    const remember = !!$("l-trusted")?.checked;
+    try { if (remember) localStorage.setItem("mhk-trusted-device","1"); else localStorage.removeItem("mhk-trusted-device"); } catch (_) {}
+    await auth.setPersistence(authPersistence());
+  };
   const say = (h, ok) => { const m = $("lmsg"); m.innerHTML = h || ""; m.style.color = ok ? "var(--pet)" : "var(--cu)"; };
   const setMode = m => { mode = m; $("lt-in").className = "tbtn" + (m === "in" ? "" : " ghost"); $("lt-up").className = "tbtn" + (m === "up" ? "" : " ghost");
     $("lnmw").hidden = m !== "up"; if ($("lphw")) $("lphw").hidden = m !== "up"; document.querySelectorAll(".lup").forEach(x => x.hidden = m !== "up"); $("lfg").hidden = m !== "in"; $("lpw").autocomplete = m === "up" ? "new-password" : "current-password";
@@ -484,6 +518,7 @@ function loginPage() {
   $("lf").addEventListener("submit", async e => {
     e.preventDefault(); const em = $("lem").value.trim(), pw = $("lpw").value; say(bi("جارٍ التنفيذ…", "Working…"), true);
     try {
+      await selectPersistence();
       if (mode === "up") {
         const c = await auth.createUserWithEmailAndPassword(em, pw); const nm = $("lnm").value.trim();
         if (nm) await c.user.updateProfile({displayName: nm});
@@ -520,7 +555,7 @@ function loginPage() {
     try { await u.linkWithCredential(pc.cred); say(bi("تم ربط حساب " + pc.n + " بحسابك. من الآن تستطيع الدخول بأيٍّ منهما.", "Your " + pc.n + " account is now linked; you can sign in with either."), true); } catch (x) { if (x && x.code !== "auth/provider-already-linked") say(errMsg(x)); } };
   const go = async k => {
     const p = SSO[k][1](); say(bi("جارٍ فتح نافذة " + NAME[k] + "…", "Opening " + NAME[k] + "…"), true);
-    try { const c = await auth.signInWithPopup(p); await linkExamGoogleSoon(c); const had = !!pending; await linkPending(c.user);
+    try { await selectPersistence(); const c = await auth.signInWithPopup(p); await linkExamGoogleSoon(c); const had = !!pending; await linkPending(c.user);
       if (c.additionalUserInfo && c.additionalUserInfo.isNewUser && !c.user.phoneNumber) { say(bi("أهلاً بك! تم إنشاء حسابك.", "Welcome! Your account is ready."), true); phoneStep(c.user); return; }
       setTimeout(() => location.href = nextUrl(), had ? 2200 : 0); }
     catch (x) {
@@ -542,7 +577,7 @@ function loginPage() {
   auth.getRedirectResult().then(async c => { if (!c || !c.user) return; await linkExamGoogleSoon(c); await linkPending(c.user);
     if (c.additionalUserInfo && c.additionalUserInfo.isNewUser && !c.user.phoneNumber) phoneStep(c.user); }).catch(x => { if (x && x.code) say(errMsg(x)); });
   auth.onAuthStateChanged(u => { $("lsigned").hidden = !u || phoneOn; $("lform").hidden = !!u; if (u) $("lwho").textContent = nameOf(u) + " · " + (u.email || ""); });
-  $("lout").onclick = () => auth.signOut();
+  $("lout").onclick = () => logoutAll();
 }
 
 /* ---------- lab page: progress, notes, comments ---------- */
@@ -651,7 +686,7 @@ function accountPage() {
         : `<p class="note">${bi("لم تكتب ملاحظات بعد. افتح أي مختبر واكتب ملاحظاتك في قسم «ملاحظاتي».", "No notes yet. Open any lab and write in “My notes”.")}</p>`;
     } catch (x) { $("a-sum").innerHTML = errMsg(x); }
   });
-  $("a-signout").onclick = async () => { await auth.signOut(); location.href = "/"; };
+  $("a-signout").onclick = async () => { await logoutAll(); location.href = "/"; };
 }
 
 
@@ -718,7 +753,8 @@ function phoneCard(u) {
   if (!db) { open(""); return; }
   c.innerHTML = H + `<p class="note">…</p>`;
   db.collection("phones").doc(u.uid).get().then(d => { const x = d.exists ? d.data() : null;
-    if (x && x.status === "ok") ok(x.phone, x.via);
+    if (x && x.status === "ok" && x.via === "sms" && u.phoneNumber === x.phone) ok(x.phone, x.via);
+    else if (x && x.status === "ok") open(x.phone, bi("تحتاج إلى تأكيد ملكية الرقم عبر SMS.", "Verify ownership of this number by SMS."));
     else if (x && x.status === "pending" && x.via === "wa") {
       const msg = waMsg(x.code, u.email, u.uid);
       c.innerHTML = H + `<p class="msg ok" style="margin:0 0 8px">⏳ ${bi(`طلبك لتوثيق الرقم <bdi dir="ltr">${esc(x.phone)}</bdi> وصل، وهو <b>بانتظار موافقة المطور</b>، فلا داعي لإعادته. إن لم ترسل الرمز بعد فأرسله إلى نفسك على واتساب بالزر أدناه.`, `Your WhatsApp check for <bdi>${esc(x.phone)}</bdi> is under review. If you haven't sent the code yet, send it to yourself on WhatsApp with the button below.`)}</p>
@@ -778,10 +814,14 @@ auth.onAuthStateChanged(u => {
 });
 
 /* ---------- banned accounts are signed out ---------- */
-auth.onAuthStateChanged(async u => {
+let stopBlocked = null;
+auth.onAuthStateChanged(u => {
+  if (stopBlocked) { stopBlocked(); stopBlocked = null; }
   if (!u || !db || !u.email) return;
-  try { const b = await db.collection("blocked").doc(u.email.toLowerCase()).get();
-    if (b.exists) { await auth.signOut(); alert(document.documentElement.dataset.lang === "en" ? "This account has been banned by the site developer." : "هذا الحساب محظور من قِبل مطور الموقع."); location.reload(); } } catch (e) {}
+  stopBlocked = db.collection("blocked").doc(u.email.toLowerCase()).onSnapshot(async b => {
+    if (!b.exists || auth.currentUser?.uid !== u.uid) return;
+    await logoutAll().catch(()=>{}); location.replace("/login.html");
+  }, () => {});
 });
 
 /* ---------- profile: name and last visit, at most once per browser session ---------- */

@@ -435,7 +435,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
   }
   addEventListener("online", offBar); addEventListener("offline", offBar);
   // what a signed-in person's page keeps on the device (profile, marks, classes, approval) leaves with them on sign-out: lab computers are shared
-  const wipeKept = () => { try { Object.keys(localStorage).filter(k => /^mhk-(prof|marks|cls-html|appr|me|gwait):/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {} };
+  const wipeKept = () => { try { Object.keys(localStorage).filter(k => /^mhk-(prof|marks|cls-html|appr|me|gwait|role|pname|groups)(:|$)/.test(k) || k === "exam-me").forEach(k => localStorage.removeItem(k)); } catch (e) {} };
 
   /* ---------- start ---------- */
   function start() {
