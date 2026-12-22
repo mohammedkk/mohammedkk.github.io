@@ -66,7 +66,7 @@
 .tg-sims{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}.tg-sims label,.tg-my label{display:flex;gap:8px;align-items:center;font-weight:400;border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-height:44px;box-sizing:border-box;cursor:pointer}.tg-sims label:has(:checked),.tg-my label:has(:checked){border-color:var(--cu);background:var(--pet2);font-weight:700}.tg input[type=checkbox]{width:18px;height:18px;accent-color:var(--cu);flex:none}
 .tg-my{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;max-height:300px;overflow:auto;margin:8px 0}
 .tg-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.tg-tabs button{flex:1 1 100px;font:inherit;font-weight:700;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:inherit;cursor:pointer}.tg-tabs button[aria-selected=true]{background:var(--cu);border-color:var(--cu);color:#fff}.tg [hidden]{display:none!important}
-.ag-w{overflow-x:auto}.ag{width:100%;border-collapse:collapse;font-size:.92em}.ag th,.ag td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}.ag th{font-size:.86em;border-bottom-width:2px}.ag td small{opacity:.75}.ag td:nth-child(n+8){white-space:nowrap}.ag-l{display:none}.ag-hot{background:#b3261e;color:#fff;border-radius:999px;padding:1px 9px}.ag .tbtn{min-height:36px;padding:0 12px}
+.ag-w{overflow-x:auto}.ag{width:100%;border-collapse:collapse;font-size:.92em}.ag th,.ag td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}.ag th{font-size:.86em;border-bottom-width:2px}.ag td small{opacity:.75}.ag td:nth-child(n+6){white-space:nowrap}.ag-l{display:none}.ag-hot{background:#b3261e;color:#fff;border-radius:999px;padding:1px 9px}.ag .tbtn{min-height:36px;padding:0 12px}
 @media(max-width:760px){.ag thead{display:none}.ag tr{display:block;border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin:10px 0}.ag td{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding:6px 0}.ag td:last-child{border:0}.ag td:last-child .tbtn{width:100%;justify-content:center}.ag-l{display:inline;opacity:.75;flex:none}.ag td>span:last-child{text-align:end}}`;
   document.head.appendChild(css);
   const myName = () => (me.name || U.displayName || U.email || "").slice(0, 60);
@@ -200,29 +200,30 @@
     const size = q => q.get().then(x => x.docs).catch(() => []);
     let gs; try { gs = (await db.collection("groups").get()).docs.map(d => ({id: d.id, ...d.data()})); }
     catch (e) { if ($("t-all")) $("t-all").innerHTML = msg(esc(e.code || String(e))); return; }
-    const [jr, sr, staff] = await Promise.all([size(db.collection("joinReqs").where("status", "==", "pending")), size(db.collection("simReqs").where("status", "==", "new")), size(db.collection("staff"))]);
+    const [jr, sr, staff, exs] = await Promise.all([size(db.collection("joinReqs").where("status", "==", "pending")), size(db.collection("simReqs").where("status", "==", "new")), size(db.collection("staff")), EX ? EX.collection("exams").get().then(x => x.docs).catch(() => null) : null]);
     const teachers = new Set(staff.map(d => low(d.id)));
     await Promise.all(gs.map(async g => {
       const [mm, last] = await Promise.all([db.collection("groups").doc(g.id).collection("members").get().then(q => q.docs).catch(() => null), size(db.collection("groups").doc(g.id).collection("msgs").orderBy("at", "desc").limit(1))]);
       const boss = mm && mm.find(d => d.id === g.by), st = mm && mm.filter(d => d.id !== g.by);
       g.x = {mail: boss ? low(boss.data().email) : "", n: st ? st.length : null, on: (mm || []).filter(d => Date.now() - tms(d.data().lastSeen) < ONLINE).length,
-        jr: jr.filter(d => d.data().gid === g.id).length, sr: sr.filter(d => d.data().gid === g.id).length, last: last.length ? tms(last[0].data().at) : 0};
+        jr: jr.filter(d => d.data().gid === g.id).length, sr: sr.filter(d => d.data().gid === g.id).length, ex: exs ? exs.filter(d => d.data().groupId === g.id).length : null, last: last.length ? tms(last[0].data().at) : 0};
       g.x.tch = teachers.has(g.x.mail); g.x.own = OWNERS.includes(g.x.mail); }));
     if (run !== agN || !$("t-all")) return;
     ALL = gs.sort((a, b) => tms(b.at) - tms(a.at));
     const day = ms => ms ? new Date(ms).toLocaleDateString(ar() ? "ar-IQ" : "en-GB", {day: "numeric", month: "short", timeZone: "Asia/Baghdad"}) : "—", sum = k => ALL.reduce((a, g) => a + (g.x[k] || 0), 0);
-    const H = [["المجموعة", "Group"], ["الأستاذ", "Teacher"], ["الطلبة المنضمون", "Students joined"], ["طلبات الانضمام", "Join requests"], ["المحاكيات", "Simulators"], ["طلبات المحاكيات", "Simulator requests"], ["المتصلون الآن", "Online now"], ["آخر رسالة", "Last message"], ["تاريخ الإنشاء", "Created"]];
+    const H = [["المجموعة", "Group"], ["الأستاذ", "Teacher"], ["الطلبة المنضمون", "Students joined"], ["المحاكيات", "Simulators"], ["الامتحانات", "Exams"], ["آخر رسالة", "Last message"]];
     $("ag-n").textContent = `(${ALL.length})`;
     $("t-all").innerHTML = `<p class="note" style="margin:0 0 10px">🛡️ ${bi("تظهر لك وحدك.", "Only you see this.")} ${bi("مجموع الطلبة المنضمين:", "Students joined in total:")} <b>${sum("n")}</b></p>
       <div class="tg-row" style="margin-bottom:10px"><input class="tg-in" id="ag-q" type="search" placeholder="${ar() ? "ابحث باسم المجموعة أو الأستاذ" : "Search by group or teacher"}" aria-label="${ar() ? "بحث في المجاميع" : "Search groups"}"><button class="tbtn ghost" type="button" id="ag-r">🔄 ${bi("تحديث", "Refresh")}</button></div>
       <div class="ag-w"><table class="ag"><thead><tr>${H.map(h => `<th>${bi(...h)}</th>`).join("")}<th></th></tr></thead><tbody id="ag-b"></tbody></table></div>`;
     const num = (n, hot) => n === null ? "؟" : hot && n ? `<b class="ag-hot">${n}</b>` : `<b>${n}</b>`;
+    const sub = (n, a, e, hot) => n ? `<br><small>${hot ? `<b class="ag-hot">${n}</b>` : n} ${bi(a, e)}</small>` : "";   // shown only when there is any
     const draw = () => { const q = low($("ag-q").value), L = ALL.filter(g => !q || low([g.name, g.byName, g.x.mail].join(" ")).includes(q));
-      $("ag-b").innerHTML = L.map(g => { const c = [`<b>👥 ${esc(g.name)}</b>`,
-          `${esc(g.byName || "—")}${g.x.own || g.x.tch ? "" : ` <small>(${bi("طالب", "student")})</small>`}<br><small dir="ltr">${esc(g.x.mail)}</small>`,
-          num(g.x.n), num(g.x.jr, true), num((g.sims || []).length), num(g.x.sr, true), num(g.x.on), day(g.x.last), day(tms(g.at))];
+      $("ag-b").innerHTML = L.map(g => { const c = [`<b>👥 ${esc(g.name)}</b><br><small>${bi("أُنشئت", "Created")} ${day(tms(g.at))}</small>`,
+          `${esc(g.byName || "—")}${g.x.own || g.x.tch ? "" : ` <small>(${bi("طالب", "student")})</small>`}<br><small dir="ltr">${esc(g.x.mail).replace("@", "<wbr>@")}</small>`,
+          num(g.x.n) + sub(g.x.on, "متصل الآن", "online now") + sub(g.x.jr, "طلب انضمام", "join requests", true), num((g.sims || []).length) + sub(g.x.sr, "طلب معلّق", "pending requests", true), num(g.x.ex), day(g.x.last)];
         return `<tr>${c.map((v, i) => `<td><span class="ag-l">${bi(...H[i])}</span><span>${v}</span></td>`).join("")}<td><button class="tbtn" type="button" data-ag="${esc(g.id)}">${bi("دخول", "Open")}</button></td></tr>`; }).join("")
-        || `<tr><td colspan="10">${ALL.length ? bi("لا توجد نتيجة.", "No match.") : bi("لا توجد مجاميع بعد.", "No groups yet.")}</td></tr>`;
+        || `<tr><td colspan="7">${ALL.length ? bi("لا توجد نتيجة.", "No match.") : bi("لا توجد مجاميع بعد.", "No groups yet.")}</td></tr>`;
       $("ag-b").querySelectorAll("[data-ag]").forEach(b => b.onclick = () => open(b.dataset.ag, "stu")); };
     draw(); $("ag-q").oninput = draw; $("ag-r").onclick = () => { $("ag-r").disabled = true; allGroups(); };
   }
@@ -335,7 +336,7 @@
       <div role="status">${note || ""}</div>${mine ? `<div id="t-reqs"></div>` : ""}
       <div class="tg-tabs" role="tablist"><button type="button" role="tab" data-t="chat">💬 ${bi("المحادثة", "Chat")}</button><button type="button" role="tab" data-t="stu">🎓 ${bi("الطلاب", "Students")} <small id="t-on"></small></button><button type="button" role="tab" data-t="sim">🧪 ${bi("المحاكيات", "Simulators")} <small id="t-sc"></small></button>${exams ? `<button type="button" role="tab" data-t="exam">📝 ${bi("الامتحانات", "Exams")}</button>` : ""}</div>
       <section data-p="chat"><div id="t-msgs" style="height:min(60vh,520px);overflow:auto;border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px">…</div>
-        <form id="t-send" class="tg-row" style="margin-top:8px"><input class="tg-in" id="t-text" maxlength="1000" autocomplete="off" placeholder="${ar() ? "اكتب رسالة…" : "Write a message…"}"><button class="tbtn" type="submit">${bi("إرسال", "Send")}</button></form></section>
+        <form id="t-send" class="tg-row" style="margin-top:8px"><input class="tg-in" id="t-text" maxlength="1000" autocomplete="off" placeholder="${ar() ? "اكتب رسالة…" : "Write a message…"}"><button class="tbtn" type="submit">${bi("إرسال", "Send")}</button></form><p class="note" style="margin:8px 0 0;font-size:.85em">🛡️ ${bi("للعلم: يستطيع أعضاء المجموعة ومطور التطبيق قراءة هذه المحادثة.", "Please note: the group's members and the app's developer can read this chat.")}</p></section>
       <section data-p="stu"><div class="tg-step"${looking ? " hidden" : ""}><h3>➕ ${maker ? bi("إضافة طلاب جدد", "Add new students") : bi("دعوة زميل", "Invite a classmate")}</h3>
           <p class="note">${maker ? bi("«إضافة» تُدخل الطالب مباشرة أول ما يفتح التطبيق، و«دعوة» تترك له القبول أو الرفض.", "“Add” puts the student in when they next open the app; “Invite” lets them accept or decline.") : bi("تصل زميلك دعوة يقبلها أو يرفضها.", "Your classmate gets an invitation to accept or decline.")}</p>
           <div id="t-ppl"></div><div id="t-pm" role="status"></div></div>
