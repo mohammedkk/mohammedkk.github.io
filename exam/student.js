@@ -179,7 +179,8 @@ function waitRoom() {
     else if (S.ex.status === "ended") { $("w-wait").hidden = true; err("w-err", "انتهى الامتحان.", "The exam has ended."); }
   }));
 }
-const setEnd = () => { if (S.mode === "on" && S.ex.startAt) S.end = S.ex.startAt.toMillis() + (S.ex.dur + (S.extra || 0)) * 60000; };
+const setEnd = () => { if (S.mode === "on" && S.ex.startAt) S.end = S.ex.startAt.toMillis() + (S.ex.dur + (S.extra || 0)) * 60000;
+  if (S.ex && S.ex.qt && S.paper) { const own = (S.t0 || Date.now()) + (S.paper.reduce((t, q) => t + qSec(q), 0) + 120 + (S.extra || 0) * 60) * 1000; S.end = Math.max(S.end || 0, own); } };
 
 // ---------- offline ----------
 async function startOffline(cfg) {
@@ -250,16 +251,17 @@ $("b-start").onclick = async () => {
     const pack = await X.loadPack(bank);
     const qs = await X.decryptPack(pack, key);
     S.paper = [...X.pracItems(S.prac, seed), ...X.makePaper(qs, S.ex.n, seed, filter, S.pr)];
+    S.t0 = (LS.get("exam-t0-" + S.sid) || (LS.set("exam-t0-" + S.sid, Date.now()), Date.now()));
     if (S.mode === "on") {
       setEnd();
       const ref = S.db.collection("exams").doc(S.sid).collection("att").doc(S.user.uid);
       ref.update({ids: S.paper.map(q => q.id), started: firebase.firestore.FieldValue.serverTimestamp()}).catch(() => {});
       S.ref = ref;
-      S.unsub.push(ref.onSnapshot(d => { const a = d.data(); if (a && (a.extra || 0) !== (S.extra || 0)) { const more = (a.extra || 0) - (S.extra || 0); S.extra = a.extra || 0; setEnd(); if (more > 0 && !S.done) moreTime(more); } if (a && a.done && !S.done) { S.done = true; leaveExam(); finishedView(a); } }));
+      S.unsub.push(ref.onSnapshot(d => { const a = d.data(); if (a && S.ex.qt && typeof a.cur === "number") { if (a.cur > S.cur) { S.cur = a.cur; LS.set("exam-cur-" + S.sid, S.cur); if (!S.done) render(); } if (a.cur === S.cur && a.qAt && a.qAt.toMillis) { S.qAt = a.qAt.toMillis(); S.qAtCur = a.cur; } } if (a && (a.extra || 0) !== (S.extra || 0)) { const more = (a.extra || 0) - (S.extra || 0); S.extra = a.extra || 0; setEnd(); if (more > 0 && !S.done) moreTime(more); } if (a && a.done && !S.done) { S.done = true; leaveExam(); finishedView(a); } }));
     } else {
       const prev = LS.get("exam-off-" + S.sid);
       if (prev && prev.started && prev.name === S.name) { S.ans = prev.ans || {}; S.photo = prev.photo || null; S.exits = (prev.exits || 0) + 1; S.end = prev.end; }
-      else S.end = Date.now() + S.ex.dur * 60000;
+      else { S.end = Date.now() + S.ex.dur * 60000; setEnd(); }
       saveLocal({started: Date.now()});
     }
     enterExam();
@@ -353,15 +355,22 @@ function simBody(q, v, n) {
 }
 addEventListener("message", e => {
   if (e.origin !== location.origin || !e.data || !S.paper || S.done) return;
+  const fr = document.querySelector("iframe.simx"); if (!fr || e.source !== fr.contentWindow) return;
   const d = e.data, q = S.paper[S.cur];
   // the simulator lost focus: if nothing in the exam has it 2.5 s later, the student left the exam screen
   if (d.t === "mhk-sim-blur") { setTimeout(() => { if (!document.hasFocus() && !document.hidden && !S.done && !camAsk) exitEvent(); }, 2500); return; }
   if (d.t !== "mhk-sim" || !q || q.ty !== "sim" || q.id !== d.id) return;
   if (S.ans[q.id] !== undefined && S.ans[q.id] !== "") return;
   setAns(q, q.task.m === "dig" ? (typeof d.v === "string" && /^[01-]+$/.test(d.v) ? d.v : "x") : d.v == null || !isFinite(d.v) ? "x" : String(+(+d.v).toPrecision(4)));
-  if (S.cur < S.paper.length - 1) { S.cur++; LS.set("exam-cur-" + S.sid, S.cur); }
+  if (S.cur < S.paper.length - 1) { advance(); }
   render();
 });
+// moving to the next question: kept on the device and, online, in the attendance record with the server's time,
+// so a reload, cleared storage or another device cannot give a fresh clock or an earlier question
+function advance() {
+  S.cur++; LS.set("exam-cur-" + S.sid, S.cur);
+  if (S.mode === "on" && S.ref && S.ex && (S.ex.qt || S.ex.nb)) { S.qAt = null; S.qAtCur = S.cur; S.ref.update({cur: S.cur, qAt: firebase.firestore.FieldValue.serverTimestamp()}).catch(() => {}); }
+}
 function render() {
   const nb = !!(S.ex && (S.ex.nb || S.ex.qt)), curKey = "exam-cur-" + S.sid;
   if (nb) { S.cur = Math.max(S.cur, LS.get(curKey) || 0); LS.set(curKey, S.cur); }
@@ -401,7 +410,7 @@ $("x-next").onclick = () => {
     if ($("ph-btn") && S.prac && S.prac.photo && !S.photo) { quiet(() => alert(ar() ? "التقط صورة الدائرة أولاً: لن تستطيع الرجوع إلى هذا السؤال." : "Take the circuit photo first: you cannot come back to this question.")); return; }
     if ((v === undefined || v === null || v === "") && !quiet(() => confirm(ar() ? "تتجاوز هذا السؤال؟ لن تستطيع الرجوع إليه." : "Skip this question? You cannot come back to it."))) return;
   }
-  S.cur++; render();
+  advance(); render();
 };
 $("x-submit").onclick = () => {
   const left = S.paper.filter(q => S.ans[q.id] === undefined || S.ans[q.id] === "").length;
@@ -412,8 +421,9 @@ $("x-submit").onclick = () => {
 
 // per-question time (S.ex.qt seconds for theory, four times that for practical); the deadline of each question
 // is kept on the device so leaving and coming back does not give a fresh clock
-const qSec = q => (S.ex.qt || 0) * ((q.c === "p" || /^prac/.test(q.ty || "")) ? 4 : 1);
-const qEnd = () => { const k = "exam-qend-" + S.sid + "-" + S.cur; let e = LS.get(k); if (!e) { e = Date.now() + qSec(S.paper[S.cur]) * 1000; LS.set(k, e); } return e; };
+const qSec = q => (S.ex.qt || 0) * (((q.c || "p") === "p" || /^prac|^sim/.test(q.ty || "")) ? 4 : 1);
+const qEnd = () => { if (S.qAt && S.qAtCur === S.cur) return S.qAt + qSec(S.paper[S.cur]) * 1000;
+  const k = "exam-qend-" + S.sid + "-" + S.cur; let e = LS.get(k); if (!e) { e = Date.now() + qSec(S.paper[S.cur]) * 1000; LS.set(k, e); } return e; };
 function tick() {
   if (S.done) return;
   const left = (S.end - Date.now()) / 1000;
@@ -422,7 +432,7 @@ function tick() {
     $("x-timer").textContent = (ar() ? "هذا السؤال " : "This question ") + X.fmtTime(Math.max(0, ql)); $("x-timer").classList.toggle("low", ql < 10);
     if (ql <= 0) {
       if (S.cur >= S.paper.length - 1) return submit("time");
-      S.cur++; LS.set("exam-cur-" + S.sid, S.cur); render();
+      advance(); render();
       const t = document.createElement("p"); t.className = "msg xmore"; t.setAttribute("role", "status"); t.innerHTML = bi("⏱️ انتهى وقت السؤال السابق، فانتقلت إلى هذا السؤال.", "⏱️ Time for the last question ran out; you moved on."); $("x-body").prepend(t);
     }
     if (S.end && left <= 0) return submit("time");

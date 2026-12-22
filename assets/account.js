@@ -25,7 +25,9 @@ const nameOf = u => u.displayName || (u.email || "").split("@")[0];
 const NAG_FIRST = 10, NAG_EVERY = 10, NAG_HOLD = 3;
 const PATH = location.pathname;
 // a simulator opened by the smart exam inside its own page (exam mode) is gated by the exam sign-in, not this one
-const SIM = /^\/(vlab|sim)\//.test(PATH) && !(window.parent !== window && /[?&]exam=1/.test(location.search));
+const EXAM_FRAME = (() => { try { return window.parent !== window && /^\/vlab\/(fund|del003)\/$/.test(PATH) && /[?&]exam=1/.test(location.search) && /[?&]task=/.test(location.search)
+  && window.parent.location.origin === location.origin && /^\/exam\//.test(window.parent.location.pathname); } catch (e) { return false; } })();
+const SIM = /^\/(vlab|sim)\//.test(PATH) && !EXAM_FRAME;
 const NO_NAG = /^\/(login|account|admin|app)\.html$|^\/exam\//.test(PATH);
 const loginHref0 = () => "/login.html?next=" + encodeURIComponent(location.pathname + location.search + location.hash);
 function gateCss() {

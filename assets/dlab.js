@@ -461,7 +461,8 @@ function examMode(T) {
   body.dexam main{padding-top:6px}.xtask{position:sticky;top:0;z-index:20;background:#0f2633;color:#e6f3fb;border:1px solid #1f5068;border-radius:14px;padding:10px 12px;margin:0 0 8px;line-height:1.8}
   .xtask button{font:inherit;font-weight:700;min-height:40px;padding:0 16px;border-radius:10px;border:0;background:#1f7a4d;color:#fff;cursor:pointer}.xlock{position:fixed;inset:0;z-index:99;background:rgba(8,20,28,.82);color:#fff;display:grid;place-items:center;font-size:22px;text-align:center;padding:20px}`;
   document.head.appendChild(css); document.body.classList.add('dexam');
-  $('dl').insertAdjacentHTML('afterbegin', `<div class="xtask" dir="rtl"><b>📝 ${tx('مهمة الامتحان', 'Exam task')}:</b> ${xesc(T.ar)}
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  $('dl').insertAdjacentHTML('afterbegin', `<div class="xtask" dir="rtl"><b>📝 ${tx('مهمة الامتحان', 'Exam task')}:</b> ${xesc(T.ar).replace(/([A-Za-z0-9][A-Za-z0-9 .,+−\-×\/·'⊕()=<>Ωµ\[\]]*[A-Za-z0-9\])'Ωµ]|[A-Za-z0-9])/g, '<bdi dir="ltr">$1</bdi>')}
     <div style="margin-top:6px"><button type="button" id="xsend">✅ ${tx('تسليم الجواب', 'Submit the answer')}</button></div></div>`);
   addEventListener('blur', () => { try { parent.postMessage({t: 'mhk-sim-blur'}, location.origin); } catch (e) {} });
   const check = () => {
@@ -486,6 +487,7 @@ function examMode(T) {
 }
 document.addEventListener('DOMContentLoaded', () => {
   if (!$('dpanel')) return;
+  if (/[?&]exam=1/.test(location.search) && window.parent === window) { $('dl').innerHTML = `<p class="note" style="font-size:18px">${tx('هذه مهمة امتحان: تُؤدّى من شاشة الامتحان فقط.', 'This is an exam task: it is done from the exam screen only.')}</p>`; return; }
   S = init(); const d = store.get('mhk-dlab2', {}); E = EXPS.find(x => x.id === d.e) || EXPS[0]; rows = d.rows || []; if (d.tb) S.tb = d.tb;
   J = jacksFor(S); cords = (d.cords || []).filter(([a, b]) => jackXY(a) && jackXY(b));
   const qe = new URLSearchParams(location.search).get('e'); if (qe && EXPS.find(x => x.id === qe)) E = EXPS.find(x => x.id === qe);

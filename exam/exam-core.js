@@ -275,27 +275,28 @@ X.simSpec = (p, seed) => {
   const ids = Object.keys(X.SIMBOARD), R = id => X.SIMBOARD[id], nm = id => `${fmtOhm(R(id))} [${id}]`;
   const two = (ok) => { for (let t = 0; t < 200; t++) { const a = pick(ids), b = pick(ids); if (a !== b && ok(R(a), R(b))) return [a, b]; } return ["A13", "A15"]; };
   const V = [3, 4, 5, 6, 8, 9, 10, 12];
-  const kinds = X.shuffle(["R", "RS", "RP", "I", "VD", "IP"], r), out = [];
+  const kinds = X.shuffle(["R", "RS", "RP", "I", "VD", "IP"], r), out = []; let tries = 0;
   for (let i = 0; i < Math.min(12, p.sim.k); i++) {
     const kd = kinds[i % kinds.length]; let t;
     if (kd === "R") { const a = pick(ids.filter(id => R(id) >= 220)); t = {m: "ohm", u: "kΩ", a: R(a) / 1000,
-      ar: `قِس بالأوميتر مقاومة المقاومة ${nm(a)} من لوحة القطع، والدائرة غير موصولة بأي مصدر. اختر التدريج المناسب.`}; }
+      parts: [a], ar: `قِس بالأوميتر مقاومة المقاومة ${nm(a)} من لوحة القطع، والدائرة غير موصولة بأي مصدر. اختر التدريج المناسب.`}; }
     else if (kd === "RS") { const [a, b] = two((x, y) => x + y <= 60000 && x >= 220 && y >= 220); t = {m: "ohm", u: "kΩ", a: (R(a) + R(b)) / 1000,
-      ar: `صِل المقاومتين ${nm(a)} و${nm(b)} على التوالي، ثم قِس المقاومة الكلية بين طرفيهما البعيدين بالأوميتر.`}; }
+      parts: [a, b], ar: `صِل المقاومتين ${nm(a)} و${nm(b)} على التوالي، ثم قِس المقاومة الكلية بين طرفيهما البعيدين بالأوميتر.`}; }
     else if (kd === "RP") { const [a, b] = two((x, y) => x >= 470 && y >= 470); t = {m: "ohm", u: "kΩ", a: R(a) * R(b) / (R(a) + R(b)) / 1000,
-      ar: `صِل المقاومتين ${nm(a)} و${nm(b)} على التوازي، ثم قِس المقاومة المكافئة بالأوميتر.`}; }
+      parts: [a, b], ar: `صِل المقاومتين ${nm(a)} و${nm(b)} على التوازي، ثم قِس المقاومة المكافئة بالأوميتر.`}; }
     else if (kd === "I") { let v, a; for (let tt = 0; tt < 200; tt++) { v = pick(V); a = pick(ids); const i = v / R(a); if (i >= 4e-4 && i <= 1.8e-2 && R(a) >= 220) break; }
-      t = {m: "dca", u: "mA", a: v / R(a) * 1000, ar: `اضبط جهد المجهز 1 على ${v} V، وصِل المقاومة ${nm(a)} على طرفيه مع أميتر على التوالي، ثم شغّل الإخراج (OUTPUT) واقرأ التيار.`}; }
-    else if (kd === "VD") { const v = pick(V), [a, b] = two((x, y) => x >= 470 && y >= 470 && x <= 20000 && y <= 20000); t = {m: "dcv", u: "V", a: v * R(b) / (R(a) + R(b)),
+      t = {m: "dca", u: "mA", a: v / R(a) * 1000, v, parts: [a], ar: `اضبط جهد المجهز 1 على ${v} V، وصِل المقاومة ${nm(a)} على طرفيه مع أميتر على التوالي، ثم شغّل الإخراج (OUTPUT) واقرأ التيار.`}; }
+    else if (kd === "VD") { const v = pick(V), [a, b] = two((x, y) => x >= 470 && y >= 470 && x <= 20000 && y <= 20000); t = {m: "dcv", u: "V", a: v * R(b) / (R(a) + R(b)), v, parts: [a, b],
       ar: `اضبط جهد المجهز 1 على ${v} V، وصِل عليه المقاومتين ${nm(a)} ثم ${nm(b)} على التوالي، وقِس بالفولتميتر الجهد على طرفي ${nm(b)}.`}; }
-    else { let v, a, b; for (let tt = 0; tt < 200; tt++) { v = pick(V); [a, b] = two((x, y) => x >= 470 && y >= 470); const i = v / R(b); if (i >= 4e-4 && i <= 1.8e-2 && v / R(a) <= 1.8e-2) break; }
-      t = {m: "dca", u: "mA", a: v / R(b) * 1000, ar: `اضبط جهد المجهز 1 على ${v} V، وصِل عليه المقاومتين ${nm(a)} و${nm(b)} على التوازي، وقِس بالأميتر تيار فرع المقاومة ${nm(b)} وحده.`}; }
+    else { let v, a, b; for (let tt = 0; tt < 200; tt++) { v = pick(V); [a, b] = two((x, y) => x >= 470 && y >= 470); const i = v * (1 / R(a) + 1 / R(b)); if (i >= 2e-3 && i <= 1.8e-2) break; }
+      t = {m: "dca", u: "mA", a: v * (1 / R(a) + 1 / R(b)) * 1000, v, parts: [a, b], ar: `اضبط جهد المجهز 1 على ${v} V، وصِل عليه المقاومتين ${nm(a)} و${nm(b)} على التوازي، وقِس بالأميتر التيار الكلي الخارج من المجهز.`}; }
+    if (out.some(o => o.ar === t.ar) && tries++ < 60) { i--; continue; }   // never the same task twice in one paper
     out.push({id: "sim-" + (i + 1), kd, lab: "fund", ...t});
   }
   return out;
 };
-X.simItems = (p, seed) => X.simSpec(p, seed).map(t => ({id: t.id, ty: "sim", c: "p", d: 2, x: 0, task: {id: t.id, lab: t.lab, m: t.m, u: t.u, ar: t.ar, n: t.n, k: t.k}}));
-X.simKeys = (p, seed) => Object.fromEntries(X.simSpec(p, seed).map(t => [t.id, t.m === "dig" ? {id: t.id, ty: "txt", k: "bits", a: t.a, c: "p", t: "🖥️ على المحاكي: " + t.ar} : {id: t.id, ty: "num", a: +t.a.toFixed(4), tol: 5, u: t.u, c: "p", t: "🖥️ على المحاكي: " + t.ar}]));
+X.simItems = (p, seed) => X.simSpec(p, seed).map(t => ({id: t.id, ty: "sim", c: "p", d: 2, x: 0, task: {id: t.id, lab: t.lab, m: t.m, u: t.u, ar: t.ar, n: t.n, k: t.k, v: t.v, parts: t.parts}}));
+X.simKeys = (p, seed) => Object.fromEntries(X.simSpec(p, seed).map(t => [t.id, t.m === "dig" ? {id: t.id, ty: "txt", k: "bits", a: t.a, c: "p", t: "🖥️ على المحاكي: " + t.ar} : {id: t.id, ty: "num", a: +t.a.toFixed(4), tol: t.m === "dca" ? 7 : 5, u: t.u, c: "p", t: "🖥️ على المحاكي: " + t.ar}]));
 X.pracKey = (p, seed, photoOk) => { const sk = X.simKeys(p, seed), s = X.pracSpec(p, seed); if (!s) return sk;
   return {...sk, "prac-R": {id: "prac-R", ty: "num", a: s.rm, tol: s.tol}, "prac-X": {id: "prac-X", ty: "num", a: s.target, tol: s.tol, rejected: photoOk === false}}; };
 // circuit drawings (left-to-right, colours follow the text colour)

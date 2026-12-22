@@ -625,11 +625,24 @@ function examMode(T) {
   body.fexam main{padding-top:6px}.xtask{position:sticky;top:0;z-index:20;background:#0f2633;color:#e6f3fb;border:1px solid #1f5068;border-radius:14px;padding:10px 12px;margin:0 0 8px;line-height:1.8}
   .xtask button{font:inherit;font-weight:700;min-height:40px;padding:0 16px;border-radius:10px;border:0;background:#1f7a4d;color:#fff;cursor:pointer}.xlock{position:fixed;inset:0;z-index:99;background:rgba(8,20,28,.82);color:#fff;display:grid;place-items:center;font-size:22px;text-align:center;padding:20px}`;
   document.head.appendChild(css); document.body.classList.add('fexam');
-  const host = $('fl'); host.insertAdjacentHTML('afterbegin', `<div class="xtask" dir="rtl"><b>📝 ${tx('مهمة الامتحان', 'Exam task')}:</b> ${xesc(T.ar)}<br>
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  const host = $('fl'); host.insertAdjacentHTML('afterbegin', `<div class="xtask" dir="rtl"><b>📝 ${tx('مهمة الامتحان', 'Exam task')}:</b> ${xesc(T.ar).replace(/([A-Za-z0-9][A-Za-z0-9 .,+−\-×\/Ωµ\[\]]*[A-Za-z0-9\]Ωµ]|[A-Za-z0-9])/g, '<bdi dir="ltr">$1</bdi>')}<br>
     <small>${tx('المطلوب في الجواب', 'Answer read as')}: ${({ohm: tx('مقاومة', 'resistance'), dcv: tx('جهد مستمر', 'DC voltage'), dca: tx('تيار مستمر', 'DC current')})[T.m] || ''} (${xesc(T.u)}) · ${tx('تُقرأ القيمة من الملتيميتر المضبوط على هذا النوع من القياس.', 'The value is read from the multimeter set to this kind of measurement.')}</small>
     <div style="margin-top:6px"><button type="button" id="xsend">✅ ${tx('تسليم الجواب', 'Submit the answer')}</button></div></div>`);
   addEventListener('blur', () => { try { parent.postMessage({t: 'mhk-sim-blur'}, location.origin); } catch (e) {} });
   const U = String(T.u).normalize('NFKC'), conv = U === 'k\u03a9' ? 1e-3 : U === 'mA' ? 1e3 : 1;
+  // the circuit must be the task's: exactly the named board parts, each with both ends wired, the supply at the task's
+  // voltage (supply 2 unused), and no supply at all for a resistance task. Otherwise the answer is sent empty.
+  const fits = () => {
+    const used = new Set(), ends = {};
+    cords.forEach(c => c.forEach(id => { const b = id.split('.')[0]; if (BMAP[b]) { used.add(b); (ends[b] = ends[b] || new Set()).add(id); } }));
+    const need = new Set(T.parts || []);
+    if (need.size && (used.size !== need.size || [...need].some(b => !used.has(b) || ends[b].size < 2))) return false;
+    const sup = n => cords.some(c => c.some(id => id.startsWith('S' + n)));
+    if (sup(2)) return false;
+    if (T.v == null) return !sup(1);
+    return sup(1) && Math.abs(S.V1 - T.v) < 0.02;
+  };
   const readFor = () => {
     solveNow(0.01);
     for (const k of ['M1', 'M2']) {
@@ -638,21 +651,22 @@ function examMode(T) {
       if (T.m === 'dca' ? !(used('mA') || used('A')) : !used('V')) continue;
       if (r.ol || !isFinite(r.read) || (T.m === 'ohm' && r.live)) return null;
       const shown = parseFloat(VL.dmmText(r)); if (!isFinite(shown)) return null;
-      return Math.abs(shown / r.dial.k) * conv;          // the value as the display shows it, in the task's unit
+      return {v: Math.abs(shown / r.dial.k) * conv, ok: fits()};          // the value as the display shows it, in the task's unit
     }
     return null;
   };
   $('xsend').onclick = () => {
-    const v = readFor();
+    const rd = readFor(), v = rd ? rd.v : null;
     window.LABASK.yes(v == null ? tx('لا يقرأ أيّ ملتيميتر مضبوط على نوع القياس المطلوب قيمة صالحة الآن. تسليم المهمة دون قيمة؟', 'No multimeter set to the asked quantity shows a valid reading now. Submit without a value?')
       : tx(`ستُسلَّم القراءة ${+v.toPrecision(4)} ${T.u}، ولا يمكن تعديلها بعد التسليم. متابعة؟`, `The reading ${+v.toPrecision(4)} ${T.u} will be submitted and cannot be changed. Go on?`), () => {
-    try { parent.postMessage({t: 'mhk-sim', id: T.id, v}, location.origin); } catch (e) {}
+    try { parent.postMessage({t: 'mhk-sim', id: T.id, v: rd && rd.ok ? v : null}, location.origin); } catch (e) {}
     document.body.insertAdjacentHTML('beforeend', `<div class="xlock">🔒 ${tx('سُلِّم الجواب وقُفل المحاكي.', 'Answer submitted; the simulator is locked.')}</div>`);
     });
   };
 }
 document.addEventListener('DOMContentLoaded', () => {
   if (!$('fpanel')) return;
+  if (/[?&]exam=1/.test(location.search) && window.parent === window) { $('fl').innerHTML = `<p class="note" style="font-size:18px">${tx('هذه مهمة امتحان: تُؤدّى من شاشة الامتحان فقط.', 'This is an exam task: it is done from the exam screen only.')}</p>`; return; }
   // exam mode (الامتحان الأونلاين المدمج بالمحاكي): opened inside the exam page with ?exam=1&task=…
   const XQ = new URLSearchParams(location.search), XT = (() => { try { return XQ.get('exam') && window.parent !== window ? JSON.parse(decodeURIComponent(escape(atob(XQ.get('task') || '')))) : null; } catch (e) { return null; } })();
   const d = store.get('mhk-flab2', {}); E = EXPS.find(x => x.id === d.e) || EXPS[0]; rows = d.rows || []; if (d.S) Object.assign(S, d.S, {pwr1: 0, out1: 0, pwr2: 0, out2: 0, f1: 0, f2: 0, sw: {run: 0, t: 0, v0: 0}});
