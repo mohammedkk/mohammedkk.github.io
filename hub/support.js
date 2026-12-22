@@ -157,7 +157,7 @@
     field.addEventListener("input",read);
     // with a description, answer it; otherwise (or with no match) the steps for the chosen kind of problem
     const show=(useText=true)=>{read();const g=main.querySelector("#support-guide"),r=useText&&description.trim()?answer(description):[];
-      if(r.length){if(selected==="other"&&hasTopic(r[0].f.t)){selected=r[0].f.t;sel.value=selected;}g.innerHTML=answerHTML(description);}
+      if(r.length){if(hasTopic(r[0].f.t)){selected=r[0].f.t;sel.value=selected;}g.innerHTML=answerHTML(description);}
       else g.innerHTML=(useText&&description.trim()?'<p class="msg">لم أجد إجابة مطابقة لوصفك، فهذه خطوات عامة لهذا النوع. جرّب كلمات أوضح (مثل: شعبة، توثيق، محاكي، درجات، كلمة السر).</p>':'')+guide(selected);};
     sel.addEventListener("change",()=>show(false));
     form.addEventListener("submit",ev=>{ev.preventDefault();show();main.querySelector("#support-guide").scrollIntoView({block:"nearest",behavior:"auto"});});
