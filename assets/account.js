@@ -975,7 +975,7 @@ async function labScore(uid, email) {
     d.collection("labtime").doc(em).collection("labs").get().catch(() => null), d.collection("users").doc(uid).collection("progress").get().catch(() => null)]);
   const app = us.usageMin || 0, lab = lt ? lt.docs.reduce((a, x) => a + (x.data().total || 0), 0) / 60 : 0;
   const done = pg ? pg.docs.reduce((a, x) => a + Object.values((x.data() || {}).done || {}).filter(Boolean).length, 0) : 0;
-  const r = {app, lab: Math.round(lab), done, points: Math.round(app + lab + done * 30)};
+  const labM = Math.round(lab), r = {app, lab: labM, done, points: app + labM + done * 30};   // the rule checks points = app + lab + 30 × done exactly
   // the level score card for lists (developer, teachers): labtime/{email} = {uid, app, lab, done, points}
   const me = firebase.auth().currentUser;
   // written only when the score changed, and at most once in 10 minutes (the free plan counts every write)
