@@ -316,13 +316,13 @@ const EXPS = [
 ];
 
 const RAILS = {V: [...Array(8)].map((_, i) => 330 + i * 28).concat([...Array(8)].map((_, i) => 980 + i * 28)), G: [...Array(8)].map((_, i) => 300 + i * 28).concat([...Array(8)].map((_, i) => 980 + i * 28))};
-const nearRail = (k, x) => k + RAILS[k].reduce((bi, v, i, a) => (Math.abs(v - x) < Math.abs(a[bi] - x) ? i : bi), 0);
 EXPS.forEach(e => {
   const blks = [...new Set(e.w.flat().map(j => (/^(\w+)\.\d+$/.exec(j) || [])[1]).filter(Boolean))], tb = Object.assign({tb14: '7410', tb16: '74153'}, e.setup || {});
-  const pw = [];
+  const pw = [], taken = new Set(e.w.flat());
+  const freeRail = (k, x) => { const order = RAILS[k].map((v, i) => [Math.abs(v - x), i]).sort((a, c) => a[0] - c[0]); const hit = order.find(([, i]) => !taken.has(k + i)) || order[0]; taken.add(k + hit[1]); return k + hit[1]; };
   blks.forEach(id => { const b = BLOCKS.find(x => x.id === id), ic = b && ICS[b.chip || tb[id]]; if (!ic) return;
     const pin = p => { const half = ic.pins / 2, k = p <= half ? p - 1 : ic.pins - p; return b.x + k * PITCH; };
-    pw.push([nearRail('V', pin(ic.vcc)), `${id}.${ic.vcc}`], [nearRail('G', pin(ic.gnd)), `${id}.${ic.gnd}`]); });
+    pw.push([freeRail('V', pin(ic.vcc)), `${id}.${ic.vcc}`], [freeRail('G', pin(ic.gnd)), `${id}.${ic.gnd}`]); });
   e.pw = pw.length; e.w = pw.concat(e.w.filter(([a, c]) => !pw.some(([x, y]) => (x === a && y === c) || (x === c && y === a))));
 });
 
@@ -331,7 +331,12 @@ let S, E, cords = [], pick = null, selCord = -1, rows = [], R = null, last = 0, 
 const init = () => ({power: 0, sw: Array(12).fill(0), ck: CLKS.map(() => 0), t: 0, p1: 0, p2: 0, tb: {tb14: '7410', tb16: '74153'}, out: {}});
 const save = () => window.__mhkExam ? 0 : store.set('mhk-dlab2', {cords, e: E.id, rows, tb: S.tb});
 const jackXY = id => J.find(j => j.id === id);
-const lab = id => { const j = jackXY(id); if (!j) return id; if (j.blk) { const b = BLOCKS.find(x => x.id === j.blk); return `${b.title.split(' ')[0]} ${j.lab}`; } return j.n || j.lab || id; };
+const BNAME = {jk1: 'J-K 1', jk2: 'J-K 2', not1: 'NOT 1', not2: 'NOT 2', d: 'D-FF', add: '7483', cmp: '7485', dec: '7442', enc: '74147', tb14: 'TEST-14', tb16: 'TEST-16', and: 'AND', or: 'OR', nand: 'NAND', nor: 'NOR', xor: 'XOR'};
+const lab = id => { const j = jackXY(id); if (!j) return id;
+  if (j.blk) { const b = BLOCKS.find(x => x.id === j.blk), ic = ICS[b.chip || S.tb[b.id]], sup = ic && (j.pin === ic.vcc ? 'VCC' : j.pin === ic.gnd ? 'GND' : '');
+    return `${BNAME[b.id] || b.title.split(' ')[0]} ${!b.chip ? `pin ${j.pin}${sup ? ` (${sup})` : ''}` : j.lab}`; }
+  return j.n === 'VCC' ? '+5 V' : j.n === 'GND' ? 'GND' : j.lab || id; };
+const chipName = b => { const c = b.chip || S.tb[b.id]; return !b.chip ? tx(`${c} (لوحة الاختبار ${b.id.slice(2)})`, `${c} (${b.id.slice(2)}-pin test board)`) : /^(not|jk)\d$/.test(b.id) ? `${c} (${BNAME[b.id]})` : c; };
 function autoCords(pairs) { return pairs.map(p => p.slice()); }
 function cordPath(a, b) { const A = jackXY(a), B = jackXY(b); if (!A || !B) return ''; const sag = 40 + Math.hypot(A.x - B.x, A.y - B.y) * .18; return `M${A.x} ${A.y} C ${A.x} ${A.y + sag}, ${B.x} ${B.y + sag}, ${B.x} ${B.y}`; }
 const CC = ['#d62f2f', '#1b1b1b', '#e6b400', '#2563eb', '#16a37a', '#8e44ad'];
@@ -395,22 +400,25 @@ function draw() {
   s += cords.map(([a, b], k) => [a, b].map(id => { const q = jackXY(id); return q ? `<circle cx="${q.x}" cy="${q.y}" r="7" fill="${CC[k % 6]}" stroke="#000" stroke-width="1.5" pointer-events="none"/>` : ''; }).join('')).join('');
   s += `<text x="994" y="1345" font-size="28" font-weight="700" text-anchor="middle" fill="#cfe9ff" stroke="#06131c" stroke-width="6" paint-order="stroke">Designed by Mohammed Hamzah Khudhur</text>`;
   $('dpanel').innerHTML = s;
-  const f = nets(J, cords), ok = E.w.map(([a, b]) => f(a) === f(b));
+  const f = nets(J, cords), shortNow = f('VCC') === f('GND'), ok = E.w.map(([a, b], k) => f(a) === f(b) && !(shortNow && k < (E.pw || 0)));
   $('dchk').innerHTML = E.w.map(([a, b], k) => `<li class="${ok[k] ? 'ok' : ''}">${ok[k] ? '✅' : '⬜'} <b dir="ltr">${lab(a)} ↔ ${lab(b)}</b></li>`).join('');
   $('dprog').textContent = `${ok.filter(Boolean).length}/${ok.length}`;
   const st = [];
   if (!S.power) st.push(tx('شغّل POWER لتعمل اللوحة. غيّر الأسلاك والقدرة مطفأة.', 'Switch POWER on to run the board. Change cords with the power off.'));
-  { const f2 = nets(J, cords), bad = [];
-    if (f2('VCC') === f2('GND')) st.push('⛔ ' + tx('قصر: +5 V موصول بالأرضي مباشرة. افصل هذا السلك.', 'Short: +5 V is patched straight to ground. Remove that cord.'));
-    BLOCKS.forEach(b => { const chip = b.chip || S.tb[b.id], ic = ICS[chip]; if (!ic || !cords.some(c => c.some(x => x.startsWith(b.id + '.') && +x.split('.')[1] !== ic.vcc && +x.split('.')[1] !== ic.gnd))) return;
-      const v = f2(b.id + '.' + ic.vcc) === f2('VCC'), g0 = f2(b.id + '.' + ic.gnd) === f2('GND');
-      if (!v || !g0) bad.push(tx(`${chip}: ${!v ? `الطرف ${ic.vcc} (VCC) بـ +5 V` : ''}${!v && !g0 ? ' و' : ''}${!g0 ? `الطرف ${ic.gnd} (GND) بالأرضي` : ''}`, `${chip}: ${!v ? `pin ${ic.vcc} (VCC) to +5 V` : ''}${!v && !g0 ? ' and ' : ''}${!g0 ? `pin ${ic.gnd} (GND) to ground` : ''}`)); });
-    if (bad.length) st.push('⚠️ ' + tx('شرائح بلا تغذية لا تعمل حتى توصلها: ', 'Unpowered chips do nothing until you patch them: ') + bad.join(tx('، ', '; '))); }
-  if (R && R.clash) st.push('⚠️ ' + tx('مخرجان موصولان معاً بقيمتين مختلفتين (تعارض).', 'Two outputs with different levels are tied together (clash).'));
+  { const f2 = nets(J, cords), bad = [], rev = [], P5 = '<bdi dir="ltr">+5 V</bdi>';
+    if (E.setup) Object.entries(E.setup).forEach(([id, c]) => { if (S.tb[id] !== c) st.push('⚠️ ' + tx(`هذه التجربة تحتاج ${c} في لوحة الاختبار ذات ${id.slice(2)} طرفاً، والموجود الآن ${S.tb[id]}. أطفئ POWER واضغط اسم الشريحة لتغييرها.`, `This experiment needs a ${c} in the ${id.slice(2)}-pin test board; it now holds a ${S.tb[id]}. Switch POWER off and tap the chip name to change it.`)); });
+    if (f2('VCC') === f2('GND')) st.push('⛔ ' + tx(`قصر: ${P5} والأرضي صارا موصولين معاً (مباشرةً أو عبر طرف شريحة). افصل السلك الذي ربطهما.`, `Short: ${P5} and ground are joined (directly or through a chip pin). Remove the cord that joins them.`));
+    else BLOCKS.forEach(b => { const chip = b.chip || S.tb[b.id], ic = ICS[chip]; if (!ic || !cords.some(c => c.some(x => x.startsWith(b.id + '.')))) return;
+      const pv = f2(b.id + '.' + ic.vcc), pg = f2(b.id + '.' + ic.gnd), v = pv === f2('VCC'), g0 = pg === f2('GND'), nm = chipName(b);
+      if (pv === f2('GND') || pg === f2('VCC')) rev.push(tx(`${nm}: الطرف ${ic.vcc} (VCC) إلى ${P5} والطرف ${ic.gnd} (GND) إلى الأرضي`, `${nm}: pin ${ic.vcc} (VCC) goes to ${P5} and pin ${ic.gnd} (GND) to ground`));
+      else if (!v || !g0) bad.push(tx(`${nm} – ${!v ? `الطرف ${ic.vcc} (VCC) بـ ${P5}` : ''}${!v && !g0 ? ' و' : ''}${!g0 ? `الطرف ${ic.gnd} (GND) بالأرضي` : ''}`, `${nm} – ${!v ? `pin ${ic.vcc} (VCC) to ${P5}` : ''}${!v && !g0 ? ' and ' : ''}${!g0 ? `pin ${ic.gnd} (GND) to ground` : ''}`)); });
+    if (rev.length) st.push('⛔ ' + tx('قطبية التغذية معكوسة. في المختبر هذا يُتلف الشريحة. الصحيح: ', 'Reversed supply. On the real board this ruins the chip. Correct: ') + rev.join(tx('، ', '; ')));
+    if (bad.length) st.push('⚠️ ' + tx('هذه الشرائح بلا تغذية فلا تعمل. صِل: ', 'No supply on these chips, so they do nothing. Patch: ') + bad.join(tx('، ', '; '))); }
+  if (R && R.clash && !R.short) st.push('⚠️ ' + tx('مخرجان موصولان معاً بقيمتين مختلفتين (تعارض).', 'Two outputs with different levels are tied together (clash).'));
   if (R && R.osc) st.push('⚠️ ' + tx('الدائرة تتذبذب ولا تستقر.', 'The circuit oscillates and does not settle.'));
   if (S.power) st.push(`<span dir="ltr">${E.ins.map(i => `${i}=${S.sw[+i.slice(1) - 1]}`).join(' ')} → ${E.outs.map(o => `${o}=${R ? R.val(o) ?? '·' : '·'}`).join(' ')}</span>`);
   if (window.__mhkExam) st.splice(S.power ? 0 : 1);   // exam: no wiring or chip-supply hints
-  $('dstat').innerHTML = st.map(x => `<span class="chip">${x}</span>`).join('');
+  $('dstat').innerHTML = st.map(x => `<span class="chip${/^(⛔|⚠️)/.test(x) ? ' bad' : ''}">${x}</span>`).join('');
 }
 function table() {
   const h = `<thead><tr><th>#</th>${E.ins.map(i => `<th>${i}</th>`).join('')}${E.outs.map(o => `<th>${o}</th>`).join('')}${E.fx ? `<th>${tx('النظري', 'Theory')}</th>` : ''}</tr></thead>`;
@@ -421,7 +429,7 @@ function record() {
   if (!S.power || !R) return;
   const i = E.ins.map(x => S.sw[+x.slice(1) - 1]), o = E.outs.map(x => (R.val(x) === 1 ? 1 : 0)), th = E.fx ? E.fx(i) : null;
   rows.push({e: E.id, i, o, th, ok: th ? th.every((v, k) => v === o[k]) : true}); save(); table();
-  { const f = nets(J, cords), n = E.ins.length; window.dispatchEvent(new CustomEvent('lab-rec', {detail: {e: E.id, key: i.join('') + (E.fx ? '' : '/' + rows.length), wired: E.w.every(([a, b]) => f(a) === f(b)), ok: rows[rows.length - 1].ok, need: E.fx ? (n > 4 ? 8 : 1 << n) : 4}})); }
+  { const f = nets(J, cords), n = E.ins.length; window.dispatchEvent(new CustomEvent('lab-rec', {detail: {e: E.id, key: i.join('') + (E.fx ? '' : '/' + rows.length), wired: f('VCC') !== f('GND') && E.w.every(([a, b]) => f(a) === f(b)), ok: rows[rows.length - 1].ok, need: E.fx ? (n > 4 ? 8 : 1 << n) : 4}})); }
   if (window.XLABR && !bulk) { const n = rows.filter(r => r.e === E.id).length; window.XLABR.onRecord(n); }
 }
 function renderAll() {
@@ -488,7 +496,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (t.closest('.pwr')) { S.power = S.power ? 0 : 1; snd(S.power ? 'pwrOn' : 'pwrOff'); if (!S.power) { Object.keys(FFST).forEach(k => delete FFST[k]); S.out = {}; } return; }
     const sw = t.closest('.sw'); if (sw) { S.sw[+sw.dataset.s] ^= 1; snd(S.sw[+sw.dataset.s] ? 'sw1' : 'sw0'); return; }
     const pb = t.closest('.pbtn'); if (pb) { const k = pb.dataset.p; S[k] = 1; snd('btnDn'); const up = () => { S[k] = 0; snd('btnUp'); window.removeEventListener('pointerup', up); }; window.addEventListener('pointerup', up); return; }
-    const tb = t.closest('.tbsel'); if (tb) { if (S.power) return warn(); const L2 = TB[tb.dataset.tb], i = L2.indexOf(S.tb[tb.dataset.tb]); S.tb[tb.dataset.tb] = L2[(i + 1) % L2.length]; snd('chip'); delete FFST[tb.dataset.tb]; J = jacksFor(S); cords = cords.filter(([a, b]) => jackXY(a) && jackXY(b)); save(); draw(); return; }
+    const tb = t.closest('.tbsel'); if (tb) { if (S.power) return warn(); const L2 = TB[tb.dataset.tb], i = L2.indexOf(S.tb[tb.dataset.tb]), was = ICS[S.tb[tb.dataset.tb]]; S.tb[tb.dataset.tb] = L2[(i + 1) % L2.length];
+      // the old chip's supply cords would land on the new chip's inputs: they come off with the chip
+      if (was) { const old = [`${tb.dataset.tb}.${was.vcc}`, `${tb.dataset.tb}.${was.gnd}`]; cords = cords.filter(c => !c.some(x => old.includes(x))); } snd('chip'); delete FFST[tb.dataset.tb]; J = jacksFor(S); cords = cords.filter(([a, b]) => jackXY(a) && jackXY(b)); save(); draw(); return; }
     const cd = t.closest('.dcord'); if (cd) { selCord = +cd.dataset.k; pick = null; $('ddel').hidden = false; return; }
     const j = t.closest('.dj'); if (!j) { pick = null; selCord = -1; $('ddel').hidden = true; return; }
     if (S.power) return warn();
@@ -542,8 +552,7 @@ function logicOf(E) {
   [...used].filter(j => !pinOf(j)).sort((a, c) => a.localeCompare(c, 'en', {numeric: true})).forEach(j => {
     const k = net(j); if (seen[j]) return; seen[j] = 1;
     if (isOut(j)) outs.push({net: k, label: j === 'PRB' ? 'PROBE' : j});
-    else if (/^V\d+$/.test(j)) ins.push({net: k, label: '1 (VCC)'});
-    else if (/^G\d+$/.test(j)) ins.push({net: k, label: '0 (GND)'});
+    else if (/^[VG]\d+$/.test(j)) { const c = j[0] === 'V' ? '1 (VCC)' : '0 (GND)'; if (!ins.some(x => x.label === c && x.net === k)) ins.push({net: k, label: c}); }
     else if (!/^(VCC|GND)$/.test(j)) ins.push({net: k, label: j});
   });
   // a net driven only by VCC/GND shows as a constant input
@@ -557,9 +566,9 @@ let bulk = false;
 if (window.XLABR) window.XLABR.use({
   id: 'del003', eid: () => E.id, idx: () => EXPS.indexOf(E) + 1, title: () => E.t,
   aim: () => [`التحقق عملياً من عمل «${E.t[0]}» على جهاز التدريب DEL 003، وبناء جدول الصدق ومقارنته بالجدول النظري.`, `Check "${E.t[1]}" on the DEL 003 trainer, build its truth table and compare it with the theoretical table.`],
-  theory: () => [`${E.note[0]} المستوى المنطقي 1 في TTL يعني جهداً قرب 5 V، و0 يعني جهداً قرب 0 V، والمدخل غير الموصول يُقرأ 1.`, `${E.note[1]} In TTL a logic 1 is near 5 V and a 0 near 0 V; an unconnected input reads 1.`],
-  steps: () => [['أطفئ POWER واختر الشرائح المطلوبة على لوحة الاختبار إن وجدت.', 'Switch POWER off and fit the chips the experiment needs on the test board.']]
-    .concat(E.w.map(([a, b]) => [`وصّل ${lab(a)} ← ${lab(b)}`, `Connect ${lab(a)} → ${lab(b)}`]))
+  theory: () => [`${E.note[0]} المستوى المنطقي 1 في TTL يعني جهداً قرب 5 V، و0 يعني جهداً قرب 0 V، والمدخل غير الموصول يُقرأ 1. ولا تعمل أي شريحة حتى يوصل طرف VCC فيها بـ +5 V وطرف GND بالأرضي.`, `${E.note[1]} In TTL a logic 1 is near 5 V and a 0 near 0 V; an unconnected input reads 1. No chip works until its VCC pin is patched to +5 V and its GND pin to ground.`],
+  steps: () => [E.setup ? [`أطفئ POWER وضع ${Object.entries(E.setup).map(([id, c]) => `${c} في لوحة الاختبار ذات ${id.slice(2)} طرفاً`).join(' و')}.`, `Switch POWER off and fit ${Object.entries(E.setup).map(([id, c]) => `a ${c} in the ${id.slice(2)}-pin test board`).join(' and ')}.`] : ['أطفئ POWER قبل التوصيل.', 'Switch POWER off before wiring.']]
+    .concat(E.w.map(([a, b], k) => k < (E.pw || 0) ? [`صِل تغذية الشريحة: ${lab(a)} ← ${lab(b)}`, `Supply the chip: ${lab(a)} → ${lab(b)}`] : [`وصّل ${lab(a)} ← ${lab(b)}`, `Connect ${lab(a)} → ${lab(b)}`]))
     .concat([['شغّل POWER.', 'Switch POWER on.'], E.ins.length ? [`غيّر المفاتيح ${E.ins.join('، ')} لكل التركيبات، وسجّل حالة المخارج ${E.outs.join('، ')} بعد كل تغيير (أو اضغط «كل الحالات»).`, `Set switches ${E.ins.join(', ')} through every combination and record outputs ${E.outs.join(', ')} each time (or press All combinations).`] : ['راقب المخارج مع نبضات الساعة وسجّل الحالات.', 'Watch the outputs with the clock and record the states.'], ['قارن الجدول العملي بالنظري.', 'Compare the measured table with theory.']]),
   conn: () => E.w.map(([a, b]) => `${lab(a)} ↔ ${lab(b)}`),
   circuit: () => logicOf(E),

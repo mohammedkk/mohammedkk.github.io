@@ -1,5 +1,5 @@
 /* Virtual lab: TTL logic layer for the Digital Techniques lab (DEL 003 trainer).
-   A chip works only when its VCC and GND pins are patched to the supply (dlab.js checks it). An unconnected TTL input reads as 1.
+   In the DEL 003 trainer (dlab.js) a chip works only when its VCC and GND are patched; solve() below, for the simplified general board, takes chips as supplied. An unconnected TTL input reads as 1.
    Pure functions, no DOM: runs in the browser (after vlab-engine.js) and in node tests. */
 (function (root) {
 const E = (typeof module !== 'undefined') ? require('./vlab-engine.js') : root.VLAB;
