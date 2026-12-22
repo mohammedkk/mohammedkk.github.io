@@ -164,7 +164,8 @@ service cloud.firestore {
           || (d.via == 'sms' && d.status == 'ok' && request.auth.token.get('phone_number', '') == d.phone));
     }
     match /phones/{uid} {
-      allow read: if active() && (request.auth.uid == uid || admin());
+      // the owner of the same confirmed email reads it too, so an account made again keeps its phone check
+      allow read: if active() && (request.auth.uid == uid || admin() || (verified() && resource.data.email == request.auth.token.email));
       allow create, update: if active() && notBlocked() && request.auth.uid == uid && phoneOk(request.resource.data);
       allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'okAt'])
         && request.resource.data.status in ['ok', 'no'] && request.resource.data.okAt == request.time;

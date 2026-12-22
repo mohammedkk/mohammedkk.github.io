@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {test,before,after} from 'node:test';
 import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
-import {doc,getDoc,setDoc,updateDoc,deleteDoc,writeBatch,serverTimestamp,deleteField,Timestamp} from 'firebase/firestore';
+import {doc,getDoc,setDoc,updateDoc,deleteDoc,writeBatch,serverTimestamp,deleteField,Timestamp,collection,query,where,limit,getDocs} from 'firebase/firestore';
 
 const examRules=readFileSync('firestore.exam.rules','utf8');
 const siteRules=readFileSync('firestore.rules','utf8');
@@ -177,4 +177,20 @@ test('Exam: students cannot grant teacher status, read answer bank, or write the
   await assertSucceeds(getDoc(doc(st,'examResults/learner/r/testA')));
   await assertFails(updateDoc(doc(st,'examResults/learner/r/testA'),{mark:10}));
   await assertFails(getDoc(doc(dbFor(exam,'other'),'examResults/learner/r/testA')));
+});
+
+test('Site: an accepted phone check follows the confirmed email to an account made again, and nobody else',async()=>{
+  const em='again@example.test',ok={phone:'+9647800000001',via:'wa',status:'ok',code:'123456',name:'S',email:em,at:Timestamp.now(),okAt:Timestamp.now()};
+  await site.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'phones/oldid'),ok));
+  const mine=(db,e)=>getDocs(query(collection(db,'phones'),where('email','==',e),limit(5)));
+  const back=dbFor(site,'newid',em);
+  const got=await assertSucceeds(mine(back,em));
+  if(got.size!==1)throw new Error('record not found by email');
+  await assertSucceeds(getDoc(doc(back,'phones/newid')));
+  await assertFails(mine(dbFor(site,'stranger'),em));
+  await assertFails(getDoc(doc(dbFor(site,'stranger'),'phones/oldid')));
+  await assertFails(getDocs(collection(back,'phones')));
+  await assertFails(updateDoc(doc(back,'phones/oldid'),{phone:'+9647800000002'}));
+  const unconfirmed=site.authenticatedContext('fake',{...identity('fake',em),email_verified:false}).firestore();
+  await assertFails(mine(unconfirmed,em));
 });
