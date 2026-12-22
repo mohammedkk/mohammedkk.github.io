@@ -103,7 +103,7 @@ const UI = { tr: null, tool: 'ch1', cordFrom: null, probes: [null, null], cords:
 let DEPTH = 0;
 function trSig(trId, pid) {
   const tr = T[trId]; if (!tr) return ZERO;
-  if (UI.pow[trId] === false) return ZERO;          // trainer switched off
+  if (UI.pow[trId] !== true) return ZERO;           // trainer off until the student switches it on
   if (DEPTH > 8) return ZERO;                       // a cord loop (output fed back to its own input) gives no signal
   DEPTH++;
   try { return tr.sig(pid) || ZERO; } catch (e) { console.error(e); return ZERO; } finally { DEPTH--; }
@@ -329,7 +329,7 @@ function autoScope() {
 }
 /* ---------- ST2201 DSB/SSB AM transmitter & ST2202 receiver ---------- */
 S.st2201 = { aFreq: 1000, aAmp: 0.75, src: 'INT', mode: 'DSB', bal1: 1, bal2: 0.3, gain: 1, txo: 'SKT', spk: 'OFF' };
-S.st2202 = { cable: true, rxin: 'SKT', tuned: 'INT', dial: 0.42, rf: 0.6, agc: 'IN', det: 'DIODE', bfo: 'OFF', bfoT: 0.5, r45: 0.3, vol: 0.5, out: 'SPK', station: true };
+S.st2202 = { cable: false, rxin: 'SKT', tuned: 'INT', dial: 0.42, rf: 0.6, agc: 'IN', det: 'DIODE', bfo: 'OFF', bfoT: 0.5, r45: 0.3, vol: 0.5, out: 'SPK', station: true };
 const F2 = 453e3;                                   // balanced-modulator carrier (panel: 455 kHz, measured about 453 kHz)
 function txAudioComps() {
   const s = S.st2201, A = s.aAmp;
@@ -1553,7 +1553,7 @@ function fitChannels(o) {
   }
 }
 /* ----- power switch & sounds ----- */
-const isOn = id => UI.pow[id] !== false;
+const isOn = id => UI.pow[id] === true;            // every trainer starts switched off
 function renderPowBtns() {
   const b = $('#clPow'), on = isOn(UI.tr); if (!b) return;
   b.innerHTML = on ? `⏻ ${L('مشغّل', 'ON')}` : `⏻ ${L('مطفأ', 'OFF')}`; b.classList.toggle('off', !on);

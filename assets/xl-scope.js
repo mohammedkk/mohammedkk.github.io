@@ -86,11 +86,15 @@ function nodeWave(S, N, ch) {   // returns {w (periodic) | null, hum}
   const nodes = ['FG.o', 'FG2.o', 'CAL', 'A.out', 'A.in', 'B.out', 'B.in', 'C.out', 'C.in', 'D.vr', 'D.vc', 'D.in', 'E.out', 'E.in'];
   const hit = nodes.find(n => N.same(n, probe));
   if (!hit) return null;
+  // the probe's ground clip must be on a ground (a generator's ⏚ or the board ground), or the reading means nothing
+  if (!['FG.g', 'FG2.g', 'GND.a'].some(g => N.same(probe + '.g', g))) return null;
   if (hit === 'FG.o') return {p: periodic(S, 'fg', 'fg', 'src')};
   if (hit === 'FG2.o') return {p: periodic(S, 'fg2', 'fg2', 'src')};
   if (hit === 'CAL') return {p: periodic(S, 'cal', 'cal', 'cal'), cal: 1};
   const c = hit[0], feed = N.same(c + '.in', 'FG.o') ? 'fg' : N.same(c + '.in', 'FG2.o') ? 'fg2' : null;
   if (!feed) return null;
+  // the board circuit needs a return path: its ground joined to that generator's ground (directly, or through an earthed probe clip)
+  if (!['FG' + (feed === 'fg2' ? '2' : '') + '.g', 'CH1.g', 'CH2.g'].some(g => N.same('GND.a', g))) return null;
   if (hit.endsWith('.in')) return {p: periodic(S, feed, feed, 'src')};
   const pw = periodic(S, feed + c, feed, c);
   if (hit === 'D.vc') return {p: {Tp: pw.Tp, M: pw.M, y: pw.yc, f: pw.f}};
@@ -270,6 +274,9 @@ function chips(S, R) {
   const c = [];
   const z = R.n1, w = R.n2;
   c.push(z ? {t: [`CH1 متصل: ${fmtF(z.p.f)}`, `CH1 connected: ${fmtF(z.p.f)}`], ok: 1} : {t: ['CH1 غير متصل بإشارة (يلتقط ضجيج 50 Hz)', 'CH1 has no signal (picks up 50 Hz hum)']});
+  const Ng = nets(S.cords.concat(GB)), clipOff = ch => Ng.same('CH' + ch, 'CH' + ch) && S.cords.some(c => c.includes('CH' + ch)) && !['FG.g', 'FG2.g', 'GND.a'].some(g => Ng.same('CH' + ch + '.g', g));
+  [1, 2].forEach(ch => { if (clipOff(ch)) c.push({t: [`ملقط أرضي CH${ch} غير موصول بأرضي: صِله بأرضي المولد أو أرضي اللوحة.`, `CH${ch} ground clip is not on a ground: clip it to the generator or board ground.`], bad: 1}); });
+  if (S.cords.some(c => /^[A-E]\.in$/.test(c[0]) || /^[A-E]\.in$/.test(c[1])) && !['FG.g', 'FG2.g', 'CH1.g', 'CH2.g'].some(g => Ng.same('GND.a', g))) c.push({t: ['أرضي اللوحة غير موصول بأرضي المولد: لا يوجد مسار عودة، فالدائرة لا تعمل.', 'The board ground is not joined to the generator ground: no return path, so the circuit does not work.'], bad: 1});
   c.push(w ? {t: [`CH2 متصل: ${fmtF(w.p.f)}`, `CH2 connected: ${fmtF(w.p.f)}`], ok: 1} : {t: ['CH2 غير متصل', 'CH2 not connected']});
   if (S.c1.px !== S.c1.pr) c.push({t: ['CH1: إعداد المجس في الجهاز لا يطابق مفتاح المجس، القراءة خاطئة ×10', 'CH1: scope probe setting does not match the probe switch, readings off ×10'], bad: 1});
   if (S.c2.px !== S.c2.pr) c.push({t: ['CH2: إعداد المجس لا يطابق مفتاح المجس', 'CH2: probe setting does not match the probe switch'], bad: 1});
@@ -378,7 +385,7 @@ const EXPS = [
     ['استعمال وضع XY لمقارنة ترددين وقياس النسبة بينهما.', 'Use XY mode to compare two frequencies and measure their ratio.'],
     ['المولد 1 على CH1 (المحور X) والمولد 2 على CH2 (المحور Y). نسبة التردد fy/fx = عدد نقاط التماس الأفقية ÷ عدد نقاط التماس العمودية. 1:1 يعطي قطعاً ناقصاً، 1:2 يعطي شكل 8 أو قطعاً مكافئاً.', 'Generator 1 on CH1 (X axis), generator 2 on CH2 (Y axis). fy/fx = horizontal tangent points ÷ vertical tangent points. 1:1 gives an ellipse, 1:2 a figure eight or parabola.'],
     W('FG.o>CH1 FG2.o>CH2 CH1.g>FG.g CH2.g>FG2.g'), [FON({'fg.wave': 'sin', 'fg.fm': 1, 'fg.dec': 2, 'fg.amp': 6}), set(['شغّل المولد 2 على 100 Hz', 'Generator 2 on 100 Hz'], {'fg2.on': true, 'fg2.fm': 1, 'fg2.dec': 2, 'fg2.amp': 6}, ['c:fg2.on']), set(['وضع XY', 'XY mode'], {xy: true, 'c1.vi': 9, 'c2.vi': 9}, ['c:tog:xy']), G.rec(['سجّل 1:1', 'Record 1:1']), set(['المولد 2 على 200 Hz', 'Generator 2 at 200 Hz'], {'fg2.fm': 2}, ['c:fg2.fm']), G.rec(['سجّل 1:2', 'Record 1:2']), set(['المولد 2 على 150 Hz', 'Generator 2 at 150 Hz'], {'fg2.fm': 1.5}, ['c:fg2.fm']), G.rec(['سجّل 2:3', 'Record 2:3'])],
-    {tol: 0.001, cols: [{h: 'fx', u: 'Hz', d: 1, v: S => f1(S)}, {h: 'fy', u: 'Hz', d: 1, v: S => f2(S)}, {h: 'fy/fx', d: 3, v: S => f2(S) / f1(S), th: S => Math.round(f2(S) / f1(S) * 2) / 2}],
+    {tol: 0.001, cols: [{h: 'fx', u: 'Hz', d: 1, v: (S, R) => (R.n1 ? R.n1.p.f : null)}, {h: 'fy', u: 'Hz', d: 1, v: (S, R) => (R.n2 ? R.n2.p.f : null)}, {h: 'fy/fx', d: 3, v: (S, R) => (R.n1 && R.n2 ? R.n2.p.f / R.n1.p.f : null), th: (S, R) => (R.n1 && R.n2 ? Math.round(f2(S) / f1(S) * 2) / 2 : null)}],
      chk: [{t: ['وضع XY يعرض شكل ليساجو', 'XY mode shows a Lissajous figure'], ok: (S, R) => S.xy && R.n1 && R.n2}]}),
   ex('e15', ['المقوّم نصف الموجة والتموج', 'Half-wave rectifier and ripple'],
     ['قياس جهد الخرج المقوّم والتموج بالمكثف ومن دونه.', 'Measure the rectified output and its ripple with and without the capacitor.'],
