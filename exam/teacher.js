@@ -633,6 +633,9 @@ function groupFields(subjects) {
 const PICK = new Map();   // email -> {name, handle}
 const STG = {"1": ["الأولى", "1", "1st", "first"], "2": ["الثانية", "2", "2nd", "second"], "3": ["الثالثة", "3", "3rd", "third"], "4": ["الرابعة", "4", "4th", "fourth"], "5": ["الخامسة", "5", "5th", "fifth"]};
 const stageNo = s => { s = String(s || "").trim().toLowerCase(); return Object.keys(STG).find(k => STG[k].some(x => s === x.toLowerCase() || s.includes(x.toLowerCase()))) || ""; };
+// a section written as A/B/C, "شعبة أ" or "ا" counts as the same Arabic letter
+const secOf = s => { s = String(s || "").replace(/[\s.\-_]/g, "").replace(/^(شعبة|section)/i, "").toUpperCase();
+  return {A: "أ", B: "ب", C: "ج", D: "د", E: "هـ", F: "و", "ا": "أ", "إ": "أ", "ه": "هـ"}[s] || s; };
 let PICKERS = null;   // the students this teacher may choose from: email -> profile
 async function pickPool() {
   if (PICKERS) return PICKERS;
@@ -700,7 +703,7 @@ function pickPanel(on) {
       try { const pool = await pickPool(), st = $("pk-st").value, sec = $("pk-sec").value, sh = $("pk-sh").value; let n = 0, noShift = 0;
         pool.forEach((x, em) => {
           if (st && stageNo(x.stage) !== st) return;
-          if (sec && String(x.section || "").replace(/[\s.]/g, "").replace(/^شعبة/, "").toUpperCase() !== sec.toUpperCase() && !String(x.section || "").includes(sec)) return;
+          if (sec && secOf(x.section) !== sec) return;
           const shf = x.shift || (/مسائي/.test(x.section || "") ? "مسائي" : /صباحي/.test(x.section || "") ? "صباحي" : "");
           if (sh && shf !== sh) { if (!shf) noShift++; return; }
           if (!PICK.has(em)) { PICK.set(em, {name: x.name || em, handle: x.handle || ""}); n++; } });
