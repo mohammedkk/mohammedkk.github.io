@@ -383,7 +383,7 @@ const normPhone = s => { let d = String(s || "").replace(/[^\d+]/g, "");
   else if (/^964\d{8,12}$/.test(d)) d = "+" + d;
   return /^\+\d{8,15}$/.test(d) ? d : ""; };
 const PH_ERR = {"auth/invalid-phone-number": ["الرقم غير صحيح. اكتبه مثل 07801234567 أو بالصيغة الدولية ‎+9647801234567.", "That number isn't valid. Write it like 07801234567 or +9647801234567."],
-  "auth/operation-not-allowed": ["التوثيق برسالة SMS غير مفعّل بعد. استخدم واتساب.", "SMS confirmation isn't switched on yet. Use WhatsApp."],
+  "auth/operation-not-allowed": ["رسائل SMS متاحة للأرقام العراقية فقط. لرقم من بلد آخر استخدم واتساب.", "SMS works for Iraqi numbers only. For a number from another country, use WhatsApp."],
   "auth/too-many-requests": ["محاولات كثيرة. انتظر قليلاً أو استخدم واتساب.", "Too many tries. Wait a while or use WhatsApp."],
   "auth/quota-exceeded": ["وصلنا حدّ رسائل SMS لهذا اليوم. استخدم واتساب.", "Today's SMS limit is reached. Use WhatsApp."],
   "auth/credential-already-in-use": ["هذا الرقم موثَّق لحساب آخر.", "This number is already confirmed on another account."],
