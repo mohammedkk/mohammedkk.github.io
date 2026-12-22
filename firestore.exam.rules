@@ -11,7 +11,7 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/blocked/$(request.auth.token.email.lower()));
     }
     function email() { return request.auth.token.email.lower(); }
-    function ownerEmail(em) { return em in ['mhmdhmazahkut@gmail.com', 'mohammad.hamzah@uowasit.edu.iq']; }
+    function ownerEmail(em) { return em in ['mhmdhmazahkut@gmail.com']; }
     function owner() { return verified() && ownerEmail(email()); }
     function teacher() { return verified() && exists(/databases/$(database)/documents/teachers/$(email())); }
     function tbanks() { return get(/databases/$(database)/documents/teachers/$(email())).data.banks; }
@@ -108,7 +108,7 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)).data.active == true
         && request.time < get(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)).data.until
         && request.resource.data.by == get(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)).data.by
-        && (request.resource.data.by in ['mhmdhmazahkut@gmail.com', 'mohammad.hamzah@uowasit.edu.iq']
+        && (request.resource.data.by in ['mhmdhmazahkut@gmail.com']
           || exists(/databases/$(database)/documents/teachers/$(request.resource.data.by)))
         && getAfter(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)).data.used
           == get(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)).data.used + 1;

@@ -12,7 +12,7 @@ service cloud.firestore {
       || !exists(/databases/$(database)/documents/blocked/$(request.auth.token.email.lower())); }
     function admin() {
       return verified() && request.auth.token.email != null
-        && request.auth.token.email.lower() in ['mhmdhmazahkut@gmail.com', 'mohammad.hamzah@uowasit.edu.iq'];
+        && request.auth.token.email.lower() in ['mhmdhmazahkut@gmail.com'];
     }
 
     // Profile (name, email, last visit, time in the app, work groups): the person writes it; the site owner reads it.

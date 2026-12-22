@@ -8,7 +8,7 @@
   const bi = (a, e) => `<span lang="ar">${a}</span><span lang="en">${e}</span>`;
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const ar = () => document.documentElement.dataset.lang !== "en";
-  const OWNERS = ["mhmdhmazahkut@gmail.com", "mohammad.hamzah@uowasit.edu.iq"];
+  const OWNERS = ["mhmdhmazahkut@gmail.com"];
   try { firebase.app(); } catch (e) { return; }
   const auth = firebase.auth(), db = firebase.firestore(), FV = firebase.firestore.FieldValue;
   const SN = () => window.SiteNav, ONLINE = 5 * 60e3;
