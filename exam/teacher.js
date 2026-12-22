@@ -145,7 +145,8 @@ async function apRegister() {
       <label style="flex:1 1 100px"><span>${bi("الشعبة", "Section")}</span>${sel("rg-sc", SC, tx("الكل", "All"))}</label>
       <label style="flex:1 1 100px"><span>${bi("الدراسة", "Study")}</span>${sel("rg-sh", SH, tx("الكل", "All"))}</label>
       <label style="flex:1 1 120px"><span>${bi("السنة الدراسية", "Academic year")}</span>${sel("rg-ay", AYS, tx("الكل", "All"))}</label>
-      <label style="flex:none;display:flex;gap:6px;align-items:center;padding-bottom:8px"><input type="checkbox" id="rg-gap" style="width:auto"> ${bi("بيانات ناقصة فقط", "Incomplete only")}</label></div>
+      <label style="flex:none;display:flex;gap:6px;align-items:center;padding-bottom:8px"><input type="checkbox" id="rg-gap" style="width:auto"> ${bi("بيانات ناقصة فقط", "Incomplete only")}</label>
+      <button class="btn ghost" type="button" id="rg-csv" style="flex:none">⬇ ${bi("تصدير إلى Excel", "Export to Excel")}</button></div>
     ${own ? `<div class="row" id="rg-bulk" style="flex-wrap:wrap;align-items:flex-end;gap:6px;margin-top:6px;padding:8px;border-radius:10px;background:rgba(46,109,180,.08)">
       <b style="flex:1 1 100%">✏️ ${bi("للمحددين", "For the ticked students")} (<span id="rg-sn">0</span>):</b>
       <label style="flex:1 1 110px"><span>${bi("المرحلة", "Year")}</span>${sel("rb-st", YRS, tx("— بلا تغيير —", "— no change —"))}</label>
@@ -169,6 +170,10 @@ async function apRegister() {
   $("rg-q").oninput = e => { F.q = e.target.value.trim().toLowerCase(); draw(); };
   [["rg-st", "stage"], ["rg-sc", "section"], ["rg-sh", "shift"], ["rg-ay", "ay"]].forEach(([id, k]) => $(id).onchange = e => { F[k] = e.target.value; draw(); });
   $("rg-gap").onchange = e => { F.gap = e.target.checked; draw(); };
+  // the list as it is filtered now, as a sheet that opens in Excel (Arabic kept)
+  $("rg-csv").onclick = () => { const L = shown(), H = [["الاسم", "Name"], ["اسم المستخدم", "Username"], ["البريد", "Email"], ["المرحلة", "Year"], ["الشعبة", "Section"], ["الدراسة", "Study"], ["السنة الدراسية", "Academic year"], ["الجامعة", "University"], ["القسم", "Department"], ["الرقم الجامعي", "Student no."]];
+    X.csv([H.map(h => tx(h[0], h[1])), ...L.map(r => [r.name, r.handle ? "@" + r.handle : "", r.em, r.stage, r.section, r.shift, r.ay, r.a.univ || "", r.a.dept || "", r.a.sno || ""])],
+      `students-${[F.ay, F.stage, F.section, F.shift].filter(Boolean).join("-") || "all"}.csv`.replace(/\s+/g, "_")); };
   if (own) {
     $("rg-all").onchange = e => { shown().forEach(r => e.target.checked ? SEL.add(r.em) : SEL.delete(r.em)); draw(); };
     $("rb-go").onclick = async () => {
