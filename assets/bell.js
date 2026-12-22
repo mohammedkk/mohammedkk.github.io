@@ -282,7 +282,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
         SRC.creq = [].concat(...Object.values(per)); merge("creq"); }, () => {})));
     } catch (e) {} })();
     // lab equipment faults: new reports on my devices (all of them for the developer), and news of the ones I sent
-    (async () => { try {
+    (async () => { try { await 0;   // OWN is declared further down
       const em = low(eu.email), own = OWN.includes(em), per = {a: [], b: []}, put = () => { SRC.flt = per.a.concat(per.b); merge("flt"); };
       if (own || (await db.collection("teachers").doc(em).get()).exists) un.push((own ? db.collection("faults").where("st", "==", "new") : db.collection("faults").where("ownerEmail", "==", em)).onSnapshot(q => {
         per.a = q.docs.filter(d => d.data().st === "new").map(d => { const x = d.data(); return {key: "ft:" + d.id + ":" + t0(x.at), nw: true, at: t0(x.at), em: x.kind === "hot" ? "🔥" : "🚨",
