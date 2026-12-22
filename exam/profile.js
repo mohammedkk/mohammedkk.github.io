@@ -106,7 +106,7 @@
     let src = null; if (role === "stu" || role === "tch") { const r = await db.collection(role === "tch" ? "teachers" : "approved").doc(low(u.email)).get().catch(() => null); src = r && r.exists ? r.data() : null; }
     const MAP = {univ: ["univ", "inst", "institution"], college: ["college"], dept: ["dept"], spec: ["spec"], stage: ["stage"], section: ["section"], shift: ["shift"], sno: ["sno"], title: ["title"]};
     Object.keys(MAP).forEach(k => { const v = (old && old[k]) || (src && MAP[k].map(x => src[x]).find(Boolean)) || ""; if (v) p[k] = String(v).slice(0, 100); });
-    try { const sd = su && await firebase.firestore().collection("users").doc(su.uid).get(); const m = (sd && sd.data() || {}).usageMin || 0, SN = window.SiteNav;
+    try { const sd = su && await firebase.firestore().collection("users").doc(su.uid).get(); const m = window.MHKLab ? (await window.MHKLab.score(su.uid, su.email).catch(() => ({points: (sd && sd.data() || {}).usageMin || 0}))).points : (sd && sd.data() || {}).usageMin || 0, SN = window.SiteNav;
       p.hrs = Math.floor(m / 60); p.lv = SN && (role === "stu" || role === "tch") ? SN.level(role, m).n : 0; p._min = m; } catch (e) {}
     const min = p._min || 0; delete p._min;
     if (old && old.photo) p.photo = old.photo;

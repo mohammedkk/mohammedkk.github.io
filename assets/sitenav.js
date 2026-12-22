@@ -211,12 +211,13 @@ function updates() {
   addEventListener("load", check);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
 }
-// ---------- levels: students and teachers rise with their total time in the app (users/{uid}.usageMin) ----------
-// 1 new (under 1 h) · 2 (1 h+) · 3 (10 h+) · 4 distinguished (40 h+). From level 2 a student may open a work group.
-const LEVEL_MIN = [0, 60, 600, 2400];
+// ---------- levels: students and teachers rise with a score in hours (window.MHKLab.score): time in the app + time in
+// the labs + half an hour for each experiment marked done.
+// 1 new · 2 active (5 h) · 3 advanced (15 h) · 4 expert (30 h) · 5 distinguished (50 h). From level 2 a student may open a work group.
+const LEVEL_MIN = [0, 300, 900, 1800, 3000];
 const LEVELS = {
-  stu: [["🌱", "طالب جديد", "New student", "#16a34a"], ["⚡", "طالب نشِط", "Active student", "#2563eb"], ["🚀", "طالب متقدّم", "Advanced student", "#7c3aed"], ["🏆", "طالب مميّز", "Distinguished student", "#c58a00"]],
-  tch: [["🌱", "أستاذ جديد", "New teacher", "#16a34a"], ["⚡", "أستاذ نشِط", "Active teacher", "#2563eb"], ["🎓", "أستاذ خبير", "Expert teacher", "#7c3aed"], ["🏆", "أستاذ مميّز", "Distinguished teacher", "#c58a00"]]
+  stu: [["🌱", "طالب جديد", "New student", "#16a34a"], ["⚡", "طالب نشِط", "Active student", "#2563eb"], ["🚀", "طالب متقدّم", "Advanced student", "#7c3aed"], ["🎯", "طالب خبير", "Expert student", "#be185d"], ["🏆", "طالب مميّز", "Distinguished student", "#c58a00"]],
+  tch: [["🌱", "أستاذ جديد", "New teacher", "#16a34a"], ["⚡", "أستاذ نشِط", "Active teacher", "#2563eb"], ["🚀", "أستاذ متقدّم", "Advanced teacher", "#7c3aed"], ["🎓", "أستاذ خبير", "Expert teacher", "#be185d"], ["🏆", "أستاذ مميّز", "Distinguished teacher", "#c58a00"]]
 };
 const levelOf = min => LEVEL_MIN.reduce((l, m, i) => (min || 0) >= m ? i : l, 0);
 const level = (role, min) => { const L = LEVELS[role]; if (!L) return null; const i = levelOf(min), x = L[i];

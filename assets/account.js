@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=fbb00971"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=16997c35"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=fc0a12b4"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
@@ -887,3 +887,70 @@ auth.onAuthStateChanged(drawBar); drawBar(null);
 auth.onAuthStateChanged(u => { window.__mhkGateDone = 1; const go = () => gate(u); if (document.body) go(); else document.addEventListener("DOMContentLoaded", go); });
 loginPage(); labPage(); accountPage(); hubPage(); adminPage();
 })();
+
+/* ---------- time in the labs: per lab and per experiment ----------
+   Every 15 s that a signed-in person has a lab page or a simulator open, visible and in focus, the time goes to the
+   experiment they are on: on a lab page the experiment last opened (watch / simulation / manual) in the past 10 min,
+   else the one in the middle of the screen; on a simulator page the simulator itself. A lab's total is the sum of its
+   experiments. Kept in labtime/{email}/labs/{lab} = {title, total, exps: {key: {t, s}}, at}; read by the person, by
+   teachers and by the developer. */
+const LAB_KEY = (() => { let m = PATH.match(/^\/labs\/([a-z0-9-]+)\.html$/); if (m) return {lab: m[1], kind: "lab"};
+  m = PATH.match(/^\/vlab\/([a-z0-9-]+)\//); if (m) return {lab: "vlab-" + m[1], kind: "sim"};
+  m = PATH.match(/^\/sim\/([a-z0-9-]+)\.html$/); if (m) return {lab: "sim-" + m[1], kind: "sim"}; return null; })();
+function labTimer(u) {
+  if (!LAB_KEY || !db || !u || !u.email || labTimer.on) return; labTimer.on = true;
+  const em = u.email.toLowerCase(), ref = db.collection("labtime").doc(em).collection("labs").doc(LAB_KEY.lab);
+  const title = () => ((document.querySelector("h1") || {}).textContent || document.title || LAB_KEY.lab).replace(/\s+/g, " ").trim().slice(0, 80);
+  let picked = null, pickedAt = 0, acc = {}, last = Date.now();
+  document.addEventListener("click", e => { const li = e.target.closest && e.target.closest('li[id^="e"]'); if (li && /^e\d+$/.test(li.id)) { picked = li; pickedAt = Date.now(); } }, true);
+  const expNow = () => {
+    if (LAB_KEY.kind === "sim") return {k: "sim", t: "المحاكي الافتراضي"};
+    let li = picked && Date.now() - pickedAt < 600000 ? picked : null;
+    if (!li) { const mid = innerHeight / 2; let best = 1e9;
+      document.querySelectorAll('li[id^="e"]').forEach(x => { if (!/^e\d+$/.test(x.id)) return; const r = x.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+        const d = Math.abs((r.top + r.bottom) / 2 - mid); if (d < best) { best = d; li = x; } }); }
+    if (!li) return {k: "page", t: document.documentElement.dataset.lang === "en" ? "Lab page" : "صفحة المختبر"};
+    const n = +li.id.slice(1) + 1, ar = (li.querySelector('[lang="ar"]:nth-of-type(2)') || {}).textContent || "";
+    const names = [...li.querySelectorAll('[lang="ar"]')].map(x => x.textContent.trim()).filter(t => t && !/^التجربة/.test(t) && !/شاهد|المحاكاة|أنجزت|الملزمة/.test(t));
+    return {k: "e" + n, t: `التجربة ${n}${names[0] ? " · " + names[0] : ""}`.slice(0, 80)};
+  };
+  const flush = () => { const keys = Object.keys(acc); if (!keys.length) return; const FV = firebase.firestore.FieldValue, up = {title: title(), kind: LAB_KEY.kind, at: FV.serverTimestamp()}; let tot = 0;
+    keys.forEach(k => { up["exps." + k + ".s"] = FV.increment(acc[k].s); up["exps." + k + ".t"] = acc[k].t; tot += acc[k].s; }); up.total = FV.increment(tot);
+    const sent = acc; acc = {};
+    ref.update(up).catch(() => ref.set({title: title(), kind: LAB_KEY.kind, total: tot, exps: Object.fromEntries(keys.map(k => [k, {t: sent[k].t, s: sent[k].s}])), at: FV.serverTimestamp()}, {merge: true}).catch(() => {
+      Object.keys(sent).forEach(k => { acc[k] = acc[k] || {t: sent[k].t, s: 0}; acc[k].s += sent[k].s; }); })); };
+  setInterval(() => { const now = Date.now(), dt = Math.min(30, Math.round((now - last) / 1000)); last = now;
+    if (document.hidden || !document.hasFocus()) return;
+    const x = expNow(); acc[x.k] = acc[x.k] || {t: x.t, s: 0}; acc[x.k].s += dt; acc[x.k].t = x.t; }, 15000);
+  setInterval(flush, 60000); addEventListener("pagehide", flush); document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
+}
+if (LAB_KEY && firebase.auth) firebase.auth().onAuthStateChanged(u => { if (u) labTimer(u); });
+
+// the level score: app time + time in the labs + 30 min for each experiment marked done (hours: 5 / 15 / 30 / 50)
+async function labScore(uid, email) {
+  const d = firebase.firestore(), em = (email || "").toLowerCase();
+  const [us, lt, pg] = await Promise.all([d.collection("users").doc(uid).get().then(x => x.data() || {}).catch(() => ({})),
+    d.collection("labtime").doc(em).collection("labs").get().catch(() => null), d.collection("users").doc(uid).collection("progress").get().catch(() => null)]);
+  const app = us.usageMin || 0, lab = lt ? lt.docs.reduce((a, x) => a + (x.data().total || 0), 0) / 60 : 0;
+  const done = pg ? pg.docs.reduce((a, x) => a + Object.values((x.data() || {}).done || {}).filter(Boolean).length, 0) : 0;
+  return {app, lab: Math.round(lab), done, points: Math.round(app + lab + done * 30)};
+}
+const hms = s => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; };
+// a table of one person's time per lab and per experiment (for the person, their teacher and the developer)
+async function labTimeHTML(email) {
+  const q = await firebase.firestore().collection("labtime").doc((email || "").toLowerCase()).collection("labs").get();
+  if (q.empty) return `<p style="opacity:.7;margin:6px 0">${bi("لا يوجد وقت مسجّل في المختبرات بعد.", "No lab time recorded yet.")}</p>`;
+  const labs = q.docs.map(x => x.data()).sort((a, b) => (b.total || 0) - (a.total || 0)), all = labs.reduce((a, l) => a + (l.total || 0), 0);
+  const esc2 = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  return `<p style="margin:6px 0"><b>${bi("الوقت الكلي في المختبرات:", "Total lab time:")}</b> <span dir="ltr">${hms(all)}</span></p>` + labs.map(l => {
+    const ex = Object.entries(l.exps || {}).sort((a, b) => { const n = k => k[0] === "e" ? +k.slice(1) : 999; return n(a[0]) - n(b[0]); });
+    return `<details style="margin:4px 0"><summary style="cursor:pointer"><b>${esc2(l.title)}</b> · <span dir="ltr">${hms(l.total)}</span></summary>
+      <table style="border-collapse:collapse;margin:6px 0 8px;font-size:.92em">${ex.map(([k, v]) => `<tr><td style="padding:3px 10px;border-bottom:1px solid rgba(127,127,127,.2)">${esc2(v.t || k)}</td><td dir="ltr" style="padding:3px 10px;border-bottom:1px solid rgba(127,127,127,.2)">${hms(v.s)}</td></tr>`).join("")}</table></details>`; }).join("");
+}
+window.MHKLab = {score: labScore, html: labTimeHTML, hms};
+// my own lab time on "My page"
+if (PATH === "/account.html" && firebase.auth) firebase.auth().onAuthStateChanged(async u => { if (!u || document.getElementById("my-labtime")) return;
+  const host = document.querySelector("main") || document.body, box = document.createElement("section"); box.id = "my-labtime"; box.className = "card"; box.style.marginTop = "14px";
+  box.innerHTML = `<h2 style="margin-top:0">⏱️ ${bi("وقتي في المختبرات", "My time in the labs")}</h2><div>…</div>`; host.appendChild(box);
+  try { box.querySelector("div").innerHTML = await labTimeHTML(u.email); } catch (e) { box.querySelector("div").textContent = e.code || String(e); } });

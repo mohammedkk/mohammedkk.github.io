@@ -247,7 +247,9 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
     watch(db.collection("teachers").doc(em), "tch", d => d.exists);
     watch(db.collection("approved").doc(em), "stu", d => d.exists);
     watch(db.collection("blocked").doc(em), "ban", d => d.exists);
-    try { watch(firebase.firestore().collection("users").doc(SU.uid), "use", d => (d.data() || {}).usageMin || 0); } catch (e) { R.use = 0; }
+    // the level score (app time + lab time + done experiments), refreshed whenever the app time moves
+    try { un.push(firebase.firestore().collection("users").doc(SU.uid).onSnapshot(async d => { const base = (d.data() || {}).usageMin || 0;
+      try { R.use = window.MHKLab ? (await window.MHKLab.score(SU.uid, SU.email)).points : base; } catch (e) { R.use = base; } rankNow(); }, () => { R.use = R.use || 0; rankNow(); })); } catch (e) { R.use = 0; }
     return () => un.forEach(f => f());
   }
 

@@ -170,6 +170,21 @@ service cloud.firestore {
         && (col != 'notes' || (request.resource.data.text is string && request.resource.data.text.size() <= 5000));
     }
 
+    // Time in the labs, per lab and per experiment (labtime/{email}/labs/{lab}): written only by that person, at most
+    // 75 s more per write and one write each 50 s; read by the person, by teachers (staff) and by the developer.
+    match /labtime/{em}/labs/{lab} {
+      allow read: if signedIn() && (request.auth.token.email.lower() == em || admin()
+        || exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())));
+      allow create: if signedIn() && notBlocked() && request.auth.token.email.lower() == em && lab.size() <= 40
+        && request.resource.data.keys().hasOnly(['title', 'kind', 'total', 'exps', 'at'])
+        && request.resource.data.total is number && request.resource.data.total <= 75 && request.resource.data.at == request.time;
+      allow update: if signedIn() && notBlocked() && request.auth.token.email.lower() == em
+        && request.resource.data.keys().hasOnly(['title', 'kind', 'total', 'exps', 'at'])
+        && request.resource.data.total >= resource.data.total && request.resource.data.total <= resource.data.total + 75
+        && request.resource.data.at == request.time && request.time > resource.data.at + duration.value(50, 's');
+      allow delete: if admin();
+    }
+
     // Public comments on lab pages: anyone can read; signed-in students with a
     // confirmed email can post; the author or the site owner can delete.
     match /comments/{id} {

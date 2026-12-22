@@ -158,7 +158,7 @@
   async function showLevel(role) {
     try {
       const su = await X.siteUser, SN = window.SiteNav; if (!su || !SN) return;
-      const d = await firebase.firestore().collection("users").doc(su.uid).get(), min = (d.data() || {}).usageMin || 0, l = SN.level(role, min);
+      const d = await firebase.firestore().collection("users").doc(su.uid).get(), min = window.MHKLab ? (await window.MHKLab.score(su.uid, su.email).catch(() => ({points: (d.data() || {}).usageMin || 0}))).points : (d.data() || {}).usageMin || 0, l = SN.level(role, min);
       const c = $("me-body").querySelector(".card"); if (!c || !l) return;
       c.style.borderTop = `6px solid ${l.color}`; c.style.backgroundImage = `linear-gradient(180deg, ${l.color}2e, transparent 160px)`;
       const pct = l.next ? Math.min(100, Math.round((min - SN.LEVEL_MIN[l.n - 1]) / (l.next - SN.LEVEL_MIN[l.n - 1]) * 100)) : 100;
@@ -168,7 +168,7 @@
         <div style="height:8px;border-radius:99px;background:rgba(127,127,127,.25);margin-top:8px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${l.color}"></div></div>
         <small style="opacity:.8">${l.next ? `${bi("للمستوى التالي:", "To the next level:")} ${SN.usageText(l.next - min)}` : bi("وصلت أعلى مستوى. أحسنت!", "Top level reached.")}</small>
         ${role === "stu" ? (l.n >= 2 ? `<div style="margin-top:8px"><a class="btn" href="/team/">👥 ${bi("مجاميع العمل المشتركة", "Work groups")}</a></div>`
-          : `<div style="margin-top:6px;font-size:.92em;opacity:.85">👥 ${bi("من المستوى الثاني (ساعة استخدام) تستطيع فتح مجموعة عمل مع زملائك ومحادثتهم.", "From level 2 (one hour in the app) you can open a work group with classmates and chat.")}</div>`)
+          : `<div style="margin-top:6px;font-size:.92em;opacity:.85">👥 ${bi("من المستوى الثاني (5 ساعات: وقت التطبيق + وقت المختبرات + التجارب المنجزة) تستطيع فتح مجموعة عمل مع زملائك ومحادثتهم.", "From level 2 (5 h: app time + lab time + experiments done) you can open a work group with classmates and chat.")}</div>`)
           : `<div style="margin-top:8px"><a class="btn ghost" href="/team/">👥 ${bi("مجاميع العمل المشتركة", "Work groups")}</a></div>`}`;
       const h = c.querySelector("h2"); h.after(box);
     } catch (e) {}

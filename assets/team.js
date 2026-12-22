@@ -34,6 +34,7 @@
     stopAll(); U = u;
     if (!u) { root.innerHTML = `<div class="card"><p>${bi("سجّل الدخول لتفتح مجاميع العمل.", "Sign in to open work groups.")}</p><a class="tbtn" href="/login.html?next=${encodeURIComponent(location.pathname + location.search)}">${bi("دخول", "Sign in")}</a></div>`; return; }
     try { const d = await db.collection("users").doc(u.uid).get(); me = d.data() || {}; } catch (e) { me = {}; }
+    try { if (window.MHKLab) me.score = (await window.MHKLab.score(u.uid, u.email)).points; } catch (e) {}
     STAFF = await db.collection("staff").doc(low(u.email)).get().then(d => d.exists).catch(() => false);
     EX = null; ROLE = OWNERS.includes(low(u.email)) ? "own" : STAFF ? "tch" : "sub";
     try { const ea = examApp(); const eu = ea && await new Promise(r => { const off = ea.auth().onAuthStateChanged(x => { off(); r(x); }, () => r(null)); });
@@ -54,7 +55,7 @@
     groups = got.filter(Boolean); saveIds();
   }
   // teachers and the owner from the start; students from level 2 (one hour in the app)
-  const canCreate = () => ROLE === "own" || ROLE === "tch" || STAFF || ((me.usageMin || 0) >= 60 && (ROLE === "stu" || !EX));
+  const canCreate = () => ROLE === "own" || ROLE === "tch" || STAFF || ((me.score != null ? me.score : me.usageMin || 0) >= 300 && (ROLE === "stu" || !EX));
   const invitesRef = () => db.collection("invites").doc(low(U.email)).collection("g");
 
   const css = document.createElement("style");
@@ -109,7 +110,7 @@
 
   function home() {
     stopAll(); cur = null;
-    const min = me.usageMin || 0, lb = SN() ? SN().levelBadge("stu", min) : "", picked = [];
+    const min = me.score != null ? me.score : me.usageMin || 0, lb = SN() ? SN().levelBadge("stu", min) : "", picked = [];
     root.innerHTML = `<div class="tg"><div class="card"><h1 style="margin-top:0">👥 ${bi("مجاميع العمل المشتركة", "Work groups")}</h1>
       <p>${ROLE === "tch" || ROLE === "own" ? (SN() ? SN().levelBadge("tch", min) : "") : lb} · ${bi("وقتك في التطبيق:", "Your time in the app:")} <b>${SN() ? SN().usageText(min) : min}</b></p>
       <div id="t-inv"></div>

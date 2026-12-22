@@ -466,11 +466,12 @@ function usersUI() {
     $("us-rows").innerHTML = list.map(r => `<tr><td class="nm" title="${esc(r.name)}"><a href="#" data-prof="${esc(r.em)}" style="color:inherit">${esc(r.name || r.em.split("@")[0])}</a></td>
       <td class="qr">${r.uid ? `<button type="button" data-qr="${esc(r.em)}" title="${ar() ? "باركود الملف الشخصي: اضغط للتكبير والتنزيل" : "Profile QR: tap to enlarge and download"}">${X.qr(personLink(r.uid), 1)}</button>` : `<span title="${ar() ? "لا توجد صفحة شخصية بعد" : "No profile yet"}" style="opacity:.45">—</span>`}</td><td class="em" title="${esc(r.em)}">${esc(r.em)}</td><td>${seenCell(r.seen)}</td><td>${r.role === "own" ? bi("المطور", "Developer")
       : `<select data-em="${esc(r.em)}">${Object.keys(ROLE).map(k => `<option value="${k}"${k === r.role ? " selected" : ""}>${ROLE[k][ar() ? 0 : 1]}</option>`).join("")}</select>`}</td>
-      <td style="white-space:nowrap">${SN() ? SN().usageText(r.use) : r.use + " min"}${(r.role === "stu" || r.role === "tch") && SN() ? "<br>" + SN().levelBadge(r.role, r.use) : ""}</td>
+      <td style="white-space:nowrap">${SN() ? SN().usageText(r.use) : r.use + " min"} <button type="button" class="btn ghost" data-ltime="${esc(r.em)}" title="${ar() ? "الوقت في كل مختبر وكل تجربة" : "Time per lab and experiment"}" style="min-height:24px;padding:0 6px">⏱️</button>${(r.role === "stu" || r.role === "tch") && SN() ? "<br>" + SN().levelBadge(r.role, r.use) : ""}</td>
       <td>${(T.subs || {})[r.em] > Date.now() ? `✅ ${bi("حتى", "until")} ${fmtDate((T.subs || {})[r.em])}` : (T.subs || {})[r.em] ? `<span style="opacity:.7">${bi("منتهٍ", "ended")}</span>` : "—"}
         <button class="btn ghost" type="button" data-sub="${esc(r.em)}|1" style="min-height:26px;padding:0 8px">+1 ${bi("شهر", "mo")}</button>${(T.subs || {})[r.em] > Date.now() ? ` <button class="btn ghost" type="button" data-sub="${esc(r.em)}|0" style="min-height:26px;padding:0 8px">${bi("إلغاء", "End")}</button>` : ""}</td></tr>`).join("")
       || `<tr><td colspan="7">${bi("لا نتائج.", "No results.")}</td></tr>`;
     $("us-rows").querySelectorAll("select[data-em]").forEach(s => s.onchange = () => setRole(s.dataset.em, s.value, s));
+    $("us-rows").querySelectorAll("[data-ltime]").forEach(b => b.onclick = () => labTimeRow(b, b.dataset.ltime, 7));
     $("us-rows").querySelectorAll("[data-qr]").forEach(b => b.onclick = () => { const r = rows.find(x => x.em === b.dataset.qr); if (r && r.uid) bigQR(personLink(r.uid), r.name || r.em, r.em); });
     $("us-rows").querySelectorAll("[data-prof]").forEach(a => a.onclick = e => { e.preventDefault(); openProfile("", a.dataset.prof); });
     $("us-rows").querySelectorAll("[data-sub]").forEach(b => b.onclick = async () => {
@@ -549,7 +550,7 @@ function mineUI() {
         const mn = d => PN.id[d.id] || d.data().name || "";
         box.innerHTML = `<button class="btn ghost" type="button" data-roster="${esc(c.id)}">${bi("تصدير قائمة الشعبة", "Export class roster")}</button><small>${bi(`${ok.length} طالباً في الشعبة`, `${ok.length} students`)}${pend.length ? bi(` · ${pend.length} طلب انضمام:`, ` · ${pend.length} requests:`) : ""}</small>`
           + pend.map(d => `<div><a href="#" data-mprof="${esc(d.id)}" style="color:inherit;font-weight:600">${esc(mn(d))}</a> <span dir="ltr">${esc(d.data().email || "")}</span> <button class="btn" type="button" data-macc="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("قبول", "Accept")}</button> <button class="btn ghost" type="button" data-mrej="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("رفض", "Reject")}</button></div>`).join("")
-          + (ok.length ? `<details><summary>${bi("الأعضاء", "Members")}</summary>${ok.map(d => `<div><a href="#" data-mprof="${esc(d.id)}" style="color:inherit;font-weight:600">${esc(mn(d))}</a> <span dir="ltr">${esc(d.data().email || "")}</span> <button class="btn ghost" type="button" data-msheet="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">📊 ${bi("كشف الدرجات", "Mark sheet")}</button> <button class="btn ghost" type="button" data-mrej="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("إخراج", "Remove")}</button></div>`).join("")}</details>` : "");
+          + (ok.length ? `<details><summary>${bi("الأعضاء", "Members")}</summary>${ok.map(d => `<div><a href="#" data-mprof="${esc(d.id)}" style="color:inherit;font-weight:600">${esc(mn(d))}</a> <span dir="ltr">${esc(d.data().email || "")}</span> <button class="btn ghost" type="button" data-msheet="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">📊 ${bi("كشف الدرجات", "Mark sheet")}</button> <button class="btn ghost" type="button" data-mtime="${esc(d.data().email || "")}" style="min-height:28px;padding:2px 8px">⏱️ ${bi("الوقت في المختبرات", "Lab time")}</button> <button class="btn ghost" type="button" data-mrej="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("إخراج", "Remove")}</button></div>`).join("")}</details>` : "");
         box.querySelectorAll("[data-mprof]").forEach(a => a.onclick = e => { e.preventDefault(); const md = m.docs.find(d => d.id === a.dataset.mprof); openProfile(a.dataset.mprof, md && md.data().email); });
         box.querySelector("[data-roster]").onclick = () => X.csv([["Name","Email","Status"],...m.docs.map(d=>[d.data().name||"",d.data().email||"",d.data().status||""])], "class-roster.csv");
         // accepting a member also verifies the account as a student of this teacher (if it isn't verified yet)
@@ -559,6 +560,7 @@ function mineUI() {
           if (x.email) await T.db.collection("approved").doc(x.email).set({name: x.name || "", email: x.email, stage: c.stage || "", ay: X.acadYear(), by: lowE(T.user.email), via: "class", classId: ci, memberUid: mi, at: firebase.firestore.FieldValue.serverTimestamp()}).then(() => X.roleCard(T.db, x.email, "stu")).catch(() => {});
           drawClasses(); });
         // the student's mark sheet for this class (the class teacher and the owner may read it)
+        box.querySelectorAll("[data-mtime]").forEach(b => b.onclick = () => labTimeRow(b, b.dataset.mtime));
         box.querySelectorAll("[data-msheet]").forEach(b => b.onclick = async () => { const [ci, mi] = b.dataset.msheet.split("|"), md = m.docs.find(d => d.id === mi), x = md ? md.data() : {};
           let out = b.parentElement.querySelector(".msheet"); if (out) { out.remove(); return; }
           out = document.createElement("div"); out.className = "msheet"; out.style.cssText = "overflow-x:auto;margin:6px 0 10px"; out.textContent = "…"; b.parentElement.appendChild(out);
@@ -1237,4 +1239,22 @@ function openOffline(sid) {
 }
 
 boot();
+// time per lab and per experiment for one person (site project labtime/{email}/labs), shown under the clicked button
+const hmsT = s => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; };
+async function labTimeRow(btn, em, cols) {
+  const host = cols ? btn.closest("tr") : btn.parentElement, old = cols ? host.nextElementSibling : host.querySelector(".ltime");
+  if (old && old.classList.contains("ltime")) return old.remove();
+  const box = document.createElement(cols ? "tr" : "div"); box.className = "ltime";
+  const set = h => { if (cols) box.innerHTML = `<td colspan="${cols}" style="padding:6px 10px;background:rgba(127,127,127,.06)">${h}</td>`; else { box.style.margin = "6px 0 10px"; box.innerHTML = h; } };
+  set("…"); cols ? host.after(box) : host.appendChild(box);
+  try { const q = await firebase.firestore().collection("labtime").doc(lowE(em)).collection("labs").get();
+    if (q.empty) return set(`<small style="opacity:.7">${bi("لا يوجد وقت مسجّل في المختبرات بعد.", "No lab time yet.")}</small>`);
+    const labs = q.docs.map(x => x.data()).sort((a, b) => (b.total || 0) - (a.total || 0)), all = labs.reduce((a, l) => a + (l.total || 0), 0);
+    set(`<b>${bi("الوقت الكلي في المختبرات:", "Total lab time:")}</b> <span dir="ltr">${hmsT(all)}</span>` + labs.map(l => {
+      const ex = Object.entries(l.exps || {}).sort((a, b) => { const n = k => k[0] === "e" ? +k.slice(1) : 999; return n(a[0]) - n(b[0]); });
+      return `<details style="margin:3px 0"><summary style="cursor:pointer">${esc(l.title)} · <span dir="ltr">${hmsT(l.total)}</span></summary>${ex.map(([k, v]) => `<div style="padding:1px 14px">${esc(v.t || k)} · <span dir="ltr">${hmsT(v.s)}</span></div>`).join("")}</details>`; }).join(""));
+  } catch (e) { set(`<small class="msg err">${esc(e.code || String(e))}</small>`); }
+}
+
 })();
+
