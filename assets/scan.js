@@ -36,6 +36,7 @@
     const q = k => u.searchParams.get(k) || "", p = u.pathname;
     if (/^\/team\//.test(p) && /^[a-z0-9]{8,40}$/i.test(q("g")) && q("c")) return {k: "group", g: q("g"), c: q("c")};
     if (p === "/exam/attendance.html" && /[#&]s=/.test(u.hash)) return {k: "att", url: p + u.hash};   // the lab attendance code
+    if (p === "/exam/devices.html" && /[#&]d=/.test(u.hash)) return {k: "att", url: p + u.hash};   // the label on a lab device
     if (/^\/(account|exam\/me)\.html$/.test(p)) {
       if (/^[A-Za-z0-9]{10,128}$/.test(q("id"))) return {k: "person", uid: q("id")};
       if (/^[a-z0-9_.]{3,20}$/.test(low(q("u")))) return {k: "person", handle: low(q("u"))};

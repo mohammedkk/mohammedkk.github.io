@@ -20,6 +20,7 @@ const MENU = [
     ["/quiz.html", "الاختبارات", "Quizzes"],
     ["/exam/me.html", "امتحانات المختبر", "Lab exams"],
     ["/exam/attendance.html", "سجل حضور المختبر", "Lab attendance"],
+    ["/exam/devices.html", "سجل أجهزة المختبر", "Lab equipment"],
     ["/hub/#calculators", "الحاسبات", "Calculators"]]},
   {ar: "المكونات والأجهزة", en: "Components & devices", href: "/hub/#components"},
   {ar: "البحث العلمي", en: "Research", items: [

@@ -199,6 +199,41 @@ service cloud.firestore {
         }
       }
     }
+    // Lab equipment: a device's guide opens from the QR on it; its teacher (or the developer) manages it.
+    match /devices/{id} {
+      function devOk(d) {
+        return d.keys().hasOnly(['name', 'unit', 'lab', 'how', 'safe', 'video', 'link', 'st', 'ownerEmail', 'at'])
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 90 && d.lab is string && d.lab.size() <= 90
+          && d.how is string && d.how.size() <= 2500 && d.safe is string && d.safe.size() <= 1000
+          && d.video is string && d.video.size() <= 300 && d.link is string && d.link.size() <= 120
+          && d.unit is int && d.st in ['ok', 'fix', 'out'];
+      }
+      allow get: if true;
+      allow list: if owner() || (teacher() && resource.data.ownerEmail == email());
+      allow create: if staff() && request.resource.data.ownerEmail == email() && devOk(request.resource.data);
+      allow update: if (owner() || (teacher() && resource.data.ownerEmail == email()))
+        && request.resource.data.ownerEmail == resource.data.ownerEmail && devOk(request.resource.data);
+      allow delete: if owner() || (teacher() && resource.data.ownerEmail == email());
+    }
+    // A fault report, one per person and device ({device}_{uid}); a new one may follow once the last is resolved.
+    match /faults/{fid} {
+      function repOk(d) {
+        return fid == d.dev + '_' + request.auth.uid && d.uid == request.auth.uid && d.email == email()
+          && d.keys().hasOnly(['dev', 'devName', 'lab', 'ownerEmail', 'uid', 'email', 'name', 'kind', 'text', 'st', 'at'])
+          && d.devName is string && d.devName.size() <= 120 && d.lab is string && d.lab.size() <= 90 && d.name is string && d.name.size() <= 80
+          && d.kind in ['dead', 'read', 'wire', 'disp', 'hot', 'other'] && d.text is string && d.text.size() <= 500
+          && d.st == 'new' && d.at == request.time
+          && d.ownerEmail == get(/databases/$(database)/documents/devices/$(d.dev)).data.ownerEmail;
+      }
+      allow get: if resource == null ? verified() : (verified() && (owner() || resource.data.uid == request.auth.uid || resource.data.ownerEmail == email()));
+      allow list: if verified() && (owner() || resource.data.uid == request.auth.uid || (teacher() && resource.data.ownerEmail == email()));
+      allow create: if verified() && repOk(request.resource.data);
+      allow update: if (verified() && resource.data.uid == request.auth.uid && resource.data.st == 'done' && repOk(request.resource.data))
+        || ((owner() || (teacher() && resource.data.ownerEmail == email()))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'reply', 'upd'])
+          && request.resource.data.st in ['new', 'fix', 'done'] && request.resource.data.reply is string && request.resource.data.reply.size() <= 300);
+      allow delete: if owner();
+    }
     // A teacher's new class announced to every verified student (name, subject, teacher, join code); students ask to
     // join with the code as usual and the teacher accepts each request.
     match /classFeed/{cid} {

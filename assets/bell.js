@@ -226,12 +226,12 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     try { const n = new Notification(title, opt); n.onclick = () => { focus(); location.href = it.url; }; } catch (e) {}
   }
   // the three sources each keep their list; together they make the bell
-  const SRC = {chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: [], feed: [], gm: [], creq: [], add: [], det: []};
+  const SRC = {chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: [], feed: [], gm: [], creq: [], add: [], det: [], flt: []};
   const t0 = x => x && x.toMillis ? x.toMillis() : 0;
   const PRIMED = {};   // a source rings only from its second reading on: what was already waiting shows as a count, without a burst of sounds
   function merge(src) {
     const old = new Set(items.filter(i => i.nw).map(i => i.key)), loud = !src || PRIMED[src]; if (src) PRIMED[src] = true;
-    items = [].concat(SRC.chat, SRC.mark, SRC.cls, SRC.rank, SRC.grp, SRC.req, SRC.sim, SRC.upd, SRC.feed, SRC.creq, SRC.add, SRC.gm, SRC.det).sort((a, b) => b.at - a.at);
+    items = [].concat(SRC.chat, SRC.mark, SRC.cls, SRC.rank, SRC.grp, SRC.req, SRC.sim, SRC.upd, SRC.feed, SRC.creq, SRC.add, SRC.gm, SRC.det, SRC.flt).sort((a, b) => b.at - a.at);
     const fresh = items.filter(i => i.nw && !old.has(i.key));
     count = items.filter(i => i.nw).reduce((a, i) => a + (i.n || 1), 0);
     placeBell();
@@ -280,6 +280,16 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
             title: en() ? `${x.name} asks to join ${c.data().name}` : `${x.name} يطلب الانضمام إلى شعبة ${c.data().name}`, body: x.email || "", url: "/exam/teacher.html",
             acts: [["cok", c.id + "|" + m.id, en() ? "Accept" : "قبول"], ["cno", c.id + "|" + m.id, en() ? "Refuse" : "رفض"]]}; });
         SRC.creq = [].concat(...Object.values(per)); merge("creq"); }, () => {})));
+    } catch (e) {} })();
+    // lab equipment faults: new reports on my devices (all of them for the developer), and news of the ones I sent
+    (async () => { try {
+      const em = low(eu.email), own = OWN.includes(em), per = {a: [], b: []}, put = () => { SRC.flt = per.a.concat(per.b); merge("flt"); };
+      if (own || (await db.collection("teachers").doc(em).get()).exists) un.push((own ? db.collection("faults").where("st", "==", "new") : db.collection("faults").where("ownerEmail", "==", em)).onSnapshot(q => {
+        per.a = q.docs.filter(d => d.data().st === "new").map(d => { const x = d.data(); return {key: "ft:" + d.id + ":" + t0(x.at), nw: true, at: t0(x.at), em: x.kind === "hot" ? "🔥" : "🚨",
+          title: en() ? `Fault report: ${x.devName}` : `بلاغ عطل: ${x.devName}`, body: [x.lab, x.text, x.name].filter(Boolean).join(" · "), url: "/exam/devices.html"}; }); put(); }, () => {}));
+      un.push(db.collection("faults").where("uid", "==", eu.uid).onSnapshot(q => {
+        per.b = q.docs.filter(d => d.data().st !== "new" && t0(d.data().upd) > Date.now() - 3 * 864e5).map(d => { const x = d.data(); return {key: "fm:" + d.id + ":" + x.st, nw: ls.get("mhk-flt:" + d.id, "") !== x.st + t0(x.upd), fl: [d.id, x.st + t0(x.upd)], at: t0(x.upd), em: x.st === "done" ? "✅" : "🛠️",
+          title: x.st === "done" ? (en() ? `Resolved: ${x.devName}` : `عولج عطل الجهاز: ${x.devName}`) : (en() ? `In progress: ${x.devName}` : `بدأت معالجة عطل: ${x.devName}`), body: x.reply || "", url: "/exam/devices.html"}; }); put(); }, () => {}));
     } catch (e) {} })();
     EXDB = db; EXU = eu;
     un.push(db.collectionGroup("members").where("uid", "==", eu.uid).onSnapshot(async q => {
@@ -433,6 +443,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
   function seeAll() {   // opening the panel marks marks and class news as seen; chats clear when the chat is read
     if (EU) { const k = "mhk-cls:" + EU.uid, s = ls.get(k, {}); SRC.cls.forEach(i => s[i.cid] = i.st); ls.set(k, s); }
     SRC.cls = []; if (EU) ls.set("mhk-rank-new:" + low(EU.email), []); SRC.rank = [];
+    SRC.flt.forEach(i => { if (i.fl) { ls.set("mhk-flt:" + i.fl[0], i.fl[1]); i.nw = false; } });
     if (SU) { const a = ls.get("mhk-jr:" + SU.uid, {}); SRC.req.forEach(i => a[i.jr] = i.st); ls.set("mhk-jr:" + SU.uid, a);
       const b = ls.get("mhk-sr:" + SU.uid, {}); SRC.sim.forEach(i => b[i.sr] = i.st); ls.set("mhk-sr:" + SU.uid, b);
       SRC.upd.forEach(i => ls.set("mhk-ver-seen", i.ver));
@@ -483,7 +494,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     offBar();
     auth.onAuthStateChanged(async u => {
       if (!u && was) wipeKept(); was = !!u;
-      SU = u; if (stop) { stop(); stop = null; } SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; SRC.grp = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.feed = []; SRC.creq = []; SRC.add = []; SRC.gm = []; SRC.det = []; clearInterval(detT); detT = null; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
+      SU = u; if (stop) { stop(); stop = null; } SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; SRC.grp = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.feed = []; SRC.creq = []; SRC.add = []; SRC.gm = []; SRC.det = []; SRC.flt = []; clearInterval(detT); detT = null; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
       if (!u) { placeBell(); return; }
       const em = low(u.email);
       const c = ls.get("mhk-me:" + em, null);
