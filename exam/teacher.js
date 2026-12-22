@@ -1404,7 +1404,8 @@ async function remindUI() {
         m.textContent = `⏳ ${ok + bad + 1} / ${list.length}`;
         try {
           const mem = [me.uid, r.uid].sort(), ref = db.collection("chats").doc(mem[0] + "_" + mem[1]), text = remText(r, r.miss, r.inf).slice(0, 2000);
-          const c = await ref.get(); if (!c.exists) await ref.set({members: mem, last: "", at: FV.serverTimestamp(), by: me.uid, unread: {[mem[0]]: 0, [mem[1]]: 0}});
+          // a chat that does not exist yet cannot be read (the rule checks its members), so a refused read means a new chat
+          const c = await ref.get().catch(() => null); if (!c || !c.exists) await ref.set({members: mem, last: "", at: FV.serverTimestamp(), by: me.uid, unread: {[mem[0]]: 0, [mem[1]]: 0}});
           await ref.collection("m").add({from: me.uid, text, at: FV.serverTimestamp()});
           await ref.update({last: text.slice(0, 120), at: FV.serverTimestamp(), by: me.uid, ["unread." + r.uid]: FV.increment(1)});
           r.sent = Date.now(); LS.set("rem-sent:" + r.uid, r.sent); ok++;
