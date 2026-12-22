@@ -714,6 +714,12 @@ const entryUI = () => { const on = $("f-bd").checked, live = EMBED || document.q
   $("f-bdnw").hidden = $("f-bdp").hidden = !on; $("f-bdp").href = "/exam/boards.html?n=" + (+$("f-bdn").value || 10);
   $("f-rot").disabled = !live; if (!live) $("f-rot").checked = false; $("f-rotw").style.opacity = live ? 1 : .5; };
 ["f-bd", "f-bdn"].forEach(id => $(id).addEventListener("input", entryUI));
+// papers kept on the device (the "both" and "offline" modes) are for a trusted personal device only: say so here, not after the last step
+const trustedDev = () => { try { return localStorage.getItem("mhk-trusted-device") === "1"; } catch (_) { return false; } };
+if (!EMBED && !trustedDev()) {
+  document.querySelectorAll("input[name=mode]").forEach(r => { if (r.value === "on") r.checked = true; else { r.disabled = true; r.closest("label").style.opacity = .55; } });
+  const box = document.querySelector("input[name=mode]"); if (box) box.closest("div").insertAdjacentHTML("afterend", `<p class="msg" id="f-trust">🔒 ${bi("«كلاهما» و«بدون إنترنت» يحفظان الأسئلة والدرجات على الجهاز، فيعملان على جهازك الشخصي الموثوق فقط. لتفعيلهما سجّل الخروج، ثم ادخل وضع علامة على «هذا جهازي الشخصي — أبقِ حسابي مسجلاً».", "“Both” and “Offline” keep questions and marks on the device, so they work on your own trusted device only. To turn them on, sign out and sign in again with “This is my personal device — keep me signed in” ticked.")}</p>`);
+}
 document.querySelectorAll("input[name=mode]").forEach(r => r.addEventListener("change", entryUI)); entryUI();
 const newTok = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, "0");
 
@@ -898,7 +904,7 @@ window.qtSync = () => { const on = $("f-tm").value === "q"; $("f-qtw").hidden = 
     $("f-qti").innerHTML = bi(`النظري ${q} ثانية، العملي ${4 * q} ثانية (${Math.round(4 * q / 6) / 10} دقيقة). المجموع نحو ${tot} دقيقة. ينتقل الطالب تلقائياً إلى السؤال التالي حين ينتهي وقت السؤال، ولا يرجع إلى سؤال سابق.`, `Theory ${q}s, practical ${4 * q}s. About ${tot} min in all. The student moves on automatically when a question's time ends and cannot go back.`); } };
 ["f-tm", "f-qt", "f-n", "f-pr"].forEach(id => { const e = document.getElementById(id); if (e) e.addEventListener(e.tagName === "SELECT" ? "change" : "input", () => qtSync()); });
 setTimeout(() => { try { qtSync(); } catch (e) {} }, 0);
-const extra = c => ({...(c.nb ? {nb: 1} : {}), ...(c.qt ? {qt: c.qt} : {}), subject: c.subject || "", stage: c.stage || "", who: c.who || "", ...(c.groupId ? {groupId: c.groupId, groupName: c.groupName || "", emails: c.emails || []} : {}), ...(c.only ? {only: 1} : {}), ...(c.fromClass ? {fromClass: c.fromClass} : {})});
+const extra = c => ({...(c.nb ? {nb: 1} : {}), ...(c.qt ? {qt: c.qt} : {}), subject: c.subject || "", stage: c.stage || "", who: c.who || "", ...(c.groupId ? {groupId: c.groupId, groupName: c.groupName || "", emails: c.emails || []} : {}), ...(c.only ? {only: 1} : {}), ...(c.fromClass ? {fromClass: c.fromClass} : {}), ...(c.cls ? {cls: c.cls} : {}), ...(c.review ? {review: 1} : {})});
 $("f-new").onsubmit = async e => {
   e.preventDefault(); $("f-err").hidden = true;
   for (const k of [0, 1, 3]) { const m = missing(k); if (m) { if (window.MHKWizard) MHKWizard(k); $("f-err").hidden = false; $("f-err").innerHTML = m; return; } }
@@ -911,10 +917,12 @@ $("f-new").onsubmit = async e => {
   if (cfg.qt) cfg.dur = qtTotal(cfg.n, cfg.pr, !!cfg.prac);   // the whole paper's time, as a ceiling behind the per-question clocks
   if ($("f-bd").checked) cfg.bd = Math.min(40, Math.max(1, Math.round(+$("f-bdn").value || 10)));
   if (mode === "on" && $("f-rot").checked) cfg.rot = 1;
-  if (EMBED) cfg.review = 1;   // the teacher checks each paper before its mark goes to the student
+  cfg.review = 1;   // the teacher checks each paper before its mark goes to the student
   // the students: a whole class by its id; a whole group, a part of either, or chosen students by their emails
   if (R.src) { const all = everyone(), cl = CLS.find(k => k.id === R.src), emails = [...R.on];
     Object.assign(cfg, {who: whoText().slice(0, 160), section: [...R.s].join("، "), shift: [...R.h].join("، ")});
+    // the class as it is today goes into the exam and then into each mark, so the mark sheet stays whole if the class is deleted later
+    if (cl) cfg.cls = {name: cl.name || "", stage: cl.stage || "", section: cl.section || "", shift: cl.shift || "", subject: cl.subjectName || ""};
     if (cl && all) cfg.classId = cl.id;
     else if (R.src === "@group") Object.assign(cfg, {groupId: gp.id, groupName: gp.name, emails, ...(all ? {} : {only: 1})});
     else Object.assign(cfg, {groupId: "pick-" + Math.random().toString(36).slice(2, 10), groupName: cl ? cl.name : cfg.who, emails, only: 1, ...(cl ? {fromClass: cl.id} : {})}); }
@@ -1159,7 +1167,8 @@ function openOnline(sid) {
   T.unsub.push(ref.onSnapshot(d => {
     ex = d.data(); if (!ex) return;
     T.sess.cfg = ex; syncGroup();
-    if (!admInit) { admInit = true; if (LS.get(ADMK) !== 0 && ex.status !== "ended") { setAdmit(true); } }
+    if (!admInit) { admInit = true;   // off until the teacher ticks it; an exam that already has an admission code keeps it on every device
+      if (ex.status !== "ended") admRef.get().then(a => { if (a.exists && T.sess === sess) { sess.admit = a.data().code; head(); } }).catch(() => {}); }
     head(); ctlOnline(ref, ex); regrade();
   }));
   T.unsub.push(ref.collection("att").onSnapshot(s => { atts = s.docs.map(d => d.data()); regrade(); }));
@@ -1176,7 +1185,7 @@ function ctlOnline(ref, ex) {
   const c = $("s-ctl"); $("s-scan-card").hidden = true;
   if (ex.status === "open") c.innerHTML = `<button class="btn big green" id="c-start" type="button">▶️ ${bi("ابدأ الامتحان للجميع", "Start the exam for everyone")}</button><p class="lead">${bi("اطلب من الطلاب مسح الباركود والتسجيل، ثم اضغط ابدأ.", "Ask students to scan and register, then press start.")}${GRP() ? " " + bi("أو أرسل الباركود إلى المحادثة ليدخلوا منها.", "Or send the code to the chat.") : ""}</p>`;
   else if (ex.status === "running") c.innerHTML = `<button class="btn blue" id="c-more" type="button">⏱️ ${bi("+5 دقائق", "+5 min")}</button><button class="btn red" id="c-end" type="button">⏹️ ${bi("إنهاء الامتحان الآن", "End the exam now")}</button>`;
-  else c.innerHTML = `<p class="msg ok">${bi("انتهى الامتحان. الدرجات في الجدول ويمكن تصديرها.", "The exam has ended. Marks are in the table and can be exported.")}</p>`;
+  else c.innerHTML = `<p class="msg ok">${ex.review ? bi("انتهى الامتحان. دقّق الأجوبة ثم اعتمد الدرجات من الجدول لتصل الطلاب.", "The exam has ended. Check the answers, then approve the marks in the table to send them to the students.") : bi("انتهى الامتحان. الدرجات في الجدول ويمكن تصديرها.", "The exam has ended. Marks are in the table and can be exported.")}</p>`;
   const s = $("c-start"); if (s) s.onclick = () => ref.update({status: "running", startAt: firebase.firestore.FieldValue.serverTimestamp()});
   const m = $("c-more"); if (m) m.onclick = () => ref.update({dur: firebase.firestore.FieldValue.increment(5)});
   const e = $("c-end"); if (e) e.onclick = () => { if (confirm(ar() ? "إنهاء الامتحان لجميع الطلاب؟" : "End the exam for all students?")) ref.update({status: "ended"}); };
@@ -1192,7 +1201,7 @@ const sendResult = async (uid, sid, cfg, r) => {
     const existing = await ref.get().catch(() => null);
     if (!existing || !existing.exists) await ref.set({title:cfg.title,type:cfg.type,n:cfg.n,dur:cfg.dur,weight:cfg.weight,status:"ended",bank:cfg.bank,classId:cfg.classId||"",...extra(cfg),owner:T.user.uid,ownerEmail:lowE(T.user.email),created:firebase.firestore.FieldValue.serverTimestamp()});
   }
-  const p = T.db.collection("examResults").doc(uid).collection("r").doc(sid).set({sid, from: T.tname || "", title: cfg.title || null, type: cfg.type, weight: cfg.weight, name: r.name || "", score: r.score, total: r.total, mark: r.mark, sP: r.sP ?? null, nP: r.nP ?? null, sT: r.sT ?? null, nT: r.nT ?? null, classId: cfg.classId || cfg.fromClass || "", subject: cfg.subject || "", stage: cfg.stage || "", ...(cfg.groupId ? {groupId: cfg.groupId, groupName: cfg.groupName || ""} : {}), at: firebase.firestore.FieldValue.serverTimestamp()});
+  const p = T.db.collection("examResults").doc(uid).collection("r").doc(sid).set({sid, from: T.tname || "", title: cfg.title || null, type: cfg.type, weight: cfg.weight, name: r.name || "", score: r.score, total: r.total, mark: r.mark, sP: r.sP ?? null, nP: r.nP ?? null, sT: r.sT ?? null, nT: r.nT ?? null, classId: cfg.classId || cfg.fromClass || "", subject: cfg.subject || "", stage: (cfg.cls && cfg.cls.stage) || cfg.stage || "", ...(cfg.cls ? {cls: cfg.cls} : {}), ...(cfg.groupId ? {groupId: cfg.groupId, groupName: cfg.groupName || ""} : {}), at: firebase.firestore.FieldValue.serverTimestamp()});
   return p;
 };
 function openOffline(sid) {
@@ -1209,6 +1218,7 @@ function openOffline(sid) {
   T.sess.regradeOff = (rkey, ok) => { const cur = cur0(), r = cur.results[rkey]; if (!r) return; r.photoOk = ok; const bank = T.banks[s.cfg.bank]; const ans = r.ans || {};
     const km2 = {...keyMap(bank), ...X.pracKey(s.cfg.prac, r.seed, ok)}, g = X.grade(km2, r.ids || [], ans); Object.assign(r, X.gradeSplit(km2, r.ids || [], ans)); r.score = g.ok; r.total = g.n; r.mark = markOf(g.ok, g.n, s.cfg.weight); LS.set("exam-offsess-" + sid, cur); draw(); autoSend(rkey); };
   const autoSend = rkey => { const cur = cur0(), r = cur.results[rkey]; if (!r || !r.uid || r.score == null || !T.db || !T.user) return;
+    if (cur.cfg.review && !r.sent) return;   // a first mark waits for the teacher's "send results"; later corrections follow by themselves
     sendResult(r.uid, sid, cur.cfg, r).then(() => { const c2 = cur0(); if (c2.results[rkey]) { c2.results[rkey].sent = true; LS.set("exam-offsess-" + sid, c2); } }).catch(() => {}); };
   const draw = () => { const cur = cur0(); drawRows(Object.values(cur.results).sort((a, c) => (a.name || "").localeCompare(c.name || "", "ar")), cur.cfg.weight); };
   draw();
