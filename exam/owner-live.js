@@ -1,7 +1,7 @@
 /* Owner live view (owner only).
    - Alerts tab of the developer dashboard: the private alerts list (ee-hub "alerts"), live; mark read, delete, filter by kind;
      setup for email and phone (the owner's Apps Script mailer, config/alerts.hook) and notifications on this device; a test alert.
-   - The owner lists refresh themselves: requests (student and teacher) and subscribers redraw the moment their data
+   - The requests (student and teacher) redraw the moment their data
      changes (Firestore listeners), checked again every 5 seconds; nothing redraws while the owner is typing in that list.
    - New alerts and new requests ring and show a notification on this device while a dashboard page is open.
    - "My profile" (owner card): the waiting-requests and unread-alerts counts stay live. */
@@ -67,8 +67,8 @@
 
   /* ---- owner dashboard: requests and subscribers redraw themselves ---- */
   function liveLists(sdb, edb) {
-    const stamp = {req: 0, users: 0};
-    const live = () => { const el = $("al-live"); if (el) el.innerHTML = `🟢 ${bi("مباشر", "Live")} · ${bi("آخر تحديث", "updated")} ${fmt(Math.max(stamp.req, stamp.users, stamp.al || 0))}`; };
+    const stamp = {req: 0};
+    const live = () => { const el = $("al-live"); if (el) el.innerHTML = `🟢 ${bi("مباشر", "Live")} · ${bi("آخر تحديث", "updated")} ${fmt(Math.max(stamp.req, stamp.al || 0))}`; };
     const later = (fn, ms) => { let t = null; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; };
     // requests: redraw the inbox (its own Refresh button runs drawSR + drawReq) on any change
     const inbox = $("c-inbox"), redrawReq = later(() => { if (busy(inbox)) return redrawReq(); const b = $("ib-ref"); if (b) b.click(); stamp.req = Date.now(); live(); }, 400);
@@ -84,11 +84,8 @@
             notify(k === "s" ? "📥 طلب طالب جديد" : "👨‍🏫 طلب أستاذ جديد", [r.title, r.name, r.univ || r.inst, r.dept].filter(Boolean).join(" · "), "mhk-req-" + c.doc.id); }); }
           stamp.req = Date.now(); live(); }, () => {}));
     }
-    // subscribers: any change in the lists behind the table reloads it
-    const users = $("c-users"), redrawUsers = later(() => { if (busy(users)) return redrawUsers(); const b = $("us-load"); if (b) b.click(); stamp.users = Date.now(); live(); }, 1200);
-    const watch = (q) => { let first = true; q.onSnapshot(() => { if (first) { first = false; return; } redrawUsers(); }, () => {}); };
-    watch(sdb.collection("users")); watch(sdb.collection("subs")); watch(sdb.collection("blocked"));
-    if (edb) { watch(edb.collection("approved")); watch(edb.collection("teachers")); watch(edb.collection("blocked")); }
+    // the users table refreshes on its own schedule (exam/teacher.js usersUI): listening to every user here reread all the lists
+    // at each heartbeat of anyone online and went over the free plan's daily reads
     // every 5 seconds: keep the clock and the counts honest even if a listener dropped (no reads unless something changed)
     setInterval(() => { tabBadge(); live(); }, 5000);
     live();

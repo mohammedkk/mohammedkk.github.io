@@ -262,7 +262,7 @@ function staffUI() {
       $("st-rows").innerHTML = q.empty ? `<tr><td>${bi("لا يوجد أساتذة غيرك بعد.", "No other teachers yet.")}</td></tr>` : q.docs.map(d => { const t = d.data();
         return `<tr><td><b>${esc(t.title || "")} ${esc(t.name || "")}</b><br><small>${esc([t.inst, t.dept, t.spec].filter(Boolean).join(" · "))}</small><br><small dir="ltr">${esc(d.id)}</small></td><td>${(t.banks || []).map(esc).join("، ")}</td><td><button class="btn ghost" type="button" data-ed="${esc(d.id)}" style="min-height:32px;padding:4px 10px">✏️</button> <button class="btn ghost" type="button" data-rm="${esc(d.id)}" style="min-height:32px;padding:4px 10px">🗑️</button></td></tr>`; }).join("");
       $("st-rows").querySelectorAll("[data-ed]").forEach(b => b.onclick = () => { const t = q.docs.find(d => d.id === b.dataset.ed).data(); $("st-em").value = b.dataset.ed; $("st-nm").value = t.name || ""; $("st-banks").querySelectorAll("input").forEach(i => i.checked = (t.banks || []).includes(i.value)); });
-      $("st-rows").querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => { if (!confirm((ar() ? "إزالة صلاحية الأستاذ عن " : "Remove teacher access for ") + b.dataset.rm + "?")) return; await T.db.collection("teachers").doc(b.dataset.rm).delete(); await T.db.collection("teacherDir").doc(b.dataset.rm).delete().catch(() => {}); X.roleCard(T.db, b.dataset.rm, "sub"); drawStaff(); });
+      $("st-rows").querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => { if (!confirm((ar() ? "إزالة صلاحية الأستاذ عن " : "Remove teacher access for ") + b.dataset.rm + "?")) return; await T.db.collection("teachers").doc(b.dataset.rm).delete(); await T.db.collection("teacherDir").doc(b.dataset.rm).delete().catch(() => {}); X.roleCard(T.db, b.dataset.rm, "sub"); drawStaff(); $("us-load").click(); });
     } catch (e) { $("st-rows").innerHTML = `<tr><td>${esc(e.code || String(e))}</td></tr>`; }
   };
   const drawReq = async () => {
@@ -286,7 +286,7 @@ function staffUI() {
     try { let prof = {}; try { const r = await T.db.collection("teacherRequests").doc(em).get(); if (r.exists) { const x = r.data(); RQ.forEach(([k]) => { if (x[k]) prof[k] = x[k]; }); } } catch (e) {}
       const tdoc = {...prof, name: $("st-nm").value.trim().slice(0, 60) || prof.name || "", banks, by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()};
       await T.db.collection("teachers").doc(em).set(tdoc); await T.db.collection("teacherDir").doc(em).set(dirOf(em, tdoc)); X.roleCard(T.db, em, "tch");
-      await closeReqs(em, "tch"); drawReq();
+      await closeReqs(em, "tch"); drawReq(); $("us-load").click();
       say("st-msg", bi(`صار ${esc(em)} أستاذاً لهذه البنوك. يدخل لوحة الأستاذ بهذا البريد.`, `${esc(em)} is now a teacher for these banks.`), true); $("st-em").value = ""; $("st-nm").value = ""; drawStaff();
     } catch (e) { say("st-msg", esc(e.code || String(e))); }
   };
@@ -522,16 +522,20 @@ function usersUI() {
       if (role !== "ban") { const ps = await db.collection("profiles").where("email", "==", em).get().catch(() => null);
         if (ps) await Promise.all(ps.docs.map(d => d.ref.update({role}).catch(e => console.warn("profile role", e.code || e)))); }
       r.role = role; say(bi(`صار ${esc(em)}: ${ROLE[role][0]}.`, `${esc(em)} is now: ${ROLE[role][1]}.`) + (role === "tch" ? bi(" اختر بنوك مواده من «الأساتذة وصلاحياتهم».", " Choose their banks under Teachers.") : ""), true);
+      if (role === "tch" || prev === "tch") $("us-load").click();   // keeps the site's staff list in step
     } catch (e) { sel.value = prev; say(esc(e.code || String(e))); }
   };
-  $("us-q").oninput = draw; $("us-f").onchange = draw; $("us-load").onclick = load;
+  $("us-q").oninput = draw; $("us-f").onchange = draw;
   ["uf-name", "uf-em"].forEach(id => $(id).oninput = draw); ["uf-seen", "uf-role", "uf-use", "uf-sub"].forEach(id => $(id).onchange = draw);
   $("us-clr").onclick = () => { ["us-q", "uf-name", "uf-em", "uf-seen", "uf-role", "uf-use", "uf-sub", "us-f"].forEach(id => $(id).value = ""); draw(); };
   document.querySelectorAll("#c-users th[data-sort]").forEach(th => th.onclick = () => { const k = th.dataset.sort, S = usersUI.sort || {k: "seen", d: -1};
     usersUI.sort = {k, d: S.k === k ? -S.d : (k === "name" || k === "em" || k === "role" ? 1 : -1)}; draw(); });
-  load();
-  // keep the online dots current while the list is on screen
-  setInterval(() => { const c = $("c-users"); if (document.visibilityState === "visible" && c && !c.hidden && !c.classList.contains("tab-off") && !document.querySelector("#us-rows select:focus")) load(); }, 60e3);
+  // Each load reads every user, approval and teacher record, and the free database plan has a daily limit of reads. So the list
+  // loads when its tab is opened, then every 5 minutes while it is on screen; the Refresh button loads it at once.
+  let at = 0;
+  const load5 = () => { at = Date.now(); return load(); };
+  $("us-load").onclick = load5;
+  setInterval(() => { const c = $("c-users"); if (Date.now() - at >= 5 * 60e3 && document.visibilityState === "visible" && c && c.offsetParent && !(at && c.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName))) load5(); }, 1000);
 }
 
 // ---------- my subjects, classes and question banks (owner and approved teachers) ----------
