@@ -1279,3 +1279,81 @@ async function labTimeRow(btn, em, cols) {
 
 })();
 
+
+// ---------- the developer's welcome and "complete your profile" messages ----------
+// One private message (exam project chats, from the developer's account) to each verified student: a welcome, and the
+// items still missing from their profile, numbered, with the link to complete them. The send date is kept per student
+// on this device so the list shows who was told and when.
+const REM_FIELDS = [["univ", "الجامعة"], ["college", "الكلية"], ["dept", "القسم"], ["spec", "التخصص"], ["stage", "المرحلة الدراسية"], ["section", "الشعبة"], ["shift", "نوع الدراسة (صباحي / مسائي)"]];
+function remMissing(p) {
+  const m = [], nm = String(p.name || "").trim().replace(/\s+/g, " ");
+  if (nm.split(" ").length < 3) m.push(nm ? `الاسم الثلاثي (المسجّل حالياً: «${nm}»)` : "الاسم الثلاثي");
+  REM_FIELDS.forEach(([k, l]) => { if (!String(p[k] || "").trim()) m.push(l); });
+  return m;
+}
+function remText(p, miss) {
+  const first = String(p.name || "").trim().split(/\s+/)[0] || "";
+  return `السلام عليكم${first ? " " + first : ""}،\n`
+    + `المطوّر يهديك تحياته، ويرحّب بك في بوابة الهندسة الكهربائية.\n`
+    + (miss.length
+      ? `\nلدى مراجعة ملفك الشخصي تبيّن أن ${miss.length === 1 ? "فيه نقصاً واحداً يلزم إكماله" : miss.length === 2 ? "فيه نقصين يلزم إكمالهما" : `فيه ${miss.length} نواقص يلزم إكمالها`}:\n`
+        + miss.map((x, i) => `${i + 1}. ${x}`).join("\n")
+        + `\n\nيُرجى إكمالها من «صفحتي» ثم «تعديل الملف»:\n${X.BASE}/account.html\n`
+        + `الملف المكتمل يُظهر اسمك صحيحاً في الامتحانات والتقارير وكشوف الدرجات.\n`
+      : `\nملفك الشخصي مكتمل، شكراً لك.\n`)
+    + `\nمع التحية،\nالمطوّر`;
+}
+async function remindUI() {
+  const ea = firebase.app("exam"), me = ea.auth().currentUser, db = ea.firestore(), FV = firebase.firestore.FieldValue;
+  const ov = document.createElement("div");
+  ov.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto";
+  ov.innerHTML = `<div class="card" style="max-width:760px;width:100%;margin:0;position:relative"><button class="btn ghost" type="button" data-x style="position:absolute;top:8px;inset-inline-end:8px;min-height:30px;padding:0 10px">✕</button>
+    <h2 style="margin-top:0">📨 ${bi("رسائل الترحيب وإكمال الملف الشخصي", "Welcome and profile-completion messages")}</h2><div id="rm-b">⏳</div></div>`;
+  document.body.appendChild(ov); ov.querySelector("[data-x]").onclick = () => ov.remove();
+  const box = ov.querySelector("#rm-b");
+  if (!me) { box.innerHTML = `<p class="msg err">${bi("سجّل الدخول في قسم الامتحانات بحساب المطوّر أولاً.", "Sign in to the exam section with the developer account first.")}</p>`; return; }
+  let rows = [];
+  try {
+    const [p, a] = await Promise.all([db.collection("profiles").get(), db.collection("approved").get()]);
+    const A = new Set(a.docs.map(d => d.id));
+    rows = p.docs.map(d => ({uid: d.id, ...d.data()})).filter(x => A.has(lowE(x.email)) && x.uid !== me.uid)
+      .map(x => ({...x, miss: remMissing(x), sent: LS.get("rem-sent:" + x.uid)})).sort((x, y) => y.miss.length - x.miss.length);
+    box.dataset.noprof = [...A].filter(e => !p.docs.some(d => lowE(d.data().email) === e)).length;
+  } catch (e) { box.innerHTML = `<p class="msg err">${esc(e.code || String(e))}</p>`; return; }
+  const draw = () => {
+    const withMiss = rows.filter(r => r.miss.length).length;
+    box.innerHTML = `<p style="margin:0 0 8px">${bi(`الطلبة الموثّقون الذين لهم صفحة شخصية: <b>${rows.length}</b> · ملفاتهم ناقصة: <b style="color:#d32f2f">${withMiss}</b> · مكتملة: <b style="color:#16a34a">${rows.length - withMiss}</b>`, `Verified students with a profile: ${rows.length} · incomplete: ${withMiss}`)}
+      <br><small style="opacity:.8">${bi(`و<b>${box.dataset.noprof}</b> طالباً موثّقاً لم تُنشأ صفحتهم بعد، فلا تصلهم رسالة خاصة الآن؛ تُنشأ صفحتهم أول ما يفتحون التطبيق.`, `${box.dataset.noprof} verified students have no profile yet and cannot be messaged until they open the app.`)}</small></p>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="btn ghost" type="button" data-sel="miss">${bi("تحديد الناقصة فقط", "Select incomplete")}</button><button class="btn ghost" type="button" data-sel="all">${bi("تحديد الكل (مع الترحيب بالمكتملين)", "Select all")}</button><button class="btn ghost" type="button" data-sel="new">${bi("من لم تُرسَل له رسالة", "Not yet messaged")}</button><button class="btn ghost" type="button" data-sel="none">${bi("إلغاء التحديد", "Clear")}</button></div>
+      <div style="max-height:46vh;overflow:auto;border:1px solid rgba(127,127,127,.3);border-radius:10px">${rows.map((r, i) => `<label style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-bottom:1px solid rgba(127,127,127,.18);cursor:pointer">
+        <input type="checkbox" data-i="${i}"${r.miss.length && !r.sent ? " checked" : ""} style="margin-top:4px"><span style="flex:1;min-width:0"><b>${esc(r.name || r.email)}</b> <small dir="ltr" style="opacity:.7">${esc(r.email || "")}</small>
+        <br><small style="color:${r.miss.length ? "#d32f2f" : "#16a34a"}">${r.miss.length ? "✖ " + r.miss.map(esc).join(" · ") : "✔ " + bi("مكتمل", "Complete")}</small>${r.sent ? `<br><small style="opacity:.75">📨 ${bi("أُرسلت له رسالة في ", "Messaged on ")}${fmtDate(r.sent)}</small>` : ""}</span>
+        <button type="button" class="btn ghost" data-pv="${i}" style="min-height:26px;padding:0 8px">👁️ ${bi("المعاينة", "Preview")}</button></label>`).join("")}</div>
+      <pre id="rm-pv" style="white-space:pre-wrap;font-family:inherit;background:rgba(11,79,108,.08);border-radius:10px;padding:10px;margin:10px 0;max-height:30vh;overflow:auto">${esc(rows[0] ? remText(rows[0], rows[0].miss) : "")}</pre>
+      <div class="row" style="gap:8px;align-items:center"><button class="btn" type="button" id="rm-go">📨 ${bi("إرسال إلى المحددين", "Send to selected")} (<span id="rm-n"></span>)</button><span id="rm-m" role="status"></span></div>`;
+    const sel = () => [...box.querySelectorAll("input[data-i]")].filter(c => c.checked).map(c => rows[+c.dataset.i]);
+    const count = () => { box.querySelector("#rm-n").textContent = sel().length; };
+    box.querySelectorAll("input[data-i]").forEach(c => c.onchange = count); count();
+    box.querySelectorAll("[data-pv]").forEach(b => b.onclick = e => { e.preventDefault(); const r = rows[+b.dataset.pv]; box.querySelector("#rm-pv").textContent = remText(r, r.miss); });
+    box.querySelectorAll("[data-sel]").forEach(b => b.onclick = () => { const k = b.dataset.sel; box.querySelectorAll("input[data-i]").forEach(c => { const r = rows[+c.dataset.i]; c.checked = k === "all" || (k === "miss" && r.miss.length > 0) || (k === "new" && !r.sent); }); count(); });
+    box.querySelector("#rm-go").onclick = async () => {
+      const list = sel(); if (!list.length) return;
+      if (!confirm(ar() ? `ستُرسل رسالة خاصة من حساب المطوّر إلى ${list.length} طالباً. متابعة؟` : `Send a private message from the developer account to ${list.length} students?`)) return;
+      const btn = box.querySelector("#rm-go"), m = box.querySelector("#rm-m"); btn.disabled = true; let ok = 0, bad = 0;
+      for (const r of list) {
+        m.textContent = `⏳ ${ok + bad + 1} / ${list.length}`;
+        try {
+          const mem = [me.uid, r.uid].sort(), ref = db.collection("chats").doc(mem[0] + "_" + mem[1]), text = remText(r, r.miss).slice(0, 2000);
+          const c = await ref.get(); if (!c.exists) await ref.set({members: mem, last: "", at: FV.serverTimestamp(), by: me.uid, unread: {[mem[0]]: 0, [mem[1]]: 0}});
+          await ref.collection("m").add({from: me.uid, text, at: FV.serverTimestamp()});
+          await ref.update({last: text.slice(0, 120), at: FV.serverTimestamp(), by: me.uid, ["unread." + r.uid]: FV.increment(1)});
+          r.sent = Date.now(); LS.set("rem-sent:" + r.uid, r.sent); ok++;
+        } catch (e) { bad++; }
+      }
+      draw(); box.querySelector("#rm-m").innerHTML = `<b style="color:#16a34a">✅ ${bi(`أُرسلت ${ok}`, `${ok} sent`)}</b>${bad ? ` · <b style="color:#d32f2f">${bi(`تعذّر ${bad}`, `${bad} failed`)}</b>` : ""}`;
+    };
+  };
+  draw();
+}
+if ($("us-load")) { const rb = document.createElement("button"); rb.type = "button"; rb.className = "btn"; rb.style.alignSelf = "end";
+  rb.innerHTML = `📨 ${bi("رسائل إكمال الملف", "Profile messages")}`; rb.onclick = remindUI; $("us-load").before(rb, " "); }
