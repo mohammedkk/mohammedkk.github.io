@@ -135,7 +135,7 @@ async function teacher(u, em, owner) {
   function live(id) {
     T.open = id; if (gateOff) gateOff(); const cid = T.cid, g = lref(id).collection("gate").doc("g"); let toks = [], at = 0, first = true;
     const rot = () => { const L = T.lec.find(l => l.id === id); if (T.open !== id || T.cid !== cid || !L || L.status !== "open" || first || Date.now() - at < 30000) return; at = Date.now(); g.set({t: [...toks.slice(-3), String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, "0")]}).catch(fail); };
-    const off = g.onSnapshot(d => { toks = (d.exists && d.data().t) || []; if (!first) at = Date.now(); first = false; T.tok = toks[toks.length - 1] || ""; rot(); qr(); }, fail), t = setInterval(rot, 1000);
+    const off = g.onSnapshot(d => { toks = (d.exists && d.data().t) || []; if (!first && toks.length) at = Date.now(); first = false; T.tok = toks[toks.length - 1] || ""; rot(); qr(); }, fail), t = setInterval(rot, 1000);
     gateOff = () => { off(); clearInterval(t); gateOff = null; }; un.push(() => gateOff && gateOff()); T.tok = ""; draw(); $("at-live").scrollIntoView({behavior: "smooth", block: "start"});
   }
   const link = () => `${X.BASE}/exam/attendance.html#c=${T.cid}&s=${T.open}&k=${T.tok}`;
