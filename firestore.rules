@@ -44,7 +44,8 @@ service cloud.firestore {
     match /invites/{em}/g/{g} {
       allow read, delete: if (signedIn() && request.auth.token.email != null && request.auth.token.email.lower() == em) || admin();
       allow create, update: if notBlocked() && member(g) && em == em.lower()
-        && request.resource.data.keys().hasOnly(['name', 'code', 'byName', 'at'])
+        && request.resource.data.keys().hasOnly(['name', 'code', 'byName', 'at', 'add'])
+        && (!('add' in request.resource.data) || groupOf(g).by == request.auth.uid || admin())
         && request.resource.data.code == get(/databases/$(database)/documents/groups/$(g)).data.code
         && request.resource.data.at == request.time;
     }
@@ -60,8 +61,12 @@ service cloud.firestore {
         && request.resource.data.code is string && request.resource.data.code.size() == 10
         && (admin() || exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower()))
           || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('usageMin', 0) >= 60);
+      // the maker renames it or takes a simulator off; only the developer adds simulators (after the teacher's request)
       allow update: if signedIn() && resource.data.by == request.auth.uid && request.resource.data.by == resource.data.by
-        && request.resource.data.keys().hasOnly(['name', 'by', 'byName', 'code', 'at']);
+        && request.resource.data.keys().hasOnly(['name', 'by', 'byName', 'code', 'at', 'sims'])
+        && (!('sims' in request.resource.data) || resource.data.get('sims', []).hasAll(request.resource.data.sims));
+      allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sims'])
+        && request.resource.data.sims is list && request.resource.data.sims.size() <= 40;
       allow delete: if (signedIn() && resource.data.by == request.auth.uid) || admin();
       match /members/{m} {
         allow read: if member(g) || admin();
@@ -80,6 +85,19 @@ service cloud.firestore {
           && request.resource.data.at == request.time;
         allow delete: if signedIn() && (resource.data.uid == request.auth.uid || groupOf(g).by == request.auth.uid) || admin();
       }
+    }
+
+    // A group's maker asks the developer for a simulator; the developer approves (adds it to groups/{g}.sims) or declines.
+    match /simReqs/{id} {
+      allow read: if admin() || (signedIn() && resource.data.by == request.auth.uid);
+      allow create: if verified() && notBlocked() && request.resource.data.by == request.auth.uid
+        && groupOf(request.resource.data.gid).by == request.auth.uid
+        && request.resource.data.keys().hasOnly(['gid', 'gname', 'sim', 'simName', 'by', 'byName', 'email', 'note', 'status', 'at'])
+        && request.resource.data.status == 'new' && request.resource.data.at == request.time
+        && request.resource.data.sim is string && request.resource.data.sim.size() <= 30
+        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 300));
+      allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'done']);
+      allow delete: if admin() || (signedIn() && resource.data.by == request.auth.uid);
     }
 
     // The site owner's dashboard reads every student's progress and quiz scores (never their notes).

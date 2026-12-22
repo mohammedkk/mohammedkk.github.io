@@ -59,20 +59,26 @@
     stopAll(); cur = null;
     const min = me.usageMin || 0, lb = SN() ? SN().levelBadge("stu", min) : "";
     root.innerHTML = `<div class="card"><h1 style="margin-top:0">👥 ${bi("مجاميع العمل المشتركة", "Work groups")}</h1>
-      <p class="lead">${bi("مجموعة صغيرة من الزملاء تتحاور فيها على مشروع أو تجربة، وترى من المتصل الآن ومتى اتصل كل عضو آخر مرة. يفتحها الطالب من المستوى الثاني (ساعة استخدام فأكثر) ويدعو زملاءه برابط أو باركود.", "A small group of classmates to discuss a project or experiment, seeing who is online now and when each member was last seen. A student from level 2 (one hour in the app) opens one and invites classmates with a link or QR.")}</p>
+      <p class="lead">${bi("مجموعة صغيرة من الزملاء تتحاور فيها على مشروع أو تجربة، وترى من المتصل الآن ومتى اتصل كل عضو آخر مرة. يفتحها الأستاذ (أو الطالب من المستوى الثاني)، ويضيف الطلاب باليوزر أو الإيميل أو بباركود المجموعة، ويطلب من المطوّر إضافة المحاكيات التي تحتاجها المجموعة.", "A group to discuss a project or experiment, seeing who is online. A teacher (or a level-2 student) opens one, adds students by username, email or the group QR, and asks the developer for the simulators the group needs.")}</p>
       <p>${ROLE === "tch" || ROLE === "own" ? (SN() ? SN().levelBadge("tch", min) : "") : lb} · ${bi("وقتك في التطبيق:", "Your time in the app:")} <b>${SN() ? SN().usageText(min) : min}</b></p>
       <div id="t-inv"></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0;padding:10px 12px;border:1px dashed rgba(127,127,127,.5);border-radius:12px">
+        <span style="flex:1;min-width:200px">📷 ${bi("عندك باركود مجموعة من أستاذك أو زميلك؟ امسحه وتنضم فوراً.", "Have a group QR from your teacher or classmate? Scan it to join at once.")}</span>
+        <button class="tbtn" type="button" id="t-scan">📷 ${bi("مسح باركود المجموعة", "Scan group QR")}</button></div>
+      <div id="t-cam"></div>
       <h2 id="new" style="margin:14px 0 6px">➕ ${bi("إنشاء مجموعة", "Create a group")}</h2>
       ${canCreate() ? `<form id="t-new" class="row" style="flex-wrap:wrap;align-items:flex-end"><label style="flex:1 1 260px"><span>${bi("اسم المجموعة", "Group name")}</span><input id="t-name" required maxlength="60" placeholder="${ar() ? "مشروع منظومة الإنارة الذكية" : "Smart lighting project"}"></label><button class="tbtn" type="submit">➕ ${bi("فتح مجموعة", "Open a group")}</button></form>`
         : `<p class="note">🔒 ${ROLE === "stu" || !EX ? bi(`تستطيع إنشاء مجموعة حين تصل المستوى الثاني (ساعة في التطبيق). باقي لك ${Math.max(0, 60 - min)} دقيقة. وتستطيع الآن الانضمام إلى مجموعة بدعوة من زميلك.`, `You can create a group at level 2 (one hour in the app): ${Math.max(0, 60 - min)} min to go. You can still join with a classmate's invite.`)
           : bi("إنشاء المجاميع متاح للطلاب الموثّقين من المستوى الثاني وللأساتذة. وتستطيع الانضمام إلى مجموعة بدعوة من زميلك.", "Creating groups is for approved students from level 2 and for teachers. You can still join with an invite.")}</p>`}
       <div id="t-m"></div></div>
+      ${ROLE === "own" ? `<div class="card" style="margin-top:14px" id="sims"><h2 style="margin-top:0">🔐 ${bi("المحاكيات: الطلبات والقفل", "Simulators: requests and locks")}</h2><div id="t-dev">…</div></div>` : ""}
       <div class="card" style="margin-top:14px"><h2 style="margin-top:0">${bi("مجموعاتي", "My groups")} (${groups.length})</h2>
       ${groups.length ? groups.map(g => `<a href="#" data-open="${esc(g.id)}" style="display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid rgba(127,127,127,.3);border-radius:12px;margin:6px 0;text-decoration:none;color:inherit"><b>👥 ${esc(g.name)}</b><small style="opacity:.75">${bi("أنشأها", "by")} ${esc(g.byName || "")}</small></a>`).join("")
         : `<p class="note">${bi("لست عضواً في أي مجموعة بعد.", "You are not in any group yet.")}</p>`}</div>`;
     root.querySelectorAll("[data-open]").forEach(a => a.onclick = e => { e.preventDefault(); open(a.dataset.open); });
     if (location.hash === "#new") setTimeout(() => { $("new").scrollIntoView({block: "center"}); if ($("t-name")) $("t-name").focus(); }, 100);
-    drawInvites();
+    drawInvites(); $("t-scan").onclick = scan;
+    if (ROLE === "own") devPanel();
     const f = $("t-new"); if (f) f.onsubmit = async e => { e.preventDefault();
       const name = $("t-name").value.trim().slice(0, 60); if (!name) return;
       const id = rid(16), code = rid(10), nm = (me.name || U.displayName || U.email || "").slice(0, 60);
@@ -85,6 +91,55 @@
         me.groups = (me.groups || []).concat(id); await loadGroups(); open(id);
       } catch (er) { $("t-m").innerHTML = msg(er.code === "permission-denied" ? bi("تعذّر فتح المجموعة (المستوى الثاني مطلوب، أو لم تُنشر القواعد بعد).", "Could not open the group (level 2 needed, or rules not published).") : esc(er.code || String(er))); }
     };
+  }
+
+  // ---------- join by scanning the group's QR (the camera reads /team/?g=…&c=…) ----------
+  const loadJs = src => new Promise((ok, no) => { if (window.jsQR) return ok(); const x = document.createElement("script"); x.src = src; x.onload = ok; x.onerror = no; document.head.appendChild(x); });
+  async function scan() {
+    const box = $("t-cam"); let st = null, on = true;
+    box.innerHTML = `<div style="margin:8px 0"><video id="t-vid" playsinline muted style="width:100%;max-width:360px;border-radius:12px;background:#000"></video>
+      <p class="note">${bi("وجّه الكاميرا إلى باركود المجموعة.", "Point the camera at the group QR.")} <button class="tbtn ghost" type="button" id="t-stop">✖ ${bi("إيقاف", "Stop")}</button></p></div>`;
+    const stop = () => { on = false; if (st) st.getTracks().forEach(t => t.stop()); box.innerHTML = ""; };
+    $("t-stop").onclick = stop;
+    try { await loadJs("/exam/lib/jsQR.min.js"); st = await navigator.mediaDevices.getUserMedia({video: {facingMode: "environment"}, audio: false}); }
+    catch (e) { box.innerHTML = msg(bi("تعذّر فتح الكاميرا. اسمح للتطبيق باستعمالها، أو افتح رابط الدعوة مباشرة.", "Could not open the camera. Allow it, or open the invite link directly.")); return; }
+    const v = $("t-vid"); v.srcObject = st; await v.play().catch(() => {});
+    const c = document.createElement("canvas"), g = c.getContext("2d", {willReadFrequently: true});
+    const tick = async () => { if (!on) return;
+      if (v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; g.drawImage(v, 0, 0); const r = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+        if (r && r.data) { let u = null; try { u = new URL(r.data, location.origin); } catch (e) {}
+          const gid = u && u.searchParams.get("g"), code = u && u.searchParams.get("c");
+          if (gid && code) { stop(); await join(gid, code); await loadGroups(); if ((me.groups || []).includes(gid)) return open(gid); return home(); } } }
+      requestAnimationFrame(tick); };
+    tick();
+  }
+  // ---------- the developer: simulator requests from teachers, and which simulators are locked ----------
+  const SIMS = () => (SN() && SN().SIMS) || [];
+  const simName = id => { const x = SIMS().find(s => s[0] === id); return x ? x[2] : id; };
+  async function devPanel() {
+    const box = $("t-dev"); if (!box) return;
+    let reqs = [], cfg = {};
+    try { reqs = (await db.collection("simReqs").where("status", "==", "new").get()).docs; } catch (e) {}
+    try { cfg = (await db.collection("config").doc("sims").get()).data() || {}; } catch (e) {}
+    const locked = new Set(cfg.locked || []);
+    box.innerHTML = `<h3 style="margin:0 0 6px">📨 ${bi("طلبات الأساتذة", "Teachers' requests")} (${reqs.length})</h3>
+      ${reqs.length ? reqs.map(d => { const x = d.data(); return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid rgba(127,127,127,.2)">
+        <div style="flex:1;min-width:220px"><b>${esc(simName(x.sim))}</b><br><small>👤 ${esc(x.byName || x.email)} · 👥 ${esc(x.gname)}${x.note ? ` · 📝 ${esc(x.note)}` : ""}</small></div>
+        <button class="tbtn" type="button" data-ok="${esc(d.id)}">✅ ${bi("موافقة", "Approve")}</button><button class="tbtn ghost" type="button" data-no="${esc(d.id)}">${bi("رفض", "Decline")}</button></div>`; }).join("")
+        : `<p class="note">${bi("لا توجد طلبات جديدة.", "No new requests.")}</p>`}
+      <h3 style="margin:16px 0 6px">🔒 ${bi("قفل المحاكيات", "Locked simulators")} <small id="t-lk-n" style="font-weight:400">(${locked.size}/${SIMS().length})</small></h3>
+      <p class="note" style="margin:0 0 6px">${bi("المحاكي المقفل لا يفتح إلا لك ولأعضاء المجاميع التي وافقت على إضافته إليها.", "A locked simulator opens only for you and for members of groups you approved it for.")}</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 12px">${SIMS().map(x => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-lk="${x[0]}"${locked.has(x[0]) ? " checked" : ""}> <a href="${x[1]}" target="_blank" style="color:inherit">${esc(x[2])}</a></label>`).join("")}</div>
+      <p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="tbtn ghost" type="button" id="t-lk-all">🔒 ${bi("تحديد الكل", "Select all")}</button><button class="tbtn ghost" type="button" id="t-lk-none">🔓 ${bi("إلغاء التحديد", "Clear")}</button><button class="tbtn" type="button" id="t-lk-save">💾 ${bi("حفظ القفل", "Save locks")}</button> <span id="t-lk-m"></span></p>`;
+    box.querySelectorAll("[data-ok]").forEach(b => b.onclick = async () => { const d = reqs.find(r => r.id === b.dataset.ok), x = d.data();
+      try { await db.collection("groups").doc(x.gid).update({sims: FV.arrayUnion(x.sim)}); await d.ref.update({status: "ok", done: FV.serverTimestamp()}); devPanel(); }
+      catch (e) { alert(e.code === "not-found" ? (ar() ? "المجموعة حُذفت." : "The group was deleted.") : (e.code || e)); } });
+    box.querySelectorAll("[data-no]").forEach(b => b.onclick = async () => { const d = reqs.find(r => r.id === b.dataset.no); await d.ref.update({status: "no", done: FV.serverTimestamp()}).catch(() => {}); devPanel(); });
+    const boxes = () => [...box.querySelectorAll("[data-lk]")];
+    $("t-lk-all").onclick = () => boxes().forEach(c => c.checked = true); $("t-lk-none").onclick = () => boxes().forEach(c => c.checked = false);
+    $("t-lk-save").onclick = async () => { const l = boxes().filter(c => c.checked).map(c => c.dataset.lk);
+      try { await db.collection("config").doc("sims").set({locked: l, at: FV.serverTimestamp()}); $("t-lk-m").innerHTML = `<b style="color:#16a34a">✅ ${bi("حُفظ", "Saved")}</b>`; $("t-lk-n").textContent = `(${l.length}/${SIMS().length})`; }
+      catch (e) { $("t-lk-m").textContent = e.code || e; } };
   }
 
   // invitations sent to my email: accept (join with the group's code) or decline
@@ -134,7 +189,8 @@
         <div><div id="t-msgs" style="height:min(60vh,520px);overflow:auto;border:1px solid rgba(127,127,127,.3);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px">…</div>
           <form id="t-send" class="row" style="margin-top:8px"><input id="t-text" maxlength="1000" autocomplete="off" placeholder="${ar() ? "اكتب رسالة…" : "Write a message…"}" style="flex:1"><button class="tbtn" type="submit">${bi("إرسال", "Send")}</button></form></div>
         <div><h3 style="margin:0 0 6px">${bi("الأعضاء", "Members")} <small id="t-on" style="font-weight:400"></small></h3><div id="t-mem">…</div>
-          <h3 style="margin:14px 0 6px">${bi("دعوة زميل", "Invite a classmate")}</h3>
+          <h3 style="margin:14px 0 6px">🧪 ${bi("محاكيات المجموعة", "Group simulators")}</h3><div id="t-sims"></div>
+          <h3 style="margin:14px 0 6px">${mine ? bi("إضافة طلاب", "Add students") : bi("دعوة زميل", "Invite a classmate")}</h3>
           <div class="row" style="gap:6px"><input id="t-q" placeholder="${ar() ? "@اليوزر أو الإيميل أو الاسم" : "@username, email or name"}" style="flex:1;min-width:0"><button class="tbtn" type="button" id="t-qb">🔍</button></div>
           <div id="t-qr2" style="margin:6px 0 10px"></div>
           <p class="note" style="margin:0 0 6px">${bi("أو أرسل الرابط أو اعرض الباركود؛ من يفتحه وهو مسجّل الدخول ينضم.", "Or send the link or show the QR; whoever opens it signed in joins.")}</p>
@@ -146,15 +202,21 @@
     $("t-back").onclick = e => { e.preventDefault(); home(); };
     const search = async () => { const box = $("t-qr2"); box.innerHTML = "…"; const r = await findPeople($("t-q").value);
       box.innerHTML = r.length ? r.map((x, i) => `<div style="display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid rgba(127,127,127,.18)"><div style="flex:1;min-width:0"><b>${esc(x.name || x.email)}</b>${x.handle ? ` <small dir="ltr">@${esc(x.handle)}</small>` : ""}${x.role && ROLE_T[x.role] ? ` <small style="opacity:.75">· ${bi(...ROLE_T[x.role])}</small>` : ""}</div>
-        <button class="tbtn" type="button" data-inv="${i}" style="min-height:28px;padding:0 10px">${bi("دعوة", "Invite")}</button></div>`).join("")
+        ${mine ? `<button class="tbtn" type="button" data-add="${i}" style="min-height:28px;padding:0 10px">➕ ${bi("إضافة", "Add")}</button>` : ""}<button class="tbtn ${mine ? "ghost" : ""}" type="button" data-inv="${i}" style="min-height:28px;padding:0 10px">${bi("دعوة", "Invite")}</button></div>`).join("")
         : `<small class="note">${EX ? bi("لم يُعثر على أحد. جرّب الإيميل كاملاً.", "No one found. Try the full email.") : bi("اكتب إيميل زميلك كاملاً (البحث بالاسم واليوزر يحتاج دخولك في الامتحانات بنفس الحساب).", "Type the full email (name/username search needs the same account signed in to exams).")}</small>`;
-      box.querySelectorAll("[data-inv]").forEach(b => b.onclick = async () => { const x = r[+b.dataset.inv];
-        try { await db.collection("invites").doc(low(x.email)).collection("g").doc(g.id).set({name: g.name, code: g.code, byName: (me.name || U.displayName || U.email || "").slice(0, 60), at: FV.serverTimestamp()});
-          b.outerHTML = `<small style="color:#16a34a">✅ ${bi("أُرسلت الدعوة", "Invited")}</small>`; } catch (e) { b.outerHTML = `<small style="color:#b3261e">${esc(e.code || e)}</small>`; } }); };
+      // invite: the person chooses to join; add (the group's maker): they are in the group the next time they open any page
+      const send = async (b, add) => { const x = r[+b.dataset[add ? "add" : "inv"]];
+        try { await db.collection("invites").doc(low(x.email)).collection("g").doc(g.id).set(Object.assign({name: g.name, code: g.code, byName: (me.name || U.displayName || U.email || "").slice(0, 60), at: FV.serverTimestamp()}, add ? {add: true} : {}));
+          b.parentElement.querySelectorAll("button").forEach(z => z.remove());
+          b.parentElement.insertAdjacentHTML("beforeend", `<small style="color:#16a34a">✅ ${add ? bi("أُضيف (يظهر في المجموعة أول ما يفتح التطبيق)", "Added (shows up when they next open the app)") : bi("أُرسلت الدعوة", "Invited")}</small>`); }
+        catch (e) { b.outerHTML = `<small style="color:#b3261e">${esc(e.code || e)}</small>`; } };
+      box.querySelectorAll("[data-inv]").forEach(b => b.onclick = () => send(b, false));
+      box.querySelectorAll("[data-add]").forEach(b => b.onclick = () => send(b, true)); };
     $("t-qb").onclick = search; $("t-q").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); search(); } };
     $("t-copy").onclick = () => navigator.clipboard.writeText(link).then(() => $("t-copy").innerHTML = "✅");
     try { if (window.qrcode) { const q = qrcode(0, "M"); q.addData(link); q.make(); $("t-qr").innerHTML = q.createSvgTag({scalable: true}); } else $("t-qr").innerHTML = `<small style="color:#000;word-break:break-all">${esc(link)}</small>`; } catch (e) {}
     const G = db.collection("groups").doc(g.id);
+    drawSims(g, G, mine);
     let members = [];
     const drawMem = () => { const now = Date.now(), on = members.filter(m => now - tms(m.lastSeen) < ONLINE).length;
       $("t-on").textContent = `· 🟢 ${on}/${members.length}`;
@@ -180,5 +242,31 @@
     if ($("t-del")) $("t-del").onclick = async () => { if (!confirm(ar() ? "حذف المجموعة ومحادثتها نهائياً؟" : "Delete the group and its chat for good?")) return;
       try { const ms = await G.collection("msgs").get(); for (const d of ms.docs) await d.ref.delete(); const mm = await G.collection("members").get(); for (const d of mm.docs) if (d.id !== U.uid) await d.ref.delete();
         await G.collection("members").doc(U.uid).delete(); await G.delete(); } catch (e) {} leaveIds(); };
+  }
+  // the group's simulators: open for every member; the maker asks the developer for more, or takes one off
+  async function drawSims(g, G, mine) {
+    const box = $("t-sims"); if (!box) return;
+    let cfg = {}; try { cfg = (await db.collection("config").doc("sims").get()).data() || {}; } catch (e) {}
+    const lockedSet = new Set(cfg.locked || []), have = g.sims || [];
+    let pend = []; if (mine) { try { pend = (await db.collection("simReqs").where("by", "==", U.uid).get()).docs.map(d => ({id: d.id, ...d.data()})).filter(x => x.gid === g.id); } catch (e) {} }
+    const wait = pend.filter(x => x.status === "new").map(x => x.sim), no = pend.filter(x => x.status === "no").map(x => x.sim);
+    const all = SIMS(), can = all.filter(x => !have.includes(x[0]) && !wait.includes(x[0]));
+    box.innerHTML = (have.length ? have.map(id => { const x = all.find(s => s[0] === id); return x ? `<div style="display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid rgba(127,127,127,.18)">
+        <a href="${x[1]}" style="flex:1;font-weight:700">${esc(x[2])}</a>${mine ? `<button class="tbtn ghost" type="button" data-rm="${id}" title="${ar() ? "إزالة" : "Remove"}" style="min-height:26px;padding:0 8px">✖</button>` : ""}</div>` : ""; }).join("")
+        : `<p class="note" style="margin:0">${bi("لا توجد محاكيات مضافة بعد.", "No simulators added yet.")}</p>`)
+      + (wait.length ? `<p class="note" style="margin:6px 0 0">⏳ ${bi("بانتظار موافقة المطوّر:", "Waiting for the developer:")} ${wait.map(id => esc(simName(id))).join("، ")}</p>` : "")
+      + (no.length ? `<p class="note" style="margin:6px 0 0;color:#b3261e">✖ ${bi("رُفض:", "Declined:")} ${[...new Set(no)].filter(id => !have.includes(id) && !wait.includes(id)).map(id => esc(simName(id))).join("، ")}</p>` : "")
+      + (mine ? `<div style="margin-top:8px;padding:8px;border:1px solid rgba(127,127,127,.3);border-radius:10px"><b style="font-size:.92em">➕ ${bi("طلب محاكي من المطوّر", "Ask the developer for a simulator")}</b>
+          <select id="t-sim" style="width:100%;margin-top:6px">${can.map(x => `<option value="${x[0]}">${esc(x[2])}${lockedSet.has(x[0]) ? " 🔒" : ""}</option>`).join("")}</select>
+          <input id="t-simn" maxlength="300" placeholder="${ar() ? "ملاحظة (اختياري): التجربة أو المرحلة" : "Note (optional)"}" style="width:100%;margin-top:6px">
+          <button class="tbtn" type="button" id="t-simb" style="margin-top:6px"${can.length ? "" : " disabled"}>📨 ${bi("إرسال الطلب", "Send request")}</button> <span id="t-simm"></span></div>` : "");
+    box.querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => { if (!confirm(ar() ? "إزالة هذا المحاكي من المجموعة؟" : "Remove this simulator?")) return;
+      try { await G.update({sims: FV.arrayRemove(b.dataset.rm)}); g.sims = have.filter(x => x !== b.dataset.rm); drawSims(g, G, mine); } catch (e) { alert(e.code || e); } });
+    const sb = $("t-simb"); if (sb) sb.onclick = async () => { const sim = $("t-sim").value, note = $("t-simn").value.trim().slice(0, 300);
+      if (OWNERS.includes(low(U.email))) { try { await G.update({sims: FV.arrayUnion(sim)}); g.sims = have.concat(sim); return drawSims(g, G, mine); } catch (e) { return alert(e.code || e); } }
+      try { await db.collection("simReqs").add(Object.assign({gid: g.id, gname: g.name, sim, simName: simName(sim).slice(0, 80), by: U.uid, byName: (me.name || U.displayName || U.email || "").slice(0, 60), email: low(U.email), status: "new", at: FV.serverTimestamp()}, note ? {note} : {}));
+        drawSims(g, G, mine); } catch (e) { $("t-simm").innerHTML = `<small style="color:#b3261e">${esc(e.code || e)}</small>`; } };
+    // refresh the group's list from the server (an approval may have come in)
+    G.get().then(d => { const n = (d.data() || {}).sims || []; if (n.join() !== have.join()) { g.sims = n; drawSims(g, G, mine); } }).catch(() => {});
   }
 })();
