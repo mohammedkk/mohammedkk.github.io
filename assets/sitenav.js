@@ -38,6 +38,7 @@ const MENU = [
     ["/#videos", "الفيديوهات", "Videos"]]},
   {ar: "المساعد الهندسي", en: "Engineering assistant", items: [
     ["/hub/#assistant", "اسأل المساعد الهندسي", "Ask the assistant"],
+    ["/hub/#assistant?mode=support", "الدعم التقني", "Technical support"],
     ["/writing/#title", "🎯 كيف تختار عنوان بحثك", "🎯 Choosing a research title"],
     ["/writing/#paper", "📝 كيف تكتب بحثك", "📝 Writing a paper"],
     ["/writing/#report", "🧪 كيف تكتب تقرير التجربة", "🧪 Writing a lab report"]]},
@@ -55,7 +56,7 @@ const MENU = [
 const bi = (a, e) => `<span lang="ar">${a}</span><span lang="en">${e}</span>`;
 const here = () => location.pathname.replace(/index\.html$/, "") + location.hash;
 const isCur = h => { const u = new URL(h, location.origin), p = u.pathname.replace(/index\.html$/, ""), cur = location.pathname.replace(/index\.html$/, "");
-  if (p !== cur) return false; if (!u.hash) return !location.hash || p !== "/"; return location.hash === u.hash || location.hash.startsWith(u.hash + "?"); };
+  if (p !== cur) return false; if (!u.hash) return !location.hash || p !== "/"; if(u.hash==="#assistant" && /^#assistant\?/.test(location.hash) && new URLSearchParams(location.hash.split("?")[1]).get("mode")==="support")return false; return location.hash === u.hash || location.hash.startsWith(u.hash + "?"); };
 // html for the items; home: true leaves out the Home and Laws menus (the home page keeps its own richer ones)
 function html(home) {
   return MENU.filter(m => !(home && (m.ar === "الرئيسية" || m.laws || m.about))).map((m, i) => m.items
@@ -94,8 +95,48 @@ function wire(root) {
     addEventListener("resize", closeAll); addEventListener("scroll", closeAll, {passive: true}); addEventListener("hashchange", () => setTimeout(mark)); }
   mark();
 }
+// Permanent support shortcut; never overlay or provide a way out of an active exam/embedded activity.
+function mountSupport(){
+  const path=location.pathname, exam=/^\/exam\/(?:index\.html)?$/.test(path)||(/^\/exam\/teacher\.html$/.test(path)&&(!!location.hash||location.search.includes("embed=1")));
+  const hereSupport=/^#assistant\?/.test(location.hash)&&new URLSearchParams(location.hash.split("?")[1]).get("mode")==="support";
+  const blocked=window.top!==window.self||exam||hereSupport||!!document.querySelector('iframe[src*="/exam/teacher"]');
+  let a=document.getElementById("site-support-shortcut");
+  if(blocked){a?.remove();return}
+  if(!document.getElementById("site-support-css")){const style=document.createElement("style");style.id="site-support-css";style.textContent=`
+#site-support-shortcut{position:fixed;inset-inline-end:max(15px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));z-index:45;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:9px 15px;border-radius:28px;background:#0b4f6c;color:#fff!important;border:2px solid #aacbd6;box-shadow:0 5px 18px #001d3855;font:700 14px/1.4 'IBM Plex Sans Arabic','IBM Plex Sans',system-ui,sans-serif;text-decoration:none!important}
+#site-support-shortcut:hover,#site-support-shortcut:focus-visible{background:#10405a;outline:3px solid #e48a52;outline-offset:2px}
+#site-support-shortcut .support-icon{width:26px;height:26px;display:grid;place-items:center;background:#fff;color:#0b4f6c;border-radius:50%;font:700 18px/1 system-ui}
+html:not([data-lang=en]) #site-support-shortcut [lang=en],html[data-lang=en] #site-support-shortcut [lang=ar]{display:none!important}
+body:has(#offbar:not([hidden])) #site-support-shortcut,body:has(#mhk-update-bar:not([hidden])) #site-support-shortcut{bottom:88px}
+@media(max-width:760px){#site-support-shortcut{bottom:max(12px,env(safe-area-inset-bottom));inset-inline-end:9px;padding:7px 11px;min-height:42px;font-size:13px}body:has(textarea:focus,input:focus,select:focus) #site-support-shortcut{visibility:hidden}}
+@media print{#site-support-shortcut{display:none!important}}`;document.head.appendChild(style)}
+  if(!a){a=document.createElement("a");a.id="site-support-shortcut";a.href="/hub/#assistant?mode=support";a.innerHTML='<span class="support-icon" aria-hidden="true">?</span>'+bi("الدعم التقني","Support");document.body.appendChild(a)}
+}
+// Home has its own static rich menu. Add only the support entry and the promotional card at runtime.
+function mountHomeSupport(){
+  const nav=document.getElementById("navlinks");
+  if(!nav)return;
+  const ask=nav.querySelector('a[href="/hub/#assistant"]');
+  if(ask&&!nav.querySelector('a[href="/hub/#assistant?mode=support"]')){
+    const a=document.createElement("a");a.href="/hub/#assistant?mode=support";a.innerHTML=bi("الدعم التقني","Technical support");ask.after(a);
+  }
+  const hero=document.querySelector(".hero .wrap > div:first-child .cta");
+  if(hero&&!document.querySelector(".home-assist")){
+    const style=document.createElement("style");style.id="home-support-style";style.textContent=`/* Engineering assistant promotion, in the hero's text column beside the news cards. */
+.home-assist{margin-top:clamp(22px,4vw,48px);padding:20px;border:1px solid #ffffff45;border-inline-start:4px solid #e48a52;background:#ffffff10;border-radius:16px;color:#fff;max-width:560px}
+.ha-head{display:flex;align-items:center;gap:13px}.ha-icon{width:48px;height:48px;flex:none;display:grid;place-items:center;border:1px solid #ffffff55;background:#ffffff1a;color:#ffbf97;font-size:30px;font-weight:700;border-radius:14px}.ha-label{color:#d3eaef;font-size:13px;font-weight:700}.home-assist h2{font-size:clamp(21px,2.6vw,27px);line-height:1.35;color:#fff;margin:3px 0 0}.home-assist p{color:#e1eff3;margin:12px 0;font-size:15px;line-height:1.7}.home-assist ul{padding-inline-start:21px;margin:8px 0 16px;color:#fff;font-size:14px;line-height:1.8}.home-assist li::marker{color:#ffba89}.ha-actions{display:flex;flex-wrap:wrap;gap:9px}.ha-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 13px;font-weight:700;font-size:14px;text-decoration:none;border-radius:9px}.ha-primary{background:#e48a52;color:#10202a!important}.ha-secondary{border:1px solid #ffffff66;color:#fff!important}.ha-actions a:hover{outline:2px solid #fff;outline-offset:2px}.ha-actions a:focus-visible{outline:3px solid #fff;outline-offset:3px}@media(max-width:820px){.home-assist{margin:20px 0 24px;max-width:none}.ha-actions a{flex:1 1 125px}}
+`;document.head.appendChild(style);
+    hero.insertAdjacentHTML("afterend",`<aside class="home-assist" aria-label="Engineering assistant services">
+      <div class="ha-head"><span class="ha-icon" aria-hidden="true">?</span><div><div class="ha-label"><span lang="ar">المساعد الهندسي · الدعم التقني</span><span lang="en">Engineering assistant · Technical support</span></div><h2><span lang="ar">كيف أستطيع مساعدتك؟</span><span lang="en">How can I help?</span></h2></div></div>
+      <p><span lang="ar">أنا هنا لأرشدك داخل البوابة، سواء واجهت مشكلة تقنية أو احتجت مساعدة في مشروعك الهندسي.</span><span lang="en">Get guidance using the portal, resolving a technical issue, or planning an engineering project.</span></p>
+      <ul><li><span lang="ar">حل مشكلات الحساب والتحديث وتشغيل المحاكيات</span><span lang="en">Account, update and simulator troubleshooting</span></li><li><span lang="ar">اختيار فكرة مشروع أو عنوان بحث مناسب</span><span lang="en">Choose a project idea or research title</span></li><li><span lang="ar">إرشادك إلى المختبرات والمراجع وكتابة التقارير</span><span lang="en">Find labs, references and report-writing guidance</span></li></ul>
+      <div class="ha-actions"><a class="ha-primary" href="/hub/#assistant?mode=support"><span lang="ar">الدعم التقني ←</span><span lang="en">Get support →</span></a><a class="ha-secondary" href="/hub/#assistant"><span lang="ar">اسأل المساعد</span><span lang="en">Ask the assistant</span></a></div>
+    </aside>`);
+  }
+}
 // inner pages: a menu bar right under the page header; the hub: inside #sitenav
 function mount() {
+  mountSupport();
   if (!document.getElementById("snav-css")) { const s = document.createElement("style"); s.id = "snav-css"; s.textContent = CSS; document.head.appendChild(s); }
   let nav = document.getElementById("sitenav");
   if (!nav) { const top = document.querySelector("header.top"); if (!top || document.body.dataset.nonav !== undefined) return; nav = document.createElement("nav"); nav.id = "sitenav"; top.after(nav); }
@@ -300,9 +341,10 @@ const levelBadge = (role, min) => { const l = level(role, min); if (!l) return "
   return `<span class="lvl" title="${l.ar}" style="display:inline-block;padding:1px 9px;border-radius:999px;font-size:.8em;font-weight:700;color:#fff;background:${l.color};white-space:nowrap">${l.icon} ${bi(l.ar, l.en)}</span>`; };
 window.SiteNav = {MENU, html, wire, mount, closeAll, LEVELS, LEVEL_MIN, level, levelBadge, usageText, SIMS};
 if (typeof document !== "undefined") {
-  const go = () => { const links = document.getElementById("navlinks");
+  const go = () => { mountSupport(); mountHomeSupport(); const links = document.getElementById("navlinks");
     if (links) { if (!links.querySelector("[data-about]")) links.insertAdjacentHTML("beforeend", `<a href="#about-app" data-about>${bi("ℹ️ حول التطبيق", "ℹ️ About")}</a>`); wire(links); } else mount(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+  addEventListener("hashchange",mountSupport);
   updates(); presence();
   // the owner's preview goes on over pages that do not load it themselves (the hub)
   try { if (sessionStorage.getItem("mhk-viewas") && !window.MHKVIEWAS) { const s = document.createElement("script"); s.src = "/assets/viewas.js?v=5dcb98a5"; document.head.appendChild(s); } } catch (e) {}
