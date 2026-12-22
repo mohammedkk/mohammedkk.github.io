@@ -35,6 +35,7 @@
     if (!HOSTS.includes(u.host)) return null;
     const q = k => u.searchParams.get(k) || "", p = u.pathname;
     if (/^\/team\//.test(p) && /^[a-z0-9]{8,40}$/i.test(q("g")) && q("c")) return {k: "group", g: q("g"), c: q("c")};
+    if (p === "/exam/attendance.html" && /[#&]s=/.test(u.hash)) return {k: "att", url: p + u.hash};   // the lab attendance code
     if (/^\/(account|exam\/me)\.html$/.test(p)) {
       if (/^[A-Za-z0-9]{10,128}$/.test(q("id"))) return {k: "person", uid: q("id")};
       if (/^[a-z0-9_.]{3,20}$/.test(low(q("u")))) return {k: "person", handle: low(q("u"))};
@@ -109,6 +110,7 @@ html[data-theme=dark] .sc-a :is(button,a,label),html[data-theme=dark] .sc-g butt
       busy = true; last = text;
       const hit = parse(text);
       if (!hit) ui.say(bi("هذا الباركود ليس من تطبيق البوابة.", "This QR is not from the hub app."));
+      else if (hit.k === "att") { d.close(); location.href = hit.url; return; }
       else { box.classList.add("hit"); try { navigator.vibrate && navigator.vibrate(80); } catch (e) {} m.innerHTML = "⏳"; try { await o.onHit(hit, ui); if (m.textContent === "⏳") m.innerHTML = ""; } catch (e) { ui.say(errText(e)); } box.classList.remove("hit"); }
       lastT = Date.now(); busy = false; };
     const c = document.createElement("canvas"), g = c.getContext("2d", {willReadFrequently: true});

@@ -81,7 +81,8 @@ function myResults() {
 function handleText(t) {
   const bd = boardOf(t); if (bd) return boardNote(bd);
   $("scan-err").className = "msg err";
-  try { const u = new URL(t, location.origin); if (u.origin === location.origin && u.pathname.startsWith("/exam")) { stopScan(); location.hash = u.hash; return; } } catch (e) {}
+  try { const u = new URL(t, location.origin); if (u.origin === location.origin && u.pathname === "/exam/attendance.html") { stopScan(); location.href = u.pathname + u.hash; return; }
+    if (u.origin === location.origin && u.pathname.startsWith("/exam")) { stopScan(); location.hash = u.hash; return; } } catch (e) {}
   err("scan-err", "هذا ليس باركود امتحان من البوابة.", "That is not an exam code from the portal.");
 }
 let stopScan = () => {};
