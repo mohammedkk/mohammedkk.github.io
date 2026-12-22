@@ -113,19 +113,25 @@ async function about() {
     <h2 style="margin:8px 0 2px">${bi("بوابة الهندسة الكهربائية", "Electrical Engineering Hub")}</h2>
     <p style="margin:0 0 12px;opacity:.75">${bi("إعداد م. محمد حمزة خضر – جامعة واسط", "By Mohammed Hamzah Khudhur, University of Wasit")}</p>
     <div id="ab-v" style="border:1px solid #d5e0e5;border-radius:12px;padding:10px;line-height:1.9">…</div>
-    <div style="display:flex;gap:8px;justify-content:center;margin-top:14px"><button type="button" id="ab-up" hidden style="font:inherit;font-weight:700;border:0;border-radius:10px;padding:8px 16px;background:#b8571f;color:#fff;cursor:pointer">🔄 ${bi("تحديث الآن", "Update now")}</button>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:14px"><button type="button" id="ab-up" style="font:inherit;font-weight:700;border:0;border-radius:10px;padding:8px 16px;background:#b8571f;color:#fff;cursor:pointer">🔄 ${bi("تحديث الآن", "Update now")}</button>
     <button type="button" id="ab-x" style="font:inherit;font-weight:700;border:1px solid #0b4f6c;border-radius:10px;padding:8px 16px;background:transparent;color:#0b4f6c;cursor:pointer">${bi("إغلاق", "Close")}</button></div></div>`;
   document.body.appendChild(ov);
   ov.addEventListener("click", e => { if (e.target === ov || e.target.closest("#ab-x")) ov.remove(); });
-  const [run, last] = await Promise.all([runningVer(), fetch("/assets/version.json", {cache: "no-store"}).then(r => r.json()).catch(() => null)]);
+  const [run, last] = await Promise.all([runningVer(), fetch("/assets/version.json", {cache: "no-store"}).then(r => r.ok?r.json():null).catch(() => null)]);
+  const validVersion = v => v && Number.isSafeInteger(v.n) && v.n >= 0 && typeof v.date === "string" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(v.date) ? v : null;
   const row = (a, e, v) => `<div>${bi(a, e)}: <b>${v ? bi("الإصدار ", "Version ") + v.n : "—"}</b>${v && v.date ? ` <small style="opacity:.7">(${v.date})</small>` : ""}</div>`;
   let st;
   if (!last) st = bi("لا اتصال بالإنترنت الآن؛ لا يمكن معرفة آخر إصدار.", "Offline: cannot check the latest version.");
   else if (!run) st = bi("التطبيق يعمل من الإنترنت مباشرة (غير مثبّت أو أول فتح).", "Running straight from the web (not installed yet or first open).");
   else if (run.n >= last.n) st = `✅ ${bi("التطبيق محدّث بآخر إصدار.", "Up to date.")}`;
   else { st = `🔄 ${bi("يوجد إصدار أحدث، اضغط «تحديث الآن».", "A newer version exists; press Update now.")}`; ov.querySelector("#ab-up").hidden = false; }
-  ov.querySelector("#ab-v").innerHTML = row("الإصدار على جهازك", "On this device", run) + row("آخر إصدار منشور", "Latest published", last) + `<div style="margin-top:6px;font-weight:700">${st}</div>`;
-  ov.querySelector("#ab-up").onclick = async () => { try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch (e) {} setTimeout(() => location.reload(), 1500); };
+  ov.querySelector("#ab-v").innerHTML = row("الإصدار على جهازك", "On this device", validVersion(run)) + row("آخر إصدار منشور", "Latest published", validVersion(last)) + `<div style="margin-top:6px;font-weight:700">${st}</div>`;
+  ov.querySelector("#ab-up").onclick = async () => {
+    const button=ov.querySelector("#ab-up"); button.disabled=true;
+    if (window.MHKAppUpdate && !window.MHKAppUpdate.manualAllowed()) { button.disabled=false; ov.querySelector("#ab-v").textContent=bi("احفظ عملك وأنهِ الامتحان أولاً، ثم اضغط التحديث يدوياً.", "Finish the exam or save your work before updating.").replace(/<[^>]+>/g,""); return; }
+    try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch (_) {}
+    location.reload();
+  };
 }
 if (typeof document !== "undefined") document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a[data-about]"); if (!a) return; e.preventDefault(); closeAll(); about(); });
 
@@ -199,25 +205,89 @@ function presence() {
 // The app is the site installed from the browser: it asks for a new version every time it opens or comes back to the
 // screen, and when one takes over it reloads (right after opening) or offers a one-tap refresh (if you are mid-work).
 function updates() {
-  if (!("serviceWorker" in navigator) || /^\/exam\/(index\.html)?$/.test(location.pathname)) return;   // never during an exam
-  const sw = navigator.serviceWorker, t0 = Date.now(); let had = !!sw.controller, shown = false;
-  const check = () => sw.getRegistration().then(r => r ? r.update() : sw.register("/sw.js")).catch(() => {});
-  const bar = () => { if (shown) return; shown = true; const d = document.createElement("div");
-    d.style.cssText = "position:fixed;inset-inline:12px;bottom:12px;z-index:9998;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:520px;margin:auto;padding:10px 14px;border-radius:12px;background:#0b4f6c;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.3);font-weight:700";
-    d.innerHTML = `<span>🔄 ${bi("وصل تحديث جديد للتطبيق", "A new version of the app is ready")}</span><button type="button" style="font:inherit;font-weight:700;border:0;border-radius:8px;padding:7px 14px;background:#e48a52;color:#fff;cursor:pointer">${bi("تحديث الآن", "Update now")}</button>`;
-    d.querySelector("button").onclick = () => location.reload(); document.body.appendChild(d); };
-  sw.addEventListener("controllerchange", () => { if (!had) { had = true; return; }
-    const busy = document.querySelector("input:focus,textarea:focus,select:focus,[contenteditable=true]:focus");
-    if (Date.now() - t0 < 10000 && !busy) location.reload(); else bar(); });
-  addEventListener("load", check);
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+  if (!("serviceWorker" in navigator)) return;
+  const sw=navigator.serviceWorker, WAIT=30*60*1000, CHECK=60*1000;
+  let available=null, deadline=0, dirty=false, checking=false, reloading=false;
+  const storageKey="mhk-update-deadline";
+  const activeExam=()=>{
+    const path=location.pathname;
+    if (/^\/exam\/(index\.html)?$/.test(path)) return true;
+    if (/^\/exam\/teacher\.html$/.test(path) && (location.hash || /[?&]embed=1/.test(location.search))) return true;
+    if (/^\/team\//.test(path) && document.querySelector('iframe[src*="/exam/teacher"]')) return true;
+    return false;
+  };
+  const protectedWork=()=>activeExam() || dirty || !!document.querySelector("input:focus,textarea:focus,select:focus,[contenteditable=true]:focus");
+  const manualAllowed=()=>!activeExam() && (!protectedWork() || confirm("تأكد من حفظ عملك قبل التحديث. هل تريد المتابعة؟ / Save your work before updating. Continue?"));
+  window.MHKAppUpdate={protectedWork,manualAllowed};
+  // Unsaved edits must not disappear because a background update arrived.
+  document.addEventListener("input",e=>{if(e.target?.matches?.("input,textarea,select,[contenteditable=true]")) dirty=true;},true);
+  document.addEventListener("change",e=>{if(e.target?.matches?.("input,textarea,select")) dirty=true;},true);
+  const indicator=()=>{
+    let marker=document.getElementById("mhk-update-indicator");
+    if(marker || !available) return;
+    const host=document.querySelector('a[data-about]');
+    if(!host) return;
+    marker=document.createElement("span");marker.id="mhk-update-indicator";
+    marker.setAttribute("role","status");marker.setAttribute("aria-label","Update available");
+    marker.title="تحديث جديد · Update available";marker.textContent=" ⚠";marker.style.cssText="color:#c03221;background:#ffdf63;border-radius:6px;margin-inline-start:4px;padding:1px 4px;font-weight:bold";
+    host.appendChild(marker);
+  };
+  const bar=()=>{
+    indicator();
+    let d=document.getElementById("mhk-update-bar");
+    if(!d){
+      d=document.createElement("div");d.id="mhk-update-bar";d.setAttribute("role","status");
+      d.style.cssText="position:fixed;inset-inline:12px;bottom:12px;z-index:9998;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:620px;margin:auto;padding:10px 14px;border-radius:12px;background:#fff4c4;color:#742c18;border:1px solid #e0ac23;box-shadow:0 8px 24px rgba(0,0,0,.3);font-weight:700";
+      const msg=document.createElement("span");msg.id="mhk-update-message";d.append(msg);
+      const b=document.createElement("button");b.type="button";b.textContent=document.documentElement.dataset.lang==="en"?"Update now":"تحديث الآن";
+      b.style.cssText="font:inherit;font-weight:700;border:0;border-radius:8px;padding:7px 14px;background:#9c381d;color:#fff;cursor:pointer";
+      b.onclick=async()=>{if(!manualAllowed()){msg.textContent=document.documentElement.dataset.lang==="en"?"Save your work and reopen the page to update.":"احفظ عملك وأنهِ الامتحان ثم أعد فتح الصفحة للتحديث.";return;}await refresh(true);};
+      d.append(b);document.body.append(d);
+    }
+    const mins=Math.max(0,Math.ceil((deadline-Date.now())/60000)),m=document.getElementById("mhk-update-message");
+    m.textContent=document.documentElement.dataset.lang==="en" ? ("⚠ New version available. "+(protectedWork()?"Update postponed until work is safe.":"Automatic update in "+mins+" min.")) : ("⚠ تحديث جديد متوفر. "+(protectedWork()?"يؤجَّل التحديث حتى يصبح العمل آمناً.":"التحديث التلقائي خلال "+mins+" دقيقة."));
+  };
+  async function refresh(manual=false){
+    if(reloading || (!manual && protectedWork()) || activeExam() || !navigator.onLine) return;
+    reloading=true;
+    try{const r=await sw.getRegistration();if(r) await r.update();}catch(_){}
+    location.reload();
+  }
+  function pending(v){
+    if(!v || !Number.isSafeInteger(v.n))return;
+    if(available?.n!==v.n){
+      available=v;
+      try{const old=JSON.parse(localStorage.getItem(storageKey)||"null");deadline=old?.n===v.n&&Number.isFinite(old.deadline)?old.deadline:Date.now()+WAIT;localStorage.setItem(storageKey,JSON.stringify({n:v.n,deadline}));}
+      catch(_){deadline=Date.now()+WAIT;}
+    }
+    if(document.body)bar();
+    if(Date.now()>=deadline&&!protectedWork())refresh();
+  }
+  async function check(){
+    if(checking || !navigator.onLine)return;
+    checking=true;
+    try{
+      const [r,run,last]=await Promise.all([sw.getRegistration(), runningVer(), fetch("/assets/version.json",{cache:"no-store"}).then(x=>x.ok?x.json():null).catch(()=>null)]);
+      if(!r){await sw.register("/sw.js");return;}
+      if(run && last && Number.isSafeInteger(last.n) && last.n>run.n)pending(last);
+      await r.update();
+    }catch(_){}finally{checking=false;}
+  }
+  // A worker can activate while a tab still displays old code. Notify and reload only at the safe deadline.
+  let had=!!sw.controller;
+  sw.addEventListener("controllerchange",async()=>{if(!had){had=true;return;}const run=await runningVer();if(run)pending(run);});
+  addEventListener("load",check);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")check();});
+  addEventListener("online",check);
+  setInterval(()=>{if(available){bar();if(Date.now()>=deadline&&!protectedWork())refresh();}check();},CHECK);
 }
-// ---------- levels: students and teachers rise with their total time in the app (users/{uid}.usageMin) ----------
-// 1 new (under 1 h) · 2 (1 h+) · 3 (10 h+) · 4 distinguished (40 h+). From level 2 a student may open a work group.
-const LEVEL_MIN = [0, 60, 600, 2400];
+// ---------- levels: students and teachers rise with a score in hours (window.MHKLab.score): time in the app + time in
+// the labs + half an hour for each experiment marked done.
+// 1 new · 2 active (5 h) · 3 advanced (15 h) · 4 expert (30 h) · 5 distinguished (50 h). From level 2 a student may open a work group.
+const LEVEL_MIN = [0, 300, 900, 1800, 3000];
 const LEVELS = {
-  stu: [["🌱", "طالب جديد", "New student", "#16a34a"], ["⚡", "طالب نشِط", "Active student", "#2563eb"], ["🚀", "طالب متقدّم", "Advanced student", "#7c3aed"], ["🏆", "طالب مميّز", "Distinguished student", "#c58a00"]],
-  tch: [["🌱", "أستاذ جديد", "New teacher", "#16a34a"], ["⚡", "أستاذ نشِط", "Active teacher", "#2563eb"], ["🎓", "أستاذ خبير", "Expert teacher", "#7c3aed"], ["🏆", "أستاذ مميّز", "Distinguished teacher", "#c58a00"]]
+  stu: [["🌱", "طالب جديد", "New student", "#16a34a"], ["⚡", "طالب نشِط", "Active student", "#2563eb"], ["🚀", "طالب متقدّم", "Advanced student", "#7c3aed"], ["🎯", "طالب خبير", "Expert student", "#be185d"], ["🏆", "طالب مميّز", "Distinguished student", "#c58a00"]],
+  tch: [["🌱", "أستاذ جديد", "New teacher", "#16a34a"], ["⚡", "أستاذ نشِط", "Active teacher", "#2563eb"], ["🚀", "أستاذ متقدّم", "Advanced teacher", "#7c3aed"], ["🎓", "أستاذ خبير", "Expert teacher", "#be185d"], ["🏆", "أستاذ مميّز", "Distinguished teacher", "#c58a00"]]
 };
 const levelOf = min => LEVEL_MIN.reduce((l, m, i) => (min || 0) >= m ? i : l, 0);
 const level = (role, min) => { const L = LEVELS[role]; if (!L) return null; const i = levelOf(min), x = L[i];

@@ -966,7 +966,7 @@ self.addEventListener('fetch',e=>{
   const cdn=['fonts.googleapis.com','fonts.gstatic.com','www.gstatic.com'].includes(u.hostname);
   if(u.origin===location.origin||cdn){
     // saved copy at once, refreshed in the background; with no connection and no exact copy, the same file saved under another ?v= stamp
-    e.respondWith(caches.match(r).then(hit=>{const net=fetch(r).then(res=>put(r,res)).catch(()=>hit||caches.match(r,{ignoreSearch:true}).then(x=>x||Response.error()));return hit||net}));
+    e.respondWith(caches.match(r).then(hit=>{const net=fetch(r).then(res=>put(r,res)).catch(()=>hit||(u.searchParams.has('v')?Response.error():caches.match(r,{ignoreSearch:true}).then(x=>x||Response.error())));return hit||net}));
   }
 });
 """ % (json.dumps(cache), json.dumps({"n": vd["n"], "date": vd.get("date", "")}), json.dumps(urls, ensure_ascii=False))

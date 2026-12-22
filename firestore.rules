@@ -5,11 +5,12 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function verified() {
-      return signedIn() && (request.auth.token.email_verified == true
+      return active() && (request.auth.token.email_verified == true
         || request.auth.token.firebase.sign_in_provider == 'google.com');
     }
-    function notBlocked() { return request.auth.token.email == null
-      || !exists(/databases/$(database)/documents/blocked/$(request.auth.token.email.lower())); }
+    function notBlocked() { return signedIn() && (request.auth.token.email == null
+      || !exists(/databases/$(database)/documents/blocked/$(request.auth.token.email.lower()))); }
+    function active() { return signedIn() && notBlocked(); }
     function admin() {
       return verified() && request.auth.token.email != null
         && request.auth.token.email.lower() in ['mhmdhmazahkut@gmail.com'];
@@ -20,14 +21,16 @@ service cloud.firestore {
     function profileOk(d) {
       return d.keys().hasOnly(['name', 'email', 'lastSeen', 'usageMin', 'beatAt', 'groups'])
         && (!('name' in d) || (d.name is string && d.name.size() <= 60))
+        && (!('email' in d) || (d.email is string && request.auth.token.email != null
+          && d.email.lower() == request.auth.token.email.lower()))
         && (!('groups' in d) || (d.groups is list && d.groups.size() <= 20))
         && (!('usageMin' in d) || d.usageMin is int);
     }
     match /users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || admin());
-      allow create: if signedIn() && notBlocked() && request.auth.uid == uid && profileOk(request.resource.data)
+      allow read: if active() && (request.auth.uid == uid || admin());
+      allow create: if active() && notBlocked() && request.auth.uid == uid && profileOk(request.resource.data)
         && request.resource.data.get('usageMin', 0) <= 2;
-      allow update: if signedIn() && notBlocked() && request.auth.uid == uid && profileOk(request.resource.data)
+      allow update: if active() && notBlocked() && request.auth.uid == uid && profileOk(request.resource.data)
         && (request.resource.data.get('usageMin', 0) == resource.data.get('usageMin', 0)
           || (request.resource.data.usageMin == resource.data.get('usageMin', 0) + 2
             && request.resource.data.beatAt == request.time
@@ -37,12 +40,12 @@ service cloud.firestore {
 
     // Teachers (copied here by the owner's dashboard from the exam project) may open work groups from the start.
     match /staff/{em} {
-      allow read: if signedIn();
+      allow read: if active();
       allow write: if admin();
     }
     // Invitations to a work group, kept under the invitee's email: any member may invite; the invitee reads and removes them.
     match /invites/{em}/g/{g} {
-      allow read, delete: if (signedIn() && request.auth.token.email != null && request.auth.token.email.lower() == em) || admin();
+      allow read, delete: if (active() && request.auth.token.email != null && request.auth.token.email.lower() == em) || admin();
       allow create, update: if notBlocked() && member(g) && em == em.lower()
         && request.resource.data.keys().hasOnly(['name', 'code', 'byName', 'at', 'add', 'offer', 'maker'])
         && (!('add' in request.resource.data) || groupOf(g).by == request.auth.uid || admin())
@@ -66,7 +69,7 @@ service cloud.firestore {
       return d.keys().hasOnly(['u', 'i', 'n', 'd', 'at']) && d.u == request.auth.uid && d.d is string && d.d.size() <= 950000
         && d.i is int && d.n is int && d.i >= 0 && d.i < d.n && d.n <= 6 && d.at == request.time;
     }
-    function member(g) { return signedIn() && exists(/databases/$(database)/documents/groups/$(g)/members/$(request.auth.uid)); }
+    function member(g) { return active() && exists(/databases/$(database)/documents/groups/$(g)/members/$(request.auth.uid)); }
     function groupOf(g) { return get(/databases/$(database)/documents/groups/$(g)).data; }
     match /groups/{g} {
       allow read: if member(g) || admin();
@@ -77,20 +80,24 @@ service cloud.firestore {
         && (admin() || exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower()))
           || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('usageMin', 0) >= 60);
       // the maker renames it or takes a simulator off; only the developer adds simulators (after the teacher's request)
-      allow update: if signedIn() && resource.data.by == request.auth.uid && request.resource.data.by == resource.data.by
-        && request.resource.data.keys().hasOnly(['name', 'by', 'byName', 'code', 'at', 'sims'])
+      allow update: if active() && resource.data.by == request.auth.uid && request.resource.data.by == resource.data.by
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'sims'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
         && (!('sims' in request.resource.data) || resource.data.get('sims', []).hasAll(request.resource.data.sims));
       allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sims'])
         && request.resource.data.sims is list && request.resource.data.sims.size() <= 40;
-      allow delete: if (signedIn() && resource.data.by == request.auth.uid) || admin();
+      allow delete: if (active() && resource.data.by == request.auth.uid) || admin();
       match /members/{m} {
         allow read: if member(g) || admin();
         allow create: if verified() && notBlocked() && m == request.auth.uid
           && request.resource.data.keys().hasOnly(['name', 'email', 'code', 'lastSeen', 'at'])
+          && request.resource.data.email is string && request.auth.token.email != null
+          && request.resource.data.email.lower() == request.auth.token.email.lower()
+          && request.resource.data.name is string && request.resource.data.name.size() <= 60
           && request.resource.data.code == getAfter(/databases/$(database)/documents/groups/$(g)).data.code;
-        allow update: if signedIn() && m == request.auth.uid
+        allow update: if active() && m == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen', 'name']);
-        allow delete: if signedIn() && (m == request.auth.uid || groupOf(g).by == request.auth.uid) || admin();
+        allow delete: if active() && (m == request.auth.uid || groupOf(g).by == request.auth.uid) || admin();
       }
       match /msgs/{id} {
         allow read: if member(g) || admin();
@@ -100,34 +107,34 @@ service cloud.firestore {
           && (request.resource.data.text.size() > 0 || 'att' in request.resource.data)
           && (!('att' in request.resource.data) || attOk(request.resource.data.att))
           && request.resource.data.at == request.time;
-        allow delete: if signedIn() && (resource.data.uid == request.auth.uid || groupOf(g).by == request.auth.uid) || admin();
+        allow delete: if active() && (resource.data.uid == request.auth.uid || groupOf(g).by == request.auth.uid) || admin();
       }
       match /files/{f} {
         allow read: if member(g) || admin();
         allow create: if notBlocked() && member(g) && partOk(request.resource.data);
-        allow delete: if signedIn() && (resource.data.u == request.auth.uid || groupOf(g).by == request.auth.uid) || admin();
+        allow delete: if active() && (resource.data.u == request.auth.uid || groupOf(g).by == request.auth.uid) || admin();
       }
     }
 
     // A student asks to join a teacher's group (after the teacher's announcement); the group's maker accepts or refuses.
     match /joinReqs/{id} {
-      allow read: if (signedIn() && (resource.data.uid == request.auth.uid || resource.data.maker == request.auth.uid)) || admin();
+      allow read: if (active() && (resource.data.uid == request.auth.uid || resource.data.maker == request.auth.uid)) || admin();
       allow create: if verified() && notBlocked() && request.resource.data.uid == request.auth.uid
         && id == request.resource.data.gid + '_' + request.auth.uid && request.resource.data.status == 'pending'
         && request.resource.data.keys().hasOnly(['gid', 'gname', 'maker', 'makerName', 'uid', 'email', 'name', 'status', 'at'])
         && request.resource.data.email == request.auth.token.email.lower()
         && request.resource.data.maker == groupOf(request.resource.data.gid).by
         && request.resource.data.name is string && request.resource.data.name.size() <= 60;
-      allow update: if ((signedIn() && resource.data.maker == request.auth.uid) || admin())
+      allow update: if ((active() && resource.data.maker == request.auth.uid) || admin())
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'done']) && request.resource.data.status in ['ok', 'no']
-        || (signedIn() && resource.data.uid == request.auth.uid && request.resource.data.status == 'pending'
+        || (active() && resource.data.uid == request.auth.uid && request.resource.data.status == 'pending'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'at', 'name', 'gname', 'makerName']));
-      allow delete: if (signedIn() && (resource.data.uid == request.auth.uid || resource.data.maker == request.auth.uid)) || admin();
+      allow delete: if (active() && (resource.data.uid == request.auth.uid || resource.data.maker == request.auth.uid)) || admin();
     }
 
     // A group's maker asks the developer for a simulator; the developer approves (adds it to groups/{g}.sims) or declines.
     match /simReqs/{id} {
-      allow read: if admin() || (signedIn() && resource.data.by == request.auth.uid);
+      allow read: if admin() || (active() && resource.data.by == request.auth.uid);
       allow create: if verified() && notBlocked() && request.resource.data.by == request.auth.uid
         && groupOf(request.resource.data.gid).by == request.auth.uid
         && request.resource.data.keys().hasOnly(['gid', 'gname', 'sim', 'simName', 'by', 'byName', 'email', 'note', 'status', 'at'])
@@ -135,7 +142,7 @@ service cloud.firestore {
         && request.resource.data.sim is string && request.resource.data.sim.size() <= 30
         && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 300));
       allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'done']);
-      allow delete: if admin() || (signedIn() && resource.data.by == request.auth.uid);
+      allow delete: if admin() || (active() && resource.data.by == request.auth.uid);
     }
 
     // The site owner's dashboard reads every student's progress and quiz scores (never their notes).
@@ -156,18 +163,39 @@ service cloud.firestore {
           || (d.via == 'sms' && d.status == 'ok' && request.auth.token.get('phone_number', '') == d.phone));
     }
     match /phones/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || admin());
-      allow create, update: if signedIn() && notBlocked() && request.auth.uid == uid && phoneOk(request.resource.data);
+      allow read: if active() && (request.auth.uid == uid || admin());
+      allow create, update: if active() && notBlocked() && request.auth.uid == uid && phoneOk(request.resource.data);
       allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'okAt'])
         && request.resource.data.status in ['ok', 'no'] && request.resource.data.okAt == request.time;
-      allow delete: if signedIn() && (request.auth.uid == uid || admin());
+      allow delete: if active() && (request.auth.uid == uid || admin());
     }
 
     match /users/{uid}/{col}/{lab} {
-      allow read, delete: if signedIn() && request.auth.uid == uid;
-      allow create, update: if signedIn() && notBlocked() && request.auth.uid == uid
+      allow read: if active() && request.auth.uid == uid;
+      allow delete: if active() && request.auth.uid == uid && col != 'usage';
+      allow create, update: if active() && notBlocked() && request.auth.uid == uid
         && col in ['progress', 'notes', 'usage'] && lab.size() <= 20
-        && (col != 'notes' || (request.resource.data.text is string && request.resource.data.text.size() <= 5000));
+        && (col != 'notes' || (request.resource.data.text is string && request.resource.data.text.size() <= 5000))
+        && (col != 'usage' || (request.resource.data.keys().hasOnly(['sec','key','at'])
+          && request.resource.data.sec is int && request.resource.data.sec >= 0
+          && request.resource.data.key is string && request.resource.data.key.size() <= 120
+          && request.resource.data.at == request.time
+          && (resource == null || request.resource.data.sec >= resource.data.get('sec', 0))));
+    }
+
+    // Time in the labs, per lab and per experiment (labtime/{email}/labs/{lab}): written only by that person, at most
+    // 75 s more per write and one write each 50 s; read by the person, by teachers (staff) and by the developer.
+    match /labtime/{em}/labs/{lab} {
+      allow read: if signedIn() && (request.auth.token.email.lower() == em || admin()
+        || exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())));
+      allow create: if signedIn() && notBlocked() && request.auth.token.email.lower() == em && lab.size() <= 40
+        && request.resource.data.keys().hasOnly(['title', 'kind', 'total', 'exps', 'at'])
+        && request.resource.data.total is number && request.resource.data.total <= 75 && request.resource.data.at == request.time;
+      allow update: if signedIn() && notBlocked() && request.auth.token.email.lower() == em
+        && request.resource.data.keys().hasOnly(['title', 'kind', 'total', 'exps', 'at'])
+        && request.resource.data.total >= resource.data.total && request.resource.data.total <= resource.data.total + 75
+        && request.resource.data.at == request.time && request.time > resource.data.at + duration.value(50, 's');
+      allow delete: if admin();
     }
 
     // Public comments on lab pages: anyone can read; signed-in students with a
@@ -183,7 +211,7 @@ service cloud.firestore {
         && request.resource.data.created == request.time
         && (request.resource.data.admin == false || admin());
       allow update: if false;
-      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || admin());
+      allow delete: if active() && (resource.data.uid == request.auth.uid || admin());
     }
 
     // Owner alerts (assets/alerts.js): any signed-in visitor's page files one about itself; only the owner reads,
@@ -213,8 +241,8 @@ service cloud.firestore {
     match /subs/{em} {
       function myEm() { return request.auth.token.email != null && request.auth.token.email.lower() == em; }
       function voucher() { return /databases/$(database)/documents/vouchers/$(request.resource.data.code); }
-      allow read: if admin() || (signedIn() && myEm());
-      allow create, update: if admin() || (signedIn() && myEm()
+      allow read: if admin() || (active() && myEm());
+      allow create, update: if admin() || (active() && myEm()
         && request.resource.data.keys().hasOnly(['until', 'code', 'by', 'at'])
         && request.resource.data.code is string && request.resource.data.code.size() >= 10
         && exists(voucher()) && get(voucher()).data.usedBy == null
@@ -225,9 +253,9 @@ service cloud.firestore {
     }
     // Activation codes the owner hands out after a payment: fetched only by their exact code, used once.
     match /vouchers/{code} {
-      allow get: if signedIn();
+      allow get: if active();
       allow list, create, delete: if admin();
-      allow update: if admin() || (signedIn() && request.auth.token.email != null && resource.data.usedBy == null
+      allow update: if admin() || (active() && request.auth.token.email != null && resource.data.usedBy == null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy', 'usedAt'])
         && request.resource.data.usedBy == request.auth.token.email.lower()
         && getAfter(/databases/$(database)/documents/subs/$(request.auth.token.email.lower())).data.code == code);

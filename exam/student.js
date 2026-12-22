@@ -34,6 +34,8 @@ async function fromProfile(u) {
 // ---------- the lab board (optional: only when the teacher turned it on for the exam) ----------
 // the sticker on a board holds /exam/#b=<number>; a scan is remembered for 10 minutes, then the exam form fills itself
 const boardOf = t => { try { const u = new URL(t, location.origin), b = new URLSearchParams(u.hash.slice(1)).get("b"); return u.origin === location.origin && u.pathname.startsWith("/exam") && /^[1-9]\d?$/.test(b || "") ? b : ""; } catch (e) { return ""; } };
+function readMe(){try{return JSON.parse(sessionStorage.getItem("exam-me:"+(S.user?.uid||"guest"))||"null");}catch(_){return null;}}
+function saveMe(v){try{sessionStorage.setItem("exam-me:"+(S.user?.uid||"guest"),JSON.stringify(v));}catch(_){}}
 const boardSaved = () => { const o = LS.get("exam-board"); return o && Date.now() - o.t < 600000 ? o.b : ""; };
 function boardNote(b) { LS.set("exam-board", {b, t: Date.now()}); const el = $("scan-err"); el.className = "msg ok"; el.innerHTML = bi(`📍 حُفظت لوحتك: ${b}. امسح الآن باركود الامتحان من شاشة المختبر.`, `📍 Your board is saved: ${b}. Now scan the exam code on the lab screen.`); el.hidden = false; }
 let stopBoard = () => {};
@@ -55,7 +57,7 @@ function route() {
   // opened from a work group's chat: remember the group, so the student's code goes back there as a reply
   if (h.get("j") && /^[a-z0-9]{8,40}$/i.test(h.get("g") || "")) LS.set("exam-grp:" + h.get("j"), h.get("g"));
   // the exam's QR on the teacher's screen may carry an admission code: scanning it adds this student to the exam
-  if (h.get("j") && /^[a-z0-9]{8,20}$/.test(h.get("a") || "")) LS.set("exam-adm:" + h.get("j"), h.get("a"));
+  if (h.get("j") && /^[a-z0-9]{8,20}$/.test(h.get("a") || "")) { try { sessionStorage.setItem("exam-adm:" + h.get("j"), JSON.stringify(h.get("a"))); } catch (_) {} }
   if (h.get("j")) return startOnline(h.get("j"));
   if (h.get("o")) { try { return startOffline(X.unpackObj(h.get("o"))); } catch (e) { show("scan"); return err("scan-err", "الباركود غير صالح.", "This code is not valid."); } }
   show("scan"); myResults();
@@ -117,7 +119,7 @@ function startOnline(sid) {
     if (!u) { showSignin(); return; }
     const gate = await X.examGate(u);
     if (!gate.ok) { $("j-signin").hidden = false; $("j-signin").innerHTML = `<div class="card"><p class="msg err">${X.gateMsg(gate)}</p></div>`; return; }
-    const adm = LS.get("exam-adm:" + sid);
+    let adm = null; try { adm = JSON.parse(sessionStorage.getItem("exam-adm:" + sid) || "null"); } catch (_) {}
     if (adm) { try { await S.db.collection("exams").doc(sid).collection("in").doc(u.uid).set({email: String(u.email || "").toLowerCase(), name: String(u.displayName || "").slice(0, 80), code: adm, at: firebase.firestore.FieldValue.serverTimestamp()}); S.admitted = true; }
       catch (e) { S.admitted = await S.db.collection("exams").doc(sid).collection("in").doc(u.uid).get().then(d => d.exists).catch(() => false); } }
     let ex;
@@ -140,7 +142,7 @@ function startOnline(sid) {
     if (S.ex.status === "ended") return err("j-err", "انتهى هذا الامتحان.", "This exam has ended.");
     if (S.ex.rot && !S.tk) { $("j-form").hidden = true; return err("j-err", "باركود هذا الامتحان يتجدد كل نصف دقيقة. امسحه مباشرة من شاشة المختبر." + rescan(), "The code of this exam changes every half minute. Scan it from the lab screen." + rescan()); }
     boardField();
-    const saved = LS.get("exam-me") || {};
+    const saved = readMe() || {};
     $("j-name").value = saved.name || u.displayName || ""; $("j-stage").value = saved.stage || S.ex.stage || "";
     await fromProfile(u);
     $("j-form").hidden = false;
@@ -151,7 +153,7 @@ $("j-form").onsubmit = async e => {
   e.preventDefault();
   const name = $("j-name").value.trim().replace(/\s+/g, " "), stage = $("j-stage").value;
   if (name.split(" ").length < 2) return err("j-err", "اكتب اسمك الثلاثي.", "Write your full name.");
-  LS.set("exam-me", {name, stage}); S.name = name; S.stage = stage;
+  saveMe({name, stage}); S.name = name; S.stage = stage;
   stopBoard(); S.board = S.ex.bd ? $("j-bd").value : "";
   if (S.mode === "off") return waitRoomOffline();
   try {
@@ -193,7 +195,7 @@ async function startOffline(cfg) {
     $("j-signin").hidden = false; X.authBox($("j-signin"), bi("اختياري: سجّل الدخول لتصل إجاباتك إلى الأستاذ تلقائياً عبر الإنترنت. بدونه تعرض له باركود النتيجة.", "Optional: sign in so your answers reach the teacher automatically. Without it, you show a result code.")); });
   $("j-title").innerHTML = bi(esc(cfg.t.ar) + " · " + X.typeName(cfg.ty)[0], esc(cfg.t.en) + " · " + X.typeName(cfg.ty)[1]);
   $("j-meta").innerHTML = metaHTML(cfg.t, cfg.ty, cfg.n, cfg.m, cfg.x, cfg.w);
-  const saved = LS.get("exam-me") || {};
+  const saved = readMe() || {};
   $("j-name").value = (prev && prev.name) || saved.name || ""; $("j-stage").value = (prev && prev.stage) || saved.stage || "";
   if (prev && prev.board) S.board = prev.board;
   boardField();

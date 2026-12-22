@@ -14,6 +14,7 @@
   // Sensitive exam documents use the session cache; student submission drafts are explicitly scoped to UID.
   const X = window.EXAM, bi = X.bi, esc = X.esc;
   const auth = ea.auth(), siteAuth = firebase.app().auth();
+  const usePersistence = () => { let trusted=false; try{trusted=localStorage.getItem("mhk-trusted-device")==="1"}catch(_){} return auth.setPersistence(trusted?firebase.auth.Auth.Persistence.LOCAL:firebase.auth.Auth.Persistence.SESSION); };
   const low = s => (s || "").trim().toLowerCase();
   const isGoogle = u => (u.providerData || []).some(p => p.providerId === "google.com");
 
@@ -86,17 +87,12 @@
     const q = a => el.querySelector(`[data-a="${a}"]`), say = (h, ok) => { const m = q("m"); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
     const back = location.origin + location.pathname + location.hash;
     if (g) q("g").onclick = async () => { const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({login_hint: em});
-      try { const r = await auth.signInWithPopup(p); if (low(r.user.email) !== low(em)) { await auth.signOut(); say(X.gateMsg({why: "mismatch", site: em})); } }
+      try { await usePersistence(); const r = await auth.signInWithPopup(p); if (low(r.user.email) !== low(em)) { await auth.signOut(); say(X.gateMsg({why: "mismatch", site: em})); } }
       catch (e) { if (e && (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment")) { try { await auth.signInWithRedirect(p); } catch (y) { say(errMsg(y)); } } else say(errMsg(e)); } };
-    if (g && !X._autoG) { X._autoG = true;
-      q("g").insertAdjacentHTML("afterend", `<p class="note" style="margin:8px 0 0">${bi("مرة واحدة فقط: المس أي مكان في الصفحة ويُربط حسابك بـ Google تلقائياً. بعدها لن يُطلب منك مرة أخرى.", "One time only: tap anywhere on the page and your Google account is linked. You will not be asked again.")}</p>`);
-      const once = e => { if (e.target && e.target.closest && e.target.closest("a,input,textarea,select,label,[contenteditable]")) return;
-        document.removeEventListener("pointerdown", once, true); if (el.isConnected && q("g") && !auth.currentUser) q("g").click(); };
-      document.addEventListener("pointerdown", once, true); }
-    else if (!g) {
+    if (!g) {
       // one button: sign in, or make the exam account the first time (same email, same password as the app)
       q("in").onclick = async () => { const pw = q("pw").value;
-        try { await auth.signInWithEmailAndPassword(em, pw); }
+        try { await usePersistence(); await auth.signInWithEmailAndPassword(em, pw); }
         catch (e) { if (!/invalid-credential|user-not-found|invalid-login/.test((e && e.code) || "")) return say(errMsg(e));
           try { const c = await auth.createUserWithEmailAndPassword(em, pw); await c.user.sendEmailVerification({url: back}); }
           catch (x) { say(x && x.code === "auth/email-already-in-use" ? bi("كلمة السر غير صحيحة. اكتب كلمة سر حسابك في التطبيق، أو اضغط «نسيت كلمة السر».", "Wrong password. Use your app password, or press “Forgot password”.") : errMsg(x)); } } };

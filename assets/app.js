@@ -112,5 +112,5 @@ if (/^\/(?:labs|sim|vlab)\//.test(location.pathname)) {
 
 /* The portal's one main menu (assets/sitenav.js), on every page that has the app shell. */
 if (!window.SiteNav && !document.querySelector('script[src^="/assets/sitenav.js"]')) {
-  const s = document.createElement("script"); s.src = "/assets/sitenav.js?v=18da76c5"; document.head.append(s);
+  const s = document.createElement("script"); s.src = "/assets/sitenav.js?v=7064c65b"; document.head.append(s);
 }
