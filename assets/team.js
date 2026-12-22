@@ -356,7 +356,7 @@
       fr.style.cssText = "width:100%;height:max(560px,82vh);border:1px solid var(--line);border-radius:12px;background:var(--bg)";
       fr.src = "/exam/teacher.html?embed=1" + (sid ? `#s=${sid}&u=${uid || ""}` : "#tab=new"); el.appendChild(fr);
       $("t-exfs").onclick = () => { try { (fr.requestFullscreen || fr.webkitRequestFullscreen).call(fr); } catch (e) {} }; };
-    if (exams) window.MHKGroup = {id: g.id, name: g.name, emails: () => [...new Set((members || []).map(m => low(m.email)).filter(e => e && e !== low(U.email)))],
+    if (exams) window.MHKGroup = {id: g.id, name: g.name, people: () => (members || []).filter(m => m.email && low(m.email) !== low(U.email)).map(m => ({email: low(m.email), name: m.name || ""})), emails: () => [...new Set((members || []).map(m => low(m.email)).filter(e => e && e !== low(U.email)))],
       send: text => db.collection("groups").doc(g.id).collection("msgs").add({uid: U.uid, name: myName(), text: String(text).slice(0, 1000), at: FV.serverTimestamp()})};
     root.querySelectorAll("[data-t]").forEach(b => b.onclick = () => show(b.dataset.t)); show(tab || "chat");
     if (looking) { $("t-send").hidden = true; $("t-send").insertAdjacentHTML("afterend", `<p class="note">🛡️ ${bi("تتصفح هذه المجموعة بصفتك المطور ولست عضواً فيها، لذلك لا تستطيع الكتابة أو الدعوة. للانضمام امسح باركود المجموعة أو افتح رابطها.", "You are viewing this group as the developer, not as a member, so you cannot write or invite. To join, open the group's link.")}</p>`); }

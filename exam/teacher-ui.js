@@ -14,6 +14,7 @@
 .wz-steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .wz-steps button{font:inherit;font-size:14px;border-radius:10px;padding:6px 12px;border:1px solid rgba(127,127,127,.45);background:transparent;color:inherit;cursor:pointer}
 .wz-steps button.on{border-color:var(--cu,#d9692e);background:rgba(217,105,46,.15);font-weight:700}
+.wz-steps button.ok::after{content:" ✓";color:#1f7a5a;font-weight:700}
 .wz-nav{display:flex;gap:10px;justify-content:space-between;margin-top:14px}
 .wz-h{font-size:17px;margin:0 0 10px}`;
   document.head.appendChild(st);
@@ -27,12 +28,13 @@
     const lab = id => $(id) ? $(id).closest("label") : null;
     const steps = [
       {t: ["لمن الامتحان؟", "Who is it for?"], h: ["👥 لمن هذا الامتحان؟", "👥 Who is this exam for?"],
-        note: EMBED ? ["الامتحان لأعضاء هذه المجموعة. وتستطيع اختيار إحدى شُعبك بدلاً منها.", "The exam is for this group's members. You may choose one of your classes instead."] : ["اختر «كل الطلاب الموثّقين»، أو شعبة دراسية معيّنة فلا يدخله إلا أعضاؤها، أو «طلبة محددون» حسب المرحلة والشعبة والدراسة (صباحي/مسائي) أو باليوزر والباركود. الشُّعب تُنشأ من «المقررات الدراسية وشُعبي».", "Choose all approved students, or one class so only its members can sit it. Classes are made under My subjects and classes."],
-        nodes: [lab("f-class"), lab("f-subj"), lab("f-stage")]},
+        note: EMBED ? ["الامتحان لأعضاء هذه المجموعة: كلهم، أو شعبة أو دراسة منهم، أو طالب واحد تختاره من القائمة.", "For this group's members: all of them, one section or study, or a single student from the list."] : ["اختر إحدى شُعبك الدراسية، أو «طلبة محددون» من كل طلابك، ثم المقرر. وتستطيع حصر الامتحان بمرحلة أو شعبة أو صباحي/مسائي أو طالب واحد.", "Choose one of your classes, or chosen students from all of yours, then the course. You can narrow it to a year, a section, morning/evening or one student."],
+        nodes: [lab("f-class"), lab("f-subj"), lab("f-stage"), $("f-who")]},
       {t: ["البنك والتجارب", "Bank and experiments"], h: ["🗂️ بنك الأسئلة والتجارب", "🗂️ Question bank and experiments"], nodes: [lab("f-bank"), card($("f-exps"))]},
       {t: ["السؤال العملي", "Practical question"], h: ["🧪 السؤال العملي الأول", "🧪 The first practical question"], nodes: [card($("p-on"))]},
       {t: ["الإعدادات", "Settings"], h: ["⚙️ نوع الامتحان ووقته وطريقة الاتصال", "⚙️ Type, time and connection"],
-        nodes: [lab("f-type"), lab("f-weight"), lab("f-n"), lab("f-dur"), lab("f-pr"), lab("f-x"), lab("f-nb"), $("f-err"), f.querySelector('input[name=mode]') && f.querySelector('input[name=mode]').closest("div").parentElement, f.querySelector("button[type=submit]")]}
+        nodes: [lab("f-type"), lab("f-weight"), lab("f-n"), lab("f-dur"), lab("f-pr"), lab("f-x"), lab("f-nb"), f.querySelector('input[name=mode]') && f.querySelector('input[name=mode]').closest("div").parentElement]},
+      {t: ["المراجعة والإنشاء", "Review and create"], h: ["✅ راجع ثم أنشئ الامتحان", "✅ Check, then create"], nodes: [$("f-sum"), f.querySelector("button[type=submit]")]}
     ];
     const bar = document.createElement("div"); bar.className = "wz-steps";
     const boxes = steps.map((s, i) => {
@@ -48,20 +50,18 @@
     bar.innerHTML = steps.map((s, i) => `<button type="button" data-go="${i}">${i + 1}. ${bi(...s.t)}</button>`).join("");
     f.querySelectorAll(".row").forEach(r => { if (!r.children.length) r.remove(); });   // rows emptied by the move
     f.prepend(bar); boxes.forEach(b => f.insertBefore(b, null));
-    // the submit button and the error line belong to the last step
-    const go = i => { boxes.forEach((b, k) => b.classList.toggle("tab-off", k !== i)); bar.querySelectorAll("button").forEach((b, k) => b.classList.toggle("on", k === i)); f.scrollIntoView({block: "start", behavior: "smooth"}); };
-    f.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (!b) return; e.preventDefault();
-      const to = +b.dataset.go;
-      if (to > 1 && !$("f-exps").querySelector("input:checked") && to > [...bar.children].findIndex(x => x.classList.contains("on"))) {
-        go(1); const er = $("f-err"); er.hidden = false; er.innerHTML = bi("اختر تجربة واحدة على الأقل.", "Choose at least one experiment."); return; }
+    const er = $("f-err"); f.insertBefore(er, null);
+    // a step opens only when the ones before it are complete; the last one shows everything chosen
+    let cur = 0;
+    const go = (i, still) => { cur = i; er.hidden = true; boxes.forEach((b, k) => b.classList.toggle("tab-off", k !== i)); bar.querySelectorAll("button").forEach((b, k) => { b.classList.toggle("on", k === i); b.classList.toggle("ok", k < i); });
+      if (i === steps.length - 1 && window.MHKExam) $("f-sum").innerHTML = MHKExam.summary(); if (!still) f.scrollIntoView({block: "start", behavior: "smooth"}); };
+    f.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (!b) return; e.preventDefault(); const to = +b.dataset.go;
+      for (let k = 0; k < to; k++) { const m = window.MHKExam ? MHKExam.missing(k) : ""; if (m) { if (k !== cur) go(k); er.hidden = false; er.innerHTML = m; er.scrollIntoView({block: "center", behavior: "smooth"}); return; } }
       go(to); });
-    f.addEventListener("invalid", () => go(steps.length - 1), true);
-    go(0);
+    f.addEventListener("invalid", () => go(3), true);
+    go(0, true); window.MHKWizard = go;
     if (EMBED) { const md = f.querySelector("input[name=mode]"); if (md) md.closest("div").parentElement.outerHTML = `<p class="msg">🌐 ${bi("امتحان المجموعة يعمل بالإنترنت: ترسل الباركود إلى المحادثة، ويدخل الطلاب، ثم تضغط «ابدأ». وبعد التسليم تدقّق الأجوبة وتعتمد الدرجة.", "A group exam runs online: send the code to the chat, students enter, then you press Start. After they submit you check the answers and approve the marks.")}</p>`; }
-    // the class list is the target: give the empty choice a clear name
-    const ar = () => document.documentElement.dataset.lang !== "en";
-    const fc = $("f-class"); if (fc && fc.options[0] && !fc.options[0].textContent.trim()) fc.options[0].textContent = ar() ? "اختر الشعبة" : "Choose class";
-    const fl = lab("f-class"); if (fl) { const sp = fl.querySelector("span[lang=ar]"), se = fl.querySelector("span[lang=en]"); if (sp) sp.textContent = EMBED ? "المجموعة أو الشُّعبة" : "الشُّعبة الدراسية"; if (se) se.textContent = EMBED ? "Group or class" : "Class"; }
+    const fl = lab("f-class"); if (fl) { const sp = fl.querySelector("span[lang=ar]"), se = fl.querySelector("span[lang=en]"); if (sp) sp.textContent = "لمن الامتحان؟"; if (se) se.textContent = "Who is it for?"; }
   }
 
   // ----- owner only: open any page as a user, a student or a teacher (assets/viewas.js) -----

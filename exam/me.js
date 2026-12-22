@@ -237,7 +237,7 @@
         // the sheet: one row per exam, oldest first, like the teacher's grade sheet
         const R = [...q.docs].reverse().map(d => { const r = d.data(), c = CLS_OF[d.id] || r.classId || (r.groupId ? "g:" + r.groupId : ""), k = names[c] || (r.groupId ? {name: r.groupName, subjectName: r.subject} : {}), ty = X.typeName(r.type), t = r.title || {};
           const dt = r.at && r.at.toDate ? r.at.toDate() : null;
-          return {sub: k.subjectName || "", stage: k.stage || r.stage || p.stage || "", cls: k.name || "", ex: (ar() ? t.ar : t.en) || t.ar || t.en || "", ty: ar() ? ty[0] : ty[1],
+          return {sub: r.subject || k.subjectName || "", stage: k.stage || r.stage || p.stage || "", cls: k.name || "", ex: (ar() ? t.ar : t.en) || t.ar || t.en || "", ty: ar() ? ty[0] : ty[1],
             date: dt ? dt.toLocaleDateString(ar() ? "ar-IQ" : "en-GB", {timeZone: "Asia/Baghdad"}) : "", mark: r.mark ?? "", w: r.weight ?? "", sc: `${r.score}/${r.total}`, pct: r.total ? Math.round(r.score / r.total * 100) + "%" : "", from: r.from || ""}; });
         const H = [["المقرر", "Course"], ["المرحلة", "Year"], ["الشعبة", "Section"], ["الامتحان", "Exam"], ["النوع", "Type"], ["التاريخ", "Date"], ["الدرجة", "Mark"], ["من", "Out of"], ["الإجابات", "Answers"], ["النسبة", "%"], ["الأستاذ", "Teacher"]];
         const K = ["sub", "stage", "cls", "ex", "ty", "date", "mark", "w", "sc", "pct", "from"];

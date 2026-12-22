@@ -71,7 +71,7 @@ $("b-stop").onclick = () => { stopScan(); stopScan = () => {}; $("scanbox").hidd
 $("b-code").onclick = () => { const c = $("code").value.trim(); if (c) location.hash = "j=" + encodeURIComponent(c); };
 addEventListener("hashchange", () => { if (!S.paper) location.reload(); });
 
-const metaHTML = (title, type, n, dur, maxX, weight) => `
+const metaHTML = (title, type, n, dur, maxX, weight) => `${S.ex && S.ex.subject ? `<div><span>${bi("المقرر", "Course")}</span><b>${esc(S.ex.subject)}</b></div>` : ""}
 <div><span>${bi("المختبر", "Lab")}</span><b>${bi(esc(title.ar), esc(title.en))}</b></div>
 <div><span>${bi("النوع", "Type")}</span><b>${bi(...X.typeName(type))}</b></div>
 <div><span>${bi("عدد الأسئلة", "Questions")}</span><b>${n}${S.prac ? " + " + bi("عملي", "practical") : ""}</b></div>

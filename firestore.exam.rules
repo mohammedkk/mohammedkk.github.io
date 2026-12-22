@@ -187,7 +187,9 @@ service cloud.firestore {
         return teacher() && resultExam().ownerEmail == email() &&
           ((resultExam().get('classId','') != '' && classMember(resultExam().classId, uid)) ||
            (resultExam().get('classId','') == '' &&
-            exists(/databases/$(database)/documents/exams/$(sid)/att/$(uid))));
+            (exists(/databases/$(database)/documents/exams/$(sid)/att/$(uid))
+             // the "both" mode: the student's result code arrived online in sub/{uid}
+             || exists(/databases/$(database)/documents/exams/$(sid)/sub/$(uid)))));
       }
       // the class teacher also reads a student's marks of that class (the mark sheet), even after old exams are cleared
       function teachesClass() { return teacher() && resource.data.get('classId', '') != ''

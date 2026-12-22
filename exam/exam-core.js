@@ -219,11 +219,10 @@ X.photoQuality = canvas => {
 X.ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
 X.isAdmin = u => !!u && X.ADMINS.includes((u.email || "").toLowerCase()) && (u.emailVerified || (u.providerData || []).some(p => p.providerId === "google.com"));
 X.BASE = location.origin;
-window.EXAM = X;
-})();
-
 // public role card: exam project roleOf/{sha256(email)} = {r: "stu" | "tch" | "sub"} — lets every page know the role of
 // someone who has not signed in to the exam section on that device (the card holds the role only, never the email)
 X.sha = async t => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))), b => b.toString(16).padStart(2, "0")).join("");
 X.roleCard = async (db, em, r) => { em = String(em || "").trim().toLowerCase(); if (!em || !/^(stu|tch|sub)$/.test(r)) return;
   try { await db.collection("roleOf").doc(await X.sha(em)).set({r, at: firebase.firestore.FieldValue.serverTimestamp()}); } catch (e) { console.warn("roleCard", e.code || e); } };
+window.EXAM = X;
+})();
