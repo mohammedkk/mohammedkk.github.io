@@ -116,6 +116,14 @@ function trackUse(u, key, used, limit) {
 //   the owner: all of them; an approved teacher: all of them; anyone with a paid subscription: all of them;
 //   an approved student: the free ones, the free hours of a trial one, and the paid ones only with a subscription;
 //   a registered visitor (no approval yet, or a request still pending): none, until approved or subscribed
+// the simulator id used by work groups (assets/sitenav.js): "vlab/fund" -> "fund", "sim/circuit" -> "s-circuit"
+const simId = key => key.startsWith("vlab/") ? key.slice(5).split(":")[0] : key.startsWith("sim/") ? "s-" + key.slice(4) : key;
+async function groupHasSim(u, key) {
+  try { const d = firebase.firestore(), me = (await d.collection("users").doc(u.uid).get()).data() || {}, id = simId(key);
+    const gs = await Promise.all((me.groups || []).slice(0, 20).map(g => d.collection("groups").doc(g).get().then(x => x.data() || {}).catch(() => ({}))));
+    return gs.some(g => (g.sims || []).includes(id));
+  } catch (e) { return false; }
+}
 async function simAccess(u, key = SIM_KEY) {
   if (!key) return {ok: true};
   const em = (u.email || "").toLowerCase(), ver = u.emailVerified || (u.providerData || []).some(p => p.providerId === "google.com");
@@ -123,7 +131,8 @@ async function simAccess(u, key = SIM_KEY) {
   const until = await subUntil(em);
   if (until > Date.now()) return {ok: true};
   let r = "sub"; try { r = await roleOf(u); try { localStorage.setItem("mhk-role:" + em, r); } catch (e) {} } catch (e) { try { r = localStorage.getItem("mhk-role:" + em) || "sub"; } catch (x) {} }
-  if (r === "tch") return {ok: true};
+  // a teacher has no simulator by default: each one opens through a request from inside a work group, approved by the developer
+  if (r === "tch") return (await groupHasSim(u, key)) ? {ok: true} : {ok: false, until, need: "tgrp"};
   if (r !== "stu") return {ok: false, until, need: r, linked: roleLinked};
   const cfg = await simConfig(), paid = (cfg.paid || []).includes(key), hours = (cfg.trial || {})[key];
   if (!paid && !hours) return {ok: true};
@@ -135,12 +144,13 @@ async function simAccess(u, key = SIM_KEY) {
 function lockPaid(u, until, o = {}) {
   document.documentElement.classList.add("mhk-locked");
   const em = u.email || "", msg = encodeURIComponent(`أرغب بالاشتراك في محاكيات بوابة الهندسة الكهربائية (${PRICE[0]}). بريدي في التطبيق: ${em}`);
-  const need = o.need ? (o.need === "ban" ? bi("هذا الحساب محظور من المطور.", "This account is banned by the developer.")
+  const need = o.need === "tgrp" ? bi("المحاكيات للأستاذ تُفتح بطلب: أنشئ مجموعة عمل باسم المختبر، ومن داخلها اطلب هذا المحاكي من المطوّر. حين يوافق ينفتح لك ولطلبة المجموعة.", "Simulators open for teachers on request: make a work group for the lab and request this simulator inside it. Once the developer approves, it opens for you and the group's students.")
+    : o.need ? (o.need === "ban" ? bi("هذا الحساب محظور من المطور.", "This account is banned by the developer.")
     : (o.need === "pst" || o.need === "ptc") ? bi("طلبك قيد المراجعة. تُفتح المحاكيات بعد أن يُعتمد حسابك، أو فوراً إذا اشتركت.", "Your request is under review. The simulators open once your account is approved, or at once with a subscription.")
     : bi("حسابك تجريبي (مسجّل فقط). لتفتح المحاكيات اجعل حسابك موثّقاً: اطلب من صفحة «ملفي» أن تُعتمد <b>طالباً</b> أو <b>أستاذاً</b>، أو اشترك بـ <b>" + PRICE[0] + "</b>. المختبرات ومقاطعها على يوتيوب مفتوحة لك.", "Your account is a trial (registered only). To open the simulators, get approved as a <b>student</b> or <b>teacher</b> from “My profile”, or subscribe for <b>" + PRICE[1] + "</b>. The labs and their YouTube videos are open to you.")
       + (o.linked ? "" : "<br><small>" + bi("إذا كان حسابك موثّقاً من قبل، افتح «ملفي» وسجّل الدخول فيه مرة واحدة على هذا الجهاز.", "Already approved? Open “My profile” and sign in there once on this device.") + "</small>")) : "";
-  overlay(`<div class="mhk-ic">🔐</div>${need ? `<h2>${bi("المحاكيات للحسابات الموثّقة", "Simulators are for approved accounts")}</h2><p>${need}</p>
-    <div class="mhk-bt">${o.need === "ban" ? "" : `<a class="mhk-go" href="/account.html">${bi("👤 صفحتي: اطلب التوثيق", "👤 My profile: ask for approval")}</a>`}<a class="mhk-lt" href="/">${bi("المختبرات (الرئيسية)", "Labs (home)")}</a></div>` : ""}<h2${need ? ' style="font-size:1.05em;margin-top:14px"' : ""}>${o.need ? bi("أو اشترك", "Or subscribe") : o.panel ? bi("هذه اللوحة ضمن الاشتراك", "This panel is for subscribers") : bi("هذه المحاكاة ضمن الاشتراك", "This simulator is for subscribers")}</h2>
+  overlay(`<div class="mhk-ic">🔐</div>${need ? `<h2>${o.need === "tgrp" ? bi("هذا المحاكي غير مضاف لمجموعاتك", "This simulator is not in your groups") : bi("المحاكيات للحسابات الموثّقة", "Simulators are for approved accounts")}</h2><p>${need}</p>
+    <div class="mhk-bt">${o.need === "ban" ? "" : o.need === "tgrp" ? `<a class="mhk-go" href="/team/">${bi("👥 مجاميع العمل", "👥 Work groups")}</a>` : `<a class="mhk-go" href="/account.html">${bi("👤 صفحتي: اطلب التوثيق", "👤 My profile: ask for approval")}</a>`}<a class="mhk-lt" href="/">${bi("المختبرات (الرئيسية)", "Labs (home)")}</a></div>` : ""}<h2${need ? ' style="font-size:1.05em;margin-top:14px"' : ""}>${o.need ? bi("أو اشترك", "Or subscribe") : o.panel ? bi("هذه اللوحة ضمن الاشتراك", "This panel is for subscribers") : bi("هذه المحاكاة ضمن الاشتراك", "This simulator is for subscribers")}</h2>
     <p>${o.trialOver ? bi(`انتهت ساعاتك المجانية${o.hours ? ` (${o.hours})` : ""} في هذه المحاكاة. اشترك بـ <b>${PRICE[0]}</b> لتكمل.`, `Your free hours here are used up. Subscribe for <b>${PRICE[1]}</b> to continue.`)
       : until ? bi(`انتهى اشتراكك في ${new Date(until).toLocaleDateString("ar-IQ")}. جدّده لتستمر.`, `Your subscription ended on ${new Date(until).toLocaleDateString("en-GB")}. Renew to continue.`)
       : o.need ? bi(`الاشتراك <b>${PRICE[0]}</b> ويفتح كل المحاكيات.`, `The subscription is <b>${PRICE[1]}</b> and opens every simulator.`)
