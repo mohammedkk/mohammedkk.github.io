@@ -46,7 +46,7 @@ function boot() {
     if (T.role === "teacher") { try { const d = await T.db.collection("teachers").doc(em).get(); const x = d.data() || {}; T.tname = ((x.title || "") + " " + (x.name || em)).trim(); } catch (e) { T.tname = em; } }
     $("c-mine").hidden = false; $("c-bed").hidden = false; $("c-users").hidden = T.role !== "owner"; $("c-sims").hidden = T.role !== "owner";
     if (T.role === "owner") { usersUI(); simsUI(); vouchersUI(); }
-    ready(); staffUI(); mineUI(); joinQrUI();
+    ready(); staffUI(); mineUI(); joinQrUI(); lobResume();
   });
 }
 function ready() {
@@ -615,7 +615,7 @@ function mineUI() {
   $("sj-name").addEventListener("change", () => { const y = (window.EXAM_COURSES || []).find(([, cs]) => cs.some(c => c[0] === $("sj-name").value)); if (y) setVal("sj-stage", YEARS.find(k => k[0] === y[0])[1]); });
   $("cl-sec").innerHTML = SECS.map(x => `<option>${x}</option>`).join("") + `<option value="">${tx("بلا شعبة", "No section")}</option>`; $("cl-sh").innerHTML = SHIFTS.map(x => `<option value="${x[0]}">${tx(...x)}</option>`).join("") + `<option value="">${tx("الكل", "Both")}</option>`;
   const clName = () => { const v = [$("cl-sec").value && "شعبة " + $("cl-sec").value, $("cl-sh").value].filter(Boolean).join(" · "); $("cl-name").value = v || "كل الطلاب"; }; $("cl-sec").onchange = $("cl-sh").onchange = clName; clName();
-  drawSubjects().then(drawClasses);
+  T.drawClasses = () => drawClasses(); drawSubjects().then(drawClasses);
   bankEditor(em);
 }
 
@@ -825,7 +825,7 @@ async function loadRoster(src) {
   // a profile may still say "user" for a student approved since; the public role card has the real role
   if (src === "@group") await Promise.all([...my.all.values()].filter(x => x.role !== "stu").map(async x => { try { const d = await T.db.collection("roleOf").doc(await X.sha(x.email)).get(); if (d.exists && d.data().r) x.role = d.data().r; } catch (e) {}
     if (x.role !== "stu") try { if ((await T.db.collection("approved").doc(x.email).get()).exists) x.role = "stu"; } catch (e) {} }));
-  if (R !== my) return; my.wait = false; reTick(); drawRoster(); courseFor();
+  if (R !== my) return; my.wait = false; reTick(); drawRoster(); courseFor(); if (LOB) { LOB.seen.clear(); lobMerge(); }
 }
 // the course list follows the year; a class brings its own course
 function courseFor() {
@@ -872,26 +872,108 @@ function drawList() {
   const n = $("rs-n"), l = $("rs-l"); n.textContent = tx(`${R.on.size} من ${R.all.size}`, `${R.on.size} of ${R.all.size}`); n.style.background = R.on.size ? "#1f7a5a" : "#b3261e"; if (!l) return;
   const V = shown(); l.innerHTML = V.map(x => { const ok = canSit(x), d = [yearName(stageNo(x.stage)), secOf(x) && tx("شعبة ", "Section ") + secOf(x), shiftOf(x)].filter(Boolean).join(" · ");
     return `<label><input type="checkbox" value="${esc(x.email)}"${R.on.has(x.email) ? " checked" : ""}${ok ? "" : " disabled"}><span><b>${esc(x.name || x.email)}</b>${x.handle ? ` <small dir="ltr">@${esc(x.handle)}</small>` : ""}<br><small>${ok ? esc(d) || "⚠️ " + bi("لم يكمل بياناته", "details missing") : `<span style="color:#b3261e">${bi("ليس طالباً موثّقاً بعد، فلا يستطيع دخول الامتحان", "Not an approved student yet, so cannot enter")}</span>`}</small></span></label>`; }).join("") || `<p class="lead" style="margin:0">${bi("لا يوجد طالب مطابق.", "No matching student.")}</p>`;
-  l.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? R.on.add(i.value) : (R.on.delete(i.value), R.add.delete(i.value)); n.textContent = tx(`${R.on.size} من ${R.all.size}`, `${R.on.size} of ${R.all.size}`); n.style.background = R.on.size ? "#1f7a5a" : "#b3261e"; courseFor(); });
+  l.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? R.on.add(i.value) : (R.on.delete(i.value), R.add.delete(i.value)); if (inLob(i.value)) i.checked ? LOB.off.delete(i.value) : LOB.off.add(i.value); n.textContent = tx(`${R.on.size} من ${R.all.size}`, `${R.on.size} of ${R.all.size}`); n.style.background = R.on.size ? "#1f7a5a" : "#b3261e"; courseFor(); });
+}
+// ---------- the joining QR of an exam that is still being prepared ----------
+// Step 1 shows a QR at once. It opens a placeholder exam (exams/{sid} with lobby: 1) that has only an admission code; each verified
+// student who scans it lands in exams/{sid}/in/{uid} and appears here ticked. "Create the exam" puts the real exam under the same
+// code, so the same QR goes on working and the students' phones move on by themselves.
+let LOB = null; const LOBK = () => "exam-lob:" + T.user.uid;
+const inLob = em => !!LOB && LOB.people.has(em);
+function lobMerge() {   // the students who scanned join the open list of chosen students
+  if (!LOB || R.src !== "@pick" || R.wait) return; let n = 0;
+  LOB.people.forEach((x, em) => { if (LOB.seen.has(em) && R.all.has(em)) return; if (!R.all.has(em)) R.all.set(em, x); if (!LOB.off.has(em)) { R.on.add(em); R.add.add(em); } LOB.seen.add(em); n++; });
+  if (n) { redrawKeepCam(); courseFor(); } }
+function lobBox(msg) {
+  const b = $("f-lob"); if (EMBED) { b.hidden = true; return; } b.hidden = false;
+  if (!LOB) { b.innerHTML = `<b>📲 ${bi("باركود الانضمام إلى الامتحان", "Joining QR for this exam")}</b><p class="lead" style="margin:4px 0 8px">${bi("اعرضه على الطلاب من الآن: من يمسحه وحسابه طالب موثّق ينضاف إلى هذا الامتحان مباشرة، وأنت تكمل بقية الخطوات.", "Show it to the students now: a verified student who scans it is added to this exam at once while you finish the other steps.")}</p>
+      <button class="btn blue" type="button" id="lb-on">📲 ${bi("إظهار باركود الانضمام", "Show the joining QR")}</button>${msg ? `<p class="msg err" style="margin:8px 0 0">${msg}</p>` : ""}`;
+    $("lb-on").onclick = e => { e.currentTarget.disabled = true; lobOpen(); }; return; }
+  const url = X.BASE + "/exam/#j=" + LOB.sid + "&a=" + LOB.code;
+  b.innerHTML = `<b>📲 ${bi("باركود الانضمام إلى الامتحان", "Joining QR for this exam")}</b> <span style="display:inline-block;padding:1px 10px;border-radius:999px;color:#fff;background:#1f7a5a" id="lb-n"></span>
+    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:8px"><div style="width:220px;max-width:100%;background:#fff;border-radius:12px;padding:8px" id="lb-qr">${X.qr(url, 5)}</div>
+    <div style="flex:1 1 220px"><p class="lead" style="margin:0 0 8px">${bi("يمسحه الطالب من «دخول امتحان» أو بكاميرا هاتفه، فيظهر اسمه في الأسفل. يبقى الباركود نفسه بعد إنشاء الامتحان.", "Students scan it from Enter an exam or with the phone camera and appear below. The same QR stays after the exam is created.")}</p>
+    <div id="lb-l" style="margin:0 0 8px"></div>
+    <button class="btn blue" type="button" id="lb-big">🖥️ ${bi("اعرض على شاشة المختبر", "Show on the lab screen")}</button> <button class="btn ghost" type="button" id="lb-off">${bi("إلغاء الباركود", "Cancel the QR")}</button></div></div>`;
+  $("lb-big").onclick = () => { $("screen").hidden = false; $("sc-title").innerHTML = bi("انضم إلى الامتحان", "Join the exam"); $("sc-qr").innerHTML = X.qr(url, 8); $("sc-sub").innerHTML = bi("امسح الباركود من تطبيق البوابة ← الامتحان، أو بكاميرا الهاتف", "Scan with the portal app → Exam, or with the phone camera"); try { $("screen").requestFullscreen(); } catch (e) {} };
+  $("lb-off").onclick = () => { if (confirm(ar() ? "إلغاء باركود الانضمام؟ يخرج من انضم به من قائمة هذا الامتحان." : "Cancel the joining QR? Students who joined with it leave this exam's list.")) lobCancel(); };
+  lobPeople(); }
+function lobPeople() { if (!LOB || !$("lb-n")) return; $("lb-n").innerHTML = bi(`انضم: ${LOB.people.size}`, `Joined: ${LOB.people.size}`);
+  $("lb-l").innerHTML = LOB.people.size ? "✅ " + [...LOB.people.values()].map(x => esc(x.name)).join("، ") : `<small style="opacity:.75">${bi("لم يمسحه أحد بعد.", "Nobody has scanned it yet.")}</small>`; }
+function lobWatch(sid, code) {
+  const me = LOB = {sid, code, people: new Map(), seen: new Set(), off: new Set(), stop: null};
+  me.stop = T.db.collection("exams").doc(sid).collection("in").onSnapshot(async s => { const P = await profs(), m = new Map();
+    s.docs.forEach(d => { const x = d.data(), em = lowE(x.email), p = P.get(em) || {}; if (em) m.set(em, {...p, email: em, uid: d.id, role: "stu", name: p.name || x.name || em}); });
+    if (LOB !== me) return; me.people = m; lobPeople(); lobMerge(); }, () => {});
+  lobBox();
+  // a class or group keeps its own list (whoever scans is admitted beside it); with nothing chosen, the scanned students are the list
+  if (!R.src && T.role !== "owner") { $("f-class").value = "@pick"; loadRoster("@pick"); } }
+async function lobOpen() {
+  const b = T.banks[$("f-bank").value] || Object.values(T.banks)[0], fail = h => { LOB = null; lobBox(h); };
+  if (!T.db || !T.user || !navigator.onLine) return fail(bi("باركود الانضمام يحتاج إلى الإنترنت.", "The joining QR needs the internet."));
+  if (!b) return fail(bi("لا يوجد بنك أسئلة متاح لك بعد، فلا يمكن فتح امتحان.", "You have no question bank yet, so an exam cannot be opened."));
+  const sid = newSid(), ref = T.db.collection("exams").doc(sid), code = Array.from(crypto.getRandomValues(new Uint8Array(12)), v => "abcdefghjkmnpqrstuvwxyz23456789"[v % 31]).join("");
+  try {
+    await ref.set({lobby: 1, title: {ar: "امتحان قيد الإعداد", en: "Exam being prepared"}, type: "quiz", n: 0, dur: 0, weight: 0, maxExits: 0, status: "open", bank: b.id, classId: "", groupId: "lobby", groupName: "", emails: [lowE(T.user.email)], owner: T.user.uid, ownerEmail: lowE(T.user.email), created: firebase.firestore.FieldValue.serverTimestamp()});
+    await ref.collection("priv").doc("a").set({code}); LS.set(LOBK(), sid); lobWatch(sid, code);
+  } catch (e) { ref.delete().catch(() => {}); fail(bi("تعذّر فتح باركود الانضمام: ", "Could not open the joining QR: ") + esc(e.code || String(e))); } }
+async function lobResume() {   // the page was reloaded while students were joining
+  lobBox(); const sid = LS.get(LOBK()); if (!sid || EMBED) return;
+  try { const ref = T.db.collection("exams").doc(sid), d = await ref.get(), a = d.exists && d.data().lobby ? await ref.collection("priv").doc("a").get() : null;
+    if (a && a.exists) { if (!LOB) lobWatch(sid, a.data().code); } else LS.set(LOBK(), null); } catch (e) {} }
+async function lobCancel() { const l = LOB; if (!l) return; l.stop(); LOB = null; LS.set(LOBK(), null);
+  l.people.forEach((x, em) => { R.on.delete(em); R.add.delete(em); }); lobBox(); if (R.src) { drawRoster(); courseFor(); }
+  const ref = T.db.collection("exams").doc(l.sid);
+  try { await Promise.all([...l.people.values()].map(x => ref.collection("in").doc(x.uid).delete())); await ref.collection("priv").doc("a").delete(); await ref.delete(); } catch (e) {} }
+const newSid = () => Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, "X");
+// redraw the list without closing the camera window the teacher is scanning with
+function redrawKeepCam() { const cam = !!pkStop; drawRoster(); if (cam && $("pk-cam")) $("pk-cam").click(); }
+// someone who is not on this teacher's lists yet: into this exam, or into one of the teacher's classes (and this exam)
+function addOther(p) { R.all.set(p.email, {...p, role: "stu"}); R.on.add(p.email); R.add.add(p.email); redrawKeepCam(); courseFor(); }
+function offerOther(p, added) {
+  const mine = CLS.filter(c => lowE(c.ownerEmail) === lowE(T.user.email)), nm = esc(p.name), note = p.role && p.role !== "stu" || !p.role ? `<br><small>⚠️ ${bi("لم يظهر أن حسابه طالب موثّق. لا يدخل الامتحان إلا بعد توثيقه.", "This account does not show as a verified student. They can enter only once verified.")}</small>` : "";
+  rosterSay((added ? bi(`✅ أُضيف <b>${nm}</b> إلى هذا الامتحان. تستطيع أيضاً ضمّه إلى إحدى شُعبك.`, `✅ <b>${nm}</b> added to this exam. You can also add them to one of your classes.`) : bi(`<b>${nm}</b> ليس من طلابك حالياً. اختر ما تريد:`, `<b>${nm}</b> is not one of your students yet. Choose:`)) + note
+    + `<span style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px">${added ? "" : `<button class="btn" type="button" id="of-ex">➕ ${bi("إضافة إلى هذا الامتحان", "Add to this exam")}</button>`}
+      ${mine.length ? `<select id="of-cl" aria-label="${tx("الشعبة", "Class")}" style="flex:1 1 180px;max-width:320px">${mine.map(c => `<option value="${esc(c.id)}">${esc([c.name, c.subjectName].filter(Boolean).join(" · "))}</option>`).join("")}</select><button class="btn green" type="button" id="of-go">🏫 ${added ? bi("إضافة إلى الشعبة", "Add to the class") : bi("إضافة إلى الشعبة والامتحان", "Add to the class and exam")}</button>`
+        : `<small>${bi("لإضافته إلى شعبة، أنشئ شعبة أولاً من «المقررات الدراسية والشُّعب».", "To add them to a class, first make one under Courses and class sections.")}</small>`}</span>`, true);
+  if (!added) $("pk-msg").className = "msg";
+  const ex = $("of-ex"); if (ex) ex.onclick = () => { addOther(p); $("pk-u").value = ""; offerOther(p, true); };
+  const go = $("of-go"); if (go) go.onclick = async () => { const id = $("of-cl").value, c = mine.find(k => k.id === id); go.disabled = true;
+    const ref = T.db.collection("classes").doc(id).collection("members").doc(p.uid), done = h => { if (!R.on.has(p.email)) addOther(p); if ($("pk-u")) $("pk-u").value = ""; rosterSay(h, true); };
+    try { const m = await ref.get();
+      if (m.exists && m.data().status === "approved") return done(bi(`${nm} عضو في ${esc(c.name)} أصلاً، وهو في هذا الامتحان.`, `${nm} is already in ${esc(c.name)} and is in this exam.`));
+      if (m.exists) await ref.update({status: "approved"}); else await ref.set({uid: p.uid, email: p.email, name: String(p.name).slice(0, 80), status: "approved", at: firebase.firestore.FieldValue.serverTimestamp()});
+      PICKERS = null; if (T.drawClasses) T.drawClasses();
+      done(bi(`✅ صار <b>${nm}</b> من طلاب ${esc(c.name)}، وأُضيف إلى هذا الامتحان.`, `✅ <b>${nm}</b> is now in ${esc(c.name)} and in this exam.`));
+    } catch (e) { if (e.code !== "permission-denied") { go.disabled = false; return rosterSay(esc(e.code || String(e))); }
+      done(bi(`أُضيف <b>${nm}</b> إلى هذا الامتحان. أما الشعبة فلم تُضفه قاعدة البيانات مباشرة: أعطه رمز الانضمام <b dir="ltr">${esc(c.code || "")}</b> ثم اقبل طلبه.`, `<b>${nm}</b> is in this exam. The database did not add them to the class directly: give them the join code <b dir="ltr">${esc(c.code || "")}</b> and accept the request.`)); } };
 }
 // one student by @username, email or the QR of their page
 async function addOne(raw, live) {
   raw = String(raw || "").trim(); if (!raw) return;
-  const mu = raw.match(/[?&]u=([a-z0-9_.]{3,20})/i), em0 = raw.match(/[\w.+-]+@[\w-]+\.[\w.]+/), h = mu ? mu[1].toLowerCase() : raw.replace(/^@/, "").toLowerCase(); let em = em0 ? lowE(em0[0]) : "", nm = "";
+  const mi = raw.match(/\/(?:account|exam\/me)\.html\?(?:[^#]*&)?id=([A-Za-z0-9]{10,128})(?:[&#]|$)/), mu = raw.match(/[?&]u=([a-z0-9_.]{3,20})/i), em0 = raw.match(/[\w.+-]+@[\w-]+\.[\w.]+/), h = mu ? mu[1].toLowerCase() : raw.replace(/^@/, "").toLowerCase(); let em = em0 ? lowE(em0[0]) : "", nm = "", pr = null;
   try {
+    // the QR of a person's page holds their profile id
+    if (mi) { pr = (await T.db.collection("profiles").doc(mi[1]).get()).data() || {}; em = lowE(pr.email); nm = pr.name || ""; if (!em) return rosterSay(bi("هذا الباركود لحساب لم يفتح صفحته بعد. اطلب من الطالب فتح «صفحتي» ثم أعد المسح.", "This account has not opened its page yet. Ask the student to open My page, then scan again.")); pr.uid = mi[1]; }
     if (!em) { if (!/^[a-z0-9_.]{3,20}$/.test(h)) return rosterSay(bi("اكتب اسم المستخدم مثل @ali_k، أو البريد، أو امسح باركود صفحة الطالب.", "Type a username like @ali_k or an email, or scan the student's page QR."));
       const hd = await T.db.collection("handles").doc(h).get(); if (!hd.exists) return rosterSay(bi(`لا يوجد مستخدم باسم @${esc(h)}.`, `No user @${esc(h)}.`));
-      const x = (await T.db.collection("profiles").doc(hd.data().uid).get()).data() || {}; em = lowE(x.email); nm = x.name || ""; if (!em) return rosterSay(bi("لم أجد بريد هذا المستخدم.", "Could not find this user's email.")); }
+      const x = (await T.db.collection("profiles").doc(hd.data().uid).get()).data() || {}; em = lowE(x.email); nm = x.name || ""; pr = {...x, uid: hd.data().uid}; if (!em) return rosterSay(bi("لم أجد بريد هذا المستخدم.", "Could not find this user's email.")); }
     if (R.src !== "@pick") return; const x = R.all.get(em);
-    if (!x) return rosterSay(T.role === "owner" ? bi(`${esc(nm || em)} ليس طالباً موثّقاً بعد، فلا يستطيع دخول الامتحانات.`, `${esc(nm || em)} is not an approved student yet.`) : bi(`${esc(nm || em)} ليس من طلابك (لم تعتمده أنت ولا هو عضو في إحدى شُعبك).`, `${esc(nm || em)} is not one of your students.`));
-    R.on.add(em); R.add.add(em); drawList(); courseFor(); if (!live) $("pk-u").value = ""; rosterSay(bi(`أُضيف ${esc(x.name || em)}.`, `Added ${esc(x.name || em)}.`), true);
+    if (x) { R.on.add(em); R.add.add(em); if (inLob(em)) LOB.off.delete(em); drawList(); courseFor(); if (!live && $("pk-u")) $("pk-u").value = ""; return rosterSay(bi(`✅ أُضيف ${esc(x.name || em)}.`, `✅ Added ${esc(x.name || em)}.`), true); }
+    if (em === lowE(T.user.email)) return rosterSay(bi("هذا حسابك أنت.", "That is your own account."));
+    if (T.role === "owner") return rosterSay(bi(`${esc(nm || em)} ليس طالباً موثّقاً بعد، فلا يستطيع دخول الامتحانات.`, `${esc(nm || em)} is not an approved student yet.`));
+    if (!pr) pr = (await profs()).get(em);
+    if (!pr || !pr.uid) return rosterSay(bi(`لا يوجد حساب في التطبيق بالبريد ${esc(em)}.`, `No app account with ${esc(em)}.`));
+    pr = {...pr, email: em, name: nm || pr.name || em};
+    if (mi) { addOther(pr); offerOther(pr, true); } else offerOther(pr);   // scanned in person: straight in; found by a search: the teacher chooses
   } catch (e) { rosterSay(esc(e.code || String(e))); }
 }
 // in words: who sits the exam
 const whoText = () => { const c = CLS.find(k => k.id === R.src), f = [...YEARS.filter(y => R.y.has(y[0])).map(y => yearName(y[0])), ...[...R.s].map(s => tx("شعبة ", "Section ") + s), ...SHIFTS.filter(s => R.h.has(s[0])).map(s => tx(...s))];
   if (!R.src) return tx("كل الطلاب الموثّقين", "All approved students");
   const base = R.src === "@group" ? tx("المجموعة: ", "Group: ") + ((GRP() || {}).name || "") : c ? tx("الشعبة: ", "Class: ") + c.name : "";
-  if (R.on.size === 1) { const x = R.all.get([...R.on][0]) || {}; return tx("طالب واحد: ", "One student: ") + (x.name || x.email); }
+  if (LOB && R.src === "@pick" && !R.on.size) return tx("من يمسح باركود الانضمام", "Whoever scans the joining QR");
+  if (R.on.size === 1 && !LOB) { const x = R.all.get([...R.on][0]) || {}; return tx("طالب واحد: ", "One student: ") + (x.name || x.email); }
   return [base, ...f].filter(Boolean).join(" · ") || tx("طلبة محددون", "Chosen students"); };
 const everyone = () => !filtered() && [...R.all.values()].filter(canSit).every(x => R.on.has(x.email));
 // what is still missing in a step of the form (0 who, 1 bank, 2 practical, 3 settings); "" when complete
@@ -899,7 +981,7 @@ function missing(step) {
   if (step === 0) {
     if (R.wait) return bi("انتظر حتى يكتمل تحميل الطلاب.", "Wait until the students are loaded.");
     if (!R.src && T.role !== "owner") return bi("اختر من يُمتحن: إحدى شُعبك، أو طلبة محددين.", "Choose who sits the exam: one of your classes, or chosen students.");
-    if (R.src && !R.on.size) return bi("حدّد طالباً واحداً على الأقل.", "Tick at least one student.");
+    if (R.src && !R.on.size && !LOB) return bi("حدّد طالباً واحداً على الأقل.", "Tick at least one student.");
     if (R.on.size > 300 && !(everyone() && R.src[0] !== "@")) return bi("الحد الأعلى 300 طالب في الامتحان الواحد.", "At most 300 students per exam.");
     if (!$("f-subj").value.trim()) return bi("اختر المقرر الدراسي (أو «غير ذلك» واكتبه).", "Choose the course (or Other and type it).");
   }
@@ -953,6 +1035,7 @@ $("f-new").onsubmit = async e => {
   const cfg = {paperV: 1, bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, classId: "", subject: $("f-subj").value.trim().slice(0, 100), nb: $("f-nb").checked || $("f-tm").value === "q" ? 1 : 0, ...($("f-tm").value === "q" ? {qt: qtSec()} : {}), stage: $("f-stage").value, prac: simCfg(pCfg()), pr: +$("f-pr").value, filter, exps: (filter || []).map(k => ({k: String(k), ar: ((b.experiments || {})[k] || [""])[0], en: ((b.experiments || {})[k] || ["", ""])[1]}))};
   const mode = EMBED ? "on" : document.querySelector("input[name=mode]:checked").value, gp = GRP();
   if (cfg.qt) cfg.qtx = 3600;   // students may start up to an hour after the teacher; each one's clock runs from their own start
+  if (LOB && mode !== "on") { $("f-err").hidden = false; $("f-err").innerHTML = bi("باركود الانضمام يعمل مع «بالإنترنت» فقط. غيّر طريقة الاتصال في خطوة الإعدادات، أو ألغِ باركود الانضمام في الخطوة الأولى.", "The joining QR works with Online only. Change the connection in Settings, or cancel the QR in step 1."); return; }
   if (cfg.qt) cfg.dur = qtTotal(cfg.n, cfg.pr, !!cfg.prac && !cfg.prac.none);   // the whole paper's time, as a ceiling behind the per-question clocks
   const sim = cfg.prac && cfg.prac.sim; if (sim) { sim.b = cfg.dur; cfg.dur += sim.k * sim.m; }   // the simulator's minutes come on top of the questions' time
   if ($("f-bd").checked) cfg.bd = Math.min(40, Math.max(1, Math.round(+$("f-bdn").value || 10)));
@@ -965,13 +1048,16 @@ $("f-new").onsubmit = async e => {
     if (cl) cfg.cls = {name: cl.name || "", stage: cl.stage || "", section: cl.section || "", shift: cl.shift || "", subject: cl.subjectName || ""};
     if (cl && all) cfg.classId = cl.id;
     else if (R.src === "@group") Object.assign(cfg, {groupId: gp.id, groupName: gp.name, emails, ...(all ? {} : {only: 1})});
-    else Object.assign(cfg, {groupId: "pick-" + Math.random().toString(36).slice(2, 10), groupName: cl ? cl.name : cfg.who, emails, only: 1, ...(cl ? {fromClass: cl.id} : {})}); }
+    else Object.assign(cfg, {groupId: "pick-" + Math.random().toString(36).slice(2, 10), groupName: cl ? cl.name : cfg.who, emails: emails.length ? emails : [lowE(T.user.email)], only: 1, ...(cl ? {fromClass: cl.id} : {})}); }
   if (mode === "on") {
     if (!T.db || !T.user || !navigator.onLine) { $("f-err").hidden = false; $("f-err").innerHTML = bi("لا يوجد إنترنت. اختر «بدون إنترنت».", "No internet. Choose offline."); return; }
-    const ref = T.db.collection("exams").doc(Math.random().toString(36).slice(2, 8).toUpperCase());
+    const lob = LOB, ref = T.db.collection("exams").doc(lob ? lob.sid : newSid());
     try {
+      if (lob) { if (R.src === "@pick") for (const [em, x] of lob.people) { if (!R.on.has(em)) await ref.collection("in").doc(x.uid).delete().catch(() => {}); }   // unticked after scanning
+        await ref.delete().catch(async e => { if (await ref.get().then(d => d.exists).catch(() => false)) throw e; }); }   // the placeholder gives way to the real exam under the same code; its admission list stays
       await ref.set({...cfg, status: "open", owner: T.user.uid, ownerEmail: lowE(T.user.email), created: firebase.firestore.FieldValue.serverTimestamp()});
       await ref.collection("key").doc("k").set({k: b.key});
+      if (lob) { lob.stop(); LOB = null; LS.set(LOBK(), null); lobBox(); }
       // the changing code needs the new database rules; without them the exam goes on with a fixed code
       if (cfg.rot) await ref.collection("gate").doc("g").set({t: [newTok()]}).catch(async () => { await ref.update({rot: 0});
         alert(ar() ? "أُنشئ الامتحان بباركود ثابت، لأن قواعد قاعدة البيانات الجديدة لم تُنشر بعد." : "The exam was made with a fixed code, because the new database rules are not published yet."); });
@@ -1009,7 +1095,7 @@ async function allExams() {
   const rows = [], seen = new Set();
   (localSessions()).forEach(sid => { const s = LS.get("exam-offsess-" + sid); if (s) { seen.add(sid); rows.push({sid, t: s.created, title: s.cfg.title, local: true, online: !!(s.cfg.hyb && !s.cfg.hybOff)}); } });
   if (T.db && T.user) { try { const q = await (T.role === "owner" ? T.db.collection("exams") : T.db.collection("exams").where("ownerEmail", "==", lowE(T.user.email))).limit(100).get();
-    q.forEach(d => { if (seen.has(d.id)) return; const e = d.data(); rows.push({sid: d.id, t: e.created ? e.created.toMillis() : Date.now(), title: e.title, local: false, online: true}); }); } catch (e) {} }
+    q.forEach(d => { if (seen.has(d.id)) return; const e = d.data(); if (e.lobby) return; rows.push({sid: d.id, t: e.created ? e.created.toMillis() : Date.now(), title: e.title, local: false, online: true}); }); } catch (e) {} }
   return rows.sort((a, b) => b.t - a.t);
 }
 // Keep historical exams and marks; never delete records when creating an exam.
@@ -1017,7 +1103,7 @@ async function drawHistory() {
   const rows = [];
   (localSessions()).forEach(sid => { const s = LS.get("exam-offsess-" + sid); if (s) rows.push({t: s.created, title: s.cfg.title, type: s.cfg.type, cfg: s.cfg, mode: "off", st: Object.keys(s.results).length + " " + (ar() ? "نتيجة" : "results"), href: "#off=" + sid}); });
   if (T.db && T.user) { try { const q = await (T.role === "owner" ? T.db.collection("exams") : T.db.collection("exams").where("ownerEmail", "==", lowE(T.user.email))).limit(60).get();
-    q.forEach(d => { const e = d.data(); rows.push({t: e.created ? e.created.toMillis() : 0, title: e.title, type: e.type, cfg: e, mode: "on", st: e.status, href: "#s=" + d.id}); }); } catch (e) {} }
+    q.forEach(d => { const e = d.data(); if (e.lobby) return; rows.push({t: e.created ? e.created.toMillis() : 0, title: e.title, type: e.type, cfg: e, mode: "on", st: e.status, href: "#s=" + d.id}); }); } catch (e) {} }
   rows.sort((a, b) => b.t - a.t);
   const seenH = new Set(); for (let i = rows.length - 1; i >= 0; i--) { const id = new URLSearchParams(rows[i].href.slice(1)); const k = id.get("s") || id.get("off"); if (rows[i].mode === "on" && (localSessions()).includes(k)) rows.splice(i, 1); }
 
@@ -1105,7 +1191,8 @@ async function expected() {   // [{uid, name}] of everyone who should sit this e
   const S = T.sess, c = S.cfg; if (!c || (!c.emails && !c.classId)) return null; const key = c.classId || c.emails.join();
   if (S.expK === key) return S.exp; S.expK = key; S.exp = null;
   try { if (c.classId) S.exp = (await T.db.collection("classes").doc(c.classId).collection("members").where("status", "==", "approved").get()).docs.map(d => ({uid: d.id, name: d.data().name || d.data().email}));
-    else { const P = await profs(); S.exp = c.emails.map(em => ({uid: (P.get(em) || {}).uid || "", name: (P.get(em) || {}).name || em})); } } catch (e) {}
+    else { const P = await profs(); S.exp = c.emails.filter(em => em !== lowE(c.ownerEmail)).map(em => ({uid: (P.get(em) || {}).uid || "", name: (P.get(em) || {}).name || em})); } } catch (e) {}
+  if (S.exp && !S.exp.length) S.exp = null;
   return S.exp;
 }
 async function drawStats(list, weight) {

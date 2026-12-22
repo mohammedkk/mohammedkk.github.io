@@ -195,14 +195,14 @@ X.picBtn = (onText, onFail, cls) => { const l = document.createElement("label");
 
 // camera QR scanner: calls onText(text) for each code found; returns a stop() function
 X.scanner = async (video, onText) => {
-  const st = await navigator.mediaDevices.getUserMedia({video: {facingMode: "environment"}, audio: false});
+  const st = await navigator.mediaDevices.getUserMedia({video: {facingMode: "environment", width: {ideal: 1280}, height: {ideal: 720}}, audio: false});
   video.srcObject = st; video.setAttribute("playsinline", ""); await video.play();
-  const c = document.createElement("canvas"), g = c.getContext("2d", {willReadFrequently: true}); let on = true, last = "", lastT = 0;
-  const tick = () => { if (!on) return; if (video.readyState >= 2) { const w = Math.min(640, video.videoWidth), h = Math.round(video.videoHeight * w / video.videoWidth); c.width = w; c.height = h; g.drawImage(video, 0, 0, w, h);
-    const d = g.getImageData(0, 0, w, h); const code = jsQR(d.data, w, h, {inversionAttempts: "dontInvert"});
+  const c = document.createElement("canvas"), g = c.getContext("2d", {willReadFrequently: true}); let on = true, last = "", lastT = 0, n = 0;
+  const tick = () => { if (!on) return; if (video.readyState >= 2) { const w = Math.min(n++ % 2 ? 960 : 640, video.videoWidth), h = Math.round(video.videoHeight * w / video.videoWidth); c.width = w; c.height = h; g.drawImage(video, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h); const code = jsQR(d.data, w, h, {inversionAttempts: "attemptBoth"});
     if (code && code.data && (code.data !== last || Date.now() - lastT > 4000)) { last = code.data; lastT = Date.now(); onText(code.data); } }
     requestAnimationFrame(tick); };
-  tick();
+  requestAnimationFrame(tick);
   return () => { on = false; st.getTracks().forEach(t => t.stop()); video.srcObject = null; };
 };
 

@@ -126,6 +126,7 @@ function startOnline(sid) {
     try { ex = await S.db.collection("exams").doc(sid).get(); } catch (e) { if (!u) { showSignin(); return; } return err("j-err", e.code === "permission-denied" ? "هذا الامتحان مخصّص لطلبة محددين (شعبة دراسية أو مجموعة أو قائمة يحددها الأستاذ) ولست منهم. تأكد أنك دخلت بالحساب نفسه الذي أضافك به الأستاذ، أو راجع أستاذك." : "تعذّر قراءة الامتحان. تأكد من الإنترنت.", e.code === "permission-denied" ? "You are not authorized for this exam or class." : "Could not load the exam. Check the connection."); }
     if (!ex.exists) return err("j-err", "لا يوجد امتحان بهذا الرمز.", "No exam with this code.");
     S.ex = ex.data();
+    if (S.ex.lobby) return lobbyWait(sid);
     S.expNames = (S.ex.exps || []).map(e => [e.k, e.ar, e.en]); S.prac = S.ex.prac || null;
     $("j-title").innerHTML = bi(esc(S.ex.title.ar) + " · " + X.typeName(S.ex.type)[0], esc(S.ex.title.en) + " · " + X.typeName(S.ex.type)[1]);
     $("j-meta").innerHTML = metaHTML(S.ex.title, S.ex.type, S.ex.n, S.ex.dur, S.ex.maxExits, S.ex.weight);
@@ -147,6 +148,13 @@ function startOnline(sid) {
     await fromProfile(u);
     $("j-form").hidden = false;
   });
+}
+// joined by the QR of an exam the teacher is still preparing: wait here, then the page opens the real exam by itself
+function lobbyWait(sid) {
+  $("j-form").hidden = true; $("j-meta").innerHTML = ""; $("j-title").innerHTML = "✅ " + bi("انضممت إلى الامتحان", "You joined the exam");
+  $("j-signin").hidden = false; $("j-signin").innerHTML = `<div class="card"><p class="msg ok" style="margin:0">⏳ ${bi("أستاذك يجهّز الامتحان الآن. اترك هذه الشاشة مفتوحة، وستنتقل إلى التسجيل تلقائياً حين ينشئه.", "Your teacher is preparing the exam. Leave this screen open; it moves on by itself once the exam is ready.")}</p></div>`;
+  // the placeholder is replaced by the exam: for a moment there is nothing to read, so a refused listener simply asks again
+  const watch = () => S.db.collection("exams").doc(sid).onSnapshot(d => { if (d.exists && !d.data().lobby) location.reload(); }, () => setTimeout(watch, 3000)); watch();
 }
 const rescan = () => ` <a class="btn" href="/exam/">📷 ${bi("مسح الباركود", "Scan the code")}</a>`;
 $("j-form").onsubmit = async e => {

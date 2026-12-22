@@ -78,3 +78,23 @@ test('Booking rounds: the class teacher only',async()=>{
   await yes(setDoc(doc(db('tch'),C+'/rounds/r2'),v)); await no(setDoc(doc(db('tch2'),C+'/rounds/r3'),v)); await no(setDoc(doc(db('ali'),C+'/rounds/r3'),v)); await no(updateDoc(doc(db('ali'),R),{boards:30}));
   await yes(getDocs(query(collection(db('ali'),C+'/rounds'),where('open','==',true)))); await yes(updateDoc(doc(db('tch'),R),{open:false})); await yes(deleteDoc(doc(db('tch'),R)));
 });
+test('Joining QR of an exam being prepared: placeholder, admission, then the real exam under the same code',async()=>{
+  await env.withSecurityRulesDisabled(async x=>{const d=x.firestore();await setDoc(doc(d,'teachers',mail('tch')),{banks:['b1']});});
+  const ex={bank:'b1',classId:'',groupId:'lobby',emails:[mail('tch')],owner:'tch',ownerEmail:mail('tch'),status:'open',lobby:1},E='exams/LOB1',join=c=>({email:mail('ali'),name:'ali',code:c,at:now()});
+  await no(setDoc(doc(db('ali'),E),{...ex,owner:'ali',ownerEmail:mail('ali')}));
+  await yes(setDoc(doc(db('tch'),E),ex)); await yes(setDoc(doc(db('tch'),E+'/priv/a'),{code:'abcdefghjkmn'}));
+  await no(getDoc(doc(db('ali'),E))); await no(getDoc(doc(db('ali'),E+'/priv/a')));
+  await no(setDoc(doc(db('ali'),E+'/in/ali'),join('wrongwrong11'))); await yes(setDoc(doc(db('ali'),E+'/in/ali'),join('abcdefghjkmn')));
+  await no(setDoc(doc(db('nobody'),E+'/in/nobody'),{...join('abcdefghjkmn'),email:mail('nobody')}));
+  await yes(getDoc(doc(db('ali'),E))); await yes(getDocs(collection(db('tch'),E+'/in')));
+  await yes(deleteDoc(doc(db('tch'),E))); const {lobby,...real}={...ex,groupId:'pick-1',emails:[mail('ali')],only:1,n:5,dur:10,weight:5}; await yes(setDoc(doc(db('tch'),E),real));
+  await yes(getDoc(doc(db('ali'),E))); await yes(getDocs(collection(db('tch'),E+'/in')));
+  await yes(deleteDoc(doc(db('tch'),E+'/in/ali')));
+});
+test('The class teacher adds a verified student directly, nobody else',async()=>{
+  await env.withSecurityRulesDisabled(async x=>{const d=x.firestore();await setDoc(doc(d,'approved',mail('omar')),{name:'omar'});for(const u of ['omar','guest'])await setDoc(doc(d,'profiles',u),{email:mail(u),name:u});});
+  const m=u=>({uid:u,email:mail(u),name:u,status:'approved',at:now()}),P=u=>C+'/members/'+u;
+  await no(setDoc(doc(db('omar'),P('omar')),m('omar'))); await no(setDoc(doc(db('tch2'),P('omar')),m('omar')));
+  await no(setDoc(doc(db('tch'),P('guest')),m('guest'))); await no(setDoc(doc(db('tch'),P('omar')),{...m('omar'),email:mail('ali')}));
+  await yes(getDoc(doc(db('tch'),P('omar')))); await yes(setDoc(doc(db('tch'),P('omar')),m('omar')));
+});

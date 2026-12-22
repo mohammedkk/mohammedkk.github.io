@@ -29,7 +29,7 @@
     const steps = [
       {t: ["لمن الامتحان؟", "Who is it for?"], h: ["👥 لمن هذا الامتحان؟", "👥 Who is this exam for?"],
         note: EMBED ? ["الامتحان لأعضاء هذه المجموعة: كلهم، أو شعبة أو دراسة منهم، أو طالب واحد تختاره من القائمة.", "For this group's members: all of them, one section or study, or a single student from the list."] : ["اختر إحدى شُعبك الدراسية، أو «طلبة محددون» من كل طلابك، ثم المقرر. وتستطيع حصر الامتحان بمرحلة أو شعبة أو صباحي/مسائي أو طالب واحد.", "Choose one of your classes, or chosen students from all of yours, then the course. You can narrow it to a year, a section, morning/evening or one student."],
-        nodes: [lab("f-class"), lab("f-subj"), lab("f-stage"), $("f-who")]},
+        nodes: [lab("f-class"), lab("f-subj"), lab("f-stage"), $("f-lob"), $("f-who")]},
       {t: ["البنك والتجارب", "Bank and experiments"], h: ["🗂️ بنك الأسئلة والتجارب", "🗂️ Question bank and experiments"], nodes: [lab("f-bank"), card($("f-exps"))]},
       {t: ["الجزء العملي", "Practical part"], h: ["🧪 الجزء العملي: في المختبر أو على المحاكي", "🧪 The practical part: in the lab or on the simulator"], nodes: [card($("p-on")), $("sx-card")]},
       {t: ["الإعدادات", "Settings"], h: ["⚙️ نوع الامتحان ووقته وطريقة الاتصال", "⚙️ Type, time and connection"],
