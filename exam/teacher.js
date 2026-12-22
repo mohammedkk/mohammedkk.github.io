@@ -113,7 +113,7 @@ function bigQR(link, name, sub) {
   ov.querySelector("[data-qrdl]").onclick = () => X.qrPng(link, name, sub, "qr-" + (name || sub || "person"));
   document.body.appendChild(ov);
 }
-const SRF = [["name", "الاسم", "Name"], ["univ", "الجامعة", "University"], ["college", "الكلية", "College"], ["dept", "القسم", "Department"], ["spec", "التخصص", "Specialisation"], ["stage", "المرحلة", "Year"], ["sno", "الرقم الجامعي", "Student no."], ["phone", "الهاتف", "Phone"]];
+const SRF = [["name", "الاسم", "Name"], ["univ", "الجامعة", "University"], ["college", "الكلية", "College"], ["dept", "القسم", "Department"], ["spec", "التخصص", "Specialisation"], ["stage", "المرحلة", "Year"], ["section", "الشعبة", "Section"], ["shift", "الدراسة", "Study"], ["ay", "السنة الدراسية", "Academic year"], ["sno", "الرقم الجامعي", "Student no."], ["phone", "الهاتف", "Phone"]];
 // the public teacher directory: the fields students see when choosing who approves them (no phone, no notes)
 const dirOf = (em, t) => ({name: t.name || "", title: t.title || "", inst: t.inst || "", college: t.college || "", dept: t.dept || "", spec: t.spec || "", examSubj: t.examSubj || ""});
 function staffUI() {
@@ -133,7 +133,7 @@ function staffUI() {
           <div class="row" style="margin-top:6px"><button class="btn" type="button" data-sacc="${esc(d.id)}">${bi("قبول", "Accept")}</button><button class="btn ghost" type="button" data-srej="${esc(d.id)}">${bi("رفض", "Reject")}</button></div></div>`; }).join("");
       $("sr-rows").querySelectorAll("[data-sacc]").forEach(b => b.onclick = async () => { const id = b.dataset.sacc, r = q.docs.find(d => d.id === id).data(), prof = {};
         SRF.forEach(([k]) => { if (r[k]) prof[k] = r[k]; });
-        try { await T.db.collection("approved").doc(id).set({...prof, by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()}); X.roleCard(T.db, id, "stu");
+        try { await T.db.collection("approved").doc(id).set({...prof, ay: prof.ay || X.acadYear(), by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()}); X.roleCard(T.db, id, "stu");
           await T.db.collection("studentRequests").doc(id).update({status: "approved"}); drawSR(); count(); } catch (e) { alert(e.code || e); } });
       $("sr-rows").querySelectorAll("[data-srej]").forEach(b => b.onclick = async () => { if (!confirm(ar() ? "رفض هذا الطلب؟" : "Reject this request?")) return;
         await T.db.collection("studentRequests").doc(b.dataset.srej).update({status: "rejected"}); drawSR(); });
@@ -416,7 +416,7 @@ function usersUI() {
       if (role !== "stu") await db.collection("approved").doc(em).delete().catch(() => {});
       if (role !== "tch") { await db.collection("teachers").doc(em).delete().catch(() => {}); await db.collection("teacherDir").doc(em).delete().catch(() => {}); }
       if (role !== "ban") { await db.collection("blocked").doc(em).delete().catch(() => {}); await firebase.firestore().collection("blocked").doc(em).delete().catch(() => {}); }
-      if (role === "stu") { const old = await db.collection("approved").doc(em).get(); if (!old.exists) await db.collection("approved").doc(em).set({name: r.name, by, at: TSv}); }
+      if (role === "stu") { const old = await db.collection("approved").doc(em).get(); if (!old.exists) await db.collection("approved").doc(em).set({name: r.name, ay: X.acadYear(), by, at: TSv}); }
       if (role === "tch") { const old = await db.collection("teachers").doc(em).get(); const t = old.exists ? old.data() : {name: r.name, banks: [], by, at: TSv};
         if (!old.exists) await db.collection("teachers").doc(em).set(t); await db.collection("teacherDir").doc(em).set(dirOf(em, t)); }
       if (role === "ban") { await db.collection("blocked").doc(em).set({by, at: TSv}); await firebase.firestore().collection("blocked").doc(em).set({by, at: TSv}); }
@@ -483,7 +483,7 @@ function mineUI() {
         box.querySelectorAll("[data-macc]").forEach(b => b.onclick = async () => { const [ci, mi] = b.dataset.macc.split("|"), md = m.docs.find(d => d.id === mi), x = md ? md.data() : {};
           await T.db.collection("classes").doc(ci).collection("members").doc(mi).update({status: "approved"});
           // create only: if the student is already verified the write is refused (an update), which is fine
-          if (x.email) await T.db.collection("approved").doc(x.email).set({name: x.name || "", email: x.email, stage: c.stage || "", by: lowE(T.user.email), via: "class", classId: ci, memberUid: mi, at: firebase.firestore.FieldValue.serverTimestamp()}).then(() => X.roleCard(T.db, x.email, "stu")).catch(() => {});
+          if (x.email) await T.db.collection("approved").doc(x.email).set({name: x.name || "", email: x.email, stage: c.stage || "", ay: X.acadYear(), by: lowE(T.user.email), via: "class", classId: ci, memberUid: mi, at: firebase.firestore.FieldValue.serverTimestamp()}).then(() => X.roleCard(T.db, x.email, "stu")).catch(() => {});
           drawClasses(); });
         // the student's mark sheet for this class (the class teacher and the owner may read it)
         box.querySelectorAll("[data-msheet]").forEach(b => b.onclick = async () => { const [ci, mi] = b.dataset.msheet.split("|"), md = m.docs.find(d => d.id === mi), x = md ? md.data() : {};
@@ -673,13 +673,13 @@ async function pickPool() {   // every student this teacher may choose from: ema
   return PICKERS = out;
 }
 // R: the open list. src "" (everyone) | "@group" | "@pick" | a class id; all: email -> student; on: ticked; y, s, h: chosen years, sections, study; add: added one by one
-let R = {src: "", all: new Map(), on: new Set(), add: new Set(), y: new Set(), s: new Set(), h: new Set(), q: ""};
+let R = {src: "", all: new Map(), on: new Set(), add: new Set(), y: new Set(), s: new Set(), h: new Set(), a: new Set(), q: ""};
 const canSit = x => !x.role || x.role === "stu";
-const inFilter = x => (!R.y.size || R.y.has(stageNo(x.stage))) && (!R.s.size || R.s.has(secOf(x))) && (!R.h.size || R.h.has(shiftOf(x)));
-const filtered = () => !!(R.y.size || R.s.size || R.h.size);
+const inFilter = x => (!R.y.size || R.y.has(stageNo(x.stage))) && (!R.s.size || R.s.has(secOf(x))) && (!R.h.size || R.h.has(shiftOf(x))) && (!R.a.size || R.a.has(x.ay || ""));
+const filtered = () => !!(R.y.size || R.s.size || R.h.size || R.a.size);
 const reTick = () => { R.on = new Set([...R.all].filter(([em, x]) => R.add.has(em) || (canSit(x) && (R.src === "@pick" ? filtered() : true) && inFilter(x))).map(([em]) => em)); };
 async function loadRoster(src) {
-  const my = R = {src, all: new Map(), on: new Set(), add: new Set(), y: new Set(), s: new Set(), h: new Set(), q: "", wait: !!src};
+  const my = R = {src, all: new Map(), on: new Set(), add: new Set(), y: new Set(), s: new Set(), h: new Set(), a: new Set(), q: "", wait: !!src};
   drawRoster(); courseFor(); if (!src) return;
   try {
     if (src === "@pick") my.all = new Map(await pickPool());
@@ -713,7 +713,8 @@ function drawRoster() {
     <p class="lead" style="margin:4px 0 8px">${pick ? bi("اضغط المرحلة والشعبة والدراسة فيُحدَّد المطابقون تلقائياً، ثم أضف طالباً أو احذفه من القائمة. لا يدخل الامتحان إلا من عليه علامة ✔.", "Press the year, section and study to tick the matching students, then tick or untick anyone. Only ticked students can enter.")
       : bi("الكل محدَّد. اختر شعبة أو دراسة ليُمتحن طلابها فقط، أو أزل العلامة عن أي طالب، أو اضغط «إلغاء التحديد» ثم اختر طالباً واحداً.", "Everyone is ticked. Press a section or study to keep only those, untick anyone, or clear all and tick one student.")}</p>
     ${L.length ? chips("y", bi("المرحلة", "Year"), YEARS.map(y => [y[0], tx(y[1], y[2]), cnt(x => stageNo(x.stage) === y[0])]))
-      + chips("s", bi("الشعبة", "Section"), SECS.map(s => [s, s, cnt(x => secOf(x) === s)])) + chips("h", bi("الدراسة", "Study"), SHIFTS.map(s => [s[0], tx(...s), cnt(x => shiftOf(x) === s[0])])) : ""}
+      + chips("s", bi("الشعبة", "Section"), SECS.map(s => [s, s, cnt(x => secOf(x) === s)])) + chips("h", bi("الدراسة", "Study"), SHIFTS.map(s => [s[0], tx(...s), cnt(x => shiftOf(x) === s[0])]))
+      + (() => { const ays = [...new Set(L.map(x => x.ay).filter(Boolean))].sort().reverse(); return ays.length ? chips("a", bi("سنة الانضمام", "Joined in"), ays.map(a => [a, a, cnt(x => x.ay === a)])) : ""; })() : ""}
     ${miss ? `<p class="lead" style="margin:6px 0;font-size:.88em">⚠️ ${bi(`${miss} من الطلاب لم يكملوا المرحلة أو الشعبة أو الدراسة (صباحي/مسائي) في صفحتهم، فلا يظهرون عند الاختيار بها. حدّدهم من القائمة.`, `${miss} students have not filled in year, section or study on their page, so those buttons miss them. Tick them in the list.`)}</p>` : ""}
     ${pick ? `<div class="row" style="flex-wrap:wrap;align-items:flex-end;margin:8px 0"><label style="flex:1 1 200px"><span>${bi("أو أضف باسم المستخدم أو البريد", "Or add by username or email")}</span><input class="rs-q" id="pk-u" dir="ltr" placeholder="@username" autocomplete="off"></label>
       <button class="btn ghost" type="button" id="pk-ua" style="flex:none">${bi("إضافة", "Add")}</button><button class="btn ghost" type="button" id="pk-cam" style="flex:none">📷 ${bi("مسح باركود الطالب", "Scan student QR")}</button><span id="pk-pic"></span></div>
