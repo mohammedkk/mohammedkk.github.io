@@ -938,7 +938,8 @@ const LAB_KEY = (() => { let m = PATH.match(/^\/labs\/([a-z0-9-]+)\.html$/); if 
 function labTimer(u) {
   if (!LAB_KEY || !db || !u || !u.email || labTimer.on) return; labTimer.on = true;
   const em = u.email.toLowerCase(), ref = db.collection("labtime").doc(em).collection("labs").doc(LAB_KEY.lab);
-  const title = () => ((document.querySelector("h1") || {}).textContent || document.title || LAB_KEY.lab).replace(/\s+/g, " ").trim().slice(0, 80);
+  const title = () => { const h = document.querySelector("h1"), a = h && h.querySelector('[lang="ar"]');
+    return ((a || h || {}).textContent || document.title || LAB_KEY.lab).replace(/\s+/g, " ").trim().slice(0, 80); };
   let picked = null, pickedAt = 0, acc = {}, last = Date.now();
   document.addEventListener("click", e => { const li = e.target.closest && e.target.closest('li[id^="e"]'); if (li && /^e\d+$/.test(li.id)) { picked = li; pickedAt = Date.now(); } }, true);
   const expNow = () => {
