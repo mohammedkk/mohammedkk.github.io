@@ -279,7 +279,7 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
         if (seen[gid] == null) { seen[gid] = Date.now(); ls.set(KG, seen); }
         if (!m || !at || m.uid === u.uid || at <= seen[gid] || (window.MHKChatOpen === gid && !document.hidden)) delete GMS[gid];
         else { if (nm == null) nm = await d.collection("groups").doc(gid).get().then(g => (g.data() || {}).name || "").catch(() => "");
-          const t = String(m.text || ""), ex = /\/exam\/#j=/.test(t), rp = /\/exam\/teacher\.html#s=/.test(t);
+          const t = String(m.text || "") || (m.att ? (m.att.k === "img" ? (en() ? "📷 Photo" : "📷 صورة") : m.att.k === "aud" ? (en() ? "🎤 Voice note" : "🎤 مقطع صوتي") : "📄 " + (m.att.name || "")) : ""), ex = /\/exam\/#j=/.test(t), rp = /\/exam\/teacher\.html#s=/.test(t);
           GMS[gid] = {key: "gm:" + x.id, nw: true, at, gid, em: ex ? "📝" : rp ? "✅" : "💬", title: ex ? (en() ? `New exam in “${nm}”` : `امتحان جديد في مجموعة «${nm}»`) : rp ? (en() ? `${m.name} submitted the exam` : `سلّم ${m.name} الامتحان`) : (en() ? `Message in “${nm}”` : `رسالة في مجموعة «${nm}»`),
             body: ex || rp ? t.split("\n")[0] : m.name + ": " + t.slice(0, 80), url: "/team/?open=" + gid}; }
         SRC.gm = Object.values(GMS); merge("gm"); }, () => {})); });

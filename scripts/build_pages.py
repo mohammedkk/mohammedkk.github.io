@@ -521,6 +521,7 @@ def account_page(teach):
 <script defer src="/exam/me.js?v={ver('exam/me.js')}"></script>
 <script defer src="/exam/profile-lists.js?v={ver('exam/profile-lists.js')}"></script>
 <script defer src="/assets/scan.js?v={ver('assets/scan.js')}"></script>
+<script defer src="/assets/chatmedia.js?v={ver('assets/chatmedia.js')}"></script>
 <script defer src="/exam/profile.js?v={ver('exam/profile.js')}"></script>"""
     # one personal page: the old "My profile" (exam/me.html) now lives here, each section shown by the account's role
     head = f'''<meta name="robots" content="noindex">
@@ -551,6 +552,7 @@ def team_page():
     body = f"""<div id="team-root"><div class="card"><p>…</p></div></div>
 <script defer src="/exam/lib/qrcode.min.js"></script>
 <script defer src="/assets/scan.js?v={ver('assets/scan.js')}"></script>
+<script defer src="/assets/chatmedia.js?v={ver('assets/chatmedia.js')}"></script>
 <script defer src="/assets/team.js?v={ver('assets/team.js')}"></script>"""
     return page("team/", "مجاميع العمل المشتركة | Work groups – بوابة الهندسة الكهربائية", "Work groups for students: chat and see who is online.", body, None,
                 [("الرئيسية", "Home", "/"), ("مجاميع العمل المشتركة", "Work groups", None)], '<meta name="robots" content="noindex">\n')

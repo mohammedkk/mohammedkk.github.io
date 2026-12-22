@@ -313,6 +313,18 @@ service cloud.firestore {
     }
     // Private chats between two users (id = the two uids sorted and joined by "_"). Approved students, teachers
     // and the owner may open one; both members read it and write in it.
+    // a chat attachment (picture, voice note or file): its description in the message; the bytes in the chat's files
+    function attOk(a) {
+      return a is map && a.keys().hasOnly(['k', 'fid', 'name', 'type', 'size', 'dur', 'w', 'h', 'n'])
+        && a.k in ['img', 'aud', 'file'] && a.fid is string && a.fid.size() > 0 && a.fid.size() <= 40
+        && a.n is int && a.n >= 1 && a.n <= 6
+        && (!('name' in a) || (a.name is string && a.name.size() <= 120))
+        && (!('type' in a) || (a.type is string && a.type.size() <= 80));
+    }
+    function partOk(d) {
+      return d.keys().hasOnly(['u', 'i', 'n', 'd', 'at']) && d.u == request.auth.uid && d.d is string && d.d.size() <= 950000
+        && d.i is int && d.n is int && d.i >= 0 && d.i < d.n && d.n <= 6 && d.at == request.time;
+    }
     match /chats/{cid} {
       function mem() { return get(/databases/$(database)/documents/chats/$(cid)).data.members; }
       allow read: if verified() && request.auth.uid in resource.data.members;
@@ -327,9 +339,15 @@ service cloud.firestore {
       match /m/{mid} {
         allow read: if verified() && request.auth.uid in mem();
         allow create: if verified() && request.auth.uid in mem() && request.resource.data.from == request.auth.uid
-          && request.resource.data.keys().hasOnly(['from', 'text', 'at']) && request.resource.data.text is string
-          && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000;
+          && request.resource.data.keys().hasOnly(['from', 'text', 'at', 'att']) && request.resource.data.text is string
+          && request.resource.data.text.size() <= 2000 && (request.resource.data.text.size() > 0 || 'att' in request.resource.data)
+          && (!('att' in request.resource.data) || attOk(request.resource.data.att));
         allow delete: if owner();
+      }
+      match /f/{fid} {
+        allow read: if verified() && request.auth.uid in mem();
+        allow create: if verified() && request.auth.uid in mem() && partOk(request.resource.data);
+        allow delete: if owner() || (signedIn() && resource.data.u == request.auth.uid);
       }
     }
 
