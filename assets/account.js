@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=fbb00971"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=d61879c2"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=d945463e"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
@@ -926,8 +926,6 @@ function adminPage() {
 auth.onAuthStateChanged(drawBar); drawBar(null);
 auth.onAuthStateChanged(u => { window.__mhkGateDone = 1; const go = () => gate(u); if (document.body) go(); else document.addEventListener("DOMContentLoaded", go); });
 loginPage(); labPage(); accountPage(); hubPage(); adminPage();
-})();
-
 /* ---------- time in the labs: per lab and per experiment ----------
    Every 15 s that a signed-in person has a lab page or a simulator open, visible and in focus, the time goes to the
    experiment they are on: on a lab page the experiment last opened (watch / simulation / manual) in the past 10 min,
@@ -994,3 +992,5 @@ if (PATH === "/account.html" && firebase.auth) firebase.auth().onAuthStateChange
   const host = document.querySelector("main") || document.body, box = document.createElement("section"); box.id = "my-labtime"; box.className = "card"; box.style.marginTop = "14px";
   box.innerHTML = `<h2 style="margin-top:0">⏱️ ${bi("وقتي في المختبرات", "My time in the labs")}</h2><div>…</div>`; host.appendChild(box);
   try { box.querySelector("div").innerHTML = await labTimeHTML(u.email); } catch (e) { box.querySelector("div").textContent = e.code || String(e); } });
+})();
+
