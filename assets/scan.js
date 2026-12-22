@@ -45,13 +45,17 @@
   }
   // the group's maker adds the person at once (taken up when they next open any page); another member sends an invitation.
   // answers "in" (already a member), "add" or "inv"
-  async function invite(g, p, byName) {
-    const {u, db} = site(), em = low(p.email), add = g.by === u.uid;
+  async function invite(g, p, byName, askOnly) {
+    const {u, db} = site(), em = low(p.email), add = g.by === u.uid && !askOnly;
     const q = await db.collection("groups").doc(g.id).collection("members").where("email", "in", [...new Set([em, p.email])]).limit(1).get();
     if (!q.empty) return "in";
     await db.collection("invites").doc(em).collection("g").doc(g.id).set(Object.assign({name: g.name, code: g.code, byName: String(byName || u.displayName || u.email || "").slice(0, 60), at: firebase.firestore.FieldValue.serverTimestamp()}, add ? {add: true} : {}));
+    waiting(g.id, w => w.filter(x => x.email !== em).concat({email: em, name: p.name || em, add}));
     return add ? "add" : "inv";
   }
+  // people added or invited from this device who have not opened the app since (only the invitee can read the invitation itself)
+  function waiting(gid, f) { const k = "mhk-gwait:" + gid; let w = []; try { w = JSON.parse(localStorage.getItem(k) || "[]"); } catch (e) {}
+    if (f) { w = f(w).slice(-200); try { localStorage.setItem(k, JSON.stringify(w)); } catch (e) {} } return w; }
   const SAID = {in: ["عضو في المجموعة مسبقاً", "Already in the group"], add: ["أُضيف، وتظهر له المجموعة أول ما يفتح التطبيق", "Added; the group shows when they next open the app"], inv: ["أُرسلت له دعوة للانضمام", "Invitation sent"]};
   const errText = e => e && e.code === "permission-denied" ? bi("لا تملك صلاحية لهذا الإجراء.", "You are not allowed to do this.") : e && e.code === "unavailable" ? bi("لا يوجد اتصال بالإنترنت.", "No internet connection.") : esc(e && (e.code || e.message) || e);
 
@@ -125,5 +129,5 @@ html[data-theme=dark] .sc-a :is(button,a,label),html[data-theme=dark] .sc-g butt
   }
   const groupDialog = (p, byName) => { const {b} = shell(`➕ ${bi("إضافة إلى مجموعة", "Add to a group")}`); b.innerHTML = row(p) + `<div class="sc-m"></div>`; pickGroup(b.querySelector(".sc-m"), p, byName); };
 
-  window.MHKScan = {open, parse, person, invite, svg, personLink, row, pickGroup, groupDialog, SAID, errText, bi};
+  window.MHKScan = {open, parse, person, invite, waiting, svg, personLink, row, pickGroup, groupDialog, SAID, errText, bi};
 })();

@@ -198,7 +198,7 @@ async function simsUI() {
     const su = await X.siteUser; if (!su || !X.isAdmin(su)) return say(bi("سجّل الدخول في التطبيق بحساب المطور أولاً.", "Sign in to the app with the developer account first."));
     const P = [], Tr = {};
     $("sm-rows").querySelectorAll("select[data-k]").forEach(s => { const k = s.dataset.k; if (s.value === "paid") P.push(k); if (s.value === "trial") Tr[k] = Math.max(1, +$("sm-rows").querySelector(`[data-h="${k}"]`).value || 10); });
-    try { await firebase.firestore().collection("config").doc("sims").set({paid: P, trial: Tr, price: 1, by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()});
+    try { await firebase.firestore().collection("config").doc("sims").set({paid: P, trial: Tr, price: 1, by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()}, {mergeFields: ["paid", "trial", "price", "by", "at"]});
       paid = P; trial = Tr;
       say(bi(`حُفظت: ${P.length} مدفوعة، و${Object.keys(Tr).length} بساعات مجانية، والباقي مجاني.`, `Saved: ${P.length} paid, ${Object.keys(Tr).length} with free hours, the rest free.`), true); } catch (e) { say(esc(e.code || String(e))); }
   };
