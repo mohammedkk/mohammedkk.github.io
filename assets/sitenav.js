@@ -133,9 +133,9 @@ if (typeof document !== "undefined") document.addEventListener("click", e => { c
 // Pages without Firebase (the hub) load it only for someone who has signed in on this device before.
 const SITECFG = {apiKey: "AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU", authDomain: "ee-hub-59690.firebaseapp.com", projectId: "ee-hub-59690"};
 // ---------- simulators: the developer may lock them; a teacher asks for one inside a work group ----------
-// config/sims {locked: [ids], all: bool} (site project, written only by the developer). A locked simulator opens for
-// the developer, and for members of a group whose groups/{g}.sims holds its id (added when the developer approves the
-// teacher's request). Until anything is locked every simulator stays open, and offline the last answer is used.
+// config/sims.locked (or all but config/sims.open), written only by the developer. A locked simulator opens for the
+// developer and subscribers, and for members of a group whose groups/{g}.sims holds its id (added when the developer
+// approves the teacher's request). The gate itself is in assets/account.js (simAccess), the one gate on simulator pages.
 const SIMS = [
   ["fund", "/vlab/fund/", "📏 مختبر القياسات الافتراضي", "Measurements lab"], ["machines", "/vlab/machines/", "⚙️ مختبر المكائن الافتراضي", "Machines lab"],
   ["comm", "/vlab/comm/", "📡 مختبر الاتصالات الافتراضي", "Communications lab"], ["net", "/vlab/net/", "🖧 مختبر الشبكات الافتراضي", "Networks lab"],
@@ -150,37 +150,6 @@ const SIMS = [
   ["s-gates", "/sim/gates.html", "🔣 البوابات المنطقية", "Logic gates"], ["s-kmap", "/sim/kmap.html", "🗺️ خرائط كارنو", "Karnaugh maps"],
   ["s-advanced", "/sim/advanced.html", "🧪 المحاكاة الهندسية المتقدمة", "Advanced simulation"]];
 const simHere = () => { if (typeof location === "undefined") return null; const p = location.pathname.replace(/index\.html$/, ""); return SIMS.find(x => x[1] === p) || null; };
-function simGate(fb) {
-  const sim = simHere(); if (!sim) return;
-  const id = sim[0], LS = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const show = why => { if (document.getElementById("mhk-lock")) return; const d = document.createElement("div"); d.id = "mhk-lock";
-    d.style.cssText = "position:fixed;inset:0;z-index:99990;background:rgba(8,20,28,.92);color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center";
-    d.innerHTML = `<div style="max-width:440px"><div style="font-size:52px">🔒</div><h2 style="margin:8px 0">${bi(sim[2], sim[3])}</h2>
-      <p style="line-height:1.9">${why === "in" ? bi("سجّل الدخول أولاً. هذا المحاكي مقفل ويُفتح لأعضاء مجاميع العمل التي أضافه إليها أستاذها.", "Sign in first. This simulator is locked and opens for members of work groups their teacher added it to.")
-        : bi("هذا المحاكي مقفل حالياً. يفتح لك حين يضيفه أستاذك إلى مجموعتكم بعد موافقة المطوّر.", "This simulator is locked. It opens once your teacher adds it to your group after the developer approves.")}</p>
-      <p style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a href="${why === "in" ? "/login.html?next=" + encodeURIComponent(location.pathname) : "/team/"}" style="background:#c2571a;color:#fff;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none">${why === "in" ? bi("دخول", "Sign in") : bi("👥 مجموعاتي", "👥 My groups")}</a>
-      <a href="/vlab/" style="color:#fff;padding:10px 18px;border:1.5px solid #fff;border-radius:10px;text-decoration:none">${bi("كل المختبرات", "All labs")}</a></p></div>`;
-    document.body.appendChild(d); };
-  const open = () => { const d = document.getElementById("mhk-lock"); if (d) d.remove(); };
-  // offline or before the answer: the last one seen on this device
-  if (LS("mhk-sim:" + id) === "no") show("grp");
-  if (!fb) return;
-  const a = firebase.auth(), d = firebase.firestore();
-  a.onAuthStateChanged(async u => {
-    try {
-      const c = (await d.collection("config").doc("sims").get()).data() || {};
-      const locked = c.all ? !(c.open || []).includes(id) : (c.locked || []).includes(id);
-      if (!locked) { localStorage.setItem("mhk-sim:" + id, "ok"); return open(); }
-      if (!u) return show("in");
-      if (String(u.email || "").toLowerCase() === "mhmdhmazahkut@gmail.com") return open();
-      const me = (await d.collection("users").doc(u.uid).get()).data() || {};
-      const gs = await Promise.all((me.groups || []).slice(0, 20).map(g => d.collection("groups").doc(g).get().then(x => x.data() || {}).catch(() => ({}))));
-      const ok = gs.some(g => (g.sims || []).includes(id));
-      try { localStorage.setItem("mhk-sim:" + id, ok ? "ok" : "no"); } catch (e) {}
-      ok ? open() : show("grp");
-    } catch (e) {}
-  });
-}
 // a teacher may add a student straight away (by @username or email): the invite carries add:true and is taken up here, on any page
 function autoJoin(a, d) {
   a.onAuthStateChanged(async u => { if (!u || !u.email) return;
@@ -195,7 +164,6 @@ function autoJoin(a, d) {
     } catch (e) {} });
 }
 function presence() {
-  simGate(false);
   try { if (sessionStorage.getItem("mhk-viewas")) return; } catch (e) {}   // the preview writes nothing
   if (/^\/exam\/(index\.html)?$/.test(location.pathname)) return;
   const LS = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} }};
@@ -203,7 +171,7 @@ function presence() {
     try { firebase.app(); } catch (e) { firebase.initializeApp(SITECFG); }
     if (!firebase.firestore || !firebase.auth) return;
     const a = firebase.auth(), d = firebase.firestore(); let last = 0;
-    simGate(true); autoJoin(a, d);
+    autoJoin(a, d);
     const beat = force => { const u = a.currentUser; if (!u || document.visibilityState !== "visible") return;
       if (!force && Date.now() - last < 110e3) return; last = Date.now();
       // the time in the app goes up by 2 minutes per beat; one beat per 2 minutes per person, whatever the open tabs
@@ -220,7 +188,7 @@ function presence() {
   const load = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
   setTimeout(() => {   // after the page's own Firebase set-up (offline storage must be switched on first)
     if (window.firebase && firebase.firestore) return run();
-    if (window.firebase || (!LS.get("mhk-signed") && !simHere())) return;
+    if (window.firebase || !LS.get("mhk-signed")) return;
     const V = "https://www.gstatic.com/firebasejs/10.12.2/";
     load(V + "firebase-app-compat.js").then(() => Promise.all([load(V + "firebase-auth-compat.js"), load(V + "firebase-firestore-compat.js")])).then(run).catch(() => {});
   }, 3000);

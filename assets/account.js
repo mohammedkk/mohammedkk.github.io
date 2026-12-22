@@ -84,7 +84,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 // config/sims = {paid: [keys], trial: {key: hours}}; a key is "vlab/fund", "sim/units" or a panel inside a page, "vlab/machines:nv7012"
 async function simConfig() {
   let c = lsGet("mhk-simcfg") || {paid: lsGet("mhk-paid") || [], trial: {}};
-  if (db && navigator.onLine) { try { const d = await db.collection("config").doc("sims").get(); c = d.exists ? {paid: d.data().paid || [], trial: d.data().trial || {}} : {paid: [], trial: {}}; lsSet("mhk-simcfg", c); } catch (e) {} }
+  if (db && navigator.onLine) { try { const d = await db.collection("config").doc("sims").get(); c = d.exists ? {paid: d.data().paid || [], trial: d.data().trial || {}, locked: d.data().locked || [], all: !!d.data().all, open: d.data().open || []} : {paid: [], trial: {}}; lsSet("mhk-simcfg", c); } catch (e) {} }
   return c;
 }
 async function subUntil(em) {
@@ -134,7 +134,11 @@ async function simAccess(u, key = SIM_KEY) {
   // a teacher has no simulator by default: each one opens through a request from inside a work group, approved by the developer
   if (r === "tch") return (await groupHasSim(u, key)) ? {ok: true} : {ok: false, until, need: "tgrp"};
   if (r !== "stu") return {ok: false, until, need: r, linked: roleLinked};
-  const cfg = await simConfig(), paid = (cfg.paid || []).includes(key), hours = (cfg.trial || {})[key];
+  const cfg = await simConfig();
+  // locked by the developer (config/sims.locked, or all but config/sims.open): a student opens it only through a work group it was approved for
+  const sid = simId(key), lockd = cfg.all ? !(cfg.open || []).includes(sid) : (cfg.locked || []).includes(sid);
+  if (lockd) return (await groupHasSim(u, key)) ? {ok: true} : {ok: false, until, need: "tgrp", stu: true};
+  const paid = (cfg.paid || []).includes(key), hours = (cfg.trial || {})[key];
   if (!paid && !hours) return {ok: true};
   if (hours) { const used = await usedSec(u, key), limit = hours * 3600;
     if (used < limit) return {ok: true, trial: {used, limit}};
@@ -144,7 +148,8 @@ async function simAccess(u, key = SIM_KEY) {
 function lockPaid(u, until, o = {}) {
   document.documentElement.classList.add("mhk-locked");
   const em = u.email || "", msg = encodeURIComponent(`أرغب بالاشتراك في محاكيات بوابة الهندسة الكهربائية (${PRICE[0]}). بريدي في التطبيق: ${em}`);
-  const need = o.need === "tgrp" ? bi("المحاكيات للأستاذ تُفتح بطلب: أنشئ مجموعة عمل باسم المختبر، ومن داخلها اطلب هذا المحاكي من المطوّر. حين يوافق ينفتح لك ولطلبة المجموعة.", "Simulators open for teachers on request: make a work group for the lab and request this simulator inside it. Once the developer approves, it opens for you and the group's students.")
+  const need = o.need === "tgrp" && o.stu ? bi("هذا المحاكي مقفل من المطوّر. يُفتح لك حين يضيفه أستاذك إلى مجموعتكم في «مجاميع العمل»، أو إذا اشتركت.", "This simulator is locked by the developer. It opens once your teacher adds it to your work group, or with a subscription.")
+    : o.need === "tgrp" ? bi("المحاكيات للأستاذ تُفتح بطلب: أنشئ مجموعة عمل باسم المختبر، ومن داخلها اطلب هذا المحاكي من المطوّر. حين يوافق ينفتح لك ولطلبة المجموعة.", "Simulators open for teachers on request: make a work group for the lab and request this simulator inside it. Once the developer approves, it opens for you and the group's students.")
     : o.need ? (o.need === "ban" ? bi("هذا الحساب محظور من المطور.", "This account is banned by the developer.")
     : (o.need === "pst" || o.need === "ptc") ? bi("طلبك قيد المراجعة. تُفتح المحاكيات بعد أن يُعتمد حسابك، أو فوراً إذا اشتركت.", "Your request is under review. The simulators open once your account is approved, or at once with a subscription.")
     : bi("حسابك تجريبي (مسجّل فقط). لتفتح المحاكيات اجعل حسابك موثّقاً: اطلب من صفحة «ملفي» أن تُعتمد <b>طالباً</b> أو <b>أستاذاً</b>، أو اشترك بـ <b>" + PRICE[0] + "</b>. المختبرات ومقاطعها على يوتيوب مفتوحة لك.", "Your account is a trial (registered only). To open the simulators, get approved as a <b>student</b> or <b>teacher</b> from “My profile”, or subscribe for <b>" + PRICE[1] + "</b>. The labs and their YouTube videos are open to you.")

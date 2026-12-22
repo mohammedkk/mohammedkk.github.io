@@ -126,14 +126,14 @@
     let reqs = [], cfg = {};
     try { reqs = (await db.collection("simReqs").where("status", "==", "new").get()).docs; } catch (e) {}
     try { cfg = (await db.collection("config").doc("sims").get()).data() || {}; } catch (e) {}
-    const locked = new Set(cfg.locked || []);
+    const locked = new Set(cfg.all ? SIMS().map(x => x[0]).filter(id => !(cfg.open || []).includes(id)) : (cfg.locked || []));
     box.innerHTML = `<h3 style="margin:0 0 6px">📨 ${bi("طلبات الأساتذة", "Teachers' requests")} (${reqs.length})</h3>
       ${reqs.length ? reqs.map(d => { const x = d.data(); return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid rgba(127,127,127,.2)">
         <div style="flex:1;min-width:220px"><b>${esc(simName(x.sim))}</b><br><small>👤 ${esc(x.byName || x.email)} · 👥 ${esc(x.gname)}${x.note ? ` · 📝 ${esc(x.note)}` : ""}</small></div>
         <button class="tbtn" type="button" data-ok="${esc(d.id)}">✅ ${bi("موافقة", "Approve")}</button><button class="tbtn ghost" type="button" data-no="${esc(d.id)}">${bi("رفض", "Decline")}</button></div>`; }).join("")
         : `<p class="note">${bi("لا توجد طلبات جديدة.", "No new requests.")}</p>`}
       <h3 style="margin:16px 0 6px">🔒 ${bi("قفل المحاكيات", "Locked simulators")} <small id="t-lk-n" style="font-weight:400">(${locked.size}/${SIMS().length})</small></h3>
-      <p class="note" style="margin:0 0 6px">${bi("المحاكي المقفل لا يفتح إلا لك ولأعضاء المجاميع التي وافقت على إضافته إليها.", "A locked simulator opens only for you and for members of groups you approved it for.")}</p>
+      <p class="note" style="margin:0 0 6px">${bi("المحاكي المقفل لا يفتح إلا لك وللمشتركين ولأعضاء المجاميع التي وافقت على إضافته إليها. (الأستاذ لا يفتح له أي محاكي إلا عن طريق مجموعته.)", "A locked simulator opens only for you, subscribers, and members of groups you approved it for. (Teachers get simulators only through their groups.)")}</p>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 12px">${SIMS().map(x => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-lk="${x[0]}"${locked.has(x[0]) ? " checked" : ""}> <a href="${x[1]}" target="_blank" style="color:inherit">${esc(x[2])}</a></label>`).join("")}</div>
       <p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="tbtn ghost" type="button" id="t-lk-all">🔒 ${bi("تحديد الكل", "Select all")}</button><button class="tbtn ghost" type="button" id="t-lk-none">🔓 ${bi("إلغاء التحديد", "Clear")}</button><button class="tbtn" type="button" id="t-lk-save">💾 ${bi("حفظ القفل", "Save locks")}</button> <span id="t-lk-m"></span></p>`;
     box.querySelectorAll("[data-ok]").forEach(b => b.onclick = async () => { const d = reqs.find(r => r.id === b.dataset.ok), x = d.data();
@@ -143,7 +143,7 @@
     const boxes = () => [...box.querySelectorAll("[data-lk]")];
     $("t-lk-all").onclick = () => boxes().forEach(c => c.checked = true); $("t-lk-none").onclick = () => boxes().forEach(c => c.checked = false);
     $("t-lk-save").onclick = async () => { const l = boxes().filter(c => c.checked).map(c => c.dataset.lk);
-      try { await db.collection("config").doc("sims").set({locked: l, at: FV.serverTimestamp()}); $("t-lk-m").innerHTML = `<b style="color:#16a34a">✅ ${bi("حُفظ", "Saved")}</b>`; $("t-lk-n").textContent = `(${l.length}/${SIMS().length})`; }
+      try { await db.collection("config").doc("sims").set({locked: l, all: FV.delete(), open: FV.delete(), at: FV.serverTimestamp()}, {merge: true}); $("t-lk-m").innerHTML = `<b style="color:#16a34a">✅ ${bi("حُفظ", "Saved")}</b>`; $("t-lk-n").textContent = `(${l.length}/${SIMS().length})`; }
       catch (e) { $("t-lk-m").textContent = e.code || e; } };
   }
 
@@ -254,7 +254,7 @@
   async function drawSims(g, G, mine) {
     const box = $("t-sims"); if (!box) return;
     let cfg = {}; try { cfg = (await db.collection("config").doc("sims").get()).data() || {}; } catch (e) {}
-    const lockedSet = new Set(cfg.locked || []), have = g.sims || [];
+    const lockedSet = new Set(cfg.all ? SIMS().map(x => x[0]).filter(id => !(cfg.open || []).includes(id)) : (cfg.locked || [])), have = g.sims || [];
     let pend = []; if (mine) { try { pend = (await db.collection("simReqs").where("by", "==", U.uid).get()).docs.map(d => ({id: d.id, ...d.data()})).filter(x => x.gid === g.id); } catch (e) {} }
     const wait = pend.filter(x => x.status === "new").map(x => x.sim), no = pend.filter(x => x.status === "no").map(x => x.sim);
     const all = SIMS(), can = all.filter(x => !have.includes(x[0]) && !wait.includes(x[0]));
