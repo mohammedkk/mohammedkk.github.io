@@ -264,6 +264,126 @@
   ],
   "found": [
     {
+      "title": "$10 Million Registration XPRIZE Interspecies Communication Energy + Climate + Nature",
+      "url": "https://www.xprize.org/competitions/interspecies-communication",
+      "source": "XPRIZE – prizes",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "$5 Million Active XPRIZE Quantum Applications Google Quantum AI Deep Tech + Exploration",
+      "url": "https://www.xprize.org/competitions/qc-apps",
+      "source": "XPRIZE – prizes",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "$119 Million Active XPRIZE Water Scarcity Mohamed bin Zayed Water Initiative Food + Water + Waste",
+      "url": "https://www.xprize.org/competitions/water",
+      "source": "XPRIZE – prizes",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "William E. Newell Power Electronics Award",
+      "url": "https://corporate-awards.ieee.org/award/ieee-william-e-newell-power-electronics-award/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Award for Achievements in Power Electronics Education",
+      "url": "https://www.ieee-pels.org/awards/award-for-achievements-in-power-electronics-education/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Award for Achievement in Power Electronics Standards",
+      "url": "https://www.ieee-pels.org/awards/award-for-achievement-in-power-electronics-standards/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Electrical Machines, Drives and Related Automation Technical Achievement Award",
+      "url": "https://www.ieee-pels.org/awards/electrical-machines-drives-and-related-automation-technical-achievement-award/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Energy Storage Innovation Award",
+      "url": "https://www.ieee-pels.org/awards/energy-storage-innovation-award/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "McMurray Award for Industry Achievements in Power Electronics",
+      "url": "https://www.ieee-pels.org/awards/mcmurray-award-for-industry-achievements-in-power-electronics/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Milan M. Jovanović Award for Power Electronics Emerging Technology",
+      "url": "https://www.ieee-pels.org/awards/milan-m-jovanovic-award-for-power-electronics-emerging-technology/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Outstanding Achievement Award in Aerospace Power",
+      "url": "https://www.ieee-pels.org/awards/outstanding-achievement-award-on-aerospace-power/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Outstanding Achievement Award for Contributions in Electronic Power Grid Technology",
+      "url": "https://www.ieee-pels.org/awards/outstanding-achievement-award-for-contributions-in-power-electronics-grid-technology/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Richard M. Bass Outstanding Young Power Electronics Engineer Award",
+      "url": "https://www.ieee-pels.org/awards/richard-m-bass-outstanding-young-power-electronics-engineer-award/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Sustainable Energy Systems Technical Achievement Award",
+      "url": "https://www.ieee-pels.org/awards/sustainable-energy-systems-technical-achievement-award/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Technical Achievement Award for Integration and Miniaturization of Switching Power Converters",
+      "url": "https://www.ieee-pels.org/awards/technical-achievement-award-for-integration-and-miniaturization-of-switching-power-converters/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Journal of Emerging and Selected Topics in Power Electronics Prize Paper",
+      "url": "https://www.ieee-pels.org/awards/journal-of-emerging-and-selected-topics-in-power-electronics-prize-paper-award/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Power Electronics Prize Letter",
+      "url": "https://www.ieee-pels.org/awards/power-electronics-prize-letter-award/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Transactions on Power Electronics Prize Paper",
+      "url": "https://www.ieee-pels.org/awards/transactions-on-power-electronics-prize-paper-award/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Open Journal of Power Electronics Prize Paper",
+      "url": "https://www.ieee-pels.org/awards/open-journal-of-power-electronics-prize-paper/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Joseph John Suozzi INTELEC® Fellowship Award in Power Electronics",
+      "url": "https://www.ieee-pels.org/awards/joseph-john-suozzi-intelec-fellowship-award-in-power-electronics",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
       "title": "$11 Million Impact XPRIZE Wildfire PG&E | Gordon & Betty Moore Foundation Energy + Climate + Nature",
       "url": "https://www.xprize.org/competitions/wildfire",
       "source": "XPRIZE – prizes",
@@ -295,11 +415,10 @@
     }
   ],
   "checked": {
-    "date": "2026-12-21",
-    "pages": 8,
+    "date": "2026-12-22",
+    "pages": 9,
     "failed": [
-      "U.S. DOE Office of Electricity – news and prizes: HTTPError",
-      "IEEE PELS – student competitions: TimeoutError"
+      "U.S. DOE Office of Electricity – news and prizes: HTTPError"
     ]
   }
 }
