@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=fbb00971"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=044ab8b4"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=1535a188"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
@@ -140,12 +140,16 @@ async function simAccess(u, key = SIM_KEY) {
   if (until > Date.now()) return {ok: true};
   let r = "sub";
   const eapp = examApp(), eu = eapp && await new Promise(resolve => { const stop = eapp.auth().onAuthStateChanged(u => { stop(); resolve(u); }, () => resolve(null)); });
-  if (eu && (eu.email || "").toLowerCase() === em) {
+  let known = false;
+  if (eu && (eu.email || "").toLowerCase() === em) try {
     const ed = eapp.firestore();
     const [b,t,a] = await Promise.all(["blocked","teachers","approved"].map(c=>ed.collection(c).doc(em).get({source:"server"})));
     if (b.exists) return {ok:false, need:"ban"};
-    r = t.exists ? "tch" : a.exists ? "stu" : "sub";
-  }
+    r = t.exists ? "tch" : a.exists ? "stu" : "sub"; known = r !== "sub";
+  } catch (e) {}   // an exam account whose email is not yet confirmed cannot read: the site copy of the role below decides
+  // the site keeps a copy of every role the developer or a teacher gave (roles/{email}, staff/{email}), so a verified student
+  // or teacher is recognised on any device, with or without an exam sign-in
+  if (!known) r = await siteRole(em).catch(() => r) || r;
   // a teacher has no simulator by default: each one opens through a request from inside a work group, approved by the developer
   if (r === "tch") return (await groupHasSim(u, key)) ? {ok: true} : {ok: false, until, need: "tgrp"};
   if (r !== "stu") return {ok: false, until, need: r, linked: roleLinked};
@@ -387,6 +391,11 @@ const sha256hex = async t => Array.from(new Uint8Array(await crypto.subtle.diges
 async function publicRole(ea, em) { const d = await ea.firestore().collection("roleOf").doc(await sha256hex(em)).get(); return d.exists ? d.data().r || "" : ""; }
 window.MHKRole = {sha: sha256hex, publicRole};
 let roleLinked = false;
+async function siteRole(em) {
+  if (!db || !em) return "";
+  const [st, ro] = await Promise.all([db.collection("staff").doc(em).get({source: "server"}), db.collection("roles").doc(em).get({source: "server"})]);
+  return st.exists ? "tch" : ro.exists && /^(stu|tch)$/.test(ro.data().r) ? ro.data().r : "";
+}
 async function roleOf(u) {
   const em = (u.email || "").toLowerCase();
   if (OWNERS.includes(em)) return "own";
@@ -396,12 +405,16 @@ async function roleOf(u) {
   if (!roleLinked || !navigator.onLine) {
     // no exam sign-in on this device yet: the public role card (exam project roleOf/{sha256(email)}, role only) says
     // whether this person is a verified student or teacher; offline, the last role seen on this device
+    if (navigator.onLine) try { const r = await siteRole(em); if (r) { try { localStorage.setItem("mhk-role:" + em, r); } catch (e) {} return r; } } catch (e) {}
     if (navigator.onLine) try { const r = await publicRole(ea, em); if (r) { try { localStorage.setItem("mhk-role:" + em, r); } catch (e) {} return r; } } catch (e) {}
     try { const c = localStorage.getItem("mhk-role:" + em); if (c && c !== "own") return c; } catch (e) {} return "sub"; }   // no exam sign-in here yet: the last role seen on this device
   // a read that fails (no internet, or lab Wi-Fi with no internet) throws: the caller keeps the role saved on this device
   const d = ea.firestore(), g = c => d.collection(c).doc(em).get().then(x => x.exists ? x.data() : null);
-  const [bl, tc, ap, sr, tr] = await Promise.all([g("blocked"), g("teachers"), g("approved"), g("studentRequests"), g("teacherRequests")]);
+  let bl, tc, ap, sr, tr;
+  try { [bl, tc, ap, sr, tr] = await Promise.all([g("blocked"), g("teachers"), g("approved"), g("studentRequests"), g("teacherRequests")]); }
+  catch (e) { if (!navigator.onLine) throw e; const r = await siteRole(em).catch(() => ""); return r || "sub"; }   // exam account not confirmed yet: the site copy
   if (bl) MHKA("banned", location.pathname);
+  if (!tc && !ap) { const r = await siteRole(em).catch(() => ""); if (r) return r; }
   return bl ? "ban" : tc ? "tch" : ap ? "stu" : (tr && tr.status === "pending") ? "ptc" : (sr && sr.status === "pending") ? "pst" : "sub";
 }
 const drawBar = u => {

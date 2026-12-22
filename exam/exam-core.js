@@ -329,8 +329,13 @@ X.BASE = location.origin;
 // public role card: exam project roleOf/{sha256(email)} = {r: "stu" | "tch" | "sub"} — lets every page know the role of
 // someone who has not signed in to the exam section on that device (the card holds the role only, never the email)
 X.sha = async t => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))), b => b.toString(16).padStart(2, "0")).join("");
+// the site project keeps a copy of the role (roles/{email}; teachers also staff/{email}) so the simulators and the app know it on any device
+const siteRoleCopy = async (em, r) => { try { if (!firebase.apps.some(a => a.name === "[DEFAULT]")) return; const sd = firebase.firestore(), TS = firebase.firestore.FieldValue.serverTimestamp();
+  await sd.collection("roles").doc(em).set({r, at: TS});
+  if (r === "tch") await sd.collection("staff").doc(em).set({at: TS}).catch(() => {}); else await sd.collection("staff").doc(em).delete().catch(() => {}); } catch (e) {} };
 X.roleCard = async (db, em, r) => { em = String(em || "").trim().toLowerCase(); if (!em || !/^(stu|tch|sub)$/.test(r)) return;
-  try { await db.collection("roleOf").doc(await X.sha(em)).set({r, at: firebase.firestore.FieldValue.serverTimestamp()}); } catch (e) { console.warn("roleCard", e.code || e); } };
+  try { await db.collection("roleOf").doc(await X.sha(em)).set({r, at: firebase.firestore.FieldValue.serverTimestamp()}); } catch (e) { console.warn("roleCard", e.code || e); }
+  siteRoleCopy(em, r); };
 // the academic year a date falls in; it starts on 1 September (Dec 2026 and Mar 2027 are both "2026-2027")
 X.acadYear = (d = new Date()) => { d = d && d.toDate ? d.toDate() : new Date(d); const y = d.getFullYear(), s = d.getMonth() >= 8 ? y : y - 1; return `${s}-${s + 1}`; };
 window.EXAM = X;

@@ -43,6 +43,19 @@ service cloud.firestore {
       allow read: if active();
       allow write: if admin();
     }
+    // A copy of each person's role from the exam project (stu or tch), so the simulators recognise a verified student or teacher
+    // on any device. Read by the person, teachers and the developer; set by the developer, or by a teacher for students only.
+    match /roles/{em} {
+      allow get: if verified() && (request.auth.token.email.lower() == em || admin()
+        || exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())));
+      allow list: if admin();
+      allow create, update: if request.resource.data.keys().hasOnly(['r', 'at']) && request.resource.data.r in ['stu', 'tch', 'sub']
+        && request.resource.data.at == request.time
+        && (admin() || (verified() && exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower()))
+          && request.resource.data.r in ['stu', 'sub'] && (resource == null || resource.data.r != 'tch')
+          && !exists(/databases/$(database)/documents/staff/$(em))));
+      allow delete: if admin();
+    }
     // Invitations to a work group, kept under the invitee's email: any member may invite; the invitee reads and removes them.
     match /invites/{em}/g/{g} {
       allow read, delete: if (verified() && request.auth.token.email.lower() == em) || admin();
