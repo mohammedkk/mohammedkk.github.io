@@ -185,7 +185,7 @@ const setEnd = () => { if (S.mode === "on" && S.ex.startAt) S.end = S.ex.startAt
 async function startOffline(cfg) {
   S.mode = "off"; S.cfg = cfg; S.sid = cfg.s;
   try { const pk = await X.loadPack(cfg.b); cfg.t = cfg.t || pk.title; S.expNames = (cfg.f || []).map(k => [k, ...((pk.experiments || {})[k] || ["", ""])]); } catch (e) { cfg.t = cfg.t || {ar: "الامتحان", en: "Exam"}; }
-  S.ex = {title: cfg.t, type: cfg.ty, n: cfg.n, dur: cfg.m, maxExits: cfg.x, weight: cfg.w, nb: cfg.nb ? 1 : 0, bd: cfg.bd || 0};
+  S.ex = {title: cfg.t, type: cfg.ty, n: cfg.n, dur: cfg.m, maxExits: cfg.x, weight: cfg.w, nb: cfg.nb || cfg.qt ? 1 : 0, qt: cfg.qt || 0, bd: cfg.bd || 0};
   S.prac = cfg.p ? {k: cfg.p[0], v: cfg.p[1], r1: cfg.p[2], r2: cfg.p[3], tol: cfg.p[4] || 5, photo: !!cfg.p[5], rand: !!cfg.p[6]} : null;
   const prev = LS.get("exam-off-" + cfg.s);
   if (prev && prev.done) return offlineResult(prev);
@@ -342,7 +342,7 @@ async function openCam() {
   start();
 }
 function render() {
-  const nb = !!(S.ex && S.ex.nb), curKey = "exam-cur-" + S.sid;
+  const nb = !!(S.ex && (S.ex.nb || S.ex.qt)), curKey = "exam-cur-" + S.sid;
   if (nb) { S.cur = Math.max(S.cur, LS.get(curKey) || 0); LS.set(curKey, S.cur); }
   const q = S.paper[S.cur], n = S.paper.length, v = S.ans[q.id];
   let body = `<div class="qn">${bi(`السؤال ${S.cur + 1} من ${n}`, `Question ${S.cur + 1} of ${n}`)}</div><p class="qt" dir="${tdir(q.t)}">${X.rtlHTML(q.t)}</p>${q.te ? `<p class="qte">${esc(q.te)}</p>` : ""}`;
@@ -371,10 +371,10 @@ function setAns(q, v) {
   saveDraft({pending:false});
   clearTimeout(pushT); pushT = setTimeout(() => S.ref.update({ans:S.ans}).catch(() => {}), (q.ty === "num" || q.ty === "txt") ? 700 : 0);
 }
-$("x-prev").onclick = () => { if (S.ex && S.ex.nb) return; if (S.cur > 0) { S.cur--; render(); } };
+$("x-prev").onclick = () => { if (S.ex && (S.ex.nb || S.ex.qt)) return; if (S.cur > 0) { S.cur--; render(); } };
 $("x-next").onclick = () => {
   if (S.cur >= S.paper.length - 1) return;
-  if (S.ex && S.ex.nb) {
+  if (S.ex && (S.ex.nb || S.ex.qt)) {
     const q = S.paper[S.cur], v = S.ans[q.id];
     if ($("ph-btn") && S.prac && S.prac.photo && !S.photo) { alert(ar() ? "التقط صورة الدائرة أولاً: لن تستطيع الرجوع إلى هذا السؤال." : "Take the circuit photo first: you cannot come back to this question."); return; }
     if ((v === undefined || v === null || v === "") && !confirm(ar() ? "تتجاوز هذا السؤال؟ لن تستطيع الرجوع إليه." : "Skip this question? You cannot come back to it.")) return;
@@ -388,9 +388,24 @@ $("x-submit").onclick = () => {
   ignoreUntil = Date.now() + 60000; const ok = confirm(m); ignoreUntil = Date.now() + 800; if (ok) submit("");
 };
 
+// per-question time (S.ex.qt seconds for theory, four times that for practical); the deadline of each question
+// is kept on the device so leaving and coming back does not give a fresh clock
+const qSec = q => (S.ex.qt || 0) * ((q.c === "p" || /^prac/.test(q.ty || "")) ? 4 : 1);
+const qEnd = () => { const k = "exam-qend-" + S.sid + "-" + S.cur; let e = LS.get(k); if (!e) { e = Date.now() + qSec(S.paper[S.cur]) * 1000; LS.set(k, e); } return e; };
 function tick() {
   if (S.done) return;
   const left = (S.end - Date.now()) / 1000;
+  if (S.ex && S.ex.qt && S.paper) {
+    const ql = (qEnd() - Date.now()) / 1000;
+    $("x-timer").textContent = (ar() ? "هذا السؤال " : "This question ") + X.fmtTime(Math.max(0, ql)); $("x-timer").classList.toggle("low", ql < 10);
+    if (ql <= 0) {
+      if (S.cur >= S.paper.length - 1) return submit("time");
+      S.cur++; LS.set("exam-cur-" + S.sid, S.cur); render();
+      const t = document.createElement("p"); t.className = "msg xmore"; t.setAttribute("role", "status"); t.innerHTML = bi("⏱️ انتهى وقت السؤال السابق، فانتقلت إلى هذا السؤال.", "⏱️ Time for the last question ran out; you moved on."); $("x-body").prepend(t);
+    }
+    if (S.end && left <= 0) return submit("time");
+    return setTimeout(tick, 400);
+  }
   $("x-timer").textContent = S.end ? X.fmtTime(left) : "--:--"; $("x-timer").classList.toggle("low", left < 60);
   if (S.end && left <= 0) return submit("time");
   setTimeout(tick, 500);

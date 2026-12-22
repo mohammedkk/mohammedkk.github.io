@@ -880,7 +880,7 @@ function summary() {
 // a new exam with the settings of an earlier one (the students are chosen again)
 function repeatExam(c) {
   if (T.banks[c.bank]) $("f-bank").value = c.bank; drawExps(); const f = (c.filter || []).map(Number); $("f-exps").querySelectorAll("input").forEach(i => i.checked = !f.length || f.includes(+i.value));
-  $("f-type").value = c.type || "quiz"; setVal("f-weight", c.weight ?? 5); setVal("f-n", c.n || 10); setVal("f-dur", c.dur || 10); if (c.pr != null) $("f-pr").value = String(c.pr); $("f-x").value = String(c.maxExits ?? 1); $("f-nb").checked = !!c.nb;
+  $("f-type").value = c.type || "quiz"; setVal("f-weight", c.weight ?? 5); setVal("f-n", c.n || 10); setVal("f-dur", c.dur || 10); if (c.pr != null) $("f-pr").value = String(c.pr); $("f-x").value = String(c.maxExits ?? 1); $("f-nb").checked = !!c.nb; $("f-tm").value = c.qt ? "q" : "all"; if (c.qt) setVal("f-qt", c.qt); if (window.qtSync) qtSync();
   $("f-bd").checked = !!c.bd; if (c.bd) $("f-bdn").value = c.bd; $("f-rot").checked = !!c.rot; entryUI();
   $("p-on").checked = !!c.prac; if (c.prac) { $("p-k").value = c.prac.k || "I"; setVal("p-v", c.prac.v); $("p-r").value = String(c.prac.r1); $("p-r2").value = String(c.prac.r2); setVal("p-tol", c.prac.tol); $("p-photo").checked = !!c.prac.photo; $("p-rand").checked = !!c.prac.rand; }
   if (c.subject) $("f-subj").value = c.subject; pExp(); poolInfo(); courseFor();
@@ -889,7 +889,16 @@ function repeatExam(c) {
 window.MHKExam = {missing, summary};
 ["change", "click"].forEach(t => $("f-new").addEventListener(t, e => { if (!e.target.closest("[data-go],[type=submit]")) $("f-err").hidden = true; }));
 // who and what, kept with every exam record whatever its mode
-const extra = c => ({subject: c.subject || "", stage: c.stage || "", who: c.who || "", ...(c.groupId ? {groupId: c.groupId, groupName: c.groupName || "", emails: c.emails || []} : {}), ...(c.only ? {only: 1} : {}), ...(c.fromClass ? {fromClass: c.fromClass} : {})});
+
+// ---------- per-question timing: each theory question gets qt seconds, each practical one four times that ----------
+const qtSec = () => Math.min(600, Math.max(10, Math.round(+$("f-qt").value || 45)));
+const qtTotal = (n, pr, prac) => { const p = Math.round(n * (pr == null ? 0.6 : pr)), t = n - p, q = qtSec(); return Math.ceil(((p + (prac ? 2 : 0)) * 4 * q + t * q) / 60) + 1; };
+window.qtSync = () => { const on = $("f-tm").value === "q"; $("f-qtw").hidden = !on; $("f-dur").disabled = on; $("f-nb").disabled = on; if (on) $("f-nb").checked = true;
+  if (on) { const n = +$("f-n").value || 10, pr = +$("f-pr").value, q = qtSec(), tot = qtTotal(n, pr, !!($("p-on") && $("p-on").checked)); $("f-dur").value = tot;
+    $("f-qti").innerHTML = bi(`النظري ${q} ثانية، العملي ${4 * q} ثانية (${Math.round(4 * q / 6) / 10} دقيقة). المجموع نحو ${tot} دقيقة. ينتقل الطالب تلقائياً إلى السؤال التالي حين ينتهي وقت السؤال، ولا يرجع إلى سؤال سابق.`, `Theory ${q}s, practical ${4 * q}s. About ${tot} min in all. The student moves on automatically when a question's time ends and cannot go back.`); } };
+["f-tm", "f-qt", "f-n", "f-pr"].forEach(id => { const e = document.getElementById(id); if (e) e.addEventListener(e.tagName === "SELECT" ? "change" : "input", () => qtSync()); });
+setTimeout(() => { try { qtSync(); } catch (e) {} }, 0);
+const extra = c => ({...(c.nb ? {nb: 1} : {}), ...(c.qt ? {qt: c.qt} : {}), subject: c.subject || "", stage: c.stage || "", who: c.who || "", ...(c.groupId ? {groupId: c.groupId, groupName: c.groupName || "", emails: c.emails || []} : {}), ...(c.only ? {only: 1} : {}), ...(c.fromClass ? {fromClass: c.fromClass} : {})});
 $("f-new").onsubmit = async e => {
   e.preventDefault(); $("f-err").hidden = true;
   for (const k of [0, 1, 3]) { const m = missing(k); if (m) { if (window.MHKWizard) MHKWizard(k); $("f-err").hidden = false; $("f-err").innerHTML = m; return; } }
@@ -897,8 +906,9 @@ $("f-new").onsubmit = async e => {
   const filter = on.length ? on : null;
   const pool = b.questions.filter(q => !filter || filter.includes(q.x)).length;
   const n = Math.min(+$("f-n").value || 10, pool);
-  const cfg = {bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, classId: "", subject: $("f-subj").value.trim().slice(0, 100), nb: $("f-nb").checked ? 1 : 0, stage: $("f-stage").value, prac: pCfg(), pr: +$("f-pr").value, filter, exps: (filter || []).map(k => ({k: String(k), ar: ((b.experiments || {})[k] || [""])[0], en: ((b.experiments || {})[k] || ["", ""])[1]}))};
+  const cfg = {bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, classId: "", subject: $("f-subj").value.trim().slice(0, 100), nb: $("f-nb").checked || $("f-tm").value === "q" ? 1 : 0, ...($("f-tm").value === "q" ? {qt: qtSec()} : {}), stage: $("f-stage").value, prac: pCfg(), pr: +$("f-pr").value, filter, exps: (filter || []).map(k => ({k: String(k), ar: ((b.experiments || {})[k] || [""])[0], en: ((b.experiments || {})[k] || ["", ""])[1]}))};
   const mode = EMBED ? "on" : document.querySelector("input[name=mode]:checked").value, gp = GRP();
+  if (cfg.qt) cfg.dur = qtTotal(cfg.n, cfg.pr, !!cfg.prac);   // the whole paper's time, as a ceiling behind the per-question clocks
   if ($("f-bd").checked) cfg.bd = Math.min(40, Math.max(1, Math.round(+$("f-bdn").value || 10)));
   if (mode === "on" && $("f-rot").checked) cfg.rot = 1;
   if (EMBED) cfg.review = 1;   // the teacher checks each paper before its mark goes to the student
@@ -1191,7 +1201,7 @@ function openOffline(sid) {
   const b = T.banks[s.cfg.bank];
   T.sess = {mode: "off", code: sid, cfg: s.cfg};
   const hyb = !!(s.cfg.hyb && !s.cfg.hybOff);
-  const cfgQR = {v: 1, h: hyb ? 1 : 0, s: sid, b: s.cfg.bank, k: b ? b.key : "", n: s.cfg.n, m: s.cfg.dur, ty: s.cfg.type, w: s.cfg.weight, x: s.cfg.maxExits, nb: s.cfg.nb ? 1 : 0, ...(s.cfg.bd ? {bd: s.cfg.bd} : {}), r: s.cfg.pr, f: s.cfg.filter, p: s.cfg.prac ? [s.cfg.prac.k, s.cfg.prac.v, s.cfg.prac.r1, s.cfg.prac.r2, s.cfg.prac.tol, s.cfg.prac.photo ? 1 : 0, s.cfg.prac.rand ? 1 : 0] : null};
+  const cfgQR = {v: 1, h: hyb ? 1 : 0, s: sid, b: s.cfg.bank, k: b ? b.key : "", n: s.cfg.n, m: s.cfg.dur, ty: s.cfg.type, w: s.cfg.weight, x: s.cfg.maxExits, nb: s.cfg.nb ? 1 : 0, ...(s.cfg.qt ? {qt: s.cfg.qt} : {}), ...(s.cfg.bd ? {bd: s.cfg.bd} : {}), r: s.cfg.pr, f: s.cfg.filter, p: s.cfg.prac ? [s.cfg.prac.k, s.cfg.prac.v, s.cfg.prac.r1, s.cfg.prac.r2, s.cfg.prac.tol, s.cfg.prac.photo ? 1 : 0, s.cfg.prac.rand ? 1 : 0] : null};
   const joinUrl = X.BASE + "/exam/#o=" + X.packObj(cfgQR);
   sessHeader(s.cfg, sid, joinUrl, hyb ? bi("🔀 كلاهما · من عنده إنترنت تصل نتيجته إلى الجدول تلقائياً، ومن ليس عنده يعرض لك باركود نتيجته فتمسحه هنا.", "🔀 Both · results from students with internet arrive in the table by themselves; the others show you a code to scan here.") : bi("📴 بدون إنترنت · كل طالب يبدأ وقته حين يضغط «ادخل الامتحان»، وبعد التسليم يعرض لك باركود نتيجته.", "📴 Offline · each student's time starts when they press Enter, and after submitting they show you a result code."));
   $("s-ctl").innerHTML = ""; $("s-scan-card").hidden = false; $("m-left").textContent = "—";
