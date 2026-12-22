@@ -414,7 +414,10 @@ service cloud.firestore {
           // the paper is fixed once drawn; the current question only moves forward, stamped with the server's time
           && (!('ids' in resource.data) || request.resource.data.ids == resource.data.ids)
           && (!('cur' in request.resource.data) || (request.resource.data.cur is int && request.resource.data.cur >= resource.data.get('cur', 0) && request.resource.data.cur <= 214))
-          && (request.resource.data.get('qAt', null) == resource.data.get('qAt', null) || request.resource.data.qAt == request.time)
+          && (request.resource.data.get('qAt', null) == resource.data.get('qAt', null) || (request.resource.data.qAt == request.time
+            && (!('qAt' in resource.data) || request.resource.data.get('cur', 0) > resource.data.get('cur', 0))))
+          // the start time is stamped once
+          && (!('started' in resource.data) || request.resource.data.started == resource.data.started)
           // a simulator task is locked once submitted
           && (!('sim-1' in resource.data.ans) || request.resource.data.ans.get('sim-1', null) == resource.data.ans['sim-1']) && (!('sim-2' in resource.data.ans) || request.resource.data.ans.get('sim-2', null) == resource.data.ans['sim-2']) && (!('sim-3' in resource.data.ans) || request.resource.data.ans.get('sim-3', null) == resource.data.ans['sim-3']) && (!('sim-4' in resource.data.ans) || request.resource.data.ans.get('sim-4', null) == resource.data.ans['sim-4']) && (!('sim-5' in resource.data.ans) || request.resource.data.ans.get('sim-5', null) == resource.data.ans['sim-5']) && (!('sim-6' in resource.data.ans) || request.resource.data.ans.get('sim-6', null) == resource.data.ans['sim-6']) && (!('sim-7' in resource.data.ans) || request.resource.data.ans.get('sim-7', null) == resource.data.ans['sim-7']) && (!('sim-8' in resource.data.ans) || request.resource.data.ans.get('sim-8', null) == resource.data.ans['sim-8']) && (!('sim-9' in resource.data.ans) || request.resource.data.ans.get('sim-9', null) == resource.data.ans['sim-9']) && (!('sim-10' in resource.data.ans) || request.resource.data.ans.get('sim-10', null) == resource.data.ans['sim-10']) && (!('sim-11' in resource.data.ans) || request.resource.data.ans.get('sim-11', null) == resource.data.ans['sim-11']) && (!('sim-12' in resource.data.ans) || request.resource.data.ans.get('sim-12', null) == resource.data.ans['sim-12'])
           && request.resource.data.ans is map && request.resource.data.ans.size() <= 214
@@ -545,6 +548,18 @@ service cloud.firestore {
     function partOk(d) {
       return d.keys().hasOnly(['u', 'i', 'n', 'd', 'at']) && d.u == request.auth.uid && d.d is string && d.d.size() <= 950000
         && d.i is int && d.n is int && d.i >= 0 && d.i < d.n && d.n <= 6 && d.at == request.time;
+    }
+    // Notices from the portal's information system: written by the developer, read by the person they are for,
+    // who may only mark them read.
+    match /notices/{uid}/n/{nid} {
+      allow read: if owner() || (verified() && request.auth.uid == uid);
+      allow create: if owner() && request.resource.data.keys().hasOnly(['title', 'text', 'from', 'read', 'at'])
+        && request.resource.data.text is string && request.resource.data.text.size() <= 4000
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.read == false;
+      allow update: if verified() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']) && request.resource.data.read == true;
+      allow delete: if owner();
     }
     match /chats/{cid} {
       function mem() { return get(/databases/$(database)/documents/chats/$(cid)).data.members; }
