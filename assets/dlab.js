@@ -29,9 +29,9 @@ function blockPins(b, chip, tbn) {
   const ic = ICS[chip], n = ic ? ic.pins : tbn, half = n / 2, out = [], test = !b.chip;
   for (let p = 1; p <= n; p++) {
     const bottom = p <= half, k = bottom ? p - 1 : n - p, pw = !test && ic && p === ic.vcc, gd = !test && ic && p === ic.gnd, L = LBL[chip] || {};
-    // test-board sockets are not wired to the supply: the student patches VCC and GND to the chip's own pins, as on the real board
+    // no chip takes its supply from the board by itself: the student patches the chip's VCC jack to +5 V and its GND jack to ground, as in the lab
     out.push({id: `${b.id}.${p}`, x: b.x + k * PITCH, y: bottom ? b.row.b : b.row.t, c: pw ? 'r' : gd ? 'b' : test ? 'u' : bottom ? 'y' : 'g',
-      lab: test ? String(p) : pw ? 'VCC' : gd ? 'GND' : (p in L ? L[p] : (ic.lbl[p] || '')), ly: bottom ? 30 : -20, fs: 14, r: 11, pin: p, blk: b.id, n: pw ? 'VCC' : gd ? 'GND' : undefined});
+      lab: test ? String(p) : pw ? 'VCC' : gd ? 'GND' : (p in L ? L[p] : (ic.lbl[p] || '')), ly: bottom ? 30 : -20, fs: 14, r: 11, pin: p, blk: b.id});
   }
   return out;
 }
@@ -64,6 +64,8 @@ function evaluate(S, J, cords) {
   const f = nets(J, cords), on = S.power;
   const pinsOf = {}; J.forEach(j => { if (j.blk) (pinsOf[j.blk] = pinsOf[j.blk] || {})[j.pin] = j.id; });
   const chipOf = b => b.chip || S.tb[b.id];
+  const fed = b => { const ic = ICS[chipOf(b)], P = pinsOf[b.id]; return !!(ic && P && f('VCC') !== f('GND') && f(P[ic.vcc]) === f('VCC') && f(P[ic.gnd]) === f('GND')); };
+  const live = {}; BLOCKS.forEach(b => { live[b.id] = on && fed(b); if (!live[b.id]) delete FFST[b.id]; });   // an unpowered chip drives nothing and forgets its state
   // drivers: node -> list of values
   let out = S.out || {};
   const read = (drv, id) => { const r = f(id), d = drv[r]; if (!d || !d.length) return null; if (d.some(v => v !== d[0])) return 'X'; return d[0]; };
@@ -74,14 +76,14 @@ function evaluate(S, J, cords) {
       put('VCC', 1); put('GND', 0);
       for (let i = 1; i <= 12; i++) put('S' + i, S.sw[i - 1]);
       CLKS.forEach(([id], k) => put(id, S.ck[k])); put('P1', S.p1); put('P2', 1 - S.p2);
-      BLOCKS.forEach(b => { const ic = ICS[chipOf(b)], o = out[b.id]; if (!ic || !o) return; ic.outs.forEach(p => { if (o[p] !== undefined && pinsOf[b.id] && pinsOf[b.id][p]) put(pinsOf[b.id][p], o[p]); }); });
+      BLOCKS.forEach(b => { const ic = ICS[chipOf(b)], o = out[b.id]; if (!ic || !o || !live[b.id]) return; ic.outs.forEach(p => { if (o[p] !== undefined && pinsOf[b.id] && pinsOf[b.id][p]) put(pinsOf[b.id][p], o[p]); }); });
     }
     return drv;
   };
   const comb = (drv) => {
     const no = {};
     BLOCKS.forEach(b => {
-      const ic = ICS[chipOf(b)]; if (!ic || !pinsOf[b.id]) return;
+      const ic = ICS[chipOf(b)]; if (!ic || !pinsOf[b.id] || !live[b.id]) return;
       const I = p => (pinsOf[b.id][p] ? lvlIn(drv, pinsOf[b.id][p]) : 1);
       if (ic.ff) { const st = FFST[b.id] = FFST[b.id] || {q: ic.ff.map(() => 0), last: {}}; const o = {};
         ic.ff.forEach((ff, k) => { if (!I(ff.clr)) st.q[k] = 0; else if (!I(ff.pre)) st.q[k] = 1; const pq = !I(ff.pre) && !I(ff.clr) ? 1 : st.q[k]; o[ff.q] = pq; o[ff.qn] = !I(ff.pre) && !I(ff.clr) ? 1 : 1 - st.q[k]; });
@@ -94,7 +96,7 @@ function evaluate(S, J, cords) {
   const edges = (drv) => {   // clock edges on sequential chips; returns true when a state changed
     let ch = false;
     BLOCKS.forEach(b => {
-      const ic = ICS[chipOf(b)]; if (!ic || !pinsOf[b.id] || !(ic.ff || ic.counter)) return;
+      const ic = ICS[chipOf(b)]; if (!ic || !pinsOf[b.id] || !(ic.ff || ic.counter) || !live[b.id]) return;
       const I = p => (pinsOf[b.id][p] ? lvlIn(drv, pinsOf[b.id][p]) : 1), st = FFST[b.id] = FFST[b.id] || {q: ic.ff ? ic.ff.map(() => 0) : [], a: 0, b: 0, last: {}};
       if (ic.ff) ic.ff.forEach((ff, k) => {
         const c = I(ff.clk), was = st.last[k]; st.last[k] = c;
@@ -120,7 +122,7 @@ function evaluate(S, J, cords) {
   }
   const val = id => (on ? read(drv, id) : null);
   const clash = on && Object.values(drv).some(d => d.length > 1 && d.some(v => v !== d[0]));
-  return {val, lvl: id => (on ? lvlIn(drv, id) : 0), clash, osc, f};
+  return {val, lvl: id => (on ? lvlIn(drv, id) : 0), clash, osc, f, live, short: f('VCC') === f('GND')};
 }
 
 /* ---------------- drawing (green PCB, white silkscreen) ---------------- */
@@ -313,6 +315,17 @@ const EXPS = [
     note: ['J وK غير موصولة فتقرأ 1، فكل قلّاب يقلب حالته. النبضة من مخرج 1 Hz في مولّد النبضات؛ شاهد العدّ من 0 إلى 15 على الـ LED، ومن 0 إلى 9 على الشاشة.', 'J and K are left open so they read 1 and each flip-flop toggles. The clock comes from the 1 Hz output; watch the count 0–15 on the LEDs and 0–9 on the display.']}
 ];
 
+const RAILS = {V: [...Array(8)].map((_, i) => 330 + i * 28).concat([...Array(8)].map((_, i) => 980 + i * 28)), G: [...Array(8)].map((_, i) => 300 + i * 28).concat([...Array(8)].map((_, i) => 980 + i * 28))};
+const nearRail = (k, x) => k + RAILS[k].reduce((bi, v, i, a) => (Math.abs(v - x) < Math.abs(a[bi] - x) ? i : bi), 0);
+EXPS.forEach(e => {
+  const blks = [...new Set(e.w.flat().map(j => (/^(\w+)\.\d+$/.exec(j) || [])[1]).filter(Boolean))], tb = Object.assign({tb14: '7410', tb16: '74153'}, e.setup || {});
+  const pw = [];
+  blks.forEach(id => { const b = BLOCKS.find(x => x.id === id), ic = b && ICS[b.chip || tb[id]]; if (!ic) return;
+    const pin = p => { const half = ic.pins / 2, k = p <= half ? p - 1 : ic.pins - p; return b.x + k * PITCH; };
+    pw.push([nearRail('V', pin(ic.vcc)), `${id}.${ic.vcc}`], [nearRail('G', pin(ic.gnd)), `${id}.${ic.gnd}`]); });
+  e.pw = pw.length; e.w = pw.concat(e.w.filter(([a, c]) => !pw.some(([x, y]) => (x === a && y === c) || (x === c && y === a))));
+});
+
 /* ---------------- UI ---------------- */
 let S, E, cords = [], pick = null, selCord = -1, rows = [], R = null, last = 0, clkAcc = 0, viewK = 1, J = [];
 const init = () => ({power: 0, sw: Array(12).fill(0), ck: CLKS.map(() => 0), t: 0, p1: 0, p2: 0, tb: {tb14: '7410', tb16: '74153'}, out: {}});
@@ -387,8 +400,12 @@ function draw() {
   $('dprog').textContent = `${ok.filter(Boolean).length}/${ok.length}`;
   const st = [];
   if (!S.power) st.push(tx('شغّل POWER لتعمل اللوحة. غيّر الأسلاك والقدرة مطفأة.', 'Switch POWER on to run the board. Change cords with the power off.'));
-  { const f2 = nets(J, cords); ['tb14', 'tb16'].forEach(id => { const ic = ICS[S.tb[id]]; if (!ic || !cords.some(c => c.some(x => x.startsWith(id + '.')))) return;
-    if (f2(id + '.' + ic.vcc) !== f2('VCC') || f2(id + '.' + ic.gnd) !== f2('GND')) st.push('⚠️ ' + tx(`شريحة لوحة الاختبار ${S.tb[id]} بلا تغذية: صِل الطرف ${ic.vcc} بـ VCC والطرف ${ic.gnd} بـ GND.`, `The ${S.tb[id]} on the test board has no supply: patch pin ${ic.vcc} to VCC and pin ${ic.gnd} to GND.`)); }); }
+  { const f2 = nets(J, cords), bad = [];
+    if (f2('VCC') === f2('GND')) st.push('⛔ ' + tx('قصر: +5 V موصول بالأرضي مباشرة. افصل هذا السلك.', 'Short: +5 V is patched straight to ground. Remove that cord.'));
+    BLOCKS.forEach(b => { const chip = b.chip || S.tb[b.id], ic = ICS[chip]; if (!ic || !cords.some(c => c.some(x => x.startsWith(b.id + '.') && +x.split('.')[1] !== ic.vcc && +x.split('.')[1] !== ic.gnd))) return;
+      const v = f2(b.id + '.' + ic.vcc) === f2('VCC'), g0 = f2(b.id + '.' + ic.gnd) === f2('GND');
+      if (!v || !g0) bad.push(tx(`${chip}: ${!v ? `الطرف ${ic.vcc} (VCC) بـ +5 V` : ''}${!v && !g0 ? ' و' : ''}${!g0 ? `الطرف ${ic.gnd} (GND) بالأرضي` : ''}`, `${chip}: ${!v ? `pin ${ic.vcc} (VCC) to +5 V` : ''}${!v && !g0 ? ' and ' : ''}${!g0 ? `pin ${ic.gnd} (GND) to ground` : ''}`)); });
+    if (bad.length) st.push('⚠️ ' + tx('شرائح بلا تغذية لا تعمل حتى توصلها: ', 'Unpowered chips do nothing until you patch them: ') + bad.join(tx('، ', '; '))); }
   if (R && R.clash) st.push('⚠️ ' + tx('مخرجان موصولان معاً بقيمتين مختلفتين (تعارض).', 'Two outputs with different levels are tied together (clash).'));
   if (R && R.osc) st.push('⚠️ ' + tx('الدائرة تتذبذب ولا تستقر.', 'The circuit oscillates and does not settle.'));
   if (S.power) st.push(`<span dir="ltr">${E.ins.map(i => `${i}=${S.sw[+i.slice(1) - 1]}`).join(' ')} → ${E.outs.map(o => `${o}=${R ? R.val(o) ?? '·' : '·'}`).join(' ')}</span>`);
@@ -462,8 +479,9 @@ document.addEventListener('DOMContentLoaded', () => {
 const GT = {'7408': 'and', '7432': 'or', '7400': 'nand', '7486': 'xor', '7402': 'nor', '74266': 'xnor', '7404': 'not', '7410': 'nand', '7411': 'and', '7427': 'nor'};
 function logicOf(E) {
   const par = {}, f = x => { while (par[x] && par[x] !== x) x = par[x]; return x; }, u = (a, b) => { par[a] = par[a] || a; par[b] = par[b] || b; const A = f(a), B = f(b); if (A !== B) par[A] = B; };
-  E.w.forEach(([a, b]) => u(a, b));
-  const net = j => (par[j] ? f(j) : j), used = new Set(E.w.flat()), tb = Object.assign({}, S.tb, (E.setup || {}));
+  const W2 = E.w.slice(E.pw || 0);   // the supply cords are not part of the logic diagram
+  W2.forEach(([a, b]) => u(a, b));
+  const net = j => (par[j] ? f(j) : j), used = new Set(W2.flat()), tb = Object.assign({}, S.tb, (E.setup || {}));
   const pinOf = j => { const m = /^(\w+)\.(\d+)$/.exec(j); return m ? {blk: m[1], p: +m[2]} : null; };
   const nodes = [], ins = [], outs = [], seen = {};
   BLOCKS.forEach(b => {
@@ -486,6 +504,8 @@ function logicOf(E) {
   [...used].filter(j => !pinOf(j)).sort((a, c) => a.localeCompare(c, 'en', {numeric: true})).forEach(j => {
     const k = net(j); if (seen[j]) return; seen[j] = 1;
     if (isOut(j)) outs.push({net: k, label: j === 'PRB' ? 'PROBE' : j});
+    else if (/^V\d+$/.test(j)) ins.push({net: k, label: '1 (VCC)'});
+    else if (/^G\d+$/.test(j)) ins.push({net: k, label: '0 (GND)'});
     else if (!/^(VCC|GND)$/.test(j)) ins.push({net: k, label: j});
   });
   // a net driven only by VCC/GND shows as a constant input
