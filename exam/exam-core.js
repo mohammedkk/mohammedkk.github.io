@@ -333,6 +333,13 @@ X.sha = async t => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256
 const siteRoleCopy = async (em, r) => { try { if (!firebase.apps.some(a => a.name === "[DEFAULT]")) return; const sd = firebase.firestore(), TS = firebase.firestore.FieldValue.serverTimestamp();
   await sd.collection("roles").doc(em).set({r, at: TS});
   if (r === "tch") await sd.collection("staff").doc(em).set({at: TS}).catch(() => {}); else await sd.collection("staff").doc(em).delete().catch(() => {}); } catch (e) {} };
+// a verified student or teacher is told so wherever a verification request could be sent, and sends none
+X.verifiedMsg = role => `<p class="msg ok" style="margin:0 0 10px"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" aria-hidden="true" style="vertical-align:-.2em"><circle cx="12" cy="12" r="11" fill="#1d9bf0"/><path d="M7 12.4l3.3 3.3L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg> ${role === "tch"
+  ? X.bi("حسابك <b>أستاذ موثّق ومعتمد</b>، ولا حاجة إلى إرسال طلب توثيق مرة أخرى.", "Your account is a <b>verified teacher</b>. There is no need to send a verification request again.")
+  : X.bi("حسابك <b>طالب موثّق ومعتمد</b>، ولا حاجة إلى إرسال طلب توثيق مرة أخرى.", "Your account is a <b>verified student</b>. There is no need to send a verification request again.")}</p>`;
+// the role on record now ("tch", "stu" or ""): read again just before a request is sent, the form may have been open since before the approval
+X.verifiedRole = async (db, em) => { const has = c => db.collection(c).doc(em).get().then(d => d.exists).catch(() => false);
+  const [t, a] = await Promise.all([has("teachers"), has("approved")]); return t ? "tch" : a ? "stu" : ""; };
 X.roleCard = async (db, em, r) => { em = String(em || "").trim().toLowerCase(); if (!em || !/^(stu|tch|sub)$/.test(r)) return;
   try { await db.collection("roleOf").doc(await X.sha(em)).set({r, at: firebase.firestore.FieldValue.serverTimestamp()}); } catch (e) { console.warn("roleCard", e.code || e); }
   siteRoleCopy(em, r); };

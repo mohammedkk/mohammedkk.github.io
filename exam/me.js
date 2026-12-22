@@ -174,7 +174,7 @@
     } catch (e) {}
   }
   function teacherView(p) {
-    $("me-body").innerHTML = card(`<h2 style="margin-top:0">👨‍🏫 ${esc(p.title || "")} ${esc(p.name || "")} <span class="tag">${bi("أستاذ موثّق", "Verified teacher")}</span></h2>
+    $("me-body").innerHTML = card(`<h2 style="margin-top:0">👨‍🏫 ${esc(p.title || "")} ${esc(p.name || "")} <span class="tag">${bi("أستاذ موثّق", "Verified teacher")}</span></h2>${X.verifiedMsg("tch")}
       <p>${esc([p.inst, p.college, p.dept].filter(Boolean).join(" · "))}</p><p>${esc([p.gen, p.spec].filter(Boolean).join(" · "))}</p>
       ${p.examSubj ? `<p>${bi("المادة:", "Subject:")} <b>${esc(p.examSubj)}</b></p>` : ""}
       <a class="btn" href="/exam/teacher.html">${bi("لوحة الأستاذ", "Teacher dashboard")}</a>`);
@@ -182,7 +182,7 @@
   }
 
   function studentView(u, p) {
-    $("me-body").innerHTML = card(`<h2 style="margin-top:0">🎓 ${esc(p.name || "")} <span class="tag">${bi("طالب موثّق", "Verified student")}</span></h2>
+    $("me-body").innerHTML = card(`<h2 style="margin-top:0">🎓 ${esc(p.name || "")} <span class="tag">${bi("طالب موثّق", "Verified student")}</span></h2>${X.verifiedMsg("stu")}
         <p>${esc([p.univ, p.college, p.dept].filter(Boolean).join(" · "))}</p>
         <p>${bi("المرحلة:", "Year:")} <b>${esc(p.stage || "")}</b>${p.sno ? ` · ${bi("الرقم الجامعي:", "No.:")} <b dir="ltr">${esc(p.sno)}</b>` : ""}</p>
         <p style="opacity:.75" dir="ltr">${esc(u.email || "")}</p>`)
@@ -301,6 +301,9 @@
     };
   }
 
+  // the developer or a teacher verified this account while the page was open: the request form gives way to the full profile
+  addEventListener("mhk-role", e => { if (/^(stu|tch)$/.test(e.detail) && JOIN.state === "free" && !OFF) location.reload(); });
+
   let TEACHERS = null;
   const loadTeachers = async () => { if (TEACHERS) return TEACHERS; try { const q = await db.collection("teacherDir").get(); TEACHERS = q.docs.map(d => ({em: d.id, ...d.data()})); } catch (e) { TEACHERS = []; } return TEACHERS; };
   function reqForm(old) {
@@ -321,6 +324,7 @@
       f.querySelectorAll("[data-k]").forEach(i => o[i.dataset.k] = i.value.trim().slice(0, 120));
       if (o.to === "owner") o.to = "";   // empty = the owner
       const m = $("sr-m"); m.hidden = false;
+      const vr = await X.verifiedRole(db, em); if (vr) { $("me-body").innerHTML = card(X.verifiedMsg(vr) + `<a class="btn" href="/account.html" onclick="location.reload();return false">${bi("عرض ملفي", "Show my profile")}</a>`); return; }
       try { await db.collection("studentRequests").doc(em).set(o); window.MHKA && MHKA.send("req", [o.name, o.univ, o.college, o.dept, o.stage, o.to ? "→ " + o.to : "→ المطور"].filter(Boolean).join(" · "), {name: o.name, force: 1}); m.className = "msg ok"; m.innerHTML = o.to ? bi("✅ أُرسل طلبك إلى الأستاذ. يبقى معلّقاً حتى يوافق.", "✅ Sent to the teacher. It stays pending until approved.") : bi("✅ أُرسل طلبك إلى المطور. يبقى معلّقاً حتى يوافق.", "✅ Sent to the developer. It stays pending until approved."); }
       catch (x) { m.className = "msg err"; m.innerHTML = esc(x.code || String(x)); } };
   }

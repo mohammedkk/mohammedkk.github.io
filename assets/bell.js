@@ -334,22 +334,25 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
       merge("cls"); }, () => {}));
     // promotions and changes of status: role (user / student / teacher / banned) and level (time in the app).
     // The last known state is kept on this device; any change becomes a notification until the panel is opened.
-    const em = low(eu.email), K = "mhk-rank:" + em, KN = "mhk-rank-new:" + em, R = {own: null, tch: null, stu: null, ban: null, use: null};
-    const RT = {own: ["المطور", "Developer"], tch: ["أستاذ معتمد", "Approved teacher"], stu: ["طالب معتمد", "Approved student"], sub: ["مستخدم", "User"], ban: ["محظور", "Banned"]};
+    const em = low(eu.email), K = "mhk-rank:" + em, KN = "mhk-rank-new:" + em, R = {own: null, tch: null, stu: null, ban: null, use: null}, AT = {tch: 0, stu: 0, ban: 0};
+    const RT = {own: ["المطور", "Developer"], tch: ["أستاذ موثّق", "Verified teacher"], stu: ["طالب موثّق", "Verified student"], sub: ["مستخدم", "User"], ban: ["محظور", "Banned"]};
     const OWN = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
     const rankNow = () => {
       if ([R.tch, R.stu, R.ban, R.use].some(v => v === null)) return;   // wait until every part has been read once
       const role = OWN.includes(em) ? "own" : R.ban ? "ban" : R.tch ? "tch" : R.stu ? "stu" : "sub";
       const SN = window.SiteNav, lv = SN && (role === "stu" || role === "tch") ? SN.level(role, R.use) : null;
-      const cur = {role, lv: lv ? lv.n : 0}, old = ls.get(K, null), add = [];
+      // a device that has not met this person yet still tells of an approval of the last 14 days
+      const recent = (role === "stu" || role === "tch") && AT[role] > Date.now() - 14 * 864e5;
+      const cur = {role, lv: lv ? lv.n : 0}, old = ls.get(K, null) || (recent ? {role: "sub", lv: 0} : null), add = [];
       if (old && old.role !== role) {
         const up = {sub: 0, ban: -1, stu: 1, tch: 2, own: 3}, better = (up[role] || 0) > (up[old.role] || 0);
         add.push({key: "r:" + role + ":" + Date.now(), em: role === "ban" ? "⛔" : better ? "🎉" : "🔄",
-          title: role === "stu" ? (en() ? "You are now an approved student" : "صرت طالباً معتمداً 🎓")
-            : role === "tch" ? (en() ? "You are now an approved teacher" : "صرت أستاذاً معتمداً 👨‍🏫")
+          title: role === "stu" ? (en() ? "Your account is now a verified student" : "تم توثيق حسابك: طالب موثّق ومعتمد")
+            : role === "tch" ? (en() ? "Your account is now a verified teacher" : "تم توثيق حسابك: أستاذ موثّق ومعتمد")
             : role === "ban" ? (en() ? "Your account was suspended" : "أُوقف حسابك")
             : (en() ? "Your status changed" : "تغيّرت صفتك"),
-          body: (en() ? "From " : "من ") + (RT[old.role] || RT.sub)[en() ? 1 : 0] + (en() ? " to " : " إلى ") + (RT[role] || RT.sub)[en() ? 1 : 0], url: "/account.html"});
+          body: (en() ? "From " : "من ") + (RT[old.role] || RT.sub)[en() ? 1 : 0] + (en() ? " to " : " إلى ") + (RT[role] || RT.sub)[en() ? 1 : 0]
+            + (role === "stu" || role === "tch" ? (en() ? ". The blue mark is on your account; no verification request is needed." : ". ظهرت العلامة الزرقاء على حسابك، ولا حاجة إلى إرسال طلب توثيق.") : ""), url: "/account.html"});
       }
       if (old && lv && old.role === role && cur.lv > (old.lv || 0)) {
         add.push({key: "l:" + role + ":" + cur.lv, em: lv.icon,
@@ -366,8 +369,9 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
         db.collection("profiles").doc(eu.uid).get().then(p => { if (p.exists && p.data().role !== role) return p.ref.update({role}); }).catch(() => {}); }
       const pend = ls.get(KN, []).concat(add.map(a => Object.assign(a, {nw: true, at: Date.now()}))).slice(-10); ls.set(KN, pend);
       SRC.rank = pend; merge("rank");
+      if (old && old.role !== role) dispatchEvent(new CustomEvent("mhk-role", {detail: role}));   // the open page follows (exam/me.js)
     };
-    const watch = (ref, k, f) => un.push(ref.onSnapshot(d => { R[k] = f(d); rankNow(); }, () => { R[k] = R[k] === null ? false : R[k]; rankNow(); }));
+    const watch = (ref, k, f) => un.push(ref.onSnapshot(d => { R[k] = f(d); AT[k] = d.exists ? t0(d.data({serverTimestamps: "estimate"}).at) : 0; rankNow(); }, () => { R[k] = R[k] === null ? false : R[k]; rankNow(); }));
     watch(db.collection("teachers").doc(em), "tch", d => d.exists);
     watch(db.collection("approved").doc(em), "stu", d => d.exists);
     watch(db.collection("blocked").doc(em), "ban", d => d.exists);
@@ -503,7 +507,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
   }
   function drawPanel() {
     const perm = "Notification" in window ? Notification.permission : "na";
-    const row = i => { const inner = `<span class="ic">${typeof i.ic === "string" && i.ic.length <= 90000 && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(i.ic) ? `<img src="${esc(i.ic)}" alt="">` : esc(i.em)}</span><span class="t"><div><b>${esc(i.title)}</b></div><div style="opacity:.8">${esc(i.body)}</div><small>${i.at ? new Intl.DateTimeFormat(en() ? "en-GB" : "ar-IQ", {dateStyle: "short", timeStyle: "short", timeZone: "Asia/Baghdad"}).format(new Date(i.at)) : ""}</small>${i.acts ? `<span style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${i.acts.map((a, n) => `<button type="button" data-act="${a[0]}" data-id="${esc(a[1])}" style="font:inherit;font-size:13px;font-weight:700;border-radius:9px;padding:5px 12px;border:1.5px solid #c2571a;cursor:pointer;${n ? "background:transparent;color:#c2571a" : "background:#c2571a;color:#fff"}">${a[2]}</button>`).join("")}</span>` : ""}</span>`;
+    const row = i => { const inner = `<span class="ic">${typeof i.ic === "string" && i.ic.length <= 90000 && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(i.ic) ? `<img src="${esc(i.ic)}" alt="">` : esc(i.em)}</span><span class="t"><div><b>${esc(i.title)}</b></div><div style="opacity:.8${/^r:/.test(i.key) ? ";white-space:normal" : ""}">${esc(i.body)}</div><small>${i.at ? new Intl.DateTimeFormat(en() ? "en-GB" : "ar-IQ", {dateStyle: "short", timeStyle: "short", timeZone: "Asia/Baghdad"}).format(new Date(i.at)) : ""}</small>${i.acts ? `<span style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${i.acts.map((a, n) => `<button type="button" data-act="${a[0]}" data-id="${esc(a[1])}" style="font:inherit;font-size:13px;font-weight:700;border-radius:9px;padding:5px 12px;border:1.5px solid #c2571a;cursor:pointer;${n ? "background:transparent;color:#c2571a" : "background:#c2571a;color:#fff"}">${a[2]}</button>`).join("")}</span>` : ""}</span>`;
       return i.acts ? `<div class="it${i.nw ? " nw" : ""}" style="display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-bottom:1px solid rgba(127,127,127,.14)">${inner}</div>` : `<a class="it${i.nw ? " nw" : ""}" href="${esc(i.url)}">${inner}</a>`; };
     const note = linked ? "" : `<p class="em" style="font-size:13px">${bi("لتصلك إشعارات الرسائل والدرجات والصفوف أيضاً افتح «صفحتي» مرة واحدة وسجّل فيها بنفس الحساب.", "For message, mark and class notifications too, open “My page” once and sign in there with the same account.")}</p>`;
     const list = (items.length ? items.map(row).join("") : `<p class="em">${bi("لا توجد إشعارات جديدة.", "No new notifications.")}</p>`) + note;

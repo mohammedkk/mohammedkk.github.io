@@ -239,3 +239,15 @@ test('Exam: profile photos accept only raster data, not injected HTML or remote 
   await assertFails(setDoc(doc(db,p),{...base,photo:'https://example.test/avatar'}));
   await assertSucceeds(setDoc(doc(db,p),{...base,photo:'data:image/jpeg;base64,AQID'}));
 });
+test('Verification requests: open to a plain user, closed to a verified student or teacher',async()=>{
+  await exam.withSecurityRulesDisabled(async c=>{const db=c.firestore();
+    await setDoc(doc(db,'approved/vstu@example.test'),{name:'Synthetic'});await setDoc(doc(db,'teachers/vtch@example.test'),{name:'Synthetic',banks:[]});
+    await setDoc(doc(db,'studentRequests/vstu@example.test'),{email:'vstu@example.test',status:'pending',to:''});});
+  const s=em=>({email:em,status:'pending',to:''}),t=em=>({email:em,status:'pending'});
+  await assertSucceeds(setDoc(doc(dbFor(exam,'plain'),'studentRequests/plain@example.test'),s('plain@example.test')));
+  await assertSucceeds(setDoc(doc(dbFor(exam,'plain'),'teacherRequests/plain@example.test'),t('plain@example.test')));
+  for(const u of ['vstu','vtch']){const em=u+'@example.test',db=dbFor(exam,u);
+    await assertFails(setDoc(doc(db,'studentRequests/'+em),s(em)));
+    await assertFails(setDoc(doc(db,'teacherRequests/'+em),t(em)));}
+  await assertSucceeds(updateDoc(doc(dbFor(exam,'developer',ownerEmail),'studentRequests/vstu@example.test'),{status:'approved'}));
+});

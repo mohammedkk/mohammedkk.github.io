@@ -72,6 +72,10 @@ const TITLES = [["مهندس", "Engineer"], ["مدرس مساعد", "Assistant L
 async function requestForm(u, ver) {
   const box = $("t-auth"), em = (u.email || "").toLowerCase();
   if (!ver) { box.innerHTML = `<div class="card"><p class="msg err" style="margin:0">${bi("أكّد بريدك أولاً من الرابط الذي وصلك، ثم أعد تحميل الصفحة.", "Confirm your email first, then reload.")}</p></div>`; return; }
+  const isStu = () => X.verifiedRole(T.db, em).then(r => { if (r) box.innerHTML = `<div class="card">${X.verifiedMsg(r)}<p style="margin:0 0 10px">${r === "tch" ? bi("أعد تحميل الصفحة لفتح لوحة الأستاذ.", "Reload the page to open the teacher dashboard.")
+      : bi("هذه الصفحة للأساتذة الموثّقين. إن كنت أستاذاً وسُجّل حسابك طالباً، فتواصل مع المطور لتغيير صفتك.", "This page is for verified teachers. If you are a teacher and were registered as a student, contact the developer to change your status.")}</p>
+      ${r === "tch" ? `<button class="btn" type="button" onclick="location.reload()">${bi("إعادة تحميل الصفحة", "Reload the page")}</button>` : `<a class="btn" href="/account.html">${bi("صفحتي", "My page")}</a> ${contactHTML()}`}</div>`; return !!r; });
+  if (await isStu()) return;
   let old = null; try { const d = await T.db.collection("teacherRequests").doc(em).get(); if (d.exists) old = d.data(); } catch (e) {}
   const status = old ? ({pending: bi("⏳ طلبك قيد المراجعة. سيُفعَّل حسابك حين يوافق المطور.", "⏳ Your request is under review."), rejected: bi("لم تتم الموافقة على طلبك. تستطيع تعديله وإعادة إرساله.", "Your request was not approved. You can edit and send it again."), approved: bi("✅ وافق المطور على طلبك. أعد تحميل الصفحة.", "✅ Approved. Reload the page.")}[old.status] || "") : "";
   box.innerHTML = `<div class="card"><h2 style="margin-top:0">${bi("طلب صلاحية أستاذ", "Request teacher access")}</h2>
@@ -89,11 +93,17 @@ async function requestForm(u, ver) {
   f.onsubmit = async e => { e.preventDefault();
     const o = {email: em, status: "pending", at: firebase.firestore.FieldValue.serverTimestamp()};
     f.querySelectorAll("[data-k]").forEach(i => o[i.dataset.k] = i.value.trim().slice(0, i.tagName === "TEXTAREA" ? 1000 : 120));
+    if (await isStu()) return;
     const m = $("rq-m"); m.hidden = false;
     try { await T.db.collection("teacherRequests").doc(em).set(o); window.MHKA && MHKA.send("treq", [o.title, o.name, o.inst, o.dept, o.examSubj].filter(Boolean).join(" · "), {name: o.name, force: 1}); m.className = "msg ok"; m.innerHTML = bi("✅ أُرسل طلبك. سيُراجعه المطور ويتواصل معك.", "✅ Sent. The developer will review it and contact you."); }
     catch (x) { m.className = "msg err"; m.innerHTML = esc(x.code || String(x)); } };
 }
 
+// a person verified by the developer directly has nothing left to ask: their waiting request leaves the inbox
+async function closeReqs(em, role) {
+  const cols = role === "tch" ? ["teacherRequests", "studentRequests"] : role === "stu" ? ["studentRequests"] : [];
+  await Promise.all(cols.map(async c => { try { const d = await T.db.collection(c).doc(em).get(); if (d.exists && d.data().status === "pending") await d.ref.update({status: "approved"}); } catch (e) {} }));
+}
 const mergeBank = data => { try { const b = JSON.parse(data.json); if (!T.banks[b.id] || (T.banks[b.id].questions || []).length !== b.questions.length || T.banks[b.id].key !== b.key) T.banks[b.id] = b; } catch (e) {} };
 const lowE = s => (s || "").trim().toLowerCase();
 // the name each person keeps on their profile is the one every list shows (email -> name, uid -> name), read once per load
@@ -225,7 +235,7 @@ function staffUI() {
   const approve = async list => {
     let n = 0;
     for (let i = 0; i < list.length; i += 400) { const b = T.db.batch(); list.slice(i, i + 400).forEach(e => { b.set(T.db.collection("approved").doc(e.em), {name: e.nm || "", by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()}); n++; }); await b.commit(); }
-    for (const e of list) await X.roleCard(T.db, e.em, "stu");
+    for (const e of list) { await X.roleCard(T.db, e.em, "stu"); await closeReqs(e.em, "stu"); }
     return n;
   };
   $("ap-add").onclick = async () => {
@@ -271,7 +281,7 @@ function staffUI() {
     try { let prof = {}; try { const r = await T.db.collection("teacherRequests").doc(em).get(); if (r.exists) { const x = r.data(); RQ.forEach(([k]) => { if (x[k]) prof[k] = x[k]; }); } } catch (e) {}
       const tdoc = {...prof, name: $("st-nm").value.trim().slice(0, 60) || prof.name || "", banks, by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()};
       await T.db.collection("teachers").doc(em).set(tdoc); await T.db.collection("teacherDir").doc(em).set(dirOf(em, tdoc)); X.roleCard(T.db, em, "tch");
-      T.db.collection("teacherRequests").doc(em).update({status: "approved"}).catch(() => {}); drawReq();
+      await closeReqs(em, "tch"); drawReq();
       say("st-msg", bi(`صار ${esc(em)} أستاذاً لهذه البنوك. يدخل لوحة الأستاذ بهذا البريد.`, `${esc(em)} is now a teacher for these banks.`), true); $("st-em").value = ""; $("st-nm").value = ""; drawStaff();
     } catch (e) { say("st-msg", esc(e.code || String(e))); }
   };
@@ -493,12 +503,14 @@ function usersUI() {
     if (role === "ban" && !confirm((ar() ? "حظر الحساب " : "Ban ") + em + (ar() ? "؟ لن يستطيع الكتابة في التطبيق ولا دخول الامتحانات." : "?"))) { sel.value = prev; return; }
     const db = T.db, TSv = firebase.firestore.FieldValue.serverTimestamp(), by = lowE(T.user.email);
     try {
-      if (role !== "stu") await db.collection("approved").doc(em).delete().catch(() => {});
-      if (role !== "tch") { await db.collection("teachers").doc(em).delete().catch(() => {}); await db.collection("teacherDir").doc(em).delete().catch(() => {}); }
       if (role !== "ban") { await db.collection("blocked").doc(em).delete().catch(() => {}); await firebase.firestore().collection("blocked").doc(em).delete().catch(() => {}); }
       if (role === "stu") { const old = await db.collection("approved").doc(em).get(); if (!old.exists) await db.collection("approved").doc(em).set({name: r.name, ay: X.acadYear(), by, at: TSv}); }
       if (role === "tch") { const old = await db.collection("teachers").doc(em).get(); const t = old.exists ? old.data() : {name: r.name, banks: [], by, at: TSv};
         if (!old.exists) await db.collection("teachers").doc(em).set(t); await db.collection("teacherDir").doc(em).set(dirOf(em, t)); }
+      // the new status is written before the old one is removed: the person hears of one change, not two
+      if (role !== "stu") await db.collection("approved").doc(em).delete().catch(() => {});
+      if (role !== "tch") { await db.collection("teachers").doc(em).delete().catch(() => {}); await db.collection("teacherDir").doc(em).delete().catch(() => {}); }
+      await closeReqs(em, role);
       if (role === "ban") { await db.collection("blocked").doc(em).set({by, at: TSv}); await firebase.firestore().collection("blocked").doc(em).set({by, at: TSv}); }
       X.roleCard(db, em, role === "ban" ? "sub" : role);
       // the person's profile card shows the new role at once (on their page and in every list)
