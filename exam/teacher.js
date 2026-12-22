@@ -687,6 +687,12 @@ function poolInfo() {
 $("f-n").oninput = poolInfo;
 $("p-r").innerHTML = X.RES.map(r => `<option value="${r}"${r === 2 ? " selected" : ""}>${X.fmtR(r)}</option>`).join("");
 $("p-r2").innerHTML = X.RES.map(r => `<option value="${r}"${r === 3.3 ? " selected" : ""}>${X.fmtR(r)}</option>`).join("");
+// ③ the online exam built into the simulator rides inside the practical config: prac.sim = {lab, k}; prac.none when the fixed task is off
+const simCfg = p => !$("sx-on").checked ? p : Object.assign(p || {none: 1}, {sim: {lab: $("sx-lab").value, k: Math.min(12, Math.max(1, Math.round(+$("sx-k").value || 3)))}});
+const sxSync = () => { $("sx-box").style.opacity = $("sx-on").checked ? 1 : .4; if ($("sx-on").checked) { const on = document.querySelector("input[name=mode][value=on]"); if (on && !EMBED) on.checked = true; } if (window.qtSync) qtSync(); };
+setTimeout(() => { try { sxSync(); } catch (e) {} }, 0);
+["sx-on", "sx-k"].forEach(id => { const e = document.getElementById(id); if (e) e.addEventListener(id === "sx-on" ? "change" : "input", sxSync); });
+document.querySelectorAll("input[name=mode]").forEach(r => r.addEventListener("change", () => { if (r.checked && r.value !== "on" && $("sx-on").checked) { $("sx-on").checked = false; sxSync(); alert(ar() ? "الامتحان المدمج بالمحاكي يعمل بالإنترنت فقط، فأُلغي." : "The simulator exam works online only, so it was turned off."); } }));
 const pCfg = () => $("p-on").checked ? {k: $("p-k").value, v: +$("p-v").value, r1: +$("p-r").value, r2: +$("p-r2").value, tol: +$("p-tol").value || 5, photo: $("p-photo").checked, rand: $("p-rand").checked} : null;
 const pExp = () => { const c = pCfg() || {k: $("p-k").value, v: +$("p-v").value, r1: +$("p-r").value, r2: +$("p-r2").value};
   $("p-r2w").hidden = c.k === "I"; $("p-box").style.opacity = $("p-on").checked ? 1 : .4;
@@ -882,7 +888,7 @@ function repeatExam(c) {
   if (T.banks[c.bank]) $("f-bank").value = c.bank; drawExps(); const f = (c.filter || []).map(Number); $("f-exps").querySelectorAll("input").forEach(i => i.checked = !f.length || f.includes(+i.value));
   $("f-type").value = c.type || "quiz"; setVal("f-weight", c.weight ?? 5); setVal("f-n", c.n || 10); setVal("f-dur", c.dur || 10); if (c.pr != null) $("f-pr").value = String(c.pr); $("f-x").value = String(c.maxExits ?? 1); $("f-nb").checked = !!c.nb; $("f-tm").value = c.qt ? "q" : "all"; if (c.qt) setVal("f-qt", c.qt); if (window.qtSync) qtSync();
   $("f-bd").checked = !!c.bd; if (c.bd) $("f-bdn").value = c.bd; $("f-rot").checked = !!c.rot; entryUI();
-  $("p-on").checked = !!c.prac; if (c.prac) { $("p-k").value = c.prac.k || "I"; setVal("p-v", c.prac.v); $("p-r").value = String(c.prac.r1); $("p-r2").value = String(c.prac.r2); setVal("p-tol", c.prac.tol); $("p-photo").checked = !!c.prac.photo; $("p-rand").checked = !!c.prac.rand; }
+  $("p-on").checked = !!c.prac && !c.prac.none; $("sx-on").checked = !!(c.prac && c.prac.sim); if (c.prac && c.prac.sim) { $("sx-lab").value = c.prac.sim.lab; setVal("sx-k", c.prac.sim.k); } sxSync(); if (c.prac && !c.prac.none) { $("p-k").value = c.prac.k || "I"; setVal("p-v", c.prac.v); $("p-r").value = String(c.prac.r1); $("p-r2").value = String(c.prac.r2); setVal("p-tol", c.prac.tol); $("p-photo").checked = !!c.prac.photo; $("p-rand").checked = !!c.prac.rand; }
   if (c.subject) $("f-subj").value = c.subject; pExp(); poolInfo(); courseFor();
   const t = document.querySelector('.tnav [data-tab="new"]'); if (t) t.click(); if (window.MHKWizard) MHKWizard(0);
 }
@@ -894,7 +900,7 @@ window.MHKExam = {missing, summary};
 const qtSec = () => Math.min(600, Math.max(10, Math.round(+$("f-qt").value || 45)));
 const qtTotal = (n, pr, prac) => { const p = Math.round(n * (pr == null ? 0.6 : pr)), t = n - p, q = qtSec(); return Math.ceil(((p + (prac ? 2 : 0)) * 4 * q + t * q) / 60) + 1; };
 window.qtSync = () => { const on = $("f-tm").value === "q"; $("f-qtw").hidden = !on; $("f-dur").disabled = on; $("f-nb").disabled = on; if (on) $("f-nb").checked = true;
-  if (on) { const n = +$("f-n").value || 10, pr = +$("f-pr").value, q = qtSec(), tot = qtTotal(n, pr, !!($("p-on") && $("p-on").checked)); $("f-dur").value = tot;
+  if (on) { const n = +$("f-n").value || 10, pr = +$("f-pr").value, q = qtSec(), tot = qtTotal(n, pr, !!($("p-on") && $("p-on").checked)) + ($("sx-on") && $("sx-on").checked ? Math.ceil((+$("sx-k").value || 0) * 4 * q / 60) : 0); $("f-dur").value = tot;
     $("f-qti").innerHTML = bi(`النظري ${q} ثانية، العملي ${4 * q} ثانية (${Math.round(4 * q / 6) / 10} دقيقة). المجموع نحو ${tot} دقيقة. ينتقل الطالب تلقائياً إلى السؤال التالي حين ينتهي وقت السؤال، ولا يرجع إلى سؤال سابق.`, `Theory ${q}s, practical ${4 * q}s. About ${tot} min in all. The student moves on automatically when a question's time ends and cannot go back.`); } };
 ["f-tm", "f-qt", "f-n", "f-pr"].forEach(id => { const e = document.getElementById(id); if (e) e.addEventListener(e.tagName === "SELECT" ? "change" : "input", () => qtSync()); });
 setTimeout(() => { try { qtSync(); } catch (e) {} }, 0);
@@ -906,9 +912,9 @@ $("f-new").onsubmit = async e => {
   const filter = on.length ? on : null;
   const pool = b.questions.filter(q => !filter || filter.includes(q.x)).length;
   const n = Math.min(+$("f-n").value || 10, pool);
-  const cfg = {bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, classId: "", subject: $("f-subj").value.trim().slice(0, 100), nb: $("f-nb").checked || $("f-tm").value === "q" ? 1 : 0, ...($("f-tm").value === "q" ? {qt: qtSec()} : {}), stage: $("f-stage").value, prac: pCfg(), pr: +$("f-pr").value, filter, exps: (filter || []).map(k => ({k: String(k), ar: ((b.experiments || {})[k] || [""])[0], en: ((b.experiments || {})[k] || ["", ""])[1]}))};
+  const cfg = {bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, classId: "", subject: $("f-subj").value.trim().slice(0, 100), nb: $("f-nb").checked || $("f-tm").value === "q" ? 1 : 0, ...($("f-tm").value === "q" ? {qt: qtSec()} : {}), stage: $("f-stage").value, prac: simCfg(pCfg()), pr: +$("f-pr").value, filter, exps: (filter || []).map(k => ({k: String(k), ar: ((b.experiments || {})[k] || [""])[0], en: ((b.experiments || {})[k] || ["", ""])[1]}))};
   const mode = EMBED ? "on" : document.querySelector("input[name=mode]:checked").value, gp = GRP();
-  if (cfg.qt) cfg.dur = qtTotal(cfg.n, cfg.pr, !!cfg.prac);   // the whole paper's time, as a ceiling behind the per-question clocks
+  if (cfg.qt) cfg.dur = qtTotal(cfg.n, cfg.pr, !!cfg.prac && !cfg.prac.none) + Math.ceil(((cfg.prac && cfg.prac.sim ? cfg.prac.sim.k : 0) * 4 * cfg.qt) / 60);   // the whole paper's time, as a ceiling behind the per-question clocks
   if ($("f-bd").checked) cfg.bd = Math.min(40, Math.max(1, Math.round(+$("f-bdn").value || 10)));
   if (mode === "on" && $("f-rot").checked) cfg.rot = 1;
   if (EMBED) cfg.review = 1;   // the teacher checks each paper before its mark goes to the student
@@ -1091,7 +1097,7 @@ function expsHTML(cfg) {
   return `<div style="grid-column:1/-1"><span>${bi("التجارب الداخلة", "Experiments included")}</span><b style="font-size:14.5px;font-weight:500">${cfg.filter.map(k => esc(k) + ". " + (ex[k] ? bi(esc(ex[k][0]), esc(ex[k][1])) : "")).join("<br>")}</b></div>`;
 }
 function pracCell(r) {
-  const c = T.sess && T.sess.cfg && T.sess.cfg.prac; if (!c) return "—";
+  const c = T.sess && T.sess.cfg && T.sess.cfg.prac; if (!c || c.none) return "—";
   const sp = X.pracSpec(c, r.seed || ""), key = X.pracKey(c, r.seed || "", r.photoOk), a = r.ans || {};
   const ok = id => a[id] !== undefined && a[id] !== null && a[id] !== "" ? (X.gradeOne(key[id], a[id]) ? "✅" : "❌") : "";
   let h = `<small dir="ltr" style="display:block;line-height:1.5">${c.rand ? `${sp.v} V · ${X.fmtR(sp.r1)}${sp.r2 ? " · " + X.fmtR(sp.r2) : ""}<br>` : ""}R: ${a["prac-R"] ?? "—"} kΩ ${ok("prac-R")} <span style="opacity:.6">(${X.fmtR(sp.rm)})</span><br>${sp.k === "V" ? "V" : "I"}: ${a["prac-X"] ?? "—"} ${sp.unit} ${ok("prac-X")} <span style="opacity:.6">(${sp.target.toFixed(2)})</span></small>`;

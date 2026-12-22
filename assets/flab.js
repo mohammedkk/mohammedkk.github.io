@@ -445,7 +445,7 @@ function status() {
   const st = [];
   const need = [1, 2].filter(n => cords.some(c => c.some(id => id.startsWith('S' + n))));
   need.forEach(n => { if (!S['pwr' + n]) st.push(tx(`شغّل POWER في المجهز ${n} ثم OUTPUT.`, `Switch supply ${n} POWER on, then OUTPUT.`)); else if (!S['out' + n]) st.push(tx(`المجهز ${n} يعرض القيم المضبوطة؛ اضغط OUTPUT لتوصيلها للمقابس.`, `Supply ${n} shows the set values; press OUTPUT to put them on the terminals.`)); });
-  if (!need.length && !cords.length) st.push(tx('اختر التجربة ثم صِل الأسلاك أو اضغط «توصيل تلقائي». الملتيميترات تعمل دائماً.', 'Pick an experiment, then run the cords or press Auto-wire. The meters are always on.'));
+  if (!need.length && !cords.length && !window.__mhkExam) st.push(tx('اختر التجربة ثم صِل الأسلاك أو اضغط «توصيل تلقائي». الملتيميترات تعمل دائماً.', 'Pick an experiment, then run the cords or press Auto-wire. The meters are always on.'));
   ['M1', 'M2'].forEach(k => {
     const d = VL.DIALS[S[k]], used = j => cords.some(c => c.includes(k + '.' + j)), nm = MN(k);
     if ((d.m === 'dca' || d.m === 'aca') && used('V') && !used('mA') && !used('A')) st.push('⚠️ ' + tx(`${nm} على تدريج تيار لكن المجس في VΩ: لن يقرأ تياراً.`, `${nm} is on a current range but the lead is in VΩ: it will read no current.`));
@@ -597,7 +597,7 @@ function humStop() { if (!SND.hum) return; const h = SND.hum, t = SND.ac.current
 const LIM = {V1: [0, 30, 0.5], V2: [0, 30, 0.5], I1: [0, 3, 0.1], I2: [0, 3, 0.1], V1f: [0, 30, 0.01, 1], V2f: [0, 30, 0.01, 1], I1f: [0, 3, 0.001, 0.1], I2f: [0, 3, 0.001, 0.1], P10: [0, 100, 0.1], P500: [0, 100, 0.1]};
 const baseK = k => k.replace(/f$/, '');
 function setVal(k, v) { const [a, b] = LIM[k]; k = baseK(k); const nv = Math.min(b, Math.max(a, Math.round(v * 1000) / 1000)); if (nv !== S[k]) { S[k] = nv; dirty = true; snd('tick'); save(); } }
-const save = () => store.set('mhk-flab2', {cords, e: E.id, rows, S: Object.assign({}, S, {pwr1: 0, out1: 0, pwr2: 0, out2: 0, sw: {run: 0, t: 0, v0: 0}})});
+const save = () => window.__mhkExam ? 0 : store.set('mhk-flab2', {cords, e: E.id, rows, S: Object.assign({}, S, {pwr1: 0, out1: 0, pwr2: 0, out2: 0, sw: {run: 0, t: 0, v0: 0}})});
 function capV() { const b = BOARD.find(x => x.pol && cords.some(c => c.some(id => id.startsWith(x.id + '.')))) || BMAP[C32]; return TS.vc ? (TS.vc[b.id] || 0) : 0; }
 function swStart() { S.sw = {run: 1, t: 0, v0: capV()}; }
 let capSig = '', lastDraw = 0;
@@ -612,11 +612,52 @@ function renderAll() {
   $('fexp').innerHTML = EXPS.map(x => `<option value="${x.id}"${x === E ? ' selected' : ''}>${xesc(tx(x.t[0], x.t[1]))}</option>`).join('');
   $('fnote').textContent = tx(E.n[0], E.n[1]); table(); draw(); if (G.list) { G.list = stepsFor(E); guideUI(); }
 }
+
+/* ---------------- exam mode ----------------
+   A clean bench with nothing from earlier visits: no auto-wiring, no step-by-step guide, no wiring checklist,
+   no readings table and nothing is saved. The task is shown on top; "Submit the answer" reads the multimeter
+   that is set to the task's quantity and sends its reading (in the task's unit) to the exam page, then locks. */
+function examMode(T) {
+  E = EXPS.find(x => x.id === 'free') || EXPS[0]; rows = []; cords = []; S = init();
+  window.__mhkExam = 1;
+  const css = document.createElement('style');
+  css.textContent = `body.fexam>*:not(main):not(.xlock):not(script):not(style),body.fexam main>*:not(#fl),body.fexam #fexp,body.fexam label:has(#fexp),body.fexam #fauto,body.fexam .gbar,body.fexam #fnote,body.fexam .mgrid,body.fexam #prelab,body.fexam a{display:none!important}
+  body.fexam main{padding-top:6px}.xtask{position:sticky;top:0;z-index:20;background:#0f2633;color:#e6f3fb;border:1px solid #1f5068;border-radius:14px;padding:10px 12px;margin:0 0 8px;line-height:1.8}
+  .xtask button{font:inherit;font-weight:700;min-height:40px;padding:0 16px;border-radius:10px;border:0;background:#1f7a4d;color:#fff;cursor:pointer}.xlock{position:fixed;inset:0;z-index:99;background:rgba(8,20,28,.82);color:#fff;display:grid;place-items:center;font-size:22px;text-align:center;padding:20px}`;
+  document.head.appendChild(css); document.body.classList.add('fexam');
+  const host = $('fl'); host.insertAdjacentHTML('afterbegin', `<div class="xtask" dir="rtl"><b>📝 ${tx('مهمة الامتحان', 'Exam task')}:</b> ${xesc(T.ar)}<br>
+    <small>${tx('المطلوب في الجواب', 'Answer read as')}: ${({ohm: tx('مقاومة', 'resistance'), dcv: tx('جهد مستمر', 'DC voltage'), dca: tx('تيار مستمر', 'DC current')})[T.m] || ''} (${xesc(T.u)}) · ${tx('تُقرأ القيمة من الملتيميتر المضبوط على هذا النوع من القياس.', 'The value is read from the multimeter set to this kind of measurement.')}</small>
+    <div style="margin-top:6px"><button type="button" id="xsend">✅ ${tx('تسليم الجواب', 'Submit the answer')}</button></div></div>`);
+  addEventListener('blur', () => { try { parent.postMessage({t: 'mhk-sim-blur'}, location.origin); } catch (e) {} });
+  const U = String(T.u).normalize('NFKC'), conv = U === 'k\u03a9' ? 1e-3 : U === 'mA' ? 1e3 : 1;
+  const readFor = () => {
+    solveNow(0.01);
+    for (const k of ['M1', 'M2']) {
+      const used = j => cords.some(c => c.includes(k + '.' + j)), r = meter(k);
+      if (!r || r.dial.m !== T.m || !used('COM')) continue;
+      if (T.m === 'dca' ? !(used('mA') || used('A')) : !used('V')) continue;
+      if (r.ol || !isFinite(r.read) || (T.m === 'ohm' && r.live)) return null;
+      const shown = parseFloat(VL.dmmText(r)); if (!isFinite(shown)) return null;
+      return Math.abs(shown / r.dial.k) * conv;          // the value as the display shows it, in the task's unit
+    }
+    return null;
+  };
+  $('xsend').onclick = () => {
+    const v = readFor();
+    if (!confirm(v == null ? tx('لا يقرأ أيّ ملتيميتر مضبوط على نوع القياس المطلوب قيمة صالحة الآن. تسليم المهمة دون قيمة؟', 'No multimeter set to the asked quantity shows a valid reading now. Submit without a value?')
+      : tx(`ستُسلَّم القراءة ${+v.toPrecision(4)} ${T.u}، ولا يمكن تعديلها بعد التسليم. متابعة؟`, `The reading ${+v.toPrecision(4)} ${T.u} will be submitted and cannot be changed. Go on?`))) return;
+    try { parent.postMessage({t: 'mhk-sim', id: T.id, v}, location.origin); } catch (e) {}
+    document.body.insertAdjacentHTML('beforeend', `<div class="xlock">🔒 ${tx('سُلِّم الجواب وقُفل المحاكي.', 'Answer submitted; the simulator is locked.')}</div>`);
+  };
+}
 document.addEventListener('DOMContentLoaded', () => {
   if (!$('fpanel')) return;
+  // exam mode (الامتحان الأونلاين المدمج بالمحاكي): opened inside the exam page with ?exam=1&task=…
+  const XQ = new URLSearchParams(location.search), XT = (() => { try { return XQ.get('exam') && window.parent !== window ? JSON.parse(decodeURIComponent(escape(atob(XQ.get('task') || '')))) : null; } catch (e) { return null; } })();
   const d = store.get('mhk-flab2', {}); E = EXPS.find(x => x.id === d.e) || EXPS[0]; rows = d.rows || []; if (d.S) Object.assign(S, d.S, {pwr1: 0, out1: 0, pwr2: 0, out2: 0, f1: 0, f2: 0, sw: {run: 0, t: 0, v0: 0}});
   cords = (d.cords || []).filter(([a, b]) => JX[a] && JX[b]);
   const qe = new URLSearchParams(location.search).get('e'); if (qe) { const m = EXPS.find(x => x.id === qe) || EXPS.find(x => x.id.startsWith(qe)); if (m) E = m; }
+  if (XT) examMode(XT);
   const warn = () => { snd('warn'); $('fstat').insertAdjacentHTML('afterbegin', `<span class="chip bad">🔒 ${tx('أطفئ OUTPUT في المجهزين قبل تغيير الأسلاك', 'Switch both supplies’ OUTPUT off before changing cords')}</span>`); };
   const live = anyOn;
   let drag = null;

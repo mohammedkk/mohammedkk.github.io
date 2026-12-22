@@ -24,7 +24,8 @@ const nameOf = u => u.displayName || (u.email || "").split("@")[0];
    first after NAG_FIRST seconds, then again NAG_EVERY seconds after each dismissal; the "later" button unlocks after NAG_HOLD seconds. */
 const NAG_FIRST = 10, NAG_EVERY = 10, NAG_HOLD = 3;
 const PATH = location.pathname;
-const SIM = /^\/(vlab|sim)\//.test(PATH);
+// a simulator opened by the smart exam inside its own page (exam mode) is gated by the exam sign-in, not this one
+const SIM = /^\/(vlab|sim)\//.test(PATH) && !(window.parent !== window && /[?&]exam=1/.test(location.search));
 const NO_NAG = /^\/(login|account|admin|app)\.html$|^\/exam\//.test(PATH);
 const loginHref0 = () => "/login.html?next=" + encodeURIComponent(location.pathname + location.search + location.hash);
 function gateCss() {
