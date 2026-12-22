@@ -240,7 +240,7 @@ function joinQrUI() {
       <p style="margin:0;font-size:clamp(16px,2.4vw,24px)"><b>${esc(x.label || "")}</b>${x.stage ? " · " + bi("المرحلة", "Year") + " " + esc(x.stage) : ""}</p>
       <div style="width:min(70vh,86vw);max-width:620px">${X.qr(joinUrl(id), 8)}</div>
       <p style="margin:0" dir="ltr"><b style="font-family:monospace;font-size:clamp(18px,3vw,30px);letter-spacing:3px">${esc(id)}</b></p>
-      <p style="margin:0;opacity:.75">${bi("افتح كاميرا الهاتف أو زر «📷 مسح الباركود» في صفحة «ملفي»، وسجّل الدخول بحسابك.", "Use the phone camera or the “📷 Scan” button on “My profile”, and sign in.")}</p>
+      <p style="margin:0;opacity:.75">${bi("افتح كاميرا الهاتف أو زر «📷 مسح الباركود» في صفحة «صفحتي»، وسجّل الدخول بحسابك.", "Use the phone camera or the “📷 Scan” button on “My profile”, and sign in.")}</p>
       <div class="row" style="justify-content:center">${X.dlBtn("btn")}<button class="btn" type="button" data-p>🖨️ ${bi("طباعة", "Print")}</button><button class="btn ghost" type="button" data-x style="color:#10202a">✖ ${bi("إغلاق", "Close")}</button></div>`;
     ov.querySelector("svg").style.cssText = "width:100%;height:auto";
     ov.querySelector("[data-x]").onclick = () => ov.remove(); ov.querySelector("[data-p]").onclick = () => print();
@@ -445,32 +445,33 @@ function mineUI() {
   const drawSubjects = async () => {
     try { const q = await mineQ("subjects").get(); subjects = q.docs.map(d => ({id: d.id, ...d.data()}));
       $("sj-rows").innerHTML = subjects.length ? `<ul>${subjects.map(s => `<li><b>${esc(s.name)}</b> ${esc([s.stage, s.dept].filter(Boolean).join(" · "))} <button class="btn ghost" type="button" data-sjd="${esc(s.id)}" style="min-height:28px;padding:2px 8px">🗑️</button></li>`).join("")}</ul>` : `<p style="opacity:.7">${bi("لم تسجّل مادة بعد.", "No subjects yet.")}</p>`;
-      $("sj-rows").querySelectorAll("[data-sjd]").forEach(b => b.onclick = async () => { if (!confirm(ar() ? "حذف هذه المادة؟" : "Delete this subject?")) return; await T.db.collection("subjects").doc(b.dataset.sjd).delete(); drawSubjects(); });
+      $("sj-rows").querySelectorAll("[data-sjd]").forEach(b => b.onclick = async () => { if (!confirm(ar() ? "حذف هذا المقرر؟" : "Delete this subject?")) return; await T.db.collection("subjects").doc(b.dataset.sjd).delete(); drawSubjects(); });
       const opts = subjects.filter(s => s.ownerEmail === em).map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
       $("cl-subj").innerHTML = opts; $("be-subj").innerHTML = opts; groupFields(subjects.filter(s => s.ownerEmail === em));
     } catch (e) { $("sj-rows").innerHTML = esc(e.code || String(e)); }
   };
   $("sj-add").onclick = async () => {
-    const name = $("sj-name").value.trim(); if (!name) return say(bi("اكتب اسم المادة.", "Type the subject name."));
+    const name = $("sj-name").value.trim(); if (!name) return say(bi("اكتب اسم المقرر الدراسي.", "Type the course name."));
     try { await T.db.collection("subjects").add({name: name.slice(0, 100), stage: $("sj-stage").value.trim().slice(0, 40), dept: $("sj-dept").value.trim().slice(0, 100), ownerEmail: em, teacher: T.tname || em, at: firebase.firestore.FieldValue.serverTimestamp()});
-      $("sj-name").value = ""; say(bi("سُجّلت المادة.", "Subject registered."), true); drawSubjects(); } catch (e) { say(esc(e.code || String(e))); }
+      $("sj-name").value = ""; say(bi("سُجّل المقرر.", "Course registered."), true); drawSubjects(); } catch (e) { say(esc(e.code || String(e))); }
   };
   // classes and their members
   const drawClasses = async () => {
     try { const q = await mineQ("classes").get(); const cls = q.docs.map(d => ({id: d.id, ...d.data()}));
       const gp = GRP();
-      $("f-class").innerHTML = (gp ? `<option value="@group" selected>👥 ${esc((ar() ? "مجموعة: " : "Group: ") + gp.name)}</option>` : "") + `<option value="">${T.role === "owner" ? bi("كل الطلاب الموثّقين", "All approved students") : bi("اختر الشعبة (إلزامي)", "Choose a class (required)")}</option>` + cls.map(c => `<option value="${esc(c.id)}">${esc(c.name)} · ${esc(c.subjectName || "")}</option>`).join("");
-      $("f-class").onchange = () => { const w = $("f-subj-w"); if (w) w.hidden = $("f-class").value !== "@group"; };
-      if (!cls.length) { $("cl-rows").innerHTML = `<p style="opacity:.7">${bi("لا توجد كلاسات بعد.", "No classes yet.")}</p>`; return; }
+      $("f-class").innerHTML = (gp ? `<option value="@group" selected>👥 ${esc((ar() ? "مجموعة: " : "Group: ") + gp.name)}</option>` : "") + `<option value="">${T.role === "owner" ? bi("كل الطلاب الموثّقين", "All approved students") : bi("اختر الشعبة (إلزامي)", "Choose a class (required)")}</option>` + cls.map(c => `<option value="${esc(c.id)}">${bi("شعبة: ", "Section: ")}${esc(c.name)} · ${esc(c.subjectName || "")}</option>`).join("")
+        + `<option value="@pick">🎯 ${ar() ? "طلبة محددون (حسب المرحلة والشعبة والدراسة، أو باليوزر والباركود)" : "Chosen students (by year, section, morning/evening, username or QR)"}</option>`;
+      $("f-class").onchange = () => { const v = $("f-class").value, w = $("f-subj-w"); if (w) w.hidden = v !== "@group"; pickPanel(v === "@pick"); };
+      if (!cls.length) { $("cl-rows").innerHTML = `<p style="opacity:.7">${bi("لا توجد شُعب دراسية بعد.", "No class sections yet.")}</p>`; return; }
       $("cl-rows").innerHTML = cls.map(c => `<div class="card" style="margin:8px 0;padding:10px"><b>${esc(c.name)}</b> · ${esc(c.subjectName || "")} · ${bi("رمز الانضمام:", "Join code:")} <b dir="ltr" style="font-size:1.2em;letter-spacing:2px">${esc(c.code)}</b>
         <button class="btn ghost" type="button" data-cld="${esc(c.id)}" style="min-height:28px;padding:2px 8px">🗑️</button><div data-mem="${esc(c.id)}">…</div></div>`).join("");
-      $("cl-rows").querySelectorAll("[data-cld]").forEach(b => b.onclick = async () => { if (!confirm(ar() ? "حذف هذا الكلاس وأعضائه؟" : "Delete this class and its members?")) return;
+      $("cl-rows").querySelectorAll("[data-cld]").forEach(b => b.onclick = async () => { if (!confirm(ar() ? "حذف هذه الشعبة وأعضائها؟" : "Delete this class and its members?")) return;
         const ref = T.db.collection("classes").doc(b.dataset.cld); const m = await ref.collection("members").get(); for (const d of m.docs) await d.ref.delete(); await ref.delete(); drawClasses(); });
       for (const c of cls) {
         const box = $("cl-rows").querySelector(`[data-mem="${c.id}"]`), m = await T.db.collection("classes").doc(c.id).collection("members").get();
         const pend = m.docs.filter(d => d.data().status === "pending"), ok = m.docs.filter(d => d.data().status === "approved"), PN = await profNames();
         const mn = d => PN.id[d.id] || d.data().name || "";
-        box.innerHTML = `<button class="btn ghost" type="button" data-roster="${esc(c.id)}">${bi("تصدير قائمة الشعبة", "Export class roster")}</button><small>${bi(`${ok.length} طالباً في الكلاس`, `${ok.length} students`)}${pend.length ? bi(` · ${pend.length} طلب انضمام:`, ` · ${pend.length} requests:`) : ""}</small>`
+        box.innerHTML = `<button class="btn ghost" type="button" data-roster="${esc(c.id)}">${bi("تصدير قائمة الشعبة", "Export class roster")}</button><small>${bi(`${ok.length} طالباً في الشعبة`, `${ok.length} students`)}${pend.length ? bi(` · ${pend.length} طلب انضمام:`, ` · ${pend.length} requests:`) : ""}</small>`
           + pend.map(d => `<div><a href="#" data-mprof="${esc(d.id)}" style="color:inherit;font-weight:600">${esc(mn(d))}</a> <span dir="ltr">${esc(d.data().email || "")}</span> <button class="btn" type="button" data-macc="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("قبول", "Accept")}</button> <button class="btn ghost" type="button" data-mrej="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("رفض", "Reject")}</button></div>`).join("")
           + (ok.length ? `<details><summary>${bi("الأعضاء", "Members")}</summary>${ok.map(d => `<div><a href="#" data-mprof="${esc(d.id)}" style="color:inherit;font-weight:600">${esc(mn(d))}</a> <span dir="ltr">${esc(d.data().email || "")}</span> <button class="btn ghost" type="button" data-msheet="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">📊 ${bi("كشف الدرجات", "Mark sheet")}</button> <button class="btn ghost" type="button" data-mrej="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("إخراج", "Remove")}</button></div>`).join("")}</details>` : "");
         box.querySelectorAll("[data-mprof]").forEach(a => a.onclick = e => { e.preventDefault(); const md = m.docs.find(d => d.id === a.dataset.mprof); openProfile(a.dataset.mprof, md && md.data().email); });
@@ -487,7 +488,7 @@ function mineUI() {
           out = document.createElement("div"); out.className = "msheet"; out.style.cssText = "overflow-x:auto;margin:6px 0 10px"; out.textContent = "…"; b.parentElement.appendChild(out);
           try { const q = await T.db.collection("examResults").doc(mi).collection("r").where("classId", "==", ci).get();
             const rows = q.docs.map(d => d.data()).sort((a, z) => ((a.at && a.at.seconds) || 0) - ((z.at && z.at.seconds) || 0));
-            if (!rows.length) { out.innerHTML = `<small style="opacity:.7">${bi("لا توجد درجات لهذا الطالب في هذا الكلاس بعد.", "No marks in this class yet.")}</small>`; return; }
+            if (!rows.length) { out.innerHTML = `<small style="opacity:.7">${bi("لا توجد درجات لهذا الطالب في هذه الشعبة بعد.", "No marks in this class yet.")}</small>`; return; }
             const H = [["الامتحان", "Exam"], ["النوع", "Type"], ["التاريخ", "Date"], ["الدرجة", "Mark"], ["من", "Out of"], ["الإجابات", "Answers"]];
             const R = rows.map(r => [(r.title && (ar() ? r.title.ar : r.title.en)) || "", X.typeName(r.type)[ar() ? 0 : 1], r.at && r.at.toDate ? r.at.toDate().toLocaleDateString(ar() ? "ar-IQ" : "en-GB") : "", r.mark ?? "", r.weight ?? "", `${r.score}/${r.total}`]);
             out.innerHTML = `<table style="border-collapse:collapse;font-size:.9em;min-width:520px"><tr>${H.map(h => `<th style="text-align:start;padding:4px 8px;border-bottom:2px solid rgba(127,127,127,.4)">${bi(h[0], h[1])}</th>`).join("")}</tr>${R.map(r => `<tr>${r.map(v => `<td style="padding:4px 8px;border-bottom:1px solid rgba(127,127,127,.2)">${esc(v)}</td>`).join("")}</tr>`).join("")}</table>
@@ -500,12 +501,12 @@ function mineUI() {
   };
   $("cl-add").onclick = async () => {
     const name = $("cl-name").value.trim(), sj = subjects.find(s => s.id === $("cl-subj").value);
-    if (!name || !sj) return say(bi("اكتب اسم الكلاس واختر مادته (سجّل مادة أولاً إن لم توجد).", "Type a class name and choose its subject."));
+    if (!name || !sj) return say(bi("اكتب اسم الشعبة واختر مقررها (سجّل المقرر أولاً إن لم يوجد).", "Type a class name and choose its subject."));
     const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), v => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[v % 32]).join("");
     try { const ref = await T.db.collection("classes").add({name: name.slice(0, 60), subjectId: sj.id, subjectName: sj.name, code, ownerEmail: em, teacher: T.tname || em, at: firebase.firestore.FieldValue.serverTimestamp()});
       // announce the new class to every verified student (bell notification "join?"); the teacher still accepts each request
       await T.db.collection("classFeed").doc(ref.id).set({name: name.slice(0, 60), subjectName: sj.name, teacher: T.tname || em, ownerEmail: em, code, at: firebase.firestore.FieldValue.serverTimestamp()}).catch(e => console.warn("feed", e.code || e));
-      $("cl-name").value = ""; say(bi(`أُنشئ الكلاس. رمز الانضمام: <b dir="ltr">${code}</b>`, `Class created. Join code: <b dir="ltr">${code}</b>`), true); drawClasses(); } catch (e) { say(esc(e.code || String(e))); }
+      $("cl-name").value = ""; say(bi(`أُنشئت الشعبة. رمز الانضمام: <b dir="ltr">${code}</b>`, `Class created. Join code: <b dir="ltr">${code}</b>`), true); drawClasses(); } catch (e) { say(esc(e.code || String(e))); }
   };
   drawSubjects().then(drawClasses);
   bankEditor(em);
@@ -622,9 +623,105 @@ $("b-file").onchange = async e => {
 function groupFields(subjects) {
   const gp = GRP(); if (!gp || $("f-subj-w")) return;
   const l = document.createElement("label"); l.id = "f-subj-w";
-  l.innerHTML = `<span>${bi("المادة (تُسجَّل في كشف درجات الطالب)", "Subject (kept in the student's record)")}</span><input type="text" id="f-subj" list="f-subj-l" maxlength="100"><datalist id="f-subj-l">${subjects.map(s => `<option value="${esc(s.name)}">`).join("")}</datalist>`;
+  l.innerHTML = `<span>${bi("المقرر الدراسي (يُسجَّل في كشف درجات الطالب)", "Course (kept in the student's record)")}</span><input type="text" id="f-subj" list="f-subj-l" maxlength="100"><datalist id="f-subj-l">${subjects.map(s => `<option value="${esc(s.name)}">`).join("")}</datalist>`;
   $("f-class").closest("label").after(l);
   const b = T.banks[$("f-bank").value]; $("f-subj").value = (subjects[0] && subjects[0].name) || (b && b.title && b.title.ar) || "";
+}
+// ---------- chosen students: an exam only these students may enter ----------
+// Filters (year, section, morning/evening) add the matching approved students from their profiles; a @username or a
+// profile QR adds one student. The exam then lists their emails (as group exams do), and only they can open it.
+const PICK = new Map();   // email -> {name, handle}
+const STG = {"1": ["الأولى", "1", "1st", "first"], "2": ["الثانية", "2", "2nd", "second"], "3": ["الثالثة", "3", "3rd", "third"], "4": ["الرابعة", "4", "4th", "fourth"], "5": ["الخامسة", "5", "5th", "fifth"]};
+const stageNo = s => { s = String(s || "").trim().toLowerCase(); return Object.keys(STG).find(k => STG[k].some(x => s === x.toLowerCase() || s.includes(x.toLowerCase()))) || ""; };
+let PICKERS = null;   // the students this teacher may choose from: email -> profile
+async function pickPool() {
+  if (PICKERS) return PICKERS;
+  const me = lowE(T.user.email), out = new Map(), [pq, aq] = await Promise.all([T.db.collection("profiles").get(),
+    (T.role === "owner" ? T.db.collection("approved") : T.db.collection("approved").where("by", "==", me)).get().catch(() => ({docs: []}))]);
+  const ok = new Set(aq.docs.map(d => d.id));
+  if (T.role !== "owner") { try { const cq = await T.db.collection("classes").where("ownerEmail", "==", me).get();
+    for (const c of cq.docs) (await c.ref.collection("members").where("status", "==", "approved").get()).forEach(m => m.data().email && ok.add(lowE(m.data().email))); } catch (e) {} }
+  const A = {}; aq.docs.forEach(d => A[d.id] = d.data());
+  pq.forEach(d => { const x = d.data(), em = lowE(x.email); if (em && ok.has(em)) out.set(em, {...(A[em] || {}), ...x, uid: d.id}); });
+  ok.forEach(em => { if (!out.has(em) && A[em]) out.set(em, {...A[em], email: em}); });   // approved but no profile yet: name and year from the approval
+  return PICKERS = out;
+}
+function drawPick() {
+  const box = $("pk-list"); if (!box) return;
+  box.innerHTML = PICK.size ? [...PICK].map(([em, x]) => `<span class="chip" style="display:inline-flex;gap:6px;align-items:center;margin:3px">${esc(x.name || em)}${x.handle ? ` <small dir="ltr" style="opacity:.7">@${esc(x.handle)}</small>` : ""}<button type="button" data-pkx="${esc(em)}" style="border:0;background:none;cursor:pointer;font-size:15px" aria-label="remove">✕</button></span>`).join("")
+    : `<small style="opacity:.7">${bi("لم يُضف أي طالب بعد.", "No students added yet.")}</small>`;
+  $("pk-n").textContent = PICK.size ? (ar() ? `${PICK.size} طالباً` : `${PICK.size} students`) : "";
+  box.querySelectorAll("[data-pkx]").forEach(b => b.onclick = () => { PICK.delete(b.dataset.pkx); drawPick(); });
+}
+const pkSay = (h, ok) => { const m = $("pk-msg"); m.hidden = !h; m.className = "msg " + (ok ? "ok" : "err"); m.innerHTML = h || ""; };
+async function addOne(raw) {
+  raw = String(raw || "").trim(); if (!raw) return;
+  const mu = raw.match(/[?&]u=([a-z0-9_.]{3,20})/i), em0 = raw.match(/[\w.+-]+@[\w-]+\.[\w.]+/);
+  let em = em0 ? lowE(em0[0]) : "", h = mu ? mu[1].toLowerCase() : raw.replace(/^@/, "").toLowerCase(), x = null;
+  try {
+    if (!em) { if (!/^[a-z0-9_.]{3,20}$/.test(h)) return pkSay(bi("اكتب اسم المستخدم مثل @ali_k، أو البريد، أو امسح باركود صفحة الطالب.", "Type a username like @ali_k or an email, or scan the student's page QR."));
+      const hd = await T.db.collection("handles").doc(h).get(); if (!hd.exists) return pkSay(bi(`لا يوجد مستخدم باسم @${esc(h)}.`, `No user @${esc(h)}.`));
+      const pd = await T.db.collection("profiles").doc(hd.data().uid).get(); x = pd.data() || {}; em = lowE(x.email); }
+    else { const pq = await T.db.collection("profiles").where("email", "==", em).limit(1).get().catch(() => null); x = pq && !pq.empty ? pq.docs[0].data() : {email: em}; }
+    if (!em) return pkSay(bi("لم أجد بريد هذا المستخدم.", "Could not find this user's email."));
+    const pool = await pickPool();
+    if (!pool.has(em)) return pkSay(T.role === "owner" ? bi(`${esc(x.name || em)} ليس طالباً موثّقاً بعد، فلا يستطيع دخول الامتحانات.`, `${esc(x.name || em)} is not an approved student yet.`)
+      : bi(`${esc(x.name || em)} ليس من طلابك (لم تعتمده أنت ولا هو عضو في إحدى شُعبك).`, `${esc(x.name || em)} is not one of your students.`));
+    PICK.set(em, {name: x.name || pool.get(em).name || em, handle: x.handle || ""}); drawPick(); pkSay(bi(`أُضيف ${esc(x.name || em)}.`, `Added ${esc(x.name || em)}.`), true);
+  } catch (e) { pkSay(esc(e.code || String(e))); }
+}
+let pkStop = null;
+function pickPanel(on) {
+  let pn = $("f-pick");
+  if (!on) { if (pn) pn.hidden = true; if (pkStop) { pkStop(); pkStop = null; } return; }
+  if (!pn) {
+    pn = document.createElement("div"); pn.id = "f-pick"; pn.className = "card"; pn.style.cssText = "flex:1 1 100%;margin:4px 0 0;padding:12px;border-color:#2e6db4";
+    const opt = (id, a, e, list) => `<label style="flex:1 1 130px"><span>${bi(a, e)}</span><select id="${id}"><option value="">${bi("الكل", "All")}</option>${list.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select></label>`;
+    pn.innerHTML = `<b>🎯 ${bi("الطلبة الذين يحق لهم دخول هذا الامتحان", "Students allowed into this exam")}</b> <small id="pk-n" style="opacity:.8"></small>
+      <p class="lead" style="margin:4px 0 8px">${bi("اختر المرحلة والشعبة والدراسة ثم «إضافة المطابقين»، أو أضف طالباً باسم المستخدم أو بمسح باركود صفحته. لا يدخل الامتحان إلا من في القائمة.", "Pick year, section and study, then “Add matching”, or add a student by username or by scanning their page QR. Only listed students can enter.")}</p>
+      <div class="row" style="flex-wrap:wrap;align-items:flex-end">
+        ${opt("pk-st", "المرحلة", "Year", [["1", "الأولى"], ["2", "الثانية"], ["3", "الثالثة"], ["4", "الرابعة"], ["5", "الخامسة"]])}
+        ${opt("pk-sec", "الشعبة", "Section", ["أ", "ب", "ج", "د", "هـ", "و"].map(x => [x, x]))}
+        ${opt("pk-sh", "الدراسة", "Study", [["صباحي", "صباحي"], ["مسائي", "مسائي"]])}
+        <button class="btn" type="button" id="pk-add" style="flex:none">➕ ${bi("إضافة المطابقين", "Add matching")}</button></div>
+      <div class="row" style="flex-wrap:wrap;align-items:flex-end;margin-top:6px">
+        <label style="flex:1 1 200px"><span>${bi("اسم المستخدم أو البريد", "Username or email")}</span><input id="pk-u" dir="ltr" placeholder="@username" autocomplete="off"></label>
+        <button class="btn ghost" type="button" id="pk-ua" style="flex:none">${bi("إضافة", "Add")}</button>
+        <button class="btn ghost" type="button" id="pk-cam" style="flex:none">📷 ${bi("مسح باركود الطالب", "Scan student QR")}</button>
+        <span id="pk-pic"></span>
+        <button class="btn ghost" type="button" id="pk-clr" style="flex:none">${bi("مسح القائمة", "Clear list")}</button></div>
+      <video id="pk-vid" hidden playsinline muted style="width:100%;max-width:360px;border-radius:10px;margin-top:8px"></video>
+      <p class="msg" id="pk-msg" hidden></p>
+      <div id="pk-list" style="margin-top:6px"></div>`;
+    $("f-class").closest("label").after(pn);
+    $("pk-st").value = stageNo($("f-stage").value) || "";
+    $("pk-add").onclick = async () => {
+      const b = $("pk-add"); b.disabled = true;
+      try { const pool = await pickPool(), st = $("pk-st").value, sec = $("pk-sec").value, sh = $("pk-sh").value; let n = 0, noShift = 0;
+        pool.forEach((x, em) => {
+          if (st && stageNo(x.stage) !== st) return;
+          if (sec && String(x.section || "").replace(/[\s.]/g, "").replace(/^شعبة/, "").toUpperCase() !== sec.toUpperCase() && !String(x.section || "").includes(sec)) return;
+          const shf = x.shift || (/مسائي/.test(x.section || "") ? "مسائي" : /صباحي/.test(x.section || "") ? "صباحي" : "");
+          if (sh && shf !== sh) { if (!shf) noShift++; return; }
+          if (!PICK.has(em)) { PICK.set(em, {name: x.name || em, handle: x.handle || ""}); n++; } });
+        drawPick();
+        pkSay(n ? bi(`أُضيف ${n} طالباً مطابقاً.`, `${n} matching students added.`) + (noShift ? "<br>" + bi(`${noShift} طالباً لم يحددوا في صفحتهم «صباحي أو مسائي» فلم يُضافوا؛ أضفهم باليوزر.`, `${noShift} students have not set morning/evening on their page, so they were left out; add them by username.`) : "")
+          : bi("لا يوجد طلاب مطابقون. تأكد أن الطلاب أكملوا المرحلة والشعبة والدراسة في صفحتهم.", "No matching students. Check that students filled in year, section and study on their page."), !!n);
+      } catch (e) { pkSay(esc(e.code || String(e))); }
+      b.disabled = false;
+    };
+    $("pk-ua").onclick = () => { addOne($("pk-u").value); $("pk-u").value = ""; };
+    $("pk-u").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("pk-ua").click(); } };
+    $("pk-clr").onclick = () => { PICK.clear(); drawPick(); pkSay(""); };
+    $("pk-pic").appendChild(X.picBtn(t => addOne(t), () => pkSay(bi("لم أجد باركوداً في الصورة.", "No QR found in the picture.")), "btn ghost"));
+    $("pk-cam").onclick = async () => {
+      const v = $("pk-vid");
+      if (pkStop) { pkStop(); pkStop = null; v.hidden = true; $("pk-cam").innerHTML = `📷 ${bi("مسح باركود الطالب", "Scan student QR")}`; return; }
+      try { v.hidden = false; $("pk-cam").innerHTML = `⏹ ${bi("إيقاف الكاميرا", "Stop camera")}`; pkStop = await X.scanner(v, t => addOne(t)); }
+      catch (e) { v.hidden = true; pkSay(bi("تعذّر فتح الكاميرا. استعمل «باركود من صورة».", "Could not open the camera. Use “QR from a picture”.")); $("pk-cam").innerHTML = `📷 ${bi("مسح باركود الطالب", "Scan student QR")}`; }
+    };
+  }
+  pn.hidden = false; drawPick();
 }
 $("f-new").onsubmit = async e => {
   e.preventDefault(); $("f-err").hidden = true;
@@ -641,6 +738,14 @@ $("f-new").onsubmit = async e => {
     const emails = gp ? gp.emails() : [];
     if (!emails.length) { $("f-err").hidden = false; $("f-err").innerHTML = bi("لا يوجد طلاب في المجموعة بعد. أضف الطلاب من قسم «الطلاب» أولاً.", "The group has no students yet. Add them under Students first."); return; }
     Object.assign(cfg, {classId: "", groupId: gp.id, groupName: gp.name, emails, subject: ($("f-subj").value || "").trim().slice(0, 100)});
+  }
+  if (cfg.classId === "@pick") {
+    const emails = [...PICK.keys()];
+    if (!emails.length) { $("f-err").hidden = false; $("f-err").innerHTML = bi("أضف الطلبة المشمولين بالامتحان أولاً (حسب المرحلة والشعبة والدراسة، أو باليوزر والباركود).", "Add the students who sit the exam first (by year, section, study, username or QR)."); $("f-pick").scrollIntoView({behavior: "smooth", block: "center"}); return; }
+    if (emails.length > 300) { $("f-err").hidden = false; $("f-err").innerHTML = bi("الحد الأعلى 300 طالب في الامتحان الواحد.", "At most 300 students per exam."); return; }
+    const f = [["pk-st", v => bi("المرحلة ", "Year ") + ({1: "الأولى", 2: "الثانية", 3: "الثالثة", 4: "الرابعة", 5: "الخامسة"}[v] || v)], ["pk-sec", v => bi("شعبة ", "Section ") + v], ["pk-sh", v => v]]
+      .map(([id, fm]) => $(id) && $(id).value ? fm($(id).value).replace(/<[^>]+>/g, "") : "").filter(Boolean);
+    Object.assign(cfg, {classId: "", groupId: "pick-" + Math.random().toString(36).slice(2, 10), groupName: (f.length ? f.join(" · ") : (ar() ? "طلبة محددون" : "Chosen students")) + ` (${emails.length})`, emails});
   }
   if (T.role !== "owner" && !cfg.classId && !cfg.groupId) {
     $("f-err").hidden = false; $("f-err").textContent = bi("اختر إحدى شعبك أولاً؛ لا يمكن إجراء امتحان عام بصلاحية التدريسي.", "Choose one of your classes; only the developer can create a portal-wide exam."); return;
@@ -668,7 +773,7 @@ $("f-new").onsubmit = async e => {
       // the online channel: students who have internet drop their result code into exams/{sid}/sub/{uid}
       try {
         if (!T.db || !T.user || !navigator.onLine) throw {code: "offline"};
-        await T.db.collection("exams").doc(sid).set({title: cfg.title, type: cfg.type, n: cfg.n, dur: cfg.dur, weight: cfg.weight, status: "hybrid", bank: cfg.bank, classId: cfg.classId || "", owner: T.user.uid, ownerEmail: lowE(T.user.email), created: firebase.firestore.FieldValue.serverTimestamp()});
+        await T.db.collection("exams").doc(sid).set({title: cfg.title, type: cfg.type, n: cfg.n, dur: cfg.dur, weight: cfg.weight, status: "hybrid", bank: cfg.bank, classId: cfg.classId || "", ...(cfg.groupId ? {groupId: cfg.groupId, groupName: cfg.groupName || "", emails: cfg.emails} : {}), owner: T.user.uid, ownerEmail: lowE(T.user.email), created: firebase.firestore.FieldValue.serverTimestamp()});
       } catch (err) { cfg.hybOff = true; alert(ar() ? "لا يوجد إنترنت عندك الآن، لذلك سيعمل هذا الامتحان بالباركود فقط." : "No internet right now, so this exam will use result codes only."); }
     }
     const s = {sid, cfg, created: Date.now(), results: {}};
@@ -836,7 +941,7 @@ const sendResult = async (uid, sid, cfg, r) => {
   if (T.role !== "owner" && sid.startsWith("OFF")) {
     const ref = T.db.collection("exams").doc(sid);
     const existing = await ref.get().catch(() => null);
-    if (!existing || !existing.exists) await ref.set({title:cfg.title,type:cfg.type,n:cfg.n,dur:cfg.dur,weight:cfg.weight,status:"ended",bank:cfg.bank,classId:cfg.classId,owner:T.user.uid,ownerEmail:lowE(T.user.email),created:firebase.firestore.FieldValue.serverTimestamp()});
+    if (!existing || !existing.exists) await ref.set({title:cfg.title,type:cfg.type,n:cfg.n,dur:cfg.dur,weight:cfg.weight,status:"ended",bank:cfg.bank,classId:cfg.classId,...(cfg.groupId?{groupId:cfg.groupId,groupName:cfg.groupName||"",emails:cfg.emails}:{}),owner:T.user.uid,ownerEmail:lowE(T.user.email),created:firebase.firestore.FieldValue.serverTimestamp()});
   }
   const p = T.db.collection("examResults").doc(uid).collection("r").doc(sid).set({sid, from: T.tname || "", title: cfg.title || null, type: cfg.type, weight: cfg.weight, name: r.name || "", score: r.score, total: r.total, mark: r.mark, sP: r.sP ?? null, nP: r.nP ?? null, sT: r.sT ?? null, nT: r.nT ?? null, classId: cfg.classId || "", ...(cfg.groupId ? {groupId: cfg.groupId, groupName: cfg.groupName || "", subject: cfg.subject || "", stage: cfg.stage || ""} : {}), at: firebase.firestore.FieldValue.serverTimestamp()});
   return p;

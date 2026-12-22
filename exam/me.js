@@ -181,16 +181,16 @@
         <p>${esc([p.univ, p.college, p.dept].filter(Boolean).join(" · "))}</p>
         <p>${bi("المرحلة:", "Year:")} <b>${esc(p.stage || "")}</b>${p.sno ? ` · ${bi("الرقم الجامعي:", "No.:")} <b dir="ltr">${esc(p.sno)}</b>` : ""}</p>
         <p style="opacity:.75" dir="ltr">${esc(u.email || "")}</p>`)
-      + card(`<h2 style="margin-top:0">🏫 ${bi("كلاساتي", "My classes")}</h2><div id="me-cls">…</div>
+      + card(`<h2 style="margin-top:0">🏫 ${bi("شُعبي الدراسية", "My class sections")}</h2><div id="me-cls">…</div>
         <div class="row" style="margin-top:8px"><label>${bi("رمز الانضمام من أستاذك", "Join code from your teacher")}<input type="text" id="me-code" dir="ltr" maxlength="8" style="text-transform:uppercase"></label><button class="btn" type="button" id="me-join">${bi("طلب الانضمام", "Ask to join")}</button></div><p class="msg" id="me-cm" hidden></p>`)
-      + card(`<h2 style="margin-top:0">📊 ${bi("كشف درجاتي", "My mark sheet")}</h2><p class="lead" style="margin-top:0">${bi("كل امتحان وكويز موثّق هنا: المادة، المرحلة، الكلاس، النوع، التاريخ والدرجة. يراه أنت وأستاذ الكلاس والمطور فقط.", "Every exam and quiz on record: subject, year, class, type, date and mark. Seen by you, the class teacher and the developer only.")}</p>
+      + card(`<h2 style="margin-top:0">📊 ${bi("كشف درجاتي", "My mark sheet")}</h2><p class="lead" style="margin-top:0">${bi("كل امتحان وكويز موثّق هنا: المقرر، المرحلة، الشعبة، النوع، التاريخ والدرجة. يراه أنت وأستاذ الشعبة والمطوّر فقط.", "Every exam and quiz on record: subject, year, class, type, date and mark. Seen by you, the class teacher and the developer only.")}</p>
         <div id="me-sheet" style="overflow-x:auto">…</div>`)
       + card(`<h2 style="margin-top:0">📬 ${bi("رسائل الدرجات من أساتذتك", "Mark messages from your teachers")}</h2><button class="btn ghost" type="button" id="me-export" disabled>${bi("تصدير درجاتي", "Export my marks")}</button><div id="me-sum"></div><div id="me-msgs">${bi("جارٍ التحميل…", "Loading…")}</div>`)
       + `<p><a class="btn blue" href="/exam/">📷 ${bi("دخول امتحان", "Enter an exam")}</a></p>`;
     showLevel("stu");
     const drawCls = async () => {
       try { const q = await db.collectionGroup("members").where("uid", "==", u.uid).get();
-        if (q.empty) { keep("mhk-cls-html:" + u.uid, ""); $("me-cls").innerHTML = `<p style="opacity:.75;margin:0">${bi("لم تنضم إلى كلاس بعد. اطلب رمز الانضمام من أستاذك.", "No classes yet. Ask your teacher for the join code.")}</p>`; return; }
+        if (q.empty) { keep("mhk-cls-html:" + u.uid, ""); $("me-cls").innerHTML = `<p style="opacity:.75;margin:0">${bi("لم تنضم إلى شعبة دراسية بعد. اطلب رمز الانضمام من أستاذك.", "No classes yet. Ask your teacher for the join code.")}</p>`; return; }
         const rows = await Promise.all(q.docs.map(async d => { const c = await d.ref.parent.parent.get().catch(() => null), x = c && c.exists ? c.data() : {};
           return `<div style="margin:6px 0">${d.data().status === "approved" ? "✅" : "⏳"} <b>${esc(x.name || "")}</b> · ${esc(x.subjectName || "")} · ${esc(x.teacher || "")} ${d.data().status === "approved" ? "" : `<small>${bi("(بانتظار موافقة الأستاذ)", "(waiting for the teacher)")}</small>`}</div>`; }));
         $("me-cls").innerHTML = rows.join(""); keep("mhk-cls-html:" + u.uid, $("me-cls").innerHTML);
@@ -201,12 +201,12 @@
       const code = $("me-code").value.trim().toUpperCase(), m = $("me-cm"); m.hidden = false;
       if (code.length < 4) { m.className = "msg err"; m.innerHTML = bi("اكتب رمز الانضمام.", "Type the join code."); return; }
       try { const q = await db.collection("classes").where("code", "==", code).limit(1).get();
-        if (q.empty) { m.className = "msg err"; m.innerHTML = bi("لا يوجد كلاس بهذا الرمز.", "No class with this code."); return; }
+        if (q.empty) { m.className = "msg err"; m.innerHTML = bi("لا توجد شعبة بهذا الرمز.", "No class section with this code."); return; }
         const memberRef = q.docs[0].ref.collection("members").doc(u.uid);
         const existing = await memberRef.get();
         if (existing.exists) { m.className = "msg ok"; m.innerHTML = bi("أنت مسجل في هذه الشعبة أو طلبك قيد المراجعة.", "You already joined or have a pending request."); return; }
         await memberRef.set({uid: u.uid, email: low(u.email), name: p.name || "", status: "pending", at: firebase.firestore.FieldValue.serverTimestamp()});
-        m.className = "msg ok"; m.innerHTML = bi("✅ أُرسل طلب الانضمام. تدخل الكلاس حين يوافق أستاذك.", "✅ Request sent. You are in once your teacher accepts."); $("me-code").value = ""; drawCls();
+        m.className = "msg ok"; m.innerHTML = bi("✅ أُرسل طلب الانضمام. تدخل الشعبة حين يوافق أستاذك.", "✅ Request sent. You are in once your teacher accepts."); $("me-code").value = ""; drawCls();
       } catch (e) { m.className = "msg err"; m.innerHTML = esc(e.code || String(e)); }
     };
     const CLS_OF = {};
@@ -239,7 +239,7 @@
           const dt = r.at && r.at.toDate ? r.at.toDate() : null;
           return {sub: k.subjectName || "", stage: k.stage || r.stage || p.stage || "", cls: k.name || "", ex: (ar() ? t.ar : t.en) || t.ar || t.en || "", ty: ar() ? ty[0] : ty[1],
             date: dt ? dt.toLocaleDateString(ar() ? "ar-IQ" : "en-GB", {timeZone: "Asia/Baghdad"}) : "", mark: r.mark ?? "", w: r.weight ?? "", sc: `${r.score}/${r.total}`, pct: r.total ? Math.round(r.score / r.total * 100) + "%" : "", from: r.from || ""}; });
-        const H = [["المادة", "Subject"], ["المرحلة", "Year"], ["الكلاس", "Class"], ["الامتحان", "Exam"], ["النوع", "Type"], ["التاريخ", "Date"], ["الدرجة", "Mark"], ["من", "Out of"], ["الإجابات", "Answers"], ["النسبة", "%"], ["الأستاذ", "Teacher"]];
+        const H = [["المقرر", "Course"], ["المرحلة", "Year"], ["الشعبة", "Section"], ["الامتحان", "Exam"], ["النوع", "Type"], ["التاريخ", "Date"], ["الدرجة", "Mark"], ["من", "Out of"], ["الإجابات", "Answers"], ["النسبة", "%"], ["الأستاذ", "Teacher"]];
         const K = ["sub", "stage", "cls", "ex", "ty", "date", "mark", "w", "sc", "pct", "from"];
         $("me-sheet").innerHTML = R.length ? `<table style="width:100%;border-collapse:collapse;font-size:.92em;min-width:720px"><thead><tr>${H.map(h => `<th style="text-align:start;padding:6px;border-bottom:2px solid rgba(127,127,127,.4);white-space:nowrap">${bi(h[0], h[1])}</th>`).join("")}</tr></thead>
           <tbody>${R.map(x => `<tr>${K.map(k => `<td style="padding:6px;border-bottom:1px solid rgba(127,127,127,.2)${k === "mark" ? ";font-weight:700" : ""}">${esc(x[k])}</td>`).join("")}</tr>`).join("")}</tbody></table>
@@ -247,7 +247,7 @@
         if (R.length) $("me-sheetx").onclick = () => X.csv([H.map(h => ar() ? h[0] : h[1]), ...R.map(x => K.map(k => x[k]))], "mark-sheet.csv");
         $("me-msgs").innerHTML = Object.keys(groups).sort((x, y) => (x ? 0 : 1) - (y ? 0 : 1)).map(c => `<div style="margin:14px 0 4px;font-weight:700">${c
           ? `${names[c].grp ? "👥" : "🏫"} ${esc(names[c].name || "")}${names[c].subjectName ? " · " + esc(names[c].subjectName) : ""}${names[c].teacher ? ` <small style="opacity:.7">(${esc(names[c].teacher)})</small>` : ""}`
-          : `📄 ${bi("امتحانات خارج الكلاسات", "Exams outside classes")}`}</div>${groups[c].join("")}`).join("");
+          : `📄 ${bi("امتحانات خارج الشُّعب", "Exams outside class sections")}`}</div>${groups[c].join("")}`).join("");
         keep(KM, JSON.stringify({m: $("me-msgs").innerHTML, s: $("me-sheet").innerHTML.replace(/<p style="margin:10px 0 0"><button[^]*?<\/p>/, ""), u: $("me-sum").innerHTML}));
       })();
       $("me-sum").innerHTML = `<p>${bi(`عدد الامتحانات: <b>${q.size}</b> · معدّل الإجابات الصحيحة: <b>${n ? Math.round(sumPct / n * 100) : 0}%</b>`, `Exams: <b>${q.size}</b> · average correct: <b>${n ? Math.round(sumPct / n * 100) : 0}%</b>`)}</p>`;
@@ -278,7 +278,7 @@
     const mine = await db.collectionGroup("members").where("uid", "==", u.uid).get().catch(() => null);
     const pend = mine ? mine.docs.filter(d => d.data().status === "pending") : [];
     const names = await Promise.all(pend.map(d => d.ref.parent.parent.get().then(c => c.exists ? c.data() : {}).catch(() => ({}))));
-    $("me-body").insertAdjacentHTML("beforeend", card(`<h2 style="margin-top:0">🏫 ${bi("انضمام إلى كلاس أستاذك", "Join your teacher's class")}</h2>
+    $("me-body").insertAdjacentHTML("beforeend", card(`<h2 style="margin-top:0">🏫 ${bi("الانضمام إلى شعبة دراسية", "Join a class section")}</h2>
       <p class="lead" style="margin-top:0">${bi("اكتب رمز الانضمام الذي أعطاك إياه أستاذ المادة. حين يقبلك يصير حسابك <b>طالباً موثّقاً</b> بالعلامة الزرقاء تلقائياً.", "Type the join code from your teacher. Once accepted, your account becomes a <b>verified student</b> with the blue mark.")}</p>
       ${pend.length ? `<p class="msg">${pend.map((d, i) => `⏳ ${esc(names[i].name || "")}${names[i].teacher ? " · " + esc(names[i].teacher) : ""}`).join("<br>")}<br>${bi("بانتظار موافقة الأستاذ.", "Waiting for the teacher.")}</p>` : ""}
       <div class="row"><label>${bi("رمز الانضمام", "Join code")}<input type="text" id="cj-code" dir="ltr" maxlength="8" style="text-transform:uppercase"></label>
@@ -289,7 +289,7 @@
       if (code.length < 4) { m.className = "msg err"; m.innerHTML = bi("اكتب رمز الانضمام.", "Type the join code."); return; }
       if (name.split(" ").length < 3) { m.className = "msg err"; m.innerHTML = bi("اكتب اسمك الثلاثي على الأقل.", "Write your full name."); return; }
       try { const q = await db.collection("classes").where("code", "==", code).limit(1).get();
-        if (q.empty) { m.className = "msg err"; m.innerHTML = bi("لا يوجد كلاس بهذا الرمز.", "No class with this code."); return; }
+        if (q.empty) { m.className = "msg err"; m.innerHTML = bi("لا توجد شعبة بهذا الرمز.", "No class section with this code."); return; }
         await q.docs[0].ref.collection("members").doc(u.uid).set({uid: u.uid, email: em, name, status: "pending", at: firebase.firestore.FieldValue.serverTimestamp()});
         m.className = "msg ok"; m.innerHTML = bi("✅ أُرسل طلب الانضمام. حين يقبلك الأستاذ يصير حسابك طالباً موثّقاً.", "✅ Sent. Once the teacher accepts, you are a verified student.");
       } catch (e) { m.className = "msg err"; m.innerHTML = esc(e.code || String(e)); }

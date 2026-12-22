@@ -173,7 +173,7 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
       const seen = ls.get("exam-seen-msgs", {});
       SRC.mark = (await Promise.all(q.docs.filter(d => !seen[d.id]).map(async d => { const r = d.data(), t = r.title || {}; const nm = (en() ? t.en : t.ar) || t.ar || t.en || "", cn = await clsName(r.classId), gn = !cn && r.groupName || "";
         return {key: "m:" + d.id, nw: true, at: t0(r.at), em: "📝",
-          title: en() ? `${r.from || "Your teacher"} sent your mark${cn || gn ? " in " + (cn || gn) : ""}` : `أرسل لك ${r.from ? "الأستاذ " + r.from : "أستاذك"} درجتك${cn ? " في كلاس " + cn : gn ? " في مجموعة " + gn : ""}`,
+          title: en() ? `${r.from || "Your teacher"} sent your mark${cn || gn ? " in " + (cn || gn) : ""}` : `أرسل لك ${r.from ? "الأستاذ " + r.from : "أستاذك"} درجتك${cn ? " في شعبة " + cn : gn ? " في مجموعة " + gn : ""}`,
           body: `${r.subject ? r.subject + " · " : ""}${nm ? nm + " · " : ""}${r.mark ?? "—"} / ${r.weight ?? "—"}`, url: "/account.html#me-msgs"}; })));
       merge("mark"); }, () => {}));
     // a new class opened by a teacher: every verified student hears of it (last 14 days) and may ask to join
@@ -183,7 +183,7 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
         if (seen[d.id] || low(c.ownerEmail) === em || t0(c.at) < since) return null;
         const m = await db.collection("classes").doc(d.id).collection("members").doc(eu.uid).get().catch(() => null); if (m && m.exists) return null;
         return {key: "f:" + d.id, nw: true, at: t0(c.at), em: "📢", cf: d.id, c,
-          title: en() ? `${c.teacher} opened a new class: ${c.name}` : `أنشأ الأستاذ ${c.teacher} كلاساً جديداً: ${c.name}`,
+          title: en() ? `${c.teacher} opened a new class: ${c.name}` : `أنشأ الأستاذ ${c.teacher} شعبة دراسية جديدة: ${c.name}`,
           body: (c.subjectName ? (en() ? "Subject: " : "المادة: ") + c.subjectName + " · " : "") + (en() ? "Ask to join; the teacher accepts." : "اطلب الانضمام، والأستاذ يوافق."),
           url: "/account.html", acts: [["cjoin", d.id, en() ? "Ask to join" : "طلب الانضمام"], ["chide", d.id, en() ? "Hide" : "إخفاء"]]}; }))).filter(Boolean);
       merge("feed"); }, () => {}));
@@ -194,7 +194,7 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
       cs.docs.forEach(c => un.push(c.ref.collection("members").where("status", "==", "pending").onSnapshot(q => {
         per[c.id] = q.docs.map(m => { const x = m.data();
           return {key: "p:" + c.id + ":" + m.id, nw: true, at: t0(x.at), em: "🙋", cm: [c.id, m.id], x,
-            title: en() ? `${x.name} asks to join ${c.data().name}` : `${x.name} يطلب الانضمام إلى كلاس ${c.data().name}`, body: x.email || "", url: "/exam/teacher.html",
+            title: en() ? `${x.name} asks to join ${c.data().name}` : `${x.name} يطلب الانضمام إلى شعبة ${c.data().name}`, body: x.email || "", url: "/exam/teacher.html",
             acts: [["cok", c.id + "|" + m.id, en() ? "Accept" : "قبول"], ["cno", c.id + "|" + m.id, en() ? "Refuse" : "رفض"]]}; });
         SRC.creq = [].concat(...Object.values(per)); merge("creq"); }, () => {})));
     } catch (e) {} })();

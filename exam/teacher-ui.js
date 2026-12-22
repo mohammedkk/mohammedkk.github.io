@@ -27,7 +27,7 @@
     const lab = id => $(id) ? $(id).closest("label") : null;
     const steps = [
       {t: ["لمن الامتحان؟", "Who is it for?"], h: ["👥 لمن هذا الامتحان؟", "👥 Who is this exam for?"],
-        note: EMBED ? ["الامتحان لأعضاء هذه المجموعة. وتستطيع اختيار إحدى شُعبك بدلاً منها.", "The exam is for this group's members. You may choose one of your classes instead."] : ["اختر «كل الطلاب الموثّقين»، أو شُعبة معيّنة (كلاس) فلا يدخله إلا أعضاؤها. الشُّعب تُنشأ من «موادي وشُعبي».", "Choose all approved students, or one class so only its members can sit it. Classes are made under My subjects and classes."],
+        note: EMBED ? ["الامتحان لأعضاء هذه المجموعة. وتستطيع اختيار إحدى شُعبك بدلاً منها.", "The exam is for this group's members. You may choose one of your classes instead."] : ["اختر «كل الطلاب الموثّقين»، أو شعبة دراسية معيّنة فلا يدخله إلا أعضاؤها، أو «طلبة محددون» حسب المرحلة والشعبة والدراسة (صباحي/مسائي) أو باليوزر والباركود. الشُّعب تُنشأ من «المقررات الدراسية وشُعبي».", "Choose all approved students, or one class so only its members can sit it. Classes are made under My subjects and classes."],
         nodes: [lab("f-class"), lab("f-subj"), lab("f-stage")]},
       {t: ["البنك والتجارب", "Bank and experiments"], h: ["🗂️ بنك الأسئلة والتجارب", "🗂️ Question bank and experiments"], nodes: [lab("f-bank"), card($("f-exps"))]},
       {t: ["السؤال العملي", "Practical question"], h: ["🧪 السؤال العملي الأول", "🧪 The first practical question"], nodes: [card($("p-on"))]},
@@ -92,7 +92,7 @@
       ["new", ["📝 امتحان جديد", "📝 New exam"], [C.new]],
       ["past", ["📚 الامتحانات السابقة", "📚 Past exams"], [C.past]],
       ["banks", ["🗂️ بنوك الأسئلة", "🗂️ Question banks"], [C.banks, C.bed]],
-      ["mine", ["🏫 موادي وشُعبي", "🏫 Subjects and classes"], [C.mine]],
+      ["mine", ["🏫 المقررات الدراسية والشُّعب", "🏫 Courses and sections"], [C.mine]],
       ["qr", ["📷 باركود التسجيل", "📷 Sign-up QR"], [C.qr]]
     ].filter(t => !EMBED || /^(new|past|banks)$/.test(t[0])).concat(owner || EMBED ? [] : [["req", ["🎓 طلبات الطلاب", "🎓 Student requests"], [C.inbox]]]);
     const all = Object.values(C).filter(Boolean);
@@ -110,7 +110,7 @@
     let first = (location.hash.match(/tab=(\w+)/) || [])[1] || (/requests/.test(location.hash) && "req") || (() => { try { return sessionStorage.getItem("exam-tab" + (ADMIN ? "-a" : "")); } catch (e) { return null; } })();
     show(first || tabs[0][0]);
     // headings that still say "classes" in the old way
-    const h = C.mine && C.mine.querySelector("h2"); if (h) h.innerHTML = `🏫 ${bi("موادي وشُعبي الدراسية", "My subjects and classes")}`;
+    const h = C.mine && C.mine.querySelector("h2"); if (h) h.innerHTML = `🏫 ${bi("المقررات الدراسية والشُّعب", "Courses and class sections")}`;
     if (ADMIN) { const t1 = document.querySelector("h1"); if (t1) t1.innerHTML = `🛡️ ${bi("لوحة المطور", "Developer dashboard")}`; }
   }
 

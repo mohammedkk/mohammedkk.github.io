@@ -104,7 +104,7 @@
     const p = {email: low(u.email), name: String(name).slice(0, 80), handle: handle || "", bio: (old && old.bio) || "", role, joined: old && old.joined ? old.joined : joined, lastSeen: FV.serverTimestamp()};
     // academic details: kept from before, else taken from the approval record (student) or the teacher record
     let src = null; if (role === "stu" || role === "tch") { const r = await db.collection(role === "tch" ? "teachers" : "approved").doc(low(u.email)).get().catch(() => null); src = r && r.exists ? r.data() : null; }
-    const MAP = {univ: ["univ", "inst", "institution"], college: ["college"], dept: ["dept"], spec: ["spec"], stage: ["stage"], section: ["section"], sno: ["sno"], title: ["title"]};
+    const MAP = {univ: ["univ", "inst", "institution"], college: ["college"], dept: ["dept"], spec: ["spec"], stage: ["stage"], section: ["section"], shift: ["shift"], sno: ["sno"], title: ["title"]};
     Object.keys(MAP).forEach(k => { const v = (old && old[k]) || (src && MAP[k].map(x => src[x]).find(Boolean)) || ""; if (v) p[k] = String(v).slice(0, 100); });
     try { const sd = su && await firebase.firestore().collection("users").doc(su.uid).get(); const m = (sd && sd.data() || {}).usageMin || 0, SN = window.SiteNav;
       p.hrs = Math.floor(m / 60); p.lv = SN && (role === "stu" || role === "tch") ? SN.level(role, m).n : 0; p._min = m; } catch (e) {}
@@ -122,7 +122,7 @@
   }
 
   // ---------- academic details, completeness, strength and visits ----------
-  const acad = p => [p.title, p.univ, p.college, p.dept, p.spec, p.stage && (bi("المرحلة ", "Year ") + p.stage), p.section && (bi("شعبة ", "Group ") + p.section)].filter(Boolean).join(" · ").replace(/<[^>]+>/g, "");
+  const acad = p => [p.title, p.univ, p.college, p.dept, p.spec, p.stage && (bi("المرحلة ", "Year ") + p.stage), p.section && (bi("شعبة ", "Group ") + p.section), p.shift && (bi("الدراسة ", "Study ") + p.shift)].filter(Boolean).join(" · ").replace(/<[^>]+>/g, "");
   const autoH = em => low(em).split("@")[0].replace(/[^a-z0-9_.]/g, "").slice(0, 16).padEnd(3, "0");
   let PHONE_OK = null;
   function missing(p) {
@@ -131,7 +131,7 @@
     need(p.handle && p.handle !== autoH(p.email) && !new RegExp("^" + autoH(p.email).slice(0, 15).replace(/\./g, "\\.") + "\\d{4}$").test(p.handle), "اسم المستخدم (يوزر) من اختيارك", "A username of your choice");
     need(p.univ, p.role === "tch" ? "الجامعة أو المؤسسة" : "الجامعة", "University");
     need(p.dept, "القسم", "Department"); need(p.spec, "التخصص", "Specialisation");
-    if (p.role === "stu") { need(p.stage, "المرحلة", "Year"); need(p.section, "الشعبة", "Group"); }
+    if (p.role === "stu") { need(p.stage, "المرحلة", "Year"); need(p.section, "الشعبة", "Group"); need(p.shift, "الدراسة (صباحي/مسائي)", "Study (morning/evening)"); }
     if (p.role === "tch") need(p.title, "اللقب العلمي", "Academic title");
     if (PHONE_OK === false) m.push(["رقم الهاتف (توثيق)", "Phone number (verify)"]);
     return m;
@@ -302,7 +302,7 @@
       <p class="msg" id="pf-idm" hidden></p>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:6px">
         ${[["univ", p.role === "tch" ? "الجامعة أو المؤسسة" : "الجامعة", "University"], ["college", "الكلية", "College"], ["dept", "القسم", "Department"], ["spec", "التخصص", "Specialisation"]]
-          .concat(p.role === "tch" ? [["title", "اللقب العلمي", "Academic title"]] : [["stage", "المرحلة", "Year"], ["section", "الشعبة", "Group"], ["sno", "الرقم الجامعي", "Student number"]])
+          .concat(p.role === "tch" ? [["title", "اللقب العلمي", "Academic title"]] : [["stage", "المرحلة", "Year"], ["section", "الشعبة", "Group"], ["shift", "الدراسة (صباحي / مسائي)", "Study (morning / evening)"], ["sno", "الرقم الجامعي", "Student number"]])
           .map(([k, a, e]) => pickField(k, a, e, p[k] || "")).join("")}</div>
       <label style="margin-top:10px">${bi("النبذة (بايو)", "Bio")}<textarea id="pf-bio" rows="3" maxlength="300">${esc(p.bio || "")}</textarea></label>
       <div id="pf-phone"></div>
