@@ -794,7 +794,7 @@ function drawRoster() {
   if (R.wait) { box.innerHTML = `⏳ ${bi("جارٍ تحميل الطلاب…", "Loading students…")}`; return; }
   if (R.err) { box.innerHTML = `<p class="msg err" style="margin:0">${bi("تعذّر تحميل الطلاب: ", "Could not load the students: ")}${esc(R.err)}</p>`; return; }
   const chips = (k, t, vals) => `<div class="rs-f"><b>${t}</b>${vals.map(([v, l, n]) => `<button type="button" data-f="${k}" data-v="${esc(v)}" aria-pressed="${R[k].has(v)}"${n || R[k].has(v) ? "" : " disabled"}>${esc(l)} <small>${n}</small></button>`).join("")}</div>`;
-  const miss = cnt(x => canSit(x) && (!stageNo(x.stage) || !secOf(x) || !shiftOf(x)));
+  const miss = cnt(x => canSit(x) && (!x.stage || (!secOf(x) && !/بدون/.test(x.section || "")) || !shiftOf(x)));
   box.innerHTML = `<b>🎯 ${bi("الطلبة المشمولون بالامتحان", "Students in this exam")}</b> <span class="rbadge" id="rs-n" style="display:inline-block;padding:1px 10px;border-radius:999px;color:#fff;background:#1f7a5a"></span>
     <p class="lead" style="margin:4px 0 8px">${pick ? bi("اضغط المرحلة والشعبة والدراسة فيُحدَّد المطابقون تلقائياً، ثم أضف طالباً أو احذفه من القائمة. لا يدخل الامتحان إلا من عليه علامة ✔.", "Press the year, section and study to tick the matching students, then tick or untick anyone. Only ticked students can enter.")
       : bi("الكل محدَّد. اختر شعبة أو دراسة ليُمتحن طلابها فقط، أو أزل العلامة عن أي طالب، أو اضغط «إلغاء التحديد» ثم اختر طالباً واحداً.", "Everyone is ticked. Press a section or study to keep only those, untick anyone, or clear all and tick one student.")}</p>

@@ -72,12 +72,55 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
       }
       const created = su.metadata && su.metadata.creationTime ? new Date(su.metadata.creationTime) : new Date();
       const p = {email: em, name, handle, bio: "", role, joined: created, lastSeen: FV.serverTimestamp()};
-      const MAP = {univ: ["univ", "inst", "institution"], college: ["college"], dept: ["dept"], spec: ["spec"], stage: ["stage"], section: ["section"], sno: ["sno"], title: ["title"]};
+      const MAP = {univ: ["univ", "inst", "institution"], college: ["college"], dept: ["dept"], spec: ["spec"], stage: ["stage"], section: ["section"], shift: ["shift"], sno: ["sno"], title: ["title"]};
       Object.keys(MAP).forEach(k => { const v = rec && MAP[k].map(x => rec[x]).find(Boolean); if (v) p[k] = String(v).slice(0, 100); });
       const ref = db.collection("profiles").doc(eu.uid);
       // only if it still does not exist (another tab may have made it meanwhile)
       await db.runTransaction(async tx => { const d = await tx.get(ref); if (!d.exists) tx.set(ref, p); });
     } catch (e) { console.warn("profile", e && e.code || e); }
+  }
+
+  /* ---------- an approved student's year, section and study (morning / evening) ----------
+     Teachers choose who sits an exam by these three. A student whose page lacks any of them is asked once a day, on any page
+     but an exam, a simulator or the sign-in, until they are filled in. Saved on the profile (profiles/{uid}). */
+  let asked = false;
+  async function askDetails(db, eu, em) {
+    const K = "mhk-det:" + em, was = ls.get(K, 0);
+    if (asked || was === "ok" || Date.now() - was < 20 * 3600e3 || !navigator.onLine || /^\/(exam\/(index\.html)?$|login|vlab\/|sim\/|quiz)/.test(location.pathname)) return; asked = true;
+    const ref = db.collection("profiles").doc(eu.uid); let p, a;
+    try { p = await ref.get({source: "server"}); a = await db.collection("approved").doc(em).get(); } catch (e) { return; }
+    const old = p.exists ? p.data() : {}, rec = a.exists ? a.data() : {}, raw = k => String(old[k] || rec[k] || "").trim(), sc = raw("section");
+    const F = {stage: [["المرحلة", "Year"], [["الأولى", "1st"], ["الثانية", "2nd"], ["الثالثة", "3rd"], ["الرابعة", "4th"], ["الخامسة", "5th"], ["ماجستير", "MSc"], ["دكتوراه", "PhD"]]],
+      section: [["الشعبة", "Section"], [["أ", "A"], ["ب", "B"], ["ج", "C"], ["د", "D"], ["هـ", "E"], ["و", "F"], ["بدون شعبة", "No sections"]]],
+      shift: [["الدراسة", "Study"], [["صباحي", "Morning"], ["مسائي", "Evening"]]]};
+    const letter = sc.replace(/صباحي|مسائي|الشعبة|^شعبة|section|[\s.()\-_–·]/gi, "").toUpperCase();
+    const V = {stage: raw("stage"), section: sc === "بدون شعبة" ? sc : ({A: "أ", B: "ب", C: "ج", D: "د", E: "هـ", F: "و", "ا": "أ", "ه": "هـ"})[letter] || letter, shift: raw("shift") || (sc.match(/صباحي|مسائي/) || [""])[0]};
+    Object.keys(F).forEach(k => { if (!F[k][1].some(x => x[0] === V[k])) V[k] = ""; });
+    const save = () => p.exists ? ref.update(V) : ref.get().then(d => d.exists ? ref.update(V) : ref.set({email: em, name: String(rec.name || eu.displayName || em.split("@")[0]).slice(0, 80), handle: "", bio: "", role: "stu", joined: new Date(), lastSeen: firebase.firestore.FieldValue.serverTimestamp(), ...V}));
+    const full = () => V.stage && V.section && V.shift;
+    if (full()) { if (["stage", "section", "shift"].every(k => old[k] === V[k])) ls.set(K, "ok"); else save().then(() => ls.set(K, "ok")).catch(() => {}); return; }   // known from the approval: no need to ask
+    if (document.querySelector(".mhk-ov") || document.fullscreenElement) { asked = false; return; }
+    const css = document.createElement("style"); css.textContent = `#mhk-dt{position:fixed;inset:0;z-index:99980;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(6,19,28,.62)}
+#mhk-dt form{width:min(520px,100%);max-height:92vh;overflow:auto;box-sizing:border-box;background:#fff;color:#14202b;border-radius:18px;padding:20px;box-shadow:0 18px 60px rgba(0,0,0,.4);line-height:1.6}
+html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{margin:0 0 6px;font-size:21px;border:0;padding:0}#mhk-dt p{margin:0 0 12px;font-size:15px}
+#mhk-dt fieldset{border:0;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:8px}#mhk-dt legend{font-weight:700;padding:0;margin-bottom:6px}
+#mhk-dt button{font:inherit;min-height:44px;padding:6px 16px;border-radius:999px;border:1.5px solid rgba(127,127,127,.5);background:transparent;color:inherit;cursor:pointer}#mhk-dt [aria-pressed=true]{background:#2e6db4;border-color:#2e6db4;color:#fff;font-weight:700}
+#mhk-dt .f{display:flex;gap:10px;margin-top:6px}#mhk-dt [type=submit]{flex:1;background:#b9541f;border-color:#b9541f;color:#fff;font-weight:700}#mhk-dt [disabled]{opacity:.45;cursor:not-allowed}#mhk-dt .e{color:#c62828;min-height:1.4em;margin:6px 0 0}`;
+    document.head.appendChild(css);
+    const box = document.createElement("div"); box.id = "mhk-dt";
+    box.innerHTML = `<form role="dialog" aria-modal="true" aria-labelledby="mhk-dt-h"><h2 id="mhk-dt-h">🎓 ${bi("أكمل بياناتك الدراسية", "Complete your study details")}</h2>
+      <p>${bi("يعتمد الأستاذ على هذه البيانات ليحدد من يدخل الامتحان. تستطيع تعديلها لاحقاً من «صفحتي».", "Your teacher uses these to choose who sits an exam. You can change them later on My page.")}</p>
+      ${Object.keys(F).map(k => `<fieldset><legend>${bi(...F[k][0])}</legend>${F[k][1].map(([x, y]) => `<button type="button" data-k="${k}" data-v="${x}" aria-pressed="${V[k] === x}">${bi(x, y)}</button>`).join("")}</fieldset>`).join("")}
+      <div class="f"><button type="submit" disabled>${bi("حفظ البيانات", "Save")}</button><button type="button" data-later>${bi("لاحقاً", "Later")}</button></div><p class="e" role="alert"></p></form>`;
+    const back = document.activeElement, close = () => { removeEventListener("keydown", key); box.remove(); css.remove(); if (back && back.focus) back.focus(); }, later = () => { ls.set(K, Date.now()); close(); }, ok = box.querySelector("[type=submit]");
+    const key = e => { if (e.key === "Escape") return later(); if (e.key !== "Tab") return;
+      const B = [...box.querySelectorAll("button:not([disabled])")], i = B.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === B.length - 1 || i < 0) { e.preventDefault(); B[e.shiftKey ? B.length - 1 : 0].focus(); } };
+    box.onclick = e => { const b = e.target.closest("button"); if (!b) return; if ("later" in b.dataset) return later(); const k = b.dataset.k; if (!k) return;
+      V[k] = b.dataset.v; box.querySelectorAll(`[data-k=${k}]`).forEach(x => x.setAttribute("aria-pressed", x === b)); ok.disabled = !full(); };
+    box.firstElementChild.onsubmit = async e => { e.preventDefault(); if (!full()) return; ok.disabled = true;
+      try { await save(); ls.set(K, "ok"); close(); if (ON_ME) location.reload(); }
+      catch (x) { ok.disabled = false; box.querySelector(".e").textContent = (en() ? "Not saved: " : "لم تُحفظ البيانات: ") + (x.code || x); } };
+    document.body.appendChild(box); addEventListener("keydown", key); box.querySelector("[data-k]").focus();
   }
 
   /* ---------- who I am: label and photo ---------- */
@@ -239,6 +282,7 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
       // the profile card (read by everyone, and by the developer's lists) follows the real role at once
       if (role !== "ban") { try { localStorage.setItem("mhk-role:" + em, role); } catch (e) {}
         if (role !== "own") roleCard(db, em, role, true);
+        if (role === "stu") askDetails(db, eu, em);
         db.collection("profiles").doc(eu.uid).get().then(p => { if (p.exists && p.data().role !== role) return p.ref.update({role}); }).catch(() => {}); }
       const pend = ls.get(KN, []).concat(add.map(a => Object.assign(a, {nw: true, at: Date.now()}))).slice(-10); ls.set(KN, pend);
       SRC.rank = pend; merge("rank");
