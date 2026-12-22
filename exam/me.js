@@ -8,7 +8,10 @@
   const ar = () => document.documentElement.dataset.lang !== "en";
   const STAGES = [["الأولى", "1st"], ["الثانية", "2nd"], ["الثالثة", "3rd"], ["الرابعة", "4th"], ["الخامسة", "5th"], ["ماجستير", "MSc"], ["دكتوراه", "PhD"]];
   const SR = [["name", "الاسم الرباعي", "Full name", "text", 1], ["univ", "الجامعة", "University", "text", 1], ["college", "الكلية", "College", "text", 1],
-    ["dept", "القسم", "Department", "text", 1], ["spec", "التخصص / الفرع", "Specialisation / branch", "text", 1], ["stage", "المرحلة", "Year", "sel", 1], ["sno", "الرقم الجامعي (إن وُجد)", "Student number (if any)", "text", 0], ["phone", "رقم الهاتف (اختياري)", "Phone (optional)", "tel", 0]];
+    ["dept", "القسم", "Department", "text", 1], ["spec", "التخصص / الفرع", "Specialisation / branch", "text", 1], ["stage", "المرحلة", "Year", "sel", 1], ["section", "الشعبة", "Section", "sel", 1], ["shift", "الدراسة", "Study", "sel", 1], ["sno", "الرقم الجامعي (إن وُجد)", "Student number (if any)", "text", 0], ["phone", "رقم الهاتف (اختياري)", "Phone (optional)", "tel", 0]];
+  // the choices of each list field of the student request
+  const SECTIONS = [["أ", "A"], ["ب", "B"], ["ج", "C"], ["د", "D"], ["هـ", "E"], ["و", "F"], ["بدون شعبة", "No sections"]], SHIFTS = [["صباحي", "Morning"], ["مسائي", "Evening"]];
+  const OPTS = {stage: STAGES, section: SECTIONS, shift: SHIFTS};
   const card = h => `<div class="card">${h}</div>`;
   const fmt = ts => { try { return new Intl.DateTimeFormat(document.documentElement.dataset.lang === "en" ? "en-GB" : "ar-IQ", {dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Baghdad"}).format(ts.toDate ? ts.toDate() : new Date(ts)); } catch (e) { return ""; } };
 
@@ -61,11 +64,13 @@
     $("me-qrjoin").innerHTML = card(`<h2 style="margin-top:0">🎓 ${bi("التسجيل طالباً موثّقاً", "Sign up as an approved student")}</h2>
       <p class="lead">${bi("باركود", "QR")}: <b>${esc(x.label || "")}</b>${x.byName ? ` · ${bi("من", "from")} ${esc(x.byName)}` : ""}</p>
       <form id="jf"><div class="row" style="flex-wrap:wrap">${F.map(([k, a, e, r]) => `<label style="flex:1 1 220px"><span>${bi(a, e)}${r ? " *" : ""}</span><input data-k="${k}" value="${v(k)}"${r ? " required" : ""} maxlength="120"></label>`).join("")}
-      <label style="flex:1 1 160px"><span>${bi("المرحلة *", "Year *")}</span><select data-k="stage">${STAGES.map(([a, e]) => `<option value="${esc(a)}"${(x.stage || old.stage) === a ? " selected" : ""}>${bi(a, e)}</option>`).join("")}</select></label></div>
+      <label style="flex:1 1 160px"><span>${bi("المرحلة *", "Year *")}</span><select data-k="stage">${STAGES.map(([a, e]) => `<option value="${esc(a)}"${(x.stage || old.stage) === a ? " selected" : ""}>${bi(a, e)}</option>`).join("")}</select></label>
+      <label style="flex:1 1 140px"><span>${bi("الشعبة *", "Section *")}</span><select data-k="section" required><option value="">${bi("— اختر —", "— choose —")}</option>${SECTIONS.map(([a, e]) => `<option value="${esc(a)}"${(x.section || old.section) === a ? " selected" : ""}>${bi(a, e)}</option>`).join("")}</select></label>
+      <label style="flex:1 1 140px"><span>${bi("الدراسة *", "Study *")}</span><select data-k="shift" required><option value="">${bi("— اختر —", "— choose —")}</option>${SHIFTS.map(([a, e]) => `<option value="${esc(a)}"${(x.shift || old.shift) === a ? " selected" : ""}>${bi(a, e)}</option>`).join("")}</select></label></div>
       <button class="btn" type="submit">✅ ${bi("تسجيلي طالباً الآن", "Make me a student now")}</button> <button class="btn ghost" type="button" id="jf-x">${bi("إلغاء", "Cancel")}</button><p class="msg" id="jf-m" hidden></p></form>`);
     $("jf-x").onclick = () => { pend.set(""); scanBox(); };
     $("jf").onsubmit = async e => { e.preventDefault();
-      const o = {by: x.by, code: c, via: "qr", at: firebase.firestore.FieldValue.serverTimestamp()};
+      const o = {by: x.by, code: c, via: "qr", at: firebase.firestore.FieldValue.serverTimestamp(), ay: X.acadYear()};
       $("jf").querySelectorAll("[data-k]").forEach(i => o[i.dataset.k] = i.value.trim().slice(0, 120));
       const m = $("jf-m"); m.hidden = false; m.className = "msg"; m.innerHTML = "…";
       try { const b = db.batch(); b.set(db.collection("approved").doc(JOIN.em), o); b.update(db.collection("joinCodes").doc(c), {used: firebase.firestore.FieldValue.increment(1)}); await b.commit(); X.roleCard(db, JOIN.em, "stu");
@@ -237,7 +242,7 @@
         // the sheet: one row per exam, oldest first, like the teacher's grade sheet
         const R = [...q.docs].reverse().map(d => { const r = d.data(), c = CLS_OF[d.id] || r.classId || (r.groupId ? "g:" + r.groupId : ""), k = names[c] || (r.groupId ? {name: r.groupName, subjectName: r.subject} : {}), ty = X.typeName(r.type), t = r.title || {};
           const dt = r.at && r.at.toDate ? r.at.toDate() : null;
-          return {sub: k.subjectName || "", stage: k.stage || r.stage || p.stage || "", cls: k.name || "", ex: (ar() ? t.ar : t.en) || t.ar || t.en || "", ty: ar() ? ty[0] : ty[1],
+          return {sub: r.subject || k.subjectName || "", stage: k.stage || r.stage || p.stage || "", cls: k.name || "", ex: (ar() ? t.ar : t.en) || t.ar || t.en || "", ty: ar() ? ty[0] : ty[1],
             date: dt ? dt.toLocaleDateString(ar() ? "ar-IQ" : "en-GB", {timeZone: "Asia/Baghdad"}) : "", mark: r.mark ?? "", w: r.weight ?? "", sc: `${r.score}/${r.total}`, pct: r.total ? Math.round(r.score / r.total * 100) + "%" : "", from: r.from || ""}; });
         const H = [["المقرر", "Course"], ["المرحلة", "Year"], ["الشعبة", "Section"], ["الامتحان", "Exam"], ["النوع", "Type"], ["التاريخ", "Date"], ["الدرجة", "Mark"], ["من", "Out of"], ["الإجابات", "Answers"], ["النسبة", "%"], ["الأستاذ", "Teacher"]];
         const K = ["sub", "stage", "cls", "ex", "ty", "date", "mark", "w", "sc", "pct", "from"];
@@ -302,7 +307,7 @@
     return `<form id="sr-f" style="margin-top:12px" data-to="${esc((old && old.to) || "owner")}"><h3>${bi("طلب توثيق طالب", "Student status request")}</h3>
       <label style="display:block;margin-bottom:8px"><span>${bi("أرسل الطلب إلى *", "Send the request to *")}</span><select data-k="to" id="sr-to"><option value="owner">${bi("مطور البرنامج", "The app developer")}</option></select></label>
       <div class="row" style="flex-wrap:wrap">${SR.map(([k, a, e, t, req]) => `<label style="min-width:220px;flex:1 1 220px"><span>${bi(a, e)}${req ? " *" : ""}</span>${
-      t === "sel" ? `<select data-k="${k}">${STAGES.map(([x, y]) => `<option value="${esc(x)}"${old && old[k] === x ? " selected" : ""}>${bi(x, y)}</option>`).join("")}</select>`
+      t === "sel" ? `<select data-k="${k}"${req ? " required" : ""}>${k === "stage" ? "" : `<option value="">${bi("— اختر —", "— choose —")}</option>`}${OPTS[k].map(([x, y]) => `<option value="${esc(x)}"${old && old[k] === x ? " selected" : ""}>${bi(x, y)}</option>`).join("")}</select>`
       : `<input type="${t}" data-k="${k}" value="${esc((old && old[k]) || "")}"${req ? " required" : ""}${t === "tel" ? ' dir="ltr"' : ""}>`}</label>`).join("")}</div>
       <button class="btn" type="submit">${bi(old ? "تحديث الطلب" : "إرسال الطلب", old ? "Update request" : "Send request")}</button><p class="msg" id="sr-m" hidden></p></form>`;
   }
@@ -312,7 +317,7 @@
       s.insertAdjacentHTML("beforeend", T.map(t => `<option value="${esc(t.em)}">${esc([t.title, t.name].filter(Boolean).join(" "))} · ${esc([t.examSubj, t.inst].filter(Boolean).join(" · "))}</option>`).join(""));
       const old = f.dataset.to; if (old) s.value = old; });
     f.onsubmit = async e => { e.preventDefault();
-      const o = {email: em, status: "pending", at: firebase.firestore.FieldValue.serverTimestamp()};
+      const o = {email: em, status: "pending", at: firebase.firestore.FieldValue.serverTimestamp(), ay: X.acadYear()};   // ay: the academic year he registers in
       f.querySelectorAll("[data-k]").forEach(i => o[i.dataset.k] = i.value.trim().slice(0, 120));
       if (o.to === "owner") o.to = "";   // empty = the owner
       const m = $("sr-m"); m.hidden = false;

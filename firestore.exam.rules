@@ -62,7 +62,7 @@ service cloud.firestore {
     match /studentRequests/{em} {
       allow read: if owner() || (verified() && email() == em) || (teacher() && resource.data.to == email());
       allow create, update: if (verified() && email() == em && request.resource.data.status == 'pending'
-          && request.resource.data.email == em && request.resource.data.size() <= 13
+          && request.resource.data.email == em && request.resource.data.size() <= 16
           && (request.resource.data.to == '' || exists(/databases/$(database)/documents/teacherDir/$(request.resource.data.to))))
         || owner()
         || (teacher() && resource.data.to == email() && request.resource.data.to == email()
@@ -105,7 +105,7 @@ service cloud.firestore {
       // self sign-up with a live QR code, taking one of its places in the same write
       allow create: if verified() && email() == em && request.resource.data.via == 'qr'
         && request.resource.data.code is string && request.resource.data.code.size() == 10
-        && request.resource.data.keys().hasOnly(['name', 'univ', 'college', 'dept', 'spec', 'stage', 'sno', 'phone', 'by', 'code', 'via', 'at'])
+        && request.resource.data.keys().hasOnly(['name', 'univ', 'college', 'dept', 'spec', 'stage', 'section', 'shift', 'ay', 'sno', 'phone', 'by', 'code', 'via', 'at'])
         && request.resource.data.name is string && request.resource.data.name.size() > 1 && request.resource.data.name.size() <= 120
         && get(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)).data.active == true
         && request.time < get(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)).data.until
@@ -187,7 +187,9 @@ service cloud.firestore {
         return teacher() && resultExam().ownerEmail == email() &&
           ((resultExam().get('classId','') != '' && classMember(resultExam().classId, uid)) ||
            (resultExam().get('classId','') == '' &&
-            exists(/databases/$(database)/documents/exams/$(sid)/att/$(uid))));
+            (exists(/databases/$(database)/documents/exams/$(sid)/att/$(uid))
+             // the "both" mode: the student's result code arrived online in sub/{uid}
+             || exists(/databases/$(database)/documents/exams/$(sid)/sub/$(uid)))));
       }
       // the class teacher also reads a student's marks of that class (the mark sheet), even after old exams are cleared
       function teachesClass() { return teacher() && resource.data.get('classId', '') != ''
@@ -206,6 +208,8 @@ service cloud.firestore {
       // an exam tied to a class admits only its accepted members
       function classOk() { return owner() || (student() &&
         (classMember(ex().get('classId',''), request.auth.uid) ||
+         // added by scanning the exam's QR on the teacher's screen (admission code)
+         exists(/databases/$(database)/documents/exams/$(sid)/in/$(request.auth.uid)) ||
          (ex().get('groupId','') != '' && email() in ex().get('emails',[])) ||
          (ex().get('classId','') == '' && ex().get('groupId','') == '' &&
            (ownerEmail(ex().ownerEmail) ||
@@ -220,6 +224,21 @@ service cloud.firestore {
         && request.resource.data.get('classId','') == resource.data.get('classId','')
         && request.resource.data.bank == resource.data.bank;
       allow delete: if owner() || (teacher() && resource.data.ownerEmail == email());
+
+      // Admission by QR: the code lives in priv/a (the teacher only); a verified student who brings it is added in in/{uid}.
+      match /priv/{k} {
+        allow read, write: if mine();
+      }
+      match /in/{uid} {
+        allow read: if mine() || (signedIn() && request.auth.uid == uid);
+        allow create: if student() && request.auth.uid == uid && ex().status in ['open', 'running']
+          && request.resource.data.keys().hasOnly(['email', 'name', 'code', 'at'])
+          && request.resource.data.email == email() && request.resource.data.name is string && request.resource.data.name.size() <= 80
+          && request.resource.data.at == request.time
+          && exists(/databases/$(database)/documents/exams/$(sid)/priv/a)
+          && request.resource.data.code == get(/databases/$(database)/documents/exams/$(sid)/priv/a).data.code;
+        allow delete: if mine();
+      }
 
       // The key that unlocks the question pack: readable only once the teacher has pressed Start.
       match /key/{k} {
@@ -322,6 +341,18 @@ service cloud.firestore {
     }
     // Private chats between two users (id = the two uids sorted and joined by "_"). Approved students, teachers
     // and the owner may open one; both members read it and write in it.
+    // a chat attachment (picture, voice note or file): its description in the message; the bytes in the chat's files
+    function attOk(a) {
+      return a is map && a.keys().hasOnly(['k', 'fid', 'name', 'type', 'size', 'dur', 'w', 'h', 'n'])
+        && a.k in ['img', 'aud', 'file'] && a.fid is string && a.fid.size() > 0 && a.fid.size() <= 40
+        && a.n is int && a.n >= 1 && a.n <= 6
+        && (!('name' in a) || (a.name is string && a.name.size() <= 120))
+        && (!('type' in a) || (a.type is string && a.type.size() <= 80));
+    }
+    function partOk(d) {
+      return d.keys().hasOnly(['u', 'i', 'n', 'd', 'at']) && d.u == request.auth.uid && d.d is string && d.d.size() <= 950000
+        && d.i is int && d.n is int && d.i >= 0 && d.i < d.n && d.n <= 6 && d.at == request.time;
+    }
     match /chats/{cid} {
       function mem() { return get(/databases/$(database)/documents/chats/$(cid)).data.members; }
       allow read: if verified() && request.auth.uid in resource.data.members;
@@ -336,9 +367,15 @@ service cloud.firestore {
       match /m/{mid} {
         allow read: if verified() && request.auth.uid in mem();
         allow create: if verified() && request.auth.uid in mem() && request.resource.data.from == request.auth.uid
-          && request.resource.data.keys().hasOnly(['from', 'text', 'at']) && request.resource.data.text is string
-          && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000;
+          && request.resource.data.keys().hasOnly(['from', 'text', 'at', 'att']) && request.resource.data.text is string
+          && request.resource.data.text.size() <= 2000 && (request.resource.data.text.size() > 0 || 'att' in request.resource.data)
+          && (!('att' in request.resource.data) || attOk(request.resource.data.att));
         allow delete: if owner();
+      }
+      match /f/{fid} {
+        allow read: if verified() && request.auth.uid in mem();
+        allow create: if verified() && request.auth.uid in mem() && partOk(request.resource.data);
+        allow delete: if owner() || (signedIn() && resource.data.u == request.auth.uid);
       }
     }
 

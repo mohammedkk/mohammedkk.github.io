@@ -54,6 +54,8 @@ function route() {
   S.tk = /^\d{6}$/.test(h.get("k") || "") ? h.get("k") : "";
   // opened from a work group's chat: remember the group, so the student's code goes back there as a reply
   if (h.get("j") && /^[a-z0-9]{8,40}$/i.test(h.get("g") || "")) LS.set("exam-grp:" + h.get("j"), h.get("g"));
+  // the exam's QR on the teacher's screen may carry an admission code: scanning it adds this student to the exam
+  if (h.get("j") && /^[a-z0-9]{8,20}$/.test(h.get("a") || "")) LS.set("exam-adm:" + h.get("j"), h.get("a"));
   if (h.get("j")) return startOnline(h.get("j"));
   if (h.get("o")) { try { return startOffline(X.unpackObj(h.get("o"))); } catch (e) { show("scan"); return err("scan-err", "الباركود غير صالح.", "This code is not valid."); } }
   show("scan"); myResults();
@@ -94,7 +96,7 @@ $("b-code").onclick = () => { const c = $("code").value.trim(); if (!c) return;
   const m = c.match(/^(\w+)\s*-\s*(\d{6})$/); location.hash = m ? "j=" + m[1].toUpperCase() + "&k=" + m[2] : "j=" + encodeURIComponent(c); };
 addEventListener("hashchange", () => { if (!S.paper) location.reload(); });
 
-const metaHTML = (title, type, n, dur, maxX, weight) => `
+const metaHTML = (title, type, n, dur, maxX, weight) => `${S.ex && S.ex.subject ? `<div><span>${bi("المقرر", "Course")}</span><b>${esc(S.ex.subject)}</b></div>` : ""}
 <div><span>${bi("المختبر", "Lab")}</span><b>${bi(esc(title.ar), esc(title.en))}</b></div>
 <div><span>${bi("النوع", "Type")}</span><b>${bi(...X.typeName(type))}</b></div>
 <div><span>${bi("عدد الأسئلة", "Questions")}</span><b>${n}${S.prac ? " + " + bi("عملي", "practical") : ""}</b></div>
@@ -114,6 +116,9 @@ function startOnline(sid) {
     if (!u) { showSignin(); return; }
     const gate = await X.examGate(u);
     if (!gate.ok) { $("j-signin").hidden = false; $("j-signin").innerHTML = `<div class="card"><p class="msg err">${X.gateMsg(gate)}</p></div>`; return; }
+    const adm = LS.get("exam-adm:" + sid);
+    if (adm) { try { await S.db.collection("exams").doc(sid).collection("in").doc(u.uid).set({email: String(u.email || "").toLowerCase(), name: String(u.displayName || "").slice(0, 80), code: adm, at: firebase.firestore.FieldValue.serverTimestamp()}); S.admitted = true; }
+      catch (e) { S.admitted = await S.db.collection("exams").doc(sid).collection("in").doc(u.uid).get().then(d => d.exists).catch(() => false); } }
     let ex;
     try { ex = await S.db.collection("exams").doc(sid).get(); } catch (e) { if (!u) { showSignin(); return; } return err("j-err", e.code === "permission-denied" ? "هذا الامتحان مخصّص لطلبة محددين (شعبة دراسية أو مجموعة أو قائمة يحددها الأستاذ) ولست منهم. تأكد أنك دخلت بالحساب نفسه الذي أضافك به الأستاذ، أو راجع أستاذك." : "تعذّر قراءة الامتحان. تأكد من الإنترنت.", e.code === "permission-denied" ? "You are not authorized for this exam or class." : "Could not load the exam. Check the connection."); }
     if (!ex.exists) return err("j-err", "لا يوجد امتحان بهذا الرمز.", "No exam with this code.");
@@ -124,7 +129,7 @@ function startOnline(sid) {
     if (!u) { showSignin(); return; }
     const g = await X.examGate(u);
     if (!g.ok) { $("j-signin").hidden = false; $("j-signin").innerHTML = `<div class="card"><p class="msg err" style="margin:0">${X.gateMsg(g)}</p></div>`; $("j-form").hidden = true; return; }
-    if (S.ex.classId && !X.isAdmin(u)) { const mem = await S.db.collection("classes").doc(S.ex.classId).collection("members").doc(u.uid).get().catch(() => null);
+    if (S.ex.classId && !X.isAdmin(u) && !S.admitted) { const mem = await S.db.collection("classes").doc(S.ex.classId).collection("members").doc(u.uid).get().catch(() => null);
       if (!mem || !mem.exists || mem.data().status !== "approved") { $("j-signin").hidden = false; $("j-signin").innerHTML = `<div class="card"><p class="msg err" style="margin:0">${bi("هذا الامتحان لطلبة شعبة دراسية معيّنة، ولست عضواً موثّقاً فيها. انضم إليه من «صفحتي» برمز الانضمام من أستاذك.", "This exam is for one class and you are not an approved member. Join it from your profile with the code from your teacher.")} <a class="btn" href="/exam/me.html">👤 ${bi("ملفي", "My profile")}</a></p></div>`; $("j-form").hidden = true; return; } }
     $("j-signin").hidden = true; $("j-form").hidden = false;
     const att = await S.db.collection("exams").doc(sid).collection("att").doc(u.uid).get().catch(() => null);

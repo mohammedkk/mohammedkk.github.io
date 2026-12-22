@@ -356,7 +356,7 @@
       fr.style.cssText = "width:100%;height:max(560px,82vh);border:1px solid var(--line);border-radius:12px;background:var(--bg)";
       fr.src = "/exam/teacher.html?embed=1" + (sid ? `#s=${sid}&u=${uid || ""}` : "#tab=new"); el.appendChild(fr);
       $("t-exfs").onclick = () => { try { (fr.requestFullscreen || fr.webkitRequestFullscreen).call(fr); } catch (e) {} }; };
-    if (exams) window.MHKGroup = {id: g.id, name: g.name, emails: () => [...new Set((members || []).map(m => low(m.email)).filter(e => e && e !== low(U.email)))],
+    if (exams) window.MHKGroup = {id: g.id, name: g.name, people: () => (members || []).filter(m => m.email && low(m.email) !== low(U.email)).map(m => ({email: low(m.email), name: m.name || ""})), emails: () => [...new Set((members || []).map(m => low(m.email)).filter(e => e && e !== low(U.email)))],
       send: text => db.collection("groups").doc(g.id).collection("msgs").add({uid: U.uid, name: myName(), text: String(text).slice(0, 1000), at: FV.serverTimestamp()})};
     root.querySelectorAll("[data-t]").forEach(b => b.onclick = () => show(b.dataset.t)); show(tab || "chat");
     if (looking) { $("t-send").hidden = true; $("t-send").insertAdjacentHTML("afterend", `<p class="note">🛡️ ${bi("تتصفح هذه المجموعة بصفتك المطور ولست عضواً فيها، لذلك لا تستطيع الكتابة أو الدعوة. للانضمام امسح باركود المجموعة أو افتح رابطها.", "You are viewing this group as the developer, not as a member, so you cannot write or invite. To join, open the group's link.")}</p>`); }
@@ -391,7 +391,8 @@
       const HOST = "(?:https://mohammedkk\\.github\\.io|" + location.origin.replace(/[.]/g, "\\.") + ")", RX = new RegExp(HOST + "/exam/#j=([A-Za-z0-9]{4,20})(?:&g=([a-z0-9]+))?"), RR = new RegExp(HOST + "/exam/teacher\\.html#s=([A-Za-z0-9]{4,20})&u=([A-Za-z0-9]{10,128})");
       const TT = {}; q.docs.forEach(d => { const t = String(d.data().text || ""), x = t.match(RX); if (x && !TT[x[1]]) TT[x[1]] = t.split("\n")[0]; });
       // an exam sent by the teacher, or a student's reply to it, is drawn as a card with its code
-      const body = m => { const t = String(m.text || ""), x = t.match(RX), r = !x && t.match(RR);
+      const body = m => m.att && window.MHKMedia ? MHKMedia.view(m.att) + (m.text ? `<span style="white-space:pre-wrap;word-break:break-word">${esc(m.text)}</span>` : "") : body0(m);
+      const body0 = m => { const t = String(m.text || ""), x = t.match(RX), r = !x && t.match(RR);
         if (!x && !r) return `<span style="white-space:pre-wrap;word-break:break-word">${esc(t)}</span>`;
         const head = `<span style="white-space:pre-wrap;word-break:break-word;font-weight:700">${esc(t.replace(x ? x[0] : r[0], "").trim())}</span>`, qr = l => `<div data-qr="${esc(l)}" style="width:140px;height:140px;background:#fff;border-radius:10px;margin:8px 0;overflow:hidden"></div>`;
         if (x) return `<div data-exam="${x[1]}">${head}${qr(location.origin + "/exam/#j=" + x[1] + "&g=" + g.id)}<div class="tg-row">${m.uid === U.uid && exams ? `<button class="tbtn" type="button" data-grade="${x[1]}">📊 ${bi("متابعة وتصحيح", "Follow and mark")}</button>` : `<a class="tbtn" href="/exam/#j=${x[1]}&g=${g.id}">▶️ ${bi("دخول الامتحان", "Enter the exam")}</a>`}</div></div>`;
@@ -401,17 +402,21 @@
           ${mineM ? "" : `<b style="font-size:.85em">${esc(m.name)}</b><br>`}${body(m)}
           <div style="font-size:.72em;opacity:.65;text-align:end">${ts ? new Date(ts).toLocaleString(ar() ? "ar-IQ" : "en-GB", {dateStyle: "short", timeStyle: "short"}) : "…"}</div></div>`; }).join("")
         || `<p class="note" style="margin:auto">${bi("ابدأ النقاش بأول رسالة.", "Start with the first message.")}</p>`;
+      if (window.MHKMedia) MHKMedia.hydrate(box, G.collection("files"));
       box.querySelectorAll("[data-qr]").forEach(e => S.svg(e.dataset.qr).then(h => { e.innerHTML = h; }).catch(() => {}));
       box.querySelectorAll("[data-grade]").forEach(b => b.onclick = () => { examFrame(b.dataset.grade, b.dataset.u); show("exam"); });
       box.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { const e = box.querySelector(`[data-exam="${b.dataset.goto}"]`); if (e) e.scrollIntoView({block: "center", behavior: "smooth"}); });
       if (atEnd || box.dataset.first !== "1") { box.scrollTop = box.scrollHeight; box.dataset.first = "1"; }
     }, () => { $("t-msgs").innerHTML = `<p class="msg err">${bi("تعذّرت قراءة المحادثة.", "Could not read the chat.")}</p>`; }));
+    // 📎 picture or file, 🎤 voice note
+    if (window.MHKMedia && !$("t-send").querySelector(".mm-t")) $("t-send").prepend(MHKMedia.tools({files: G.collection("files"), uid: U.uid,
+      send: att => G.collection("msgs").add({uid: U.uid, name: (me.name || U.displayName || U.email || "").slice(0, 60), text: "", att, at: FV.serverTimestamp()})}));
     $("t-send").onsubmit = async e => { e.preventDefault(); const i = $("t-text"), text = i.value.trim().slice(0, 1000); if (!text) return; i.value = "";
       try { await G.collection("msgs").add({uid: U.uid, name: (me.name || U.displayName || U.email || "").slice(0, 60), text, at: FV.serverTimestamp()}); } catch (er) { i.value = text; alert(er.code || er); } };
     const leaveIds = async () => { await db.collection("users").doc(U.uid).set({groups: FV.arrayRemove(g.id)}, {merge: true}).catch(() => {}); me.groups = (me.groups || []).filter(x => x !== g.id); await loadGroups(); home(); };
     if ($("t-leave")) $("t-leave").onclick = async () => { if (!confirm(ar() ? "مغادرة المجموعة؟" : "Leave the group?")) return; await G.collection("members").doc(U.uid).delete().catch(() => {}); leaveIds(); };
     if ($("t-del")) $("t-del").onclick = async () => { if (!confirm(ar() ? "حذف المجموعة ومحادثتها نهائياً؟" : "Delete the group and its chat for good?")) return;
-      try { const ms = await G.collection("msgs").get(); for (const d of ms.docs) await d.ref.delete(); const mm = await G.collection("members").get(); for (const d of mm.docs) if (d.id !== U.uid) await d.ref.delete();
+      try { const ms = await G.collection("msgs").get(); for (const d of ms.docs) await d.ref.delete(); const fs = await G.collection("files").get().catch(() => ({docs: []})); for (const d of fs.docs) await d.ref.delete().catch(() => {}); const mm = await G.collection("members").get(); for (const d of mm.docs) if (d.id !== U.uid) await d.ref.delete();
         await G.collection("members").doc(U.uid).delete(); await G.delete(); } catch (e) {} leaveIds(); };
   }
   // the group's simulators: open for every member; the maker asks the developer for more, or takes one off

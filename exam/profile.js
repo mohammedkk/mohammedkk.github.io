@@ -416,6 +416,11 @@
       $("ch-snd").disabled = false; $("ch-txt").focus();
     };
     $("ch-snd").onclick = send;
+    // 📎 picture or file, 🎤 voice note (the chat is made first if it is new)
+    if (window.MHKMedia && (exists || canStart())) $("ch-snd").before(MHKMedia.tools({files: ref.collection("f"), uid: ME.uid, send: async att => {
+      if (!exists) { const m = [ME.uid, other].sort(); await ref.set({members: m, last: "", at: FV.serverTimestamp(), by: ME.uid, unread: {[m[0]]: 0, [m[1]]: 0}}); exists = true; listenMsgs(ref); }
+      await ref.collection("m").add({from: ME.uid, text: "", att, at: FV.serverTimestamp()});
+      await ref.update({last: MHKMedia.label(att).slice(0, 120), at: FV.serverTimestamp(), by: ME.uid, ["unread." + other]: FV.increment(1)}); }}));
     $("ch-txt").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && matchMedia("(pointer:fine)").matches) { e.preventDefault(); send(); } };
   }
   function listenMsgs(ref) {
@@ -423,7 +428,8 @@
     unsubMsgs = ref.collection("m").orderBy("at", "asc").limitToLast(200).onSnapshot(q => {
       const box = $("ch-msgs"); if (!box) return;
       box.innerHTML = q.docs.map(d => { const m = d.data(), me = m.from === ME.uid;
-        return `<div class="ch-b ${me ? "me" : "them"}">${esc(m.text || "")}<small>${fmtTime(m.at)}</small></div>`; }).join("");
+        return `<div class="ch-b ${me ? "me" : "them"}">${m.att && window.MHKMedia ? MHKMedia.view(m.att) : ""}${esc(m.text || "")}<small>${fmtTime(m.at)}</small></div>`; }).join("");
+      if (window.MHKMedia) MHKMedia.hydrate(box, ref.collection("f"));
       box.scrollTop = box.scrollHeight;
       if (q.docChanges().some(c => c.type === "added" && c.doc.data().from !== ME.uid)) ref.update({["unread." + ME.uid]: 0}).catch(() => {});
     }, e => console.warn("msgs", e.code || e));
