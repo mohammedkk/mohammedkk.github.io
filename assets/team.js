@@ -327,13 +327,8 @@
   }
 
   function open(gid, tab, note) {
-<<<<<<< ours
-    stopAll(); const g = groups.find(x => x.id === gid); if (!g) return home(); cur = g;
-    const mine = g.by === U.uid || isDev(), maker = g.by === U.uid, S = window.MHKScan, exams = maker && (ROLE === "tch" || ROLE === "own");
-=======
     stopAll(); const g = groups.find(x => x.id === gid) || (isDev() && ALL.find(x => x.id === gid)); if (!g) return home(); cur = g;
-    const mine = g.by === U.uid || isDev(), maker = g.by === U.uid, S = window.MHKScan, looking = isDev() && !(me.groups || []).includes(g.id);   // looking: the developer in a group he is not a member of
->>>>>>> theirs
+    const mine = g.by === U.uid || isDev(), maker = g.by === U.uid, S = window.MHKScan, exams = maker && (ROLE === "tch" || ROLE === "own"), looking = isDev() && !(me.groups || []).includes(g.id);   // looking: the developer in a group he is not a member of
     const link = `${location.origin}/team/?g=${g.id}&c=${g.code}`;
     root.innerHTML = `<div class="card tg"><div class="row" style="align-items:center;justify-content:space-between;flex-wrap:wrap">
         <h1 style="margin:0">👥 ${esc(g.name)}</h1><a href="#" id="t-back" class="tbtn ghost">→ ${bi("مجموعاتي", "My groups")}</a></div>
