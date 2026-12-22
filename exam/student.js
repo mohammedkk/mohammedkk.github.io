@@ -255,7 +255,11 @@ $("b-start").onclick = async () => {
     if (S.mode === "on") {
       setEnd();
       const ref = S.db.collection("exams").doc(S.sid).collection("att").doc(S.user.uid);
-      ref.update({ids: S.paper.map(q => q.id), started: firebase.firestore.FieldValue.serverTimestamp()}).catch(() => {});
+      // first start: the paper, the start time and the first question's clock are stamped once on the server;
+      // a later start (reload, another device) keeps them, so it gives no fresh clock
+      ref.get().then(d => { const a = d.data() || {}, ST = firebase.firestore.FieldValue.serverTimestamp();
+        if (!a.started) return ref.update(Object.assign({ids: S.paper.map(q => q.id), started: ST}, S.ex.qt || S.ex.nb ? {cur: 0, qAt: ST} : {}));
+        if (!a.ids) return ref.update({ids: S.paper.map(q => q.id)}); }).catch(() => {});
       S.ref = ref;
       S.unsub.push(ref.onSnapshot(d => { const a = d.data(); if (a && S.ex.qt && typeof a.cur === "number") { if (a.cur > S.cur) { S.cur = a.cur; LS.set("exam-cur-" + S.sid, S.cur); if (!S.done) render(); } if (a.cur === S.cur && a.qAt && a.qAt.toMillis) { S.qAt = a.qAt.toMillis(); S.qAtCur = a.cur; } } if (a && (a.extra || 0) !== (S.extra || 0)) { const more = (a.extra || 0) - (S.extra || 0); S.extra = a.extra || 0; setEnd(); if (more > 0 && !S.done) moreTime(more); } if (a && a.done && !S.done) { S.done = true; leaveExam(); finishedView(a); } }));
     } else {
@@ -363,12 +367,13 @@ addEventListener("message", e => {
   if (S.ans[q.id] !== undefined && S.ans[q.id] !== "") return;
   setAns(q, q.task.m === "dig" ? (typeof d.v === "string" && /^[01-]+$/.test(d.v) ? d.v : "x") : d.v == null || !isFinite(d.v) ? "x" : String(+(+d.v).toPrecision(4)));
   if (S.cur < S.paper.length - 1) { advance(); }
+  else if (S.ex.qt || S.ex.nb) return submit();          // the last question was a simulator task: hand the paper in
   render();
 });
 // moving to the next question: kept on the device and, online, in the attendance record with the server's time,
 // so a reload, cleared storage or another device cannot give a fresh clock or an earlier question
 function advance() {
-  S.cur++; LS.set("exam-cur-" + S.sid, S.cur);
+  S.collect = 0; S.cur++; LS.set("exam-cur-" + S.sid, S.cur);
   if (S.mode === "on" && S.ref && S.ex && (S.ex.qt || S.ex.nb)) { S.qAt = null; S.qAtCur = S.cur; S.ref.update({cur: S.cur, qAt: firebase.firestore.FieldValue.serverTimestamp()}).catch(() => {}); }
 }
 function render() {
@@ -431,6 +436,13 @@ function tick() {
     const ql = (qEnd() - Date.now()) / 1000;
     $("x-timer").textContent = (ar() ? "هذا السؤال " : "This question ") + X.fmtTime(Math.max(0, ql)); $("x-timer").classList.toggle("low", ql < 10);
     if (ql <= 0) {
+      // a simulator task whose time ran out: ask the simulator for what the circuit reads now, then move on
+      const q = S.paper[S.cur], fr = document.querySelector("iframe.simx");
+      if (q && q.ty === "sim" && (S.ans[q.id] === undefined || S.ans[q.id] === "") && fr && !S.collect) {
+        S.collect = 1; try { fr.contentWindow.postMessage({t: "mhk-sim-collect"}, location.origin); } catch (e) {}
+        return setTimeout(tick, 800);
+      }
+      S.collect = 0;
       if (S.cur >= S.paper.length - 1) return submit("time");
       advance(); render();
       const t = document.createElement("p"); t.className = "msg xmore"; t.setAttribute("role", "status"); t.innerHTML = bi("⏱️ انتهى وقت السؤال السابق، فانتقلت إلى هذا السؤال.", "⏱️ Time for the last question ran out; you moved on."); $("x-body").prepend(t);

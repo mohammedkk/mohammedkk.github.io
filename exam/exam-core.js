@@ -257,7 +257,7 @@ X.DIGT = [
   {n: 2, o: ["A>B", "A=B", "A<B"], ar: "مقارناً أحادي البت بثلاثة مخارج", f: (a, b) => [a & !b, a === b, !a & b]},
   {n: 2, o: ["Y0", "Y1", "Y2", "Y3"], ar: "مفككَ شفرة من 2 إلى 4 (المخرج Yi يكون 1 عندما يساوي AB العدد i)", f: (a, b) => [!a & !b, !a & b, a & !b, a & b]},
   {n: 3, o: ["Y"], ar: "مُجمِّعاً 2×1: المدخل A هو خط الاختيار، وB هو I0، وC هو I1 (Y = I0 عندما A = 0، وY = I1 عندما A = 1)", f: (a, b, c) => [a ? c : b]},
-  {n: 3, o: ["P"], ar: "مولّد تماثل زوجي لثلاثة بتات A وB وC (P يجعل عدد الآحاد الكلي زوجياً)", f: (a, b, c) => [a ^ b ^ c]}];
+  {n: 3, o: ["P"], ar: "مولّد تماثل فردي لثلاثة بتات A وB وC (P يجعل عدد الآحاد الكلي فردياً)", f: (a, b, c) => [!(a ^ b ^ c)]}];
 X.digBits = (t) => { const cols = t.o.map(() => ""); for (let v = 0; v < (1 << t.n); v++) { const x = [...Array(t.n)].map((_, i) => (v >> (t.n - 1 - i)) & 1); t.f(...x).forEach((y, j) => cols[j] += y ? "1" : "0"); } return cols.join("-"); };
 const digSpec = (p, seed) => {
   const r = X.rng("sim:" + seed), order = X.shuffle(X.DIGT.map((_, i) => i), r), out = [];

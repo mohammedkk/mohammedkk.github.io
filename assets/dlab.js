@@ -462,27 +462,38 @@ function examMode(T) {
   .xtask button{font:inherit;font-weight:700;min-height:40px;padding:0 16px;border-radius:10px;border:0;background:#1f7a4d;color:#fff;cursor:pointer}.xlock{position:fixed;inset:0;z-index:99;background:rgba(8,20,28,.82);color:#fff;display:grid;place-items:center;font-size:22px;text-align:center;padding:20px}`;
   document.head.appendChild(css); document.body.classList.add('dexam');
   document.addEventListener('contextmenu', e => e.preventDefault());
-  $('dl').insertAdjacentHTML('afterbegin', `<div class="xtask" dir="rtl"><b>📝 ${tx('مهمة الامتحان', 'Exam task')}:</b> ${xesc(T.ar).replace(/([A-Za-z0-9][A-Za-z0-9 .,+−\-×\/·'⊕()=<>Ωµ\[\]]*[A-Za-z0-9\])'Ωµ]|[A-Za-z0-9])/g, '<bdi dir="ltr">$1</bdi>')}
+  $('dl').insertAdjacentHTML('afterbegin', `<div class="xtask" dir="rtl"><b>📝 ${tx('مهمة الامتحان', 'Exam task')}:</b> ${xesc(T.ar + ' — استعمل بوابات اللوحة الأساسية فقط (AND, OR, NOT, NAND, NOR, XOR).')}.replace(/([A-Za-z0-9][A-Za-z0-9 .,+−\-×\/·'⊕()=<>Ωµ\[\]]*[A-Za-z0-9\])'Ωµ]|[A-Za-z0-9])/g, '<bdi dir="ltr">$1</bdi>')}
     <div style="margin-top:6px"><button type="button" id="xsend">✅ ${tx('تسليم الجواب', 'Submit the answer')}</button></div></div>`);
   addEventListener('blur', () => { try { parent.postMessage({t: 'mhk-sim-blur'}, location.origin); } catch (e) {} });
+  // only the basic gate blocks may be used (no MSI blocks, test boards, flip-flops or clocks); a clash, oscillation,
+  // short or an undefined LED level in any input combination makes the answer invalid ("x")
+  const GATES = new Set(['and', 'nand', 'nor', 'or', 'xor', 'not1', 'not2']);
+  const allowed = () => cords.every(c => c.every(id => { const b = id.split('.')[0]; return !id.includes('.') ? /^(S\d+|L\d+|V\d+|G\d+|VCC|GND)$/.test(id) : GATES.has(b); }));
   const check = () => {
     if (!S.power) return null;
-    const keep = S.sw.slice(), n = T.n || 2, k = T.k || 1, cols = Array(k).fill('');
+    if (!allowed()) return 'x';
+    const keep = S.sw.slice(), n = T.n || 2, k = T.k || 1, cols = Array(k).fill(''); let bad = 0;
     for (let v = 0; v < (1 << n); v++) {
       for (let i = 0; i < n; i++) S.sw[i] = (v >> (n - 1 - i)) & 1;
       const r = evaluate(S, J, cords);
-      for (let j = 0; j < k; j++) cols[j] += r.val('L' + (j + 1)) === 1 ? '1' : '0';
+      if (r.clash || r.osc || r.short) bad = 1;
+      for (let j = 0; j < k; j++) { const x = r.val('L' + (j + 1)); if (x === 'X') bad = 1; cols[j] += x === 1 ? '1' : '0'; }
     }
     S.sw = keep; R = evaluate(S, J, cords);
-    return cols.join('-');
+    return bad ? 'x' : cols.join('-');
   };
+  let sent = 0;
+  const send = v => { if (sent) return; sent = 1; $('xsend').disabled = true;
+    try { parent.postMessage({t: 'mhk-sim', id: T.id, v}, location.origin); } catch (e) {}
+    document.body.insertAdjacentHTML('beforeend', `<div class="xlock">🔒 ${tx('سُلِّم الجواب وقُفل المحاكي.', 'Answer submitted; the simulator is locked.')}</div>`); };
+  // the exam page asks for the answer when the question's time runs out
+  addEventListener('message', e => { if (e.source === parent && e.origin === location.origin && e.data && e.data.t === 'mhk-sim-collect') send(check()); });
   $('xsend').onclick = () => {
+    if (sent) return;
     const v = check();
     window.LABASK.yes(v == null ? tx('اللوحة مطفأة (POWER)، فلا يمكن فحص الدائرة. تسليم المهمة دون جواب؟', 'The board is off (POWER), so the circuit cannot be checked. Submit without an answer?')
-      : tx('ستُفحص دائرتك الآن لكل تراكيب المداخل ويُسلَّم الجواب، ولا يمكن تعديله بعد التسليم. متابعة؟', 'Your circuit will be checked for every input combination and submitted; it cannot be changed afterwards. Go on?'), () => {
-    try { parent.postMessage({t: 'mhk-sim', id: T.id, v}, location.origin); } catch (e) {}
-    document.body.insertAdjacentHTML('beforeend', `<div class="xlock">🔒 ${tx('سُلِّم الجواب وقُفل المحاكي.', 'Answer submitted; the simulator is locked.')}</div>`);
-    });
+      : v === 'x' ? tx('الدائرة لا تطابق شروط المهمة (استعمل بوابات اللوحة الأساسية فقط، بلا تعارض بين المخارج). إن سلّمت الآن يُحسب الجواب خاطئاً. تسليم؟', 'The circuit does not meet the task rules (basic gate blocks only, no clashing outputs). Submitting now counts as wrong. Submit?')
+      : tx('ستُفحص دائرتك الآن لكل تراكيب المداخل ويُسلَّم الجواب، ولا يمكن تعديله بعد التسليم. متابعة؟', 'Your circuit will be checked for every input combination and submitted; it cannot be changed afterwards. Go on?'), () => send(v));
   };
 }
 document.addEventListener('DOMContentLoaded', () => {

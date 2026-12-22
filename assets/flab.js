@@ -638,10 +638,11 @@ function examMode(T) {
     cords.forEach(c => c.forEach(id => { const b = id.split('.')[0]; if (BMAP[b]) { used.add(b); (ends[b] = ends[b] || new Set()).add(id); } }));
     const need = new Set(T.parts || []);
     if (need.size && (used.size !== need.size || [...need].some(b => !used.has(b) || ends[b].size < 2))) return false;
+    { const f = nets(); if ([...need].some(b => new Set([...ends[b]].map(id => f(id))).size < 2)) return false; }   // both ends on different nodes
     const sup = n => cords.some(c => c.some(id => id.startsWith('S' + n)));
     if (sup(2)) return false;
     if (T.v == null) return !sup(1);
-    return sup(1) && Math.abs(S.V1 - T.v) < 0.02;
+    return sup(1) && Math.abs(S.V1 - T.v) < 0.02 && S.I1 >= 0.05;   // a current limit near the answer would make the supply do the work
   };
   const readFor = () => {
     solveNow(0.01);
@@ -655,13 +656,17 @@ function examMode(T) {
     }
     return null;
   };
+  let sent = 0;
+  const send = rd => { if (sent) return; sent = 1; $('xsend').disabled = true;
+    try { parent.postMessage({t: 'mhk-sim', id: T.id, v: rd && rd.ok ? rd.v : null}, location.origin); } catch (e) {}
+    document.body.insertAdjacentHTML('beforeend', `<div class="xlock">🔒 ${tx('سُلِّم الجواب وقُفل المحاكي.', 'Answer submitted; the simulator is locked.')}</div>`); };
+  addEventListener('message', e => { if (e.source === parent && e.origin === location.origin && e.data && e.data.t === 'mhk-sim-collect') send(readFor()); });
   $('xsend').onclick = () => {
+    if (sent) return;
     const rd = readFor(), v = rd ? rd.v : null;
     window.LABASK.yes(v == null ? tx('لا يقرأ أيّ ملتيميتر مضبوط على نوع القياس المطلوب قيمة صالحة الآن. تسليم المهمة دون قيمة؟', 'No multimeter set to the asked quantity shows a valid reading now. Submit without a value?')
-      : tx(`ستُسلَّم القراءة ${+v.toPrecision(4)} ${T.u}، ولا يمكن تعديلها بعد التسليم. متابعة؟`, `The reading ${+v.toPrecision(4)} ${T.u} will be submitted and cannot be changed. Go on?`), () => {
-    try { parent.postMessage({t: 'mhk-sim', id: T.id, v: rd && rd.ok ? v : null}, location.origin); } catch (e) {}
-    document.body.insertAdjacentHTML('beforeend', `<div class="xlock">🔒 ${tx('سُلِّم الجواب وقُفل المحاكي.', 'Answer submitted; the simulator is locked.')}</div>`);
-    });
+      : !rd.ok ? tx('الدائرة لا تطابق المهمة المطلوبة (القطع المذكورة فقط، كلٌّ بطرفيه على نقطتين مختلفتين، والمجهز على الجهد المطلوب دون تحديد للتيار). إن سلّمت الآن يُحسب الجواب خاطئاً. تسليم؟', 'The circuit does not match the task (only the named parts, each across two different nodes, the supply at the task voltage with no current limit). Submitting now counts as wrong. Submit?')
+      : tx(`ستُسلَّم القراءة ${+v.toPrecision(4)} ${T.u}، ولا يمكن تعديلها بعد التسليم. متابعة؟`, `The reading ${+v.toPrecision(4)} ${T.u} will be submitted and cannot be changed. Go on?`), () => send(rd));
   };
 }
 document.addEventListener('DOMContentLoaded', () => {
