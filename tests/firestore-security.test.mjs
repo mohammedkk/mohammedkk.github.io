@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {test,before,after} from 'node:test';
 import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
-import {doc,getDoc,setDoc,updateDoc,deleteDoc,writeBatch,serverTimestamp,deleteField} from 'firebase/firestore';
+import {doc,getDoc,setDoc,updateDoc,deleteDoc,writeBatch,serverTimestamp,deleteField,Timestamp} from 'firebase/firestore';
 
 const examRules=readFileSync('firestore.exam.rules','utf8');
 const siteRules=readFileSync('firestore.rules','utf8');
@@ -86,4 +86,95 @@ test('Site: blocked and unverified users cannot read lab activity, verified owne
   const u=site.authenticatedContext('valid',{email:'valid@example.test',email_verified:false,firebase:{sign_in_provider:'password'}}).firestore();
   await assertFails(getDoc(doc(u,'labtime/valid@example.test')));
   await assertSucceeds(getDoc(doc(dbFor(site,'valid'),'labtime/valid@example.test')));
+});
+
+function unverified(env,uid,email=uid+'@example.test') {
+  return env.authenticatedContext(uid,{email,email_verified:false,firebase:{sign_in_provider:'password'}}).firestore();
+}
+test('Site: verified invitee only, including unread invitation deletion',async()=>{
+  await site.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'invites/invitee@example.test/g/groupA'),{name:'Synthetic',code:'TESTCODE00'}));
+  const path='invites/invitee@example.test/g/groupA';
+  await assertFails(getDoc(doc(unverified(site,'invitee'),path)));
+  await assertFails(deleteDoc(doc(unverified(site,'invitee'),path)));
+  await assertFails(getDoc(doc(dbFor(site,'other'),path)));
+  const db=dbFor(site,'invitee');
+  await assertSucceeds(getDoc(doc(db,path)));
+  await assertSucceeds(deleteDoc(doc(db,path)));
+});
+test('Site: group contents require a verified current member and a live parent group',async()=>{
+  await site.withSecurityRulesDisabled(async c=>{
+    const db=c.firestore();
+    await setDoc(doc(db,'groups/liveA'),{by:'maker',name:'Synthetic',code:'TESTCODE00'});
+    for (const g of ['liveA','deletedA']) {
+      await setDoc(doc(db,'groups/'+g+'/members/memberA'),{name:'Synthetic'});
+      await setDoc(doc(db,'groups/'+g+'/msgs/msgA'),{uid:'maker',text:'Synthetic'});
+      await setDoc(doc(db,'groups/'+g+'/files/fileA'),{u:'maker',d:'Synthetic'});
+    }
+  });
+  const good=dbFor(site,'memberA'),bad=dbFor(site,'outsider'),un=unverified(site,'memberA');
+  for(const sub of ['msgs/msgA','files/fileA','members/memberA']){
+    await assertSucceeds(getDoc(doc(good,'groups/liveA/'+sub)));
+    await assertFails(getDoc(doc(bad,'groups/liveA/'+sub)));
+    await assertFails(getDoc(doc(un,'groups/liveA/'+sub)));
+    await assertFails(getDoc(doc(good,'groups/deletedA/'+sub)));
+  }
+  await assertFails(setDoc(doc(good,'groups/deletedA/msgs/newA'),{uid:'memberA',name:'Synthetic',text:'Synthetic',at:serverTimestamp()}));
+  await assertSucceeds(setDoc(doc(good,'groups/liveA/msgs/newA'),{uid:'memberA',name:'Synthetic',text:'Synthetic',at:serverTimestamp()}));
+});
+test('Site: unverified accounts cannot write email-keyed activity',async()=>{
+  const em='timer@example.test';
+  await site.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'users/timer'),{usageMin:2}));
+  const good=dbFor(site,'timer'),bad=unverified(site,'timer');
+  const score={uid:'timer',app:2,lab:1,done:0,points:3,at:serverTimestamp()};
+  const activity={title:'Synthetic',kind:'lab',total:25,exps:{},at:serverTimestamp()};
+  await assertFails(setDoc(doc(bad,'labtime/'+em),score));
+  await assertFails(setDoc(doc(bad,'labtime/'+em+'/labs/demo'),activity));
+  await assertSucceeds(setDoc(doc(good,'labtime/'+em),score));
+  await assertSucceeds(setDoc(doc(good,'labtime/'+em+'/labs/demo'),activity));
+});
+test('Site: subscription activation needs a verified email and the matching atomic voucher',async()=>{
+  const em='subscriber@example.test',code='SYNTHETIC123',sp='subs/'+em,vp='vouchers/'+code;
+  await site.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),vp),{months:1,usedBy:null}));
+  const good=dbFor(site,'subscriber'),bad=unverified(site,'subscriber');
+  const sub={until:Timestamp.fromMillis(Date.now()+29*864e5),code,by:'code',at:serverTimestamp()};
+  const use={usedBy:em,usedAt:serverTimestamp()};
+  const redeem=db=>{const b=writeBatch(db);b.set(doc(db,sp),sub);b.update(doc(db,vp),use);return b.commit()};
+  await assertFails(getDoc(doc(bad,vp)));
+  await assertFails(redeem(bad));
+  await assertFails(setDoc(doc(good,sp),sub));
+  await assertFails(updateDoc(doc(good,vp),use));
+  await assertSucceeds(redeem(good));
+  await assertFails(redeem(good));
+  await assertFails(getDoc(doc(bad,sp)));
+  await assertFails(getDoc(doc(dbFor(site,'outsider'),vp)));
+  await assertSucceeds(getDoc(doc(good,sp)));
+});
+test('Site: WhatsApp approval is developer-only and submitted email matches auth',async()=>{
+  const em='phoneuser@example.test',p='phones/phoneuser',good=dbFor(site,'phoneuser'),admin=dbFor(site,'developer',ownerEmail);
+  const pending={phone:'+15555550100',via:'wa',status:'pending',code:'123456',name:'Synthetic',email:em,at:serverTimestamp()};
+  await assertFails(setDoc(doc(good,p),{...pending,email:'wrong@example.test'}));
+  await assertFails(setDoc(doc(good,p),{...pending,status:'ok'}));
+  await assertSucceeds(setDoc(doc(good,p),pending));
+  await assertFails(updateDoc(doc(good,p),{status:'ok',okAt:serverTimestamp()}));
+  await assertFails(getDoc(doc(dbFor(site,'outsider'),p)));
+  await assertSucceeds(updateDoc(doc(admin,p),{status:'ok',okAt:serverTimestamp()}));
+  await assertSucceeds(getDoc(doc(good,p)));
+});
+test('Exam: students cannot grant teacher status, read answer bank, or write their own marks',async()=>{
+  const st=dbFor(exam,'learner'),t=dbFor(exam,'lecturer');
+  await exam.withSecurityRulesDisabled(async c=>{
+    const db=c.firestore();
+    await setDoc(doc(db,'teachers/lecturer@example.test'),{banks:['bankA']});
+    await setDoc(doc(db,'approved/learner@example.test'),{by:'lecturer@example.test'});
+    await setDoc(doc(db,'examBanks/bankA'),{ownerEmail:'lecturer@example.test',questions:[]});
+    await setDoc(doc(db,'examBanks/bankB'),{ownerEmail:'someone@example.test',questions:[]});
+    await setDoc(doc(db,'examResults/learner/r/testA'),{sid:'testA',mark:4,weight:10});
+  });
+  await assertFails(setDoc(doc(st,'teachers/learner@example.test'),{banks:['bankA']}));
+  await assertFails(getDoc(doc(st,'examBanks/bankA')));
+  await assertSucceeds(getDoc(doc(t,'examBanks/bankA')));
+  await assertFails(getDoc(doc(t,'examBanks/bankB')));
+  await assertSucceeds(getDoc(doc(st,'examResults/learner/r/testA')));
+  await assertFails(updateDoc(doc(st,'examResults/learner/r/testA'),{mark:10}));
+  await assertFails(getDoc(doc(dbFor(exam,'other'),'examResults/learner/r/testA')));
 });
