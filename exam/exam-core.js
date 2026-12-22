@@ -57,6 +57,8 @@ X.digits = s => String(s ?? "").replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0)
 // typed text answers (bits, segment letters): spaces and separators ignored, case ignored; q.any = order does not matter
 X.normTxt = (s, any) => { let t = X.digits(s).replace(/[\s,\u060C;\-_.]/g, "").toUpperCase(); if (any) t = [...t].sort().join(""); return t; };
 X.gradeOne = (q, v) => {
+  // done on the simulator (exam/sim.js): up to q.pt points, one for each of circuit, settings and readings
+  if (q.ty === "sim" && q.v2) { const o = X.simAns(v); return o ? Math.round(o.k.slice(0, 3).reduce((s, x) => s + (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0), 0) * 100) / 100 : 0; }
   if (q.rejected || v === undefined || v === null || v === "" || !["string","number","boolean"].includes(typeof v)) return 0;
   if (q.ty === "txt" && q.k === "bits" && /^sim-\d+$/.test(q.id || "")) return typeof v === "string" && v === q.a ? 1 : 0;
   if (q.ty === "txt") return typeof v !== "boolean" && X.normTxt(v, q.any) === X.normTxt(q.a, q.any) ? 1 : 0;
@@ -72,7 +74,7 @@ X.gradeOne = (q, v) => {
 };
 // split a result into practical and theory parts (q.c: "p" practical, "t" theory; practical items count as practical)
 X.gradeSplit = (keyMap, ids, ans) => { const o = {sP: 0, nP: 0, sT: 0, nT: 0};
-  ids.forEach(id => { const q = keyMap[id]; if (!q) return; const s = X.gradeOne(q, ans[id]); if ((q.c || "p") === "t") { o.nT++; o.sT += s; } else { o.nP++; o.sP += s; } }); return o; };
+  ids.forEach(id => { const q = keyMap[id]; if (!q) return; const s = X.gradeOne(q, ans[id]); if ((q.c || "p") === "t") { o.nT++; o.sT += s; } else { o.nP += q.pt || 1; o.sP = Math.round((o.sP + s) * 100) / 100; } }); return o; };
 // a real-looking resistor with its colour bands; rc = [d1, d2, mult, tol] or [d1, d2, d3, mult, tol]
 X.BAND = ["#111", "#7a4a1d", "#d22", "#f07b12", "#f3d21b", "#1e9a3a", "#1f57c8", "#7a2fb8", "#8a8a8a", "#f4f4f4"];
 X.resistorSVG = rc => {
@@ -89,7 +91,8 @@ ${cols.map((c, i) => `<rect x="${xs[i]}" y="${i === 0 ? 27 : 34}" width="13" hei
 <rect x="236" y="27" width="13" height="66" fill="${tolC}"/>
 <path d="M88 34 Q88 26 100 26 H118 Q124 34 136 34 H224 Q236 34 242 26 H260 Q272 26 272 34 V86 Q272 94 260 94 H242 Q236 86 224 86 H136 Q124 86 118 94 H100 Q88 94 88 86 Z" fill="url(#sh)"/></svg>`;
 };
-X.grade = (keyMap, ids, ans) => { let ok = 0; const per = ids.map(id => { const q = keyMap[id]; const s = q ? X.gradeOne(q, ans[id]) : 0; ok += s; return s; }); return {ok, n: ids.length, per}; };
+// n counts points: a question is worth one, a simulator question q.pt
+X.grade = (keyMap, ids, ans) => { let ok = 0, n = 0; const per = ids.map(id => { const q = keyMap[id]; const s = q ? X.gradeOne(q, ans[id]) : 0; ok += s; n += (q && q.pt) || 1; return s; }); return {ok: Math.round(ok * 100) / 100, n, per}; };
 // Reconstruct the official paper on the teacher's device; never grade a client-provided denominator.
 X.assessPaper = (bank, cfg, seed, submittedIds, answers, photoOk) => {
   if (!bank || !Array.isArray(bank.questions) || !Number.isInteger(cfg.n) || cfg.n < 1 || cfg.n > 200) return null;
@@ -295,8 +298,9 @@ X.simSpec = (p, seed) => {
   }
   return out;
 };
-X.simItems = (p, seed) => X.simSpec(p, seed).map(t => ({id: t.id, ty: "sim", c: "p", d: 2, x: 0, task: {id: t.id, lab: t.lab, m: t.m, u: t.u, ar: t.ar, n: t.n, k: t.k, v: t.v, parts: t.parts}}));
-X.simKeys = (p, seed) => Object.fromEntries(X.simSpec(p, seed).map(t => [t.id, t.m === "dig" ? {id: t.id, ty: "txt", k: "bits", a: t.a, c: "p", t: "🖥️ على المحاكي: " + t.ar} : {id: t.id, ty: "num", a: +t.a.toFixed(4), tol: t.m === "dca" ? 7 : 5, u: t.u, c: "p", t: "🖥️ على المحاكي: " + t.ar}]));
+const v2 = p => p && p.sim && p.sim.v === 2;
+X.simItems = (p, seed) => v2(p) ? X.simTasks(p.sim, seed) : X.simSpec(p, seed).map(t => ({id: t.id, ty: "sim", c: "p", d: 2, x: 0, task: {id: t.id, lab: t.lab, m: t.m, u: t.u, ar: t.ar, n: t.n, k: t.k, v: t.v, parts: t.parts}}));
+X.simKeys = (p, seed) => v2(p) ? Object.fromEntries(X.simTasks(p.sim, seed).map(q => [q.id, q])) : Object.fromEntries(X.simSpec(p, seed).map(t => [t.id, t.m === "dig" ? {id: t.id, ty: "txt", k: "bits", a: t.a, c: "p", t: "🖥️ على المحاكي: " + t.ar} : {id: t.id, ty: "num", a: +t.a.toFixed(4), tol: t.m === "dca" ? 7 : 5, u: t.u, c: "p", t: "🖥️ على المحاكي: " + t.ar}]));
 X.pracKey = (p, seed, photoOk) => { const sk = X.simKeys(p, seed), s = X.pracSpec(p, seed); if (!s) return sk;
   return {...sk, "prac-R": {id: "prac-R", ty: "num", a: s.rm, tol: s.tol}, "prac-X": {id: "prac-X", ty: "num", a: s.target, tol: s.tol, rejected: photoOk === false}}; };
 // circuit drawings (left-to-right, colours follow the text colour)

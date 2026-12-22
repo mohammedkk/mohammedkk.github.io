@@ -693,17 +693,31 @@ function poolInfo() {
   const b = T.banks[$("f-bank").value]; if (!b) return;
   const on = [...$("f-exps").querySelectorAll("input:checked")].map(i => +i.value);
   const n = b.questions.filter(q => !on.length || on.includes(q.x)).length;
+  try { sxInfo(); } catch (e) {}
   $("f-pool").innerHTML = on.length ? bi(`${on.length} تجارب · ${n} سؤالاً متاحاً`, `${on.length} experiments · ${n} questions available`) : bi("لم تحدد أي تجربة بعد", "No experiment chosen yet");
   const want = +$("f-n").value || 0; if (on.length && want > n) $("f-pool").innerHTML += " · " + bi(`⚠️ طلبت ${want} سؤالاً والمتاح ${n} فقط`, `⚠️ you asked for ${want} but only ${n} exist`);
 }
 $("f-n").oninput = poolInfo;
 $("p-r").innerHTML = X.RES.map(r => `<option value="${r}"${r === 2 ? " selected" : ""}>${X.fmtR(r)}</option>`).join("");
 $("p-r2").innerHTML = X.RES.map(r => `<option value="${r}"${r === 3.3 ? " selected" : ""}>${X.fmtR(r)}</option>`).join("");
-// ③ the online exam built into the simulator rides inside the practical config: prac.sim = {lab, k}; prac.none when the fixed task is off
-const simCfg = p => !$("sx-on").checked ? p : Object.assign(p || {none: 1}, {sim: {lab: $("sx-lab").value, k: Math.min(12, Math.max(1, Math.round(+$("sx-k").value || 3)))}});
-const sxSync = () => { $("sx-box").style.opacity = $("sx-on").checked ? 1 : .4; if ($("sx-on").checked) { const on = document.querySelector("input[name=mode][value=on]"); if (on && !EMBED) on.checked = true; } if (window.qtSync) qtSync(); };
+// ③ the practical part on the simulator (online, the student at home) rides inside the practical config:
+// prac.sim = {v: 2, lab, k tasks, m minutes for each, x: the chosen experiments}; prac.none when the fixed task is off
+const chosenX = () => [...$("f-exps").querySelectorAll("input:checked")].map(i => +i.value);
+const simLab = () => { const b = T.banks[$("f-bank").value], own = b && X.simOfBank(b.lab); return {lab: own || $("sx-lab").value, own: !!own}; };
+const simPool = () => { const l = simLab(); return X.simPool(l.lab, l.own ? chosenX() : []); };
+const simMin = () => Math.min(60, Math.max(2, Math.round(+$("sx-m").value || 8)));
+const simK = () => !$("sx-on").checked ? 0 : Math.min(12, simPool().length, Math.max(1, Math.round(+$("sx-k").value || 1)));
+const simCfg = p => { const k = simK(), l = simLab(); return !k ? p : Object.assign(p || {none: 1}, {sim: {v: 2, lab: l.lab, k, m: simMin(), x: l.own ? chosenX() : []}}); };
+function sxInfo() {
+  const l = simLab(), P = simPool(), on = $("sx-on").checked; $("sx-box").hidden = !on; if (l.own) $("sx-lab").value = l.lab; $("sx-lab").disabled = l.own; if (!on) return;
+  $("sx-info").innerHTML = P.length ? bi(`المهام المتاحة من التجارب المختارة: ${P.length}، من ${l.own ? "التجارب " + [...new Set(P.map(t => t.x))].join("، ") : "كل تجارب المحاكي"}.`, `Tasks available: ${P.length}${l.own ? ", from experiments " + [...new Set(P.map(t => t.x))].join(", ") : ", from all the simulator's experiments"}.`)
+    : `⚠️ ${bi("لا توجد مهمة على المحاكي للتجارب المختارة. اختر تجربة أخرى من خطوة «البنك والتجارب».", "No simulator task for the chosen experiments. Choose another one in the bank and experiments step.")}`;
+}
+const sxSync = () => { sxInfo(); if ($("sx-on").checked) { const on = document.querySelector("input[name=mode][value=on]"); if (on && !EMBED) on.checked = true; } if (window.qtSync) qtSync(); };
 setTimeout(() => { try { sxSync(); } catch (e) {} }, 0);
-["sx-on", "sx-k"].forEach(id => { const e = document.getElementById(id); if (e) e.addEventListener(id === "sx-on" ? "change" : "input", sxSync); });
+let pWas = false;
+$("sx-on").addEventListener("change", () => { const on = $("sx-on").checked; if (on) pWas = $("p-on").checked; if (on || pWas) { $("p-on").checked = !on; pExp(); } sxSync(); entryUI(); });   // at home there is no lab board: the fixed task is turned off (it can be turned on again)
+["sx-k", "sx-m", "sx-lab"].forEach(id => $(id).addEventListener("input", sxSync));
 document.querySelectorAll("input[name=mode]").forEach(r => r.addEventListener("change", () => { if (r.checked && r.value !== "on" && $("sx-on").checked) { $("sx-on").checked = false; sxSync(); alert(ar() ? "الامتحان المدمج بالمحاكي يعمل بالإنترنت فقط، فأُلغي." : "The simulator exam works online only, so it was turned off."); } }));
 const pCfg = () => $("p-on").checked ? {k: $("p-k").value, v: +$("p-v").value, r1: +$("p-r").value, r2: +$("p-r2").value, tol: +$("p-tol").value || 5, photo: $("p-photo").checked, rand: $("p-rand").checked} : null;
 const pExp = () => { const c = pCfg() || {k: $("p-k").value, v: +$("p-v").value, r1: +$("p-r").value, r2: +$("p-r2").value};
@@ -882,6 +896,7 @@ function missing(step) {
     if (!T.banks[$("f-bank").value]) return bi("لا يوجد بنك أسئلة متاح لك. ابنِ بنكاً من «بنوك الأسئلة»، أو اطلب من المطور تخصيص بنك مادتك.", "No question bank is available to you. Build one under Question banks, or ask the developer for your subject's bank.");
     const a = [...$("f-exps").querySelectorAll("input")]; if (a.length && !a.some(i => i.checked)) return bi("اختر تجربة واحدة على الأقل.", "Choose at least one experiment.");
   }
+  if (step === 2 && $("sx-on").checked && !simPool().length) return bi("لا توجد مهمة على المحاكي للتجارب المختارة. اختر تجربة أخرى، أو ألغِ الامتحان المدمج بالمحاكي.", "There is no simulator task for the chosen experiments. Choose another experiment, or turn the simulator off.");
   if (step === 3) { if (!(+$("f-n").value > 0) || !(+$("f-dur").value > 0) || !(+$("f-weight").value >= 0)) return bi("أكمل عدد الأسئلة والوقت والدرجة.", "Fill in the questions, time and marks."); }
   return "";
 }
@@ -889,9 +904,9 @@ function missing(step) {
 function summary() {
   const b = T.banks[$("f-bank").value]; if (!b) return "";
   const on = [...$("f-exps").querySelectorAll("input:checked")].map(i => i.value), pool = b.questions.filter(q => !on.length || on.includes(String(q.x))).length, n = Math.min(+$("f-n").value || 10, pool), w = +$("f-weight").value || 0, mode = EMBED ? "on" : document.querySelector("input[name=mode]:checked").value;
-  const tq = n + (pCfg() ? 2 : 0), V = id => { const s = $(id), o = s.options[s.selectedIndex]; return o ? o.textContent : ""; };
+  const sk = simK(), sm = simMin(), mins = +$("f-dur").value + sk * sm, tq = n + (pCfg() ? 2 : 0) + sk * X.SIM_PT, V = id => { const s = $(id), o = s.options[s.selectedIndex]; return o ? o.textContent : ""; };
   const row = (a, e, v) => `<div><span>${bi(a, e)}</span><b>${v}</b></div>`;
-  return `<div class="meta">${row("الطلبة", "Students", esc(whoText()) + (R.src ? ` (${R.on.size})` : ""))}${row("المقرر", "Course", esc($("f-subj").value))}${row("بنك الأسئلة", "Bank", bi(esc(b.title.ar), esc(b.title.en)))}${row("التجارب", "Experiments", on.length)}${row("النوع", "Type", bi(...X.typeName($("f-type").value)))}${row("الأسئلة", "Questions", n + (pCfg() ? " + " + bi("السؤال العملي", "practical") : ""))}${row("الوقت", "Time", bi($("f-dur").value + " دقيقة", $("f-dur").value + " min"))}${row("الدرجة", "Marks", `${w} <small style="font-weight:500">(${bi("لكل إجابة", "each")} ${tq ? +(w / tq).toFixed(2) : 0})</small>`)}${row("العملي والنظري", "Practical and theory", esc(V("f-pr")))}${row("الخروج المسموح", "Exits allowed", $("f-x").value)}${$("f-bd").checked ? row("اللوحات المختبرية", "Lab boards", esc($("f-bdn").value)) : ""}${$("f-rot").checked && mode === "on" ? row("باركود الشاشة", "Screen code", bi("يتجدد كل 30 ثانية", "changes every 30 s")) : ""}</div>
+  return `<div class="meta">${row("الطلبة", "Students", esc(whoText()) + (R.src ? ` (${R.on.size})` : ""))}${row("المقرر", "Course", esc($("f-subj").value))}${row("بنك الأسئلة", "Bank", bi(esc(b.title.ar), esc(b.title.en)))}${row("التجارب", "Experiments", on.length)}${row("النوع", "Type", bi(...X.typeName($("f-type").value)))}${row("الأسئلة", "Questions", n + (pCfg() ? " + " + bi("السؤال العملي", "practical") : ""))}${sk ? row("العملي على المحاكي", "On the simulator", bi(`${sk} × ${X.mins(sm)}، كل مهمة بـ ${X.SIM_PT} أسئلة`, `${sk} × ${sm} min, each counts as ${X.SIM_PT}`)) : ""}${row(sk ? "الوقت الكلي" : "الوقت", sk ? "Total time" : "Time", bi(mins + " دقيقة", mins + " min"))}${row("الدرجة", "Marks", `${w} <small style="font-weight:500">(${bi("لكل إجابة", "each")} ${tq ? +(w / tq).toFixed(2) : 0})</small>`)}${row("العملي والنظري", "Practical and theory", esc(V("f-pr")))}${row("الخروج المسموح", "Exits allowed", $("f-x").value)}${$("f-bd").checked ? row("اللوحات المختبرية", "Lab boards", esc($("f-bdn").value)) : ""}${$("f-rot").checked && mode === "on" ? row("باركود الشاشة", "Screen code", bi("يتجدد كل 30 ثانية", "changes every 30 s")) : ""}</div>
     ${n < +$("f-n").value ? `<p class="msg err">${bi(`طلبت ${$("f-n").value} سؤالاً والمتاح في التجارب المختارة ${pool} فقط.`, `You asked for ${$("f-n").value} but the chosen experiments have only ${pool}.`)}</p>` : ""}
     ${R.src && mode === "off" ? `<p class="msg err">${bi("تنبيه: في وضع «بدون إنترنت» لا يستطيع النظام منع غير المحددين من فتح الامتحان. نتيجة من هو خارج القائمة تظهر بعلامة تحذير.", "Note: offline, others cannot be stopped from opening the exam. A result from outside the list is flagged.")}</p>` : ""}`;
 }
@@ -900,7 +915,7 @@ function repeatExam(c) {
   if (T.banks[c.bank]) $("f-bank").value = c.bank; drawExps(); const f = (c.filter || []).map(Number); $("f-exps").querySelectorAll("input").forEach(i => i.checked = !f.length || f.includes(+i.value));
   $("f-type").value = c.type || "quiz"; setVal("f-weight", c.weight ?? 5); setVal("f-n", c.n || 10); setVal("f-dur", c.dur || 10); if (c.pr != null) $("f-pr").value = String(c.pr); $("f-x").value = String(c.maxExits ?? 1); $("f-nb").checked = !!c.nb; $("f-tm").value = c.qt ? "q" : "all"; if (c.qt) setVal("f-qt", c.qt); if (window.qtSync) qtSync();
   $("f-bd").checked = !!c.bd; if (c.bd) $("f-bdn").value = c.bd; $("f-rot").checked = !!c.rot; entryUI();
-  $("p-on").checked = !!c.prac && !c.prac.none; $("sx-on").checked = !!(c.prac && c.prac.sim); if (c.prac && c.prac.sim) { $("sx-lab").value = c.prac.sim.lab; setVal("sx-k", c.prac.sim.k); } sxSync(); if (c.prac && !c.prac.none) { $("p-k").value = c.prac.k || "I"; setVal("p-v", c.prac.v); $("p-r").value = String(c.prac.r1); $("p-r2").value = String(c.prac.r2); setVal("p-tol", c.prac.tol); $("p-photo").checked = !!c.prac.photo; $("p-rand").checked = !!c.prac.rand; }
+  $("p-on").checked = !!c.prac && !c.prac.none; $("sx-on").checked = !!(c.prac && c.prac.sim); if (c.prac && c.prac.sim) { $("sx-lab").value = c.prac.sim.lab; setVal("sx-k", c.prac.sim.k); setVal("sx-m", c.prac.sim.m || 8); if (c.prac.sim.b) setVal("f-dur", c.prac.sim.b); } sxSync(); if (c.prac && !c.prac.none) { $("p-k").value = c.prac.k || "I"; setVal("p-v", c.prac.v); $("p-r").value = String(c.prac.r1); $("p-r2").value = String(c.prac.r2); setVal("p-tol", c.prac.tol); $("p-photo").checked = !!c.prac.photo; $("p-rand").checked = !!c.prac.rand; }
   if (c.subject) $("f-subj").value = c.subject; pExp(); poolInfo(); courseFor();
   const t = document.querySelector('.tnav [data-tab="new"]'); if (t) t.click(); if (window.MHKWizard) MHKWizard(0);
 }
@@ -912,14 +927,14 @@ window.MHKExam = {missing, summary};
 const qtSec = () => Math.min(600, Math.max(10, Math.round(+$("f-qt").value || 45)));
 const qtTotal = (n, pr, prac) => { const p = Math.round(n * (pr == null ? 0.6 : pr)), t = n - p, q = qtSec(); return Math.ceil(((p + (prac ? 2 : 0)) * 4 * q + t * q) / 60) + 1; };
 window.qtSync = () => { const on = $("f-tm").value === "q"; $("f-qtw").hidden = !on; $("f-dur").disabled = on; $("f-nb").disabled = on; if (on) $("f-nb").checked = true;
-  if (on) { const n = +$("f-n").value || 10, pr = +$("f-pr").value, q = qtSec(), tot = qtTotal(n, pr, !!($("p-on") && $("p-on").checked)) + ($("sx-on") && $("sx-on").checked ? Math.ceil((+$("sx-k").value || 0) * 4 * q / 60) : 0); $("f-dur").value = tot;
+  if (on) { const n = +$("f-n").value || 10, pr = +$("f-pr").value, q = qtSec(), tot = qtTotal(n, pr, !!($("p-on") && $("p-on").checked)); $("f-dur").value = tot;
     $("f-qti").innerHTML = bi(`النظري ${q} ثانية، العملي ${4 * q} ثانية (${Math.round(4 * q / 6) / 10} دقيقة). المجموع نحو ${tot} دقيقة. ينتقل الطالب تلقائياً إلى السؤال التالي حين ينتهي وقت السؤال، ولا يرجع إلى سؤال سابق.`, `Theory ${q}s, practical ${4 * q}s. About ${tot} min in all. The student moves on automatically when a question's time ends and cannot go back.`); } };
 ["f-tm", "f-qt", "f-n", "f-pr"].forEach(id => { const e = document.getElementById(id); if (e) e.addEventListener(e.tagName === "SELECT" ? "change" : "input", () => qtSync()); });
 setTimeout(() => { try { qtSync(); } catch (e) {} }, 0);
 const extra = c => ({...(c.nb ? {nb: 1} : {}), ...(c.qt ? {qt: c.qt} : {}), subject: c.subject || "", stage: c.stage || "", who: c.who || "", ...(c.groupId ? {groupId: c.groupId, groupName: c.groupName || "", emails: c.emails || []} : {}), ...(c.only ? {only: 1} : {}), ...(c.fromClass ? {fromClass: c.fromClass} : {})});
 $("f-new").onsubmit = async e => {
   e.preventDefault(); $("f-err").hidden = true;
-  for (const k of [0, 1, 3]) { const m = missing(k); if (m) { if (window.MHKWizard) MHKWizard(k); $("f-err").hidden = false; $("f-err").innerHTML = m; return; } }
+  for (const k of [0, 1, 2, 3]) { const m = missing(k); if (m) { if (window.MHKWizard) MHKWizard(k); $("f-err").hidden = false; $("f-err").innerHTML = m; return; } }
   const b = T.banks[$("f-bank").value], on = [...$("f-exps").querySelectorAll("input:checked")].map(i => +i.value);
   const filter = on.length ? on : null;
   const pool = b.questions.filter(q => !filter || filter.includes(q.x)).length;
@@ -927,7 +942,8 @@ $("f-new").onsubmit = async e => {
   const cfg = {paperV: 1, bank: b.id, lab: b.lab, title: b.title, type: $("f-type").value, weight: +$("f-weight").value || 0, n, dur: Math.max(1, Math.round(+$("f-dur").value || 10)), maxExits: +$("f-x").value, classId: "", subject: $("f-subj").value.trim().slice(0, 100), nb: $("f-nb").checked || $("f-tm").value === "q" ? 1 : 0, ...($("f-tm").value === "q" ? {qt: qtSec()} : {}), stage: $("f-stage").value, prac: simCfg(pCfg()), pr: +$("f-pr").value, filter, exps: (filter || []).map(k => ({k: String(k), ar: ((b.experiments || {})[k] || [""])[0], en: ((b.experiments || {})[k] || ["", ""])[1]}))};
   const mode = EMBED ? "on" : document.querySelector("input[name=mode]:checked").value, gp = GRP();
   if (cfg.qt) cfg.qtx = 3600;   // students may start up to an hour after the teacher; each one's clock runs from their own start
-  if (cfg.qt) cfg.dur = qtTotal(cfg.n, cfg.pr, !!cfg.prac && !cfg.prac.none) + Math.ceil(((cfg.prac && cfg.prac.sim ? cfg.prac.sim.k : 0) * 4 * cfg.qt) / 60);   // the whole paper's time, as a ceiling behind the per-question clocks
+  if (cfg.qt) cfg.dur = qtTotal(cfg.n, cfg.pr, !!cfg.prac && !cfg.prac.none);   // the whole paper's time, as a ceiling behind the per-question clocks
+  const sim = cfg.prac && cfg.prac.sim; if (sim) { sim.b = cfg.dur; cfg.dur += sim.k * sim.m; }   // the simulator's minutes come on top of the questions' time
   if ($("f-bd").checked) cfg.bd = Math.min(40, Math.max(1, Math.round(+$("f-bdn").value || 10)));
   if (mode === "on" && $("f-rot").checked) cfg.rot = 1;
   if (EMBED || (cfg.prac && cfg.prac.sim)) cfg.review = 1;   // the teacher checks each paper before its mark goes to the student
@@ -1099,10 +1115,25 @@ function seeAnswers(r) {
   if (!r) return; const c = T.sess.cfg, b = T.banks[c.bank], km = {...keyMap(b), ...X.pracKey(c.prac, r.seed || "", r.photoOk)}, a = r.ans || {};
   const val = (q, v) => v === undefined || v === null || v === "" ? "—" : q.ty === "tf" ? (v === true || v === "true" ? bi("صح", "True") : bi("خطأ", "False")) : q.ty === "mcq" || (!q.ty && q.o) ? X.rtlHTML((q.o || [])[+v] ?? String(v)) : `<bdi dir="ltr">${esc(v)}${q.u ? " " + esc(q.u) : ""}</bdi>`;
   const d = document.createElement("dialog"); d.style.cssText = "width:min(720px,94vw);max-height:88vh;overflow:auto;border:0;border-radius:16px;padding:18px;background:var(--bg,#fff);color:inherit";
-  d.innerHTML = `<div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0;flex:1">${esc(r.name || "")} · ${r.score}/${r.total}</h3><button class="btn ghost" type="button" data-x>✕</button></div>` + (r.ids || []).map((id, i) => { const q = km[id] || {}, ok = km[id] && X.gradeOne(q, a[id]);
+  d.addEventListener("click", e => { const b = e.target.closest("[data-simv]"); if (b) simView(km[b.dataset.simv], a[b.dataset.simv], b); });
+  d.innerHTML = `<div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0;flex:1">${esc(r.name || "")} · ${r.score}/${r.total}</h3><button class="btn ghost" type="button" data-x>✕</button></div>` + (r.ids || []).map((id, i) => { const q = km[id] || {}, ok = km[id] && X.gradeOne(q, a[id]); if (q.v2) return simPaper(q, a[id], i);
     const t = q.t || (id === "prac-R" ? (ar() ? "العملي: قياس المقاومة" : "Practical: resistance") : id === "prac-X" ? (ar() ? "العملي: القياس الثاني" : "Practical: second reading") : id);
     return `<div style="padding:10px 0;border-bottom:1px solid rgba(127,127,127,.25)"><b>${ok ? "✅" : "❌"} ${i + 1}.</b> ${X.rtlHTML(t)}<div>${bi("جواب الطالب:", "Answer:")} <b>${val(q, a[id])}</b></div>${ok ? "" : `<div>${bi("الصحيح:", "Correct:")} <b>${val(q, typeof q.a === "number" ? +(+q.a).toFixed(3) : q.a)}</b></div>`}</div>`; }).join("");
   document.body.appendChild(d); d.showModal(); d.querySelector("[data-x]").onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); }; d.onclose = () => d.remove();
+}
+// a question done on the simulator: the three points, the recorded readings, and the student's own wiring on the bench
+function simPaper(q, v, i) {
+  const o = X.simAns(v), K = X.SIM_K[q.lab], g = X.gradeOne(q, v);
+  return `<div style="padding:10px 0;border-bottom:1px solid rgba(127,127,127,.25)"><b>${g >= q.pt ? "✅" : g ? "🟡" : "❌"} ${i + 1}. 🧪 ${bi("على المحاكي", "On the simulator")} · ${g} / ${q.pt}</b> ${X.rtlHTML(ar() ? q.t : q.te)}
+    ${o ? `<div class="meta">${K.map((k, n) => `<div><span>${bi(...k)}</span><b>${o.k[n] >= 1 ? "✅ 1" : o.k[n] > 0 ? "🟡 " + o.k[n] : "❌ 0"}</b></div>`).join("")}</div>
+      ${o.by === "time" ? `<p class="msg">⏱️ ${bi("انتهى وقت المحاكي قبل أن يضغط الطالب «إرسال».", "The simulator's time ran out before the student pressed Send.")}</p>` : ""}
+      ${(o.rows || []).length ? `<div style="overflow:auto;direction:ltr;text-align:left"><small><b>${esc((o.h || []).join(" | "))}</b><br>${o.rows.slice(0, 40).map(r => esc(r.x)).join("<br>")}</small></div>` : `<small>${bi("لم يسجّل أي قراءة.", "No reading recorded.")}</small>`}
+      <button class="btn ghost" type="button" data-simv="${esc(q.id)}" style="min-height:36px;padding:6px 12px;margin-top:8px">🔍 ${bi("عرض توصيل الطالب", "See the student's wiring")}</button><div data-simb></div>` : `<div>${bi("لم ينفّذه الطالب.", "The student did not do it.")}</div>`}</div>`;
+}
+function simView(q, v, btn) {
+  const box = btn.nextElementSibling; if (box.childElementCount) { box.innerHTML = ""; return; }
+  document.querySelectorAll("[data-simb]").forEach(x => { x.innerHTML = ""; });
+  window.MHKSIM = {q, state: X.simAns(v), view: 1}; box.innerHTML = `<iframe src="/exam/sim.html" title="simulator" style="width:100%;height:560px;border:1px solid rgba(127,127,127,.4);border-radius:12px;margin-top:8px"></iframe>`;
 }
 function expsHTML(cfg) {
   const b = T.banks[cfg.bank], ex = (b && b.experiments) || {};
@@ -1110,10 +1141,12 @@ function expsHTML(cfg) {
   return `<div style="grid-column:1/-1"><span>${bi("التجارب الداخلة", "Experiments included")}</span><b style="font-size:14.5px;font-weight:500">${cfg.filter.map(k => esc(k) + ". " + (ex[k] ? bi(esc(ex[k][0]), esc(ex[k][1])) : "")).join("<br>")}</b></div>`;
 }
 function pracCell(r) {
-  const c = T.sess && T.sess.cfg && T.sess.cfg.prac; if (!c || c.none) return "—";
+  const c = T.sess && T.sess.cfg && T.sess.cfg.prac; if (!c) return "—";
+  const sims = c.sim && c.sim.v === 2 ? X.simTasks(c.sim, r.seed || "").map(q => { const v = (r.ans || {})[q.id]; return `<small style="display:block;white-space:nowrap">🧪 ${bi("تجربة", "Exp.")} ${q.x}: <b dir="ltr">${v ? `${X.gradeOne(q, v)} / ${q.pt}` : "—"}</b></small>`; }).join("") : "";
+  if (c.none) return sims || "—";
   const sp = X.pracSpec(c, r.seed || ""), key = X.pracKey(c, r.seed || "", r.photoOk), a = r.ans || {};
   const ok = id => a[id] !== undefined && a[id] !== null && a[id] !== "" ? (X.gradeOne(key[id], a[id]) ? "✅" : "❌") : "";
-  let h = `<small dir="ltr" style="display:block;line-height:1.5">${c.rand ? `${sp.v} V · ${X.fmtR(sp.r1)}${sp.r2 ? " · " + X.fmtR(sp.r2) : ""}<br>` : ""}R: ${a["prac-R"] ?? "—"} kΩ ${ok("prac-R")} <span style="opacity:.6">(${X.fmtR(sp.rm)})</span><br>${sp.k === "V" ? "V" : "I"}: ${a["prac-X"] ?? "—"} ${sp.unit} ${ok("prac-X")} <span style="opacity:.6">(${sp.target.toFixed(2)})</span></small>`;
+  let h = sims + `<small dir="ltr" style="display:block;line-height:1.5">${c.rand ? `${sp.v} V · ${X.fmtR(sp.r1)}${sp.r2 ? " · " + X.fmtR(sp.r2) : ""}<br>` : ""}R: ${a["prac-R"] ?? "—"} kΩ ${ok("prac-R")} <span style="opacity:.6">(${X.fmtR(sp.rm)})</span><br>${sp.k === "V" ? "V" : "I"}: ${a["prac-X"] ?? "—"} ${sp.unit} ${ok("prac-X")} <span style="opacity:.6">(${sp.target.toFixed(2)})</span></small>`;
   if (c.photo) {
     if (T.sess.mode === "on" && r.photo) h += `<button class="btn ghost" type="button" data-ph="${esc(r.uid)}" style="min-height:32px;padding:4px 10px">📷</button>`;
     const id = T.sess.mode === "on" ? r.uid : r.rkey;
@@ -1144,11 +1177,11 @@ function openOnline(sid) {
         const historic = !ex.paperV && ex.status === "ended" && a.mark != null;
         if (!g || !g.matches) {
           r.securityHold = true;
-          if (g) { r.ids = g.ids; r.ans = g.ans; r.n = g.n; r.answered = Object.values(g.ans).filter(v => v !== "" && v !== null).length; }
+          if (g) { r.ids = g.ids; r.ans = g.ans; r.n = g.ids.length; r.answered = Object.values(g.ans).filter(v => v !== "" && v !== null).length; }
           if (!historic) { r.score = null; r.total = null; r.mark = null; }
         } else if (!historic) {
           const sp = {sP:g.sP,nP:g.nP,sT:g.sT,nT:g.nT};
-          Object.assign(r,sp); r.ids=g.ids; r.ans=g.ans; r.n=g.n; r.answered=Object.values(g.ans).filter(v=>v!==""&&v!==null).length;
+          Object.assign(r,sp); r.ids=g.ids; r.ans=g.ans; r.n=g.ids.length; r.answered=Object.values(g.ans).filter(v=>v!==""&&v!==null).length;
           r.score=g.ok; r.total=g.n; r.mark=markOf(g.ok,g.n,ex.weight);
           r.sentMark=ex.review && a.mark!=null ? a.mark : null; if(r.sentMark!=null && a.score===g.ok)r.mark=a.mark;
           const gradeKey=[sid,a.uid,g.ok,g.n,r.mark,a.photoOk].join(":");
@@ -1158,7 +1191,7 @@ function openOnline(sid) {
               .then(()=>ref.collection("att").doc(a.uid).update({score:g.ok,total:g.n,mark:r.mark,...sp}))
               .catch(()=>T.gradeQ.delete(gradeKey));
           }
-        } else { r.ids=g.ids; r.ans=g.ans; r.n=g.n; r.sentMark=ex.review?a.mark:null; }
+        } else { r.ids=g.ids; r.ans=g.ans; r.n=g.ids.length; r.sentMark=ex.review?a.mark:null; }
       }
       r.split = r.nP != null ? {sP: r.sP, nP: r.nP, sT: r.sT, nT: r.nT} : {}; r.ans = r.ans || a.ans; r.seed = sid + ":" + a.uid; return r; }).sort((a, b2) => (a.name || "").localeCompare(b2.name || "", "ar"));
     drawRows(list, ex.weight);

@@ -31,9 +31,9 @@
         note: EMBED ? ["الامتحان لأعضاء هذه المجموعة: كلهم، أو شعبة أو دراسة منهم، أو طالب واحد تختاره من القائمة.", "For this group's members: all of them, one section or study, or a single student from the list."] : ["اختر إحدى شُعبك الدراسية، أو «طلبة محددون» من كل طلابك، ثم المقرر. وتستطيع حصر الامتحان بمرحلة أو شعبة أو صباحي/مسائي أو طالب واحد.", "Choose one of your classes, or chosen students from all of yours, then the course. You can narrow it to a year, a section, morning/evening or one student."],
         nodes: [lab("f-class"), lab("f-subj"), lab("f-stage"), $("f-who")]},
       {t: ["البنك والتجارب", "Bank and experiments"], h: ["🗂️ بنك الأسئلة والتجارب", "🗂️ Question bank and experiments"], nodes: [lab("f-bank"), card($("f-exps"))]},
-      {t: ["السؤال العملي", "Practical question"], h: ["🧪 السؤال العملي الأول", "🧪 The first practical question"], nodes: [card($("p-on"))]},
+      {t: ["الجزء العملي", "Practical part"], h: ["🧪 الجزء العملي: في المختبر أو على المحاكي", "🧪 The practical part: in the lab or on the simulator"], nodes: [card($("p-on")), $("sx-card")]},
       {t: ["الإعدادات", "Settings"], h: ["⚙️ نوع الامتحان ووقته وطريقة الاتصال", "⚙️ Type, time and connection"],
-        nodes: [lab("f-type"), lab("f-weight"), lab("f-n"), lab("f-dur"), lab("f-pr"), lab("f-x"), lab("f-nb"), f.querySelector('input[name=mode]') && f.querySelector('input[name=mode]').closest("div").parentElement, $("f-entry")]},
+        nodes: [lab("f-type"), lab("f-weight"), lab("f-n"), lab("f-tm"), lab("f-dur"), lab("f-qtw"), lab("f-pr"), lab("f-x"), lab("f-nb"), f.querySelector('input[name=mode]') && f.querySelector('input[name=mode]').closest("div").parentElement, $("f-entry")]},
       {t: ["المراجعة والإنشاء", "Review and create"], h: ["✅ راجع ثم أنشئ الامتحان", "✅ Check, then create"], nodes: [$("f-sum"), f.querySelector("button[type=submit]")]}
     ];
     const bar = document.createElement("div"); bar.className = "wz-steps";

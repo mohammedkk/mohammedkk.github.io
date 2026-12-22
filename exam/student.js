@@ -363,7 +363,7 @@ addEventListener("message", e => {
   const d = e.data, q = S.paper[S.cur];
   // the simulator lost focus: if nothing in the exam has it 2.5 s later, the student left the exam screen
   if (d.t === "mhk-sim-blur") { setTimeout(() => { if (!document.hasFocus() && !document.hidden && !S.done && !camAsk) exitEvent(); }, 2500); return; }
-  if (d.t !== "mhk-sim" || !q || q.ty !== "sim" || q.id !== d.id) return;
+  if (d.t !== "mhk-sim" || !q || q.ty !== "sim" || q.v2 || q.id !== d.id) return;
   if (S.ans[q.id] !== undefined && S.ans[q.id] !== "") return;
   setAns(q, q.task.m === "dig" ? (typeof d.v === "string" && /^[01-]+$/.test(d.v) ? d.v : "x") : d.v == null || !isFinite(d.v) ? "x" : String(+(+d.v).toPrecision(4)));
   if (S.cur < S.paper.length - 1) { advance(); }
@@ -384,7 +384,7 @@ function render() {
   if (q.rc) body += X.resistorSVG(q.rc);
   if (q.img) body += `<p><img src="${esc(q.img)}" alt="" style="max-width:100%;border-radius:10px"></p>`;
   if (q.ty === "pracR" || q.ty === "pracX") body = pracBody(q, v, n);
-  if (q.ty === "sim") body = simBody(q, v, n);
+  if (q.ty === "sim") { simSettle(); body = q.v2 ? simTaskBody(q, S.ans[q.id], n) : simBody(q, v, n); }
   if (q.ty === "mcq") body += `<div class="opts">${q.ord.map(i => `<label class="opt${+v === i && v !== undefined ? " sel" : ""}"><input type="radio" name="o" value="${i}"${+v === i && v !== undefined ? " checked" : ""}><span dir="${tdir(q.o[i])}"${q.orc ? ' style="flex:1"' : ""}>${q.orc ? X.resistorSVG(q.orc[i]).replace("max-width:440px", "max-width:260px").replace("margin:8px auto", "margin:0") : X.rtlHTML(q.o[i])}${q.oe && q.oe[i] && q.oe[i] !== q.o[i] ? `<small>${esc(q.oe[i])}</small>` : ""}</span></label>`).join("")}</div>`;
   else if (q.ty === "tf") body += `<div class="opts">${[[true, "صح", "True"], [false, "خطأ", "False"]].map(([val, a, e]) => `<label class="opt${v === val ? " sel" : ""}"><input type="radio" name="o" value="${val}"${v === val ? " checked" : ""}><span>${bi(a, e)}</span></label>`).join("")}</div>`;
   else if (q.ty === "txt") body += `<div class="numin"><input type="text" dir="ltr" ${q.k === "bits" ? 'inputmode="numeric"' : 'autocapitalize="off"'} id="numv" value="${esc(v ?? "")}" autocomplete="off" spellcheck="false" placeholder="${q.k === "bits" ? "0110" : q.k === "seg" ? "abcdg" : ""}"></div><p class="lead" style="margin-top:8px">${q.k === "bits" ? bi("اكتب البتات متجاورة بالترتيب المطلوب، مثل 0110.", "Type the bits next to each other in the order asked, e.g. 0110.") : q.k === "seg" ? bi("اكتب أحرف القطع فقط، بأيّ ترتيب.", "Type the segment letters only, in any order.") : bi("اكتب الجواب فقط.", "Type the answer only.")}</p>`;
@@ -394,6 +394,7 @@ function render() {
   $("x-body").querySelectorAll("input[type=radio]").forEach(r => r.onchange = () => { setAns(q, q.ty === "tf" ? r.value === "true" : +r.value); render(); });
   const nv = $("numv"); if (nv) nv.oninput = () => setAns(q, nv.value.trim());
   const pb = $("ph-btn"); if (pb) pb.onclick = openCam;
+  const so = $("sim-open"); if (so) so.onclick = () => openSim(q);
   $("x-prev").disabled = S.cur === 0; $("x-next").hidden = S.cur === n - 1; $("x-prev").hidden = nb;
   const answered = v !== undefined && v !== null && v !== "";
   $("x-next").innerHTML = nb && !answered ? bi("تجاوز ←", "Skip →") : bi("التالي ←", "Next →");
@@ -424,14 +425,58 @@ $("x-submit").onclick = () => {
   if (quiet(() => confirm(m))) submit("");
 };
 
+// ---------- a practical question done on the simulator (online exams at home) ----------
+// The bench opens over the exam page (the student never leaves it), with every aid off (exam/sim.html). What is done is kept on the
+// device; "finish" or the end of its time sends it, locks the question and moves on (the server takes one answer only).
+let SIM = {q: null, end: null};
+const simEndKey = q => "exam-qend-" + S.sid + "-" + S.paper.indexOf(q), simDraftKey = q => `exam-simd-${S.user.uid}-${S.sid}-${q.id}`;
+const simDraft = q => X.simAns(LS.get(simDraftKey(q)));
+const simSend = (q, a, by) => { a = a || {k: [0, 0, 0], rows: []}; a.done = 1; if (by) a.by = by; LS.set(simDraftKey(q), null); setAns(q, JSON.stringify(a)); };
+// work left on the simulator when its time ended, or when the paper is handed in, still counts
+const simSettle = all => (S.paper || []).forEach((q, i) => { if (!q.v2 || S.ans[q.id] || SIM.q === q) return; const d = simDraft(q), e = LS.get(simEndKey(q)); if (d && (all || (e && Date.now() >= e) || ((S.ex.nb || S.ex.qt) && i < S.cur))) simSend(q, d, "time"); });
+function simTaskBody(q, v, n) {
+  const a = X.simAns(v), d = simDraft(q), S0 = X.SIM[S.prac.sim.lab], end = LS.get(simEndKey(q)), out = end && !S.ex.qt && Date.now() >= end, idx = S.paper.indexOf(q) + 1;
+  return `<div class="qn">${bi(`السؤال ${idx} من ${n} · عملي على المحاكي · يُحسب بـ ${q.pt} درجات`, `Question ${idx} of ${n} · practical on the simulator · counts as ${q.pt}`)}</div>
+    <p class="qt" dir="${ar() ? "rtl" : "ltr"}">${ar() ? X.rtlHTML(q.t) : esc(q.te)}</p>
+    ${a || out ? `<p class="msg ok">🔒 ${bi("أُرسلت نتائجك وقُفل المحاكي لهذا السؤال. انتقل إلى السؤال التالي.", "Your results are sent and the simulator is locked for this question. Go on to the next one.")}</p>` : `
+    <div class="card"><b>🖥️ ${bi("هذا السؤال يُنفَّذ على المحاكي", "This question is done on the simulator")}</b>
+      <p class="lead" style="margin:6px 0 10px">${bi(`${S0.name[0]}. الوقت ${X.mins(q.m)}${end || S.ex.qt ? "، وقد بدأ" : " ويبدأ عند فتح المحاكي"}. وصّل الدائرة بنفسك واضبط الأجهزة وسجّل القراءات، ثم اضغط «إكمال وإرسال النتائج». التوصيل التلقائي والخطوات الإرشادية متوقفة في الامتحان.`, `${S0.name[1]}. ${q.m} minutes${end || S.ex.qt ? ", already running" : ", starting when you open it"}. Wire the circuit yourself, set the instruments, record the readings, then press “Finish and send”. Auto-wiring and guided steps are off in an exam.`)}</p>
+      <button class="btn blue big" id="sim-open" type="button">🧪 ${d || (end && !S.ex.qt) ? bi("متابعة التنفيذ على المحاكي", "Continue on the simulator") : bi("الانتقال إلى المحاكي وبدء التنفيذ", "Go to the simulator and start")}</button></div>`}`;
+}
+function openSim(q) {
+  if (SIM.q || S.done || S.ans[q.id]) return;
+  const k = simEndKey(q); if (!S.ex.qt && !LS.get(k)) LS.set(k, Date.now() + q.m * 60000);
+  SIM = {q, end: S.ex.qt ? qEnd : () => LS.get(k)};   // with a clock per question the server's stamp counts
+  window.MHKSIM = {q, state: simDraft(q), saved: j => { if (SIM.q === q) LS.set(simDraftKey(q), j); }, away: () => { if (SIM.q && !document.hasFocus() && !document.hidden) exitEvent(); }};
+  const d = document.createElement("div"); d.className = "simfull"; d.id = "simx";
+  d.innerHTML = `<div class="xbar"><div class="who">🧪 ${bi("السؤال العملي على المحاكي", "Practical question on the simulator")}</div><div class="timer" id="sim-t">--:--</div><button class="btn green" type="button" id="sim-fin">✅ ${bi("إكمال وإرسال النتائج", "Finish and send")}</button></div>
+    <div class="simq" id="sim-q" hidden role="alertdialog"></div><iframe src="/exam/sim.html" title="simulator"></iframe>`;
+  $("exam").appendChild(d);
+  $("sim-fin").onclick = () => { const b = $("sim-q"), api = simApi(), n = api ? api.rows() : 0; if (!api) return;
+    b.innerHTML = `<b>${n ? bi(`سجّلت ${n} قراءة. بعد الإرسال يُقفل المحاكي ولا تستطيع تعديل هذا السؤال.`, `${n} readings recorded. After sending, the simulator locks and this question cannot be changed.`) : bi("⚠️ لم تسجّل أي قراءة بعد. إذا أرسلت الآن تخسر درجة القراءات.", "⚠️ You have not recorded any reading. Sending now loses the readings mark.")}</b><div class="row"><button class="btn green" type="button" data-y>${bi("إرسال", "Send")}</button><button class="btn ghost" type="button" data-n>${bi("العودة إلى المحاكي", "Back to the simulator")}</button></div>`;
+    b.hidden = false; b.querySelector("[data-y]").onclick = () => finishSim(""); b.querySelector("[data-n]").onclick = () => { b.hidden = true; }; };
+}
+const simApi = () => { try { const w = $("simx").querySelector("iframe").contentWindow.MHKXM; return w && w.api ? w : null; } catch (e) { return null; } };
+// take the results, lock the question and close the bench
+function closeSim(by) {
+  const q = SIM.q; if (!q) return; const api = simApi(), a = X.simAns(api && api.finish()) || simDraft(q);
+  SIM = {q: null, end: null}; window.MHKSIM = null; $("simx").remove(); simSend(q, a, by);
+}
+function finishSim(by) {
+  const q = SIM.q; closeSim(by); const i = S.paper.indexOf(q), last = i >= S.paper.length - 1; if (!last && S.cur === i) advance(); render();
+  const t = document.createElement("p"); t.className = "msg ok xmore"; t.setAttribute("role", "status");
+  t.innerHTML = by === "time" ? bi("⏱️ انتهى وقت المحاكي، فأُرسل ما نفّذته تلقائياً.", "⏱️ The simulator's time is up; what you did was sent.") : bi("✅ أُضيفت نتائج المحاكي إلى إجاباتك.", "✅ The simulator's results are in your answers.") ; $("x-body").prepend(t);
+}
+
 // per-question time (S.ex.qt seconds for theory, four times that for practical); the deadline of each question
 // is kept on the device so leaving and coming back does not give a fresh clock
-const qSec = q => (S.ex.qt || 0) * (((q.c || "p") === "p" || /^prac|^sim/.test(q.ty || "")) ? 4 : 1);
+const qSec = q => q.v2 ? q.m * 60 : (S.ex.qt || 0) * (((q.c || "p") === "p" || /^prac|^sim/.test(q.ty || "")) ? 4 : 1);
 const qEnd = () => { if (S.qAt && S.qAtCur === S.cur) return S.qAt + qSec(S.paper[S.cur]) * 1000;
   const k = "exam-qend-" + S.sid + "-" + S.cur; let e = LS.get(k); if (!e) { e = Date.now() + qSec(S.paper[S.cur]) * 1000; LS.set(k, e); } return e; };
 function tick() {
   if (S.done) return;
   const left = (S.end - Date.now()) / 1000;
+  if (SIM.q) { const sl = Math.min(SIM.end(), S.end || Infinity) - Date.now(); if (sl <= 0) finishSim("time"); else { const t = $("sim-t"); t.textContent = X.fmtTime(sl / 1000); t.classList.toggle("low", sl < 60000); } }
   if (S.ex && S.ex.qt && S.paper) {
     const ql = (qEnd() - Date.now()) / 1000;
     $("x-timer").textContent = (ar() ? "هذا السؤال " : "This question ") + X.fmtTime(Math.max(0, ql)); $("x-timer").classList.toggle("low", ql < 10);
@@ -489,7 +534,7 @@ const push = o => { if (S.mode === "on" && S.ref) S.ref.update(o).catch(() => {}
 
 // ---------- submit ----------
 function submit(why) {
-  if (S.done) return; S.done = true; clearTimeout(pushT);
+  if (S.done) return; if (SIM.q) closeSim(why === "exits" ? "exits" : "time"); simSettle(true); S.done = true; clearTimeout(pushT);
   leaveExam();
   if (S.mode === "on") {
     const o = {done: true, doneAt: firebase.firestore.FieldValue.serverTimestamp(), ans: S.ans, exits: S.exits, ids: S.paper.map(q => q.id)};
