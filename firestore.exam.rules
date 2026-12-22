@@ -208,6 +208,18 @@ service cloud.firestore {
         }
       }
     }
+    // The lab safety test: one pass per student and term ({uid}_{term}), written once by the student.
+    match /safety/{id} {
+      allow get: if verified() && (resource == null || resource.data.uid == request.auth.uid || staff());
+      allow create: if verified() && id == request.auth.uid + '_' + request.resource.data.term
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'term', 'score', 'at'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.email == email()
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.term is string && request.resource.data.term.matches('^20[0-9]{2}-[12]$')
+        && request.resource.data.score is int && request.resource.data.score >= 10 && request.resource.data.score <= 12
+        && request.resource.data.at == request.time;
+      allow delete: if owner();
+    }
     // Lab equipment: a device's guide opens from the QR on it; its teacher (or the developer) manages it.
     match /devices/{id} {
       function devOk(d) {

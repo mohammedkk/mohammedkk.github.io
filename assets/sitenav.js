@@ -21,6 +21,7 @@ const MENU = [
     ["/exam/me.html", "امتحانات المختبر", "Lab exams"],
     ["/exam/attendance.html", "سجل حضور المختبر", "Lab attendance"],
     ["/exam/devices.html", "سجل أجهزة المختبر", "Lab equipment"],
+    ["/exam/safety.html", "اختبار السلامة المختبرية", "Lab safety test"],
     ["/hub/#calculators", "الحاسبات", "Calculators"]]},
   {ar: "المكونات والأجهزة", en: "Components & devices", href: "/hub/#components"},
   {ar: "البحث العلمي", en: "Research", items: [
