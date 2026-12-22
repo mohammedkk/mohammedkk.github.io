@@ -55,8 +55,8 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <button class="instb tbtn" type="button" hidden>📲 <span lang="ar">ثبّت التطبيق</span><span lang="en">Install the app</span></button>
 <ol id="ios-steps" hidden style="margin:10px 0 0;padding-inline-start:20px;line-height:2">
 <li><span lang="ar">افتح الموقع في Safari.</span><span lang="en">Open the site in Safari.</span></li>
-<li><span lang="ar">اضغط زر المشاركة ⬆️ أسفل الشاشة.</span><span lang="en">Tap the Share button ⬆️.</span></li>
-<li><span lang="ar">اختر «إضافة إلى الشاشة الرئيسية».</span><span lang="en">Choose “Add to Home Screen”.</span></li>
+<li><span lang="ar">اضغط زر المشاركة ⬆️ أسفل الشاشة (في iOS 26: اضغط «⋯» ثم «مشاركة»).</span><span lang="en">Tap the Share button ⬆️ (on iOS 26: tap “⋯”, then “Share”).</span></li>
+<li><span lang="ar">اختر «إضافة إلى الشاشة الرئيسية» (إن لم تجده: «عرض المزيد»).</span><span lang="en">Choose “Add to Home Screen” (if missing: “View More”).</span></li>
 <li><span lang="ar">اضغط «إضافة». ستظهر أيقونة البوابة مع تطبيقاتك.</span><span lang="en">Tap “Add”. The hub icon appears with your apps.</span></li></ol></div>
 <div class="card" style="margin-top:16px" id="pc"><h2 style="margin-top:0">💻 <span lang="ar">على الحاسبة (Windows أو Mac)</span><span lang="en">On a computer (Windows or Mac)</span></h2>
 <ol style="margin:0;padding-inline-start:20px;line-height:2">
@@ -82,7 +82,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 </div>
 </main>
 <footer><span lang="ar">بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، قسم الهندسة الكهربائية، جامعة واسط</span><span lang="en">Electrical Engineering Hub · by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit</span></footer>
-<script src="/assets/app.js?v=ffbd4f94"></script>
+<script src="/assets/app.js?v=e43d14c9"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');
 const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
 b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
