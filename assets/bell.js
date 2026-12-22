@@ -320,6 +320,12 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
         for (const x of q.docs) { const L = x.data(), t = (L.exps || []).filter(e => (e.lab === "fund" && +e.i <= 15) || (e.lab === "dig" && +e.i <= 27)); if (!t.length || L.date < now) continue;
           const p = await c.collection("lectures").doc(x.id).collection("prep").doc(eu.uid).get(), dn = (p.exists && p.data().done) || {}, left = t.filter(e => !dn[e.lab + "_" + e.i]); if (!left.length) continue;
           const key = "pp:" + x.id; out.push({key, nw: !ls.get("mhk-prp:" + key, 0), at: t0(L.startAt), em: "📝", title: en() ? `Preparation task for the lecture of ${L.date}` : `مهمة تحضيرية لمحاضرة ${L.date}`, body: left.map(e => en() ? e.en : e.ar).join(" · "), url: "/exam/attendance.html"}); } } catch (e) {} }));
+      // a lab booking still open to this student, and their own booking on the day before it
+      await Promise.all(docs.filter(x => x.data().status === "approved").map(async m => { try { const c = m.ref.parent.parent, q = await c.collection("rounds").where("open", "==", true).get(), n0 = Date.now();
+        for (const x of q.docs) { const r = x.data(), S = Object.entries(r.slots || {}); if (!S.some(([, s]) => t0(s.s) > n0)) continue;
+          const b = await c.collection("rounds").doc(x.id).collection("by").doc(eu.uid).get(), v = b.exists ? b.data() : null, at = v && r.slots[v.k] ? t0(r.slots[v.k].s) : 0; if (v && (at < n0 || at > n0 + 864e5)) continue;
+          const key = (v ? "bd:" : "bk:") + x.id, w = at ? new Intl.DateTimeFormat(en() ? "en-GB" : "ar-IQ", {weekday: "long", hour: "numeric", minute: "2-digit", timeZone: "Asia/Baghdad"}).format(new Date(at)) : "";
+          out.push({key, nw: !ls.get("mhk-prp:" + key, 0), at: v ? n0 : t0(r.at), em: v ? "⏰" : "🗓️", title: v ? (en() ? `Your lab booking: board ${v.b}` : `موعد حجزك في المختبر: اللوحة ${v.b}`) : (en() ? "Lab board booking is open" : "فُتح حجز لوحات المختبر"), body: [r.title, w].filter(Boolean).join(" · "), url: "/exam/booking.html"}); } } catch (e) {} }));
       SRC.prp = out; merge("prp"); };
     un.push(db.collectionGroup("members").where("uid", "==", eu.uid).onSnapshot(async q => {
       prepOf(q.docs);

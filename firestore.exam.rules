@@ -209,6 +209,45 @@ service cloud.firestore {
           allow delete: if mineCl();
         }
       }
+      // Booking a lab board: one round holds its time slots {"0": {s, e}, …} and the number of boards in each. A booking is two
+      // documents written together: seats/{slot}_{board} (so a board is never booked twice; it names nobody but the uid) and
+      // by/{uid} (so a student holds one board in a round). Both are taken back together, before the slot starts.
+      match /rounds/{rid} {
+        function mineR() { return owner() || (teacher() && cl().ownerEmail == email()); }
+        function rnd() { return get(/databases/$(database)/documents/classes/$(cid)/rounds/$(rid)).data; }
+        function free(k) { return rnd().open == true && request.time < rnd().slots[k].s; }
+        allow read: if mineR() || (verified() && classMember(cid, request.auth.uid));
+        allow create, update: if mineR()
+          && request.resource.data.keys().hasOnly(['title', 'boards', 'slots', 'open', 'ownerEmail', 'at'])
+          && request.resource.data.title is string && request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 120
+          && request.resource.data.boards is int && request.resource.data.boards >= 1 && request.resource.data.boards <= 30
+          && request.resource.data.slots is map && request.resource.data.slots.size() >= 1 && request.resource.data.slots.size() <= 40
+          && request.resource.data.open is bool;
+        allow delete: if mineR();
+        match /seats/{seat} {
+          allow read: if mineR() || (verified() && classMember(cid, request.auth.uid));
+          allow create: if verified() && classMember(cid, request.auth.uid)
+            && request.resource.data.keys().hasOnly(['uid', 'k', 'b', 'at'])
+            && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
+            && request.resource.data.k is string && request.resource.data.b is int
+            && seat == request.resource.data.k + '_' + string(request.resource.data.b)
+            && request.resource.data.b >= 1 && request.resource.data.b <= rnd().boards
+            && request.resource.data.k in rnd().slots && free(request.resource.data.k)
+            && getAfter(/databases/$(database)/documents/classes/$(cid)/rounds/$(rid)/by/$(request.auth.uid)).data.k == request.resource.data.k
+            && getAfter(/databases/$(database)/documents/classes/$(cid)/rounds/$(rid)/by/$(request.auth.uid)).data.b == request.resource.data.b;
+          allow delete: if mineR() || (verified() && resource.data.uid == request.auth.uid && free(resource.data.k)
+            && !existsAfter(/databases/$(database)/documents/classes/$(cid)/rounds/$(rid)/by/$(request.auth.uid)));
+        }
+        match /by/{uid} {
+          allow read: if mineR() || (verified() && request.auth.uid == uid);
+          allow create: if verified() && request.auth.uid == uid && classMember(cid, uid)
+            && request.resource.data.keys().hasOnly(['k', 'b', 'at']) && request.resource.data.at == request.time
+            && request.resource.data.k is string && request.resource.data.b is int
+            && getAfter(/databases/$(database)/documents/classes/$(cid)/rounds/$(rid)/seats/$(request.resource.data.k + '_' + string(request.resource.data.b))).data.uid == uid;
+          allow delete: if mineR() || (verified() && request.auth.uid == uid && free(resource.data.k)
+            && !existsAfter(/databases/$(database)/documents/classes/$(cid)/rounds/$(rid)/seats/$(resource.data.k + '_' + string(resource.data.b))));
+        }
+      }
     }
     // The lab safety test: one pass per student and term ({uid}_{term}), written once by the student.
     match /safety/{id} {
