@@ -6,7 +6,7 @@ import {doc,getDoc,setDoc,updateDoc,deleteDoc,writeBatch,serverTimestamp,deleteF
 const examRules=readFileSync('firestore.exam.rules','utf8');
 const siteRules=readFileSync('firestore.rules','utf8');
 const ownerEmail=examRules.match(/function ownerEmail\(em\) \{ return em in \['([^']+)'\]/)[1];
-const identity=(uid,email=uid+'@example.test')=>({uid,email,email_verified:true,firebase:{sign_in_provider:'password'}});
+const identity=(uid,email=uid+'@example.test')=>({email,email_verified:true,firebase:{sign_in_provider:'password'}});
 let exam,site;
 const dbFor=(env,uid,email)=>env.authenticatedContext(uid,identity(uid,email)).firestore();
 const profile=(email,sno)=>({email,name:'Synthetic Test',handle:'synthe',bio:'',role:'sub',...(sno===undefined?{}:{sno})});
