@@ -66,7 +66,7 @@
 .tg-sims{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}.tg-sims label,.tg-my label{display:flex;gap:8px;align-items:center;font-weight:400;border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-height:44px;box-sizing:border-box;cursor:pointer}.tg-sims label:has(:checked),.tg-my label:has(:checked){border-color:var(--cu);background:var(--pet2);font-weight:700}.tg input[type=checkbox]{width:18px;height:18px;accent-color:var(--cu);flex:none}
 .tg-my{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;max-height:300px;overflow:auto;margin:8px 0}
 .tg-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.tg-tabs button{flex:1 1 100px;font:inherit;font-weight:700;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:inherit;cursor:pointer}.tg-tabs button[aria-selected=true]{background:var(--cu);border-color:var(--cu);color:#fff}.tg [hidden]{display:none!important}
-.ag-w{overflow-x:auto}.ag{width:100%;border-collapse:collapse;font-size:.92em}.ag th,.ag td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}.ag th{font-size:.86em;border-bottom-width:2px}.ag td small{opacity:.75;overflow-wrap:anywhere}.ag-l{display:none}.ag-hot{background:#b3261e;color:#fff;border-radius:999px;padding:1px 9px}.ag .tbtn{min-height:36px;padding:0 12px}
+.ag-w{overflow-x:auto}.ag{width:100%;border-collapse:collapse;font-size:.92em}.ag th,.ag td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}.ag th{font-size:.86em;border-bottom-width:2px}.ag td small{opacity:.75}.ag td:nth-child(n+8){white-space:nowrap}.ag-l{display:none}.ag-hot{background:#b3261e;color:#fff;border-radius:999px;padding:1px 9px}.ag .tbtn{min-height:36px;padding:0 12px}
 @media(max-width:760px){.ag thead{display:none}.ag tr{display:block;border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin:10px 0}.ag td{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding:6px 0}.ag td:last-child{border:0}.ag td:last-child .tbtn{width:100%;justify-content:center}.ag-l{display:inline;opacity:.75;flex:none}.ag td>span:last-child{text-align:end}}`;
   document.head.appendChild(css);
   const myName = () => (me.name || U.displayName || U.email || "").slice(0, 60);
@@ -210,7 +210,7 @@
       g.x.tch = teachers.has(g.x.mail); g.x.own = OWNERS.includes(g.x.mail); }));
     if (run !== agN || !$("t-all")) return;
     ALL = gs.sort((a, b) => tms(b.at) - tms(a.at));
-    const day = ms => ms ? new Date(ms).toLocaleDateString(ar() ? "ar-IQ" : "en-GB", {timeZone: "Asia/Baghdad"}) : "—", sum = k => ALL.reduce((a, g) => a + (g.x[k] || 0), 0);
+    const day = ms => ms ? new Date(ms).toLocaleDateString(ar() ? "ar-IQ" : "en-GB", {day: "numeric", month: "short", timeZone: "Asia/Baghdad"}) : "—", sum = k => ALL.reduce((a, g) => a + (g.x[k] || 0), 0);
     const H = [["المجموعة", "Group"], ["الأستاذ", "Teacher"], ["الطلبة المنضمون", "Students joined"], ["طلبات الانضمام", "Join requests"], ["المحاكيات", "Simulators"], ["طلبات المحاكيات", "Simulator requests"], ["المتصلون الآن", "Online now"], ["آخر رسالة", "Last message"], ["تاريخ الإنشاء", "Created"]];
     $("ag-n").textContent = `(${ALL.length})`;
     $("t-all").innerHTML = `<p class="note" style="margin:0 0 10px">🛡️ ${bi("تظهر لك وحدك.", "Only you see this.")} ${bi("مجموع الطلبة المنضمين:", "Students joined in total:")} <b>${sum("n")}</b></p>
