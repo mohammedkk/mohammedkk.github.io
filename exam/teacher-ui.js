@@ -167,7 +167,7 @@
   const go = () => { if (!window.firebase || !firebase.apps.length || !firebase.auth) return setTimeout(go, 500);
     firebase.auth().onAuthStateChanged(u => { if (!u || String(u.email || "").toLowerCase() !== "mhmdhmazahkut@gmail.com") return;
       firebase.firestore().collection("phones").where("status", "==", "pending").onSnapshot(q => {
-        box.hidden = false; $("ib-pn").textContent = q.size;
+        box.hidden = false; $("ib-pn").textContent = q.size; window.MHKPhN = q.size; dispatchEvent(new Event("mhk-phn"));
         $("ph-rows").innerHTML = q.empty ? `<p style="opacity:.7">${bi("لا توجد طلبات.", "None.")}</p>` : q.docs.map(d => { const x = d.data();
           return `<div class="row" style="align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap"><span style="flex:1;min-width:180px"><b>${esc(x.name)}</b> <small dir="ltr">${esc(x.email)}</small><br>
             <span dir="ltr">${esc(x.phone)}</span> · ${bi("الرمز", "code")} <b dir="ltr">${esc(x.code || "")}</b></span>

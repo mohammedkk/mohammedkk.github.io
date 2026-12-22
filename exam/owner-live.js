@@ -55,12 +55,13 @@
     const last = {};
     const put = (id, n) => { last[id] = n; const el = $(id); if (!el) return; el.textContent = n; el.style.color = n ? "#b3261e" : "#1f7a5a"; };
     setInterval(() => Object.keys(last).forEach(id => { const el = $(id); if (el && el.textContent !== String(last[id])) put(id, last[id]); }), 1000);   // the card is drawn after the first counts arrive
-    let s = 0, t = 0, first = {s: 1, t: 1, a: 1};
+    let s = 0, t = 0, ph = 0, first = {s: 1, t: 1, a: 1};
     const ring = (k, n, old) => { if (!first[k] && n > old) notify(k === "a" ? "🚨 تنبيه جديد" : "📥 طلب جديد", k === "a" ? "افتح التنبيهات" : "طلب انضمام بانتظار المراجعة", "mhk-" + k); first[k] = 0; };
     if (edb) {
-      edb.collection("studentRequests").where("status", "==", "pending").onSnapshot(q => { ring("s", q.size, s); s = q.size; waitR = s + t; put("me-req", s + t); retitle(); }, () => {});
-      edb.collection("teacherRequests").where("status", "==", "pending").onSnapshot(q => { ring("t", q.size, t); t = q.size; waitR = s + t; put("me-req", s + t); retitle(); }, () => {});
+      edb.collection("studentRequests").where("status", "==", "pending").onSnapshot(q => { ring("s", q.size, s); s = q.size; waitR = s + t + ph; put("me-req", waitR); retitle(); }, () => {});
+      edb.collection("teacherRequests").where("status", "==", "pending").onSnapshot(q => { ring("t", q.size, t); t = q.size; waitR = s + t + ph; put("me-req", waitR); retitle(); }, () => {});
     }
+    sdb.collection("phones").where("status", "==", "pending").onSnapshot(q => { ph = q.size; waitR = s + t + ph; put("me-req", waitR); retitle(); }, () => {});
     sdb.collection("alerts").where("seen", "==", false).onSnapshot(q => { ring("a", q.size, unreadA); unreadA = q.size; put("me-al", q.size); retitle(); }, () => { const el = $("me-al"); if (el) el.textContent = "?"; });
   }
 
@@ -74,7 +75,8 @@
     let pend = {s: null, t: null};
     const tabBadge = () => { const b = document.querySelector('.tnav [data-tab="req"]'); if (!b) return; let x = b.querySelector(".lv-n");
       if (!x) { x = document.createElement("b"); x.className = "lv-n"; x.style.cssText = "margin-inline-start:6px;background:#b3261e;color:#fff;border-radius:999px;padding:0 7px;font-size:.8em"; b.appendChild(x); }
-      const n = (pend.s || 0) + (pend.t || 0); x.textContent = n; x.hidden = !n; waitR = n; retitle(); };
+      const n = (pend.s || 0) + (pend.t || 0) + (window.MHKPhN || 0); x.textContent = n; x.hidden = !n; waitR = n; retitle(); };
+    addEventListener("mhk-phn", tabBadge);
     if (edb) {
       [["s", edb.collection("studentRequests").where("status", "==", "pending")], ["t", edb.collection("teacherRequests").where("status", "==", "pending")]].forEach(([k, q]) =>
         q.onSnapshot(snap => { const old = pend[k]; pend[k] = snap.size; tabBadge();

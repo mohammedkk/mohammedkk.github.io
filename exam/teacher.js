@@ -210,11 +210,12 @@ function staffUI() {
   const count = () => (T.role === "owner" ? T.db.collection("approved") : T.db.collection("approved").where("by", "==", lowE(T.user.email))).get().then(q => $("ap-n").textContent = q.size).catch(() => $("ap-n").textContent = "?");
   count(); apRegister();
   const IB = {s: null, t: null};
-  const ibTotal = () => { const n = (IB.s || 0) + (T.role === "owner" ? (IB.t || 0) : 0), b = $("ib-n");
+  const ibTotal = () => { const n = (IB.s || 0) + (T.role === "owner" ? (IB.t || 0) + (window.MHKPhN || 0) : 0), b = $("ib-n");
     b.textContent = (IB.s === null || (T.role === "owner" && IB.t === null)) ? "…" : n; b.style.background = n ? "#b3261e" : "#1f7a5a"; };
   // with automatic acceptance on: why this one still waits for the developer
   const vWhy = (k, r, id) => { const V = window.MHKVerify; if (T.role !== "owner" || !V || !V.on(k) || r.to) return ""; const w = V.why(k, r, id);
     return w.length ? `<div style="color:#c2571a;font-size:.9em;margin-top:4px">⚠️ ${bi("لم يُقبل آلياً: ", "Not accepted automatically: ")}${bi(w.map(x => x[0]).join("، "), w.map(x => x[1]).join(", "))}</div>` : ""; };
+  addEventListener("mhk-phn", ibTotal);   // the number checks count too (exam/teacher-ui.js)
   const drawSR = async () => {
     try { const me = lowE(T.user.email), q = T.role === "owner" ? await T.db.collection("studentRequests").where("status", "==", "pending").get()
         : await T.db.collection("studentRequests").where("to", "==", me).where("status", "==", "pending").get();
