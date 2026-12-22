@@ -3,7 +3,7 @@
    Data lives in Cloud Firestore (project ee-hub-59690); see firestore.rules. */
 (() => {
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
-(() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=fbb00971"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=eaaf785f"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
 (() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=f5f272c5"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
