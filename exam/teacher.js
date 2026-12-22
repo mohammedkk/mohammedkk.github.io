@@ -1355,5 +1355,6 @@ async function remindUI() {
   };
   draw();
 }
-if ($("us-load")) { const rb = document.createElement("button"); rb.type = "button"; rb.className = "btn"; rb.style.alignSelf = "end";
-  rb.innerHTML = `📨 ${bi("رسائل إكمال الملف", "Profile messages")}`; rb.onclick = remindUI; $("us-load").before(rb, " "); }
+// the users card is drawn again by the dashboard's tabs, so the button is put back whenever it is missing
+setInterval(() => { const l = $("us-load"); if (!l || $("rm-open")) return; const rb = document.createElement("button"); rb.type = "button"; rb.id = "rm-open"; rb.className = "btn"; rb.style.alignSelf = "end";
+  rb.innerHTML = `📨 ${bi("رسائل إكمال الملف", "Profile messages")}`; rb.onclick = remindUI; l.before(rb, " "); }, 1500);
