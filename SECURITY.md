@@ -1,0 +1,9 @@
+# Security maintenance
+
+- Production projects: website and exam Firestore rules are separate. GitHub Pages does **not** deploy Firebase rules. Match the live rules against source, run the emulator tests (workflow Security rules regression tests), then publish in Firebase console. Store no service-account keys, passwords, real user records, biometric identifiers, or backups in this public repository.
+- Migration: the signed-in developer's My Page has a student-data protection panel. It scans profiles in 100-document batches, atomically preserves the exact student number in profilePrivate/{uid}, and removes the old public field. Conflicts are skipped, not overwritten. The aggregate securityAudit record is append-only; it is not a tamper-proof server audit log. Repeat until zero conflicts. Other profile fields, including the email used by work-group invitations, need a separate authenticated directory/service redesign before removal.
+- App Check: register both web apps with a verified reCAPTCHA provider, install the official SDK, observe valid/invalid request metrics, and test signed-in mobile/desktop/PWA devices. **Do not enforce** until all legitimate paths acquire a token; otherwise clients will lose access.
+- Managed Firestore exports/automated backup and server-side authorization require separate billing/infrastructure approval. For now the source control history is a source backup, not a database backup. Never move student records into GitHub.
+- Passkey login is deferred, per owner decision. Do not store fingerprints or implement client-only authentication.
+- The public static simulator JavaScript cannot be made server-protected simply by front-end gating. Paid content needs an authenticated server or service.
+- Automated rule tests use only emulator project IDs beginning with demo- and synthetic records; they never target production.

@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=fbb00971"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=8e61b06f"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=f9980162"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
@@ -498,6 +498,12 @@ ${o.skip ? `<button class="lnk" type="button" id="ph-skip">${o.skip}</button>` :
 /* ---------- login page ---------- */
 function loginPage() {
   const r = $("login-root"); if (!r) return;
+  // Generate the trusted-device choice here so regenerated login pages cannot silently omit it.
+  if (!$("l-trusted") && $("lsub")) {
+    const lab=document.createElement("label"); lab.style.cssText="display:flex;align-items:center;gap:9px;margin-top:12px;text-align:start;font-weight:600";
+    lab.innerHTML=`<input type="checkbox" id="l-trusted" style="width:20px;height:20px;flex:none"><span>${bi("هذا جهازي الشخصي — أبقِ حسابي مسجلاً","This is my personal device — keep me signed in")}</span>`;
+    $("lsub").before(lab);
+  }
   let mode = new URLSearchParams(location.search).get("mode") === "up" ? "up" : "in";
   const selectPersistence = async () => {
     const remember = !!$("l-trusted")?.checked;

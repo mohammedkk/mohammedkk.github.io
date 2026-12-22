@@ -72,7 +72,7 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
       }
       const created = su.metadata && su.metadata.creationTime ? new Date(su.metadata.creationTime) : new Date();
       const p = {email: em, name, handle, bio: "", role, joined: created, lastSeen: FV.serverTimestamp()};
-      const MAP = {univ: ["univ", "inst", "institution"], college: ["college"], dept: ["dept"], spec: ["spec"], stage: ["stage"], section: ["section"], shift: ["shift"], sno: ["sno"], title: ["title"]};
+      const MAP = {univ: ["univ", "inst", "institution"], college: ["college"], dept: ["dept"], spec: ["spec"], stage: ["stage"], section: ["section"], shift: ["shift"], title: ["title"]};
       Object.keys(MAP).forEach(k => { const v = rec && MAP[k].map(x => rec[x]).find(Boolean); if (v) p[k] = String(v).slice(0, 100); });
       const ref = db.collection("profiles").doc(eu.uid);
       // only if it still does not exist (another tab may have made it meanwhile)
@@ -99,7 +99,7 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
     detOn = true;
     try {
       const ref = db.collection("profiles").doc(eu.uid), p = await ref.get({source: "server"}), a = await db.collection(tch ? "teachers" : "approved").doc(em).get();
-      const ph = await firebase.firestore().collection("phones").doc(SU.uid).get().then(d => d.exists && d.data().status === "ok").catch(() => null);
+      const ph = !!(SU && SU.phoneNumber);
       const old = p.exists ? p.data() : {}, rec = a.exists ? a.data() : {}, raw = k => String(old[k] || rec[k] || "").trim(), sc = raw("section");
       const F = tch ? {title: [["اللقب العلمي", "Academic title"], [["مدرس مساعد", "Assistant Lecturer"], ["مدرس", "Lecturer"], ["أستاذ مساعد", "Assistant Professor"], ["أستاذ", "Professor"], ["مهندس", "Engineer"], ["مهندس أقدم", "Senior Engineer"], ["مدرب", "Trainer"]]]} : {stage: [["المرحلة", "Year"], [["الأولى", "1st"], ["الثانية", "2nd"], ["الثالثة", "3rd"], ["الرابعة", "4th"], ["الخامسة", "5th"], ["ماجستير", "MSc"], ["دكتوراه", "PhD"]]],
         section: [["الشعبة", "Section"], [["أ", "A"], ["ب", "B"], ["ج", "C"], ["د", "D"], ["هـ", "E"], ["و", "F"], ["بدون شعبة", "No sections"]]],
@@ -497,7 +497,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
   }
   addEventListener("online", offBar); addEventListener("offline", offBar);
   // what a signed-in person's page keeps on the device (profile, marks, classes, approval) leaves with them on sign-out: lab computers are shared
-  const wipeKept = () => { try { Object.keys(localStorage).filter(k => /^mhk-(prof|marks|cls-html|appr|me|gwait|role|pname|groups)(:|$)/.test(k) || k === "exam-me").forEach(k => localStorage.removeItem(k)); } catch (e) {} };
+  const wipeKept = () => { try { Object.keys(localStorage).filter(k => /^mhk-(prof|marks|cls-html|appr|me|gwait|role|pname|groups)(:|$)/.test(k) || k.startsWith("exam-me") || k.startsWith("exam-adm:")).forEach(k => localStorage.removeItem(k)); Object.keys(sessionStorage).filter(k=>/^mhk-(prof|marks|cls-html|appr|me|gwait|role|pname|groups)(:|$)/.test(k)||k.startsWith("exam-me")||k.startsWith("exam-adm:")).forEach(k=>sessionStorage.removeItem(k)); } catch (e) {} };
 
   /* ---------- start ---------- */
   function start() {

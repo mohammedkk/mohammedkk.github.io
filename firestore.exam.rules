@@ -396,9 +396,40 @@ service cloud.firestore {
       allow create: if verified() && request.auth.uid != uid && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
       allow update: if verified() && request.auth.uid != uid && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
     }
+    // Student numbers live in owner-only records, outside the searchable directory.
+    match /profilePrivate/{uid} {
+      allow get: if verified() && (request.auth.uid == uid || owner());
+      allow list: if owner();
+      allow create, update: if verified() && (request.auth.uid == uid || owner())
+        && request.resource.data.keys().hasOnly(['sno','at'])
+        && request.resource.data.sno is string && request.resource.data.sno.size() <= 100
+        && request.resource.data.at == request.time;
+      allow delete: if false;
+    }
+    // Aggregate administrative migration events, not a substitute for server audit logs.
+    match /securityAudit/{id} {
+      allow read: if owner();
+      allow create: if owner()
+        && request.resource.data.keys().hasOnly(['action','uid','at','moved','skipped'])
+        && request.resource.data.action == 'profile-number-migration'
+        && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
+        && request.resource.data.moved is int && request.resource.data.moved >= 0
+        && request.resource.data.skipped is int && request.resource.data.skipped >= 0;
+      allow update, delete: if false;
+    }
+    function numberPreserved(uid) {
+      // Existing records can still be edited by old clients without changing the number.
+      // Removal is allowed only atomically with preservation in the private record.
+      return (resource == null || !('sno' in resource.data))
+        ? !('sno' in request.resource.data)
+        : (('sno' in request.resource.data && request.resource.data.sno == resource.data.sno)
+          || (!('sno' in request.resource.data)
+            && getAfter(/databases/$(database)/documents/profilePrivate/$(uid)).data.sno == resource.data.sno));
+    }
     match /profiles/{uid} {
       allow read: if verified();
       allow create, update: if verified() && request.auth.uid == uid
+        && numberPreserved(uid)
         && request.resource.data.keys().hasOnly(['email', 'name', 'handle', 'bio', 'photo', 'role', 'joined', 'lastSeen',
              'univ', 'college', 'dept', 'spec', 'stage', 'section', 'shift', 'sno', 'title', 'lv', 'hrs'])
         && st(request.resource.data, 'univ') && st(request.resource.data, 'college') && st(request.resource.data, 'dept') && st(request.resource.data, 'spec')
@@ -410,6 +441,10 @@ service cloud.firestore {
         && request.resource.data.bio is string && request.resource.data.bio.size() <= 300
         && request.resource.data.handle is string && request.resource.data.handle.size() <= 20
         && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() <= 90000));
+      // The developer may migrate only this one field, after a matching private copy exists.
+      allow update: if owner() && resource.data.keys().hasAny(['sno'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sno'])
+        && !('sno' in request.resource.data) && numberPreserved(uid);
       // the developer changes someone's role from the users list: only the role, and only to one the lists above allow
       allow update: if owner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
         && (request.resource.data.role == 'sub'

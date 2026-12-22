@@ -79,11 +79,66 @@
   // make or refresh my profile: role, name, joined (from the app account), last seen
   // the last copy of my profile kept on this device, for when there is no connection
   const KP = uid => "mhk-prof:" + uid;
-  const keptProf = u => { let c = null; try { c = JSON.parse(localStorage.getItem(KP(u.uid)) || "null"); } catch (e) {}
+  const trusted = () => { try { return localStorage.getItem("mhk-trusted-device") === "1"; } catch (_) { return false; } };
+  const profileStore = () => trusted() ? localStorage : sessionStorage;
+  const privateRef = uid => db.collection("profilePrivate").doc(uid);
+  // Move a legacy number in one transaction: if any write fails, the original remains.
+  async function moveNumber(uid, seed = "") {
+    const ref = db.collection("profiles").doc(uid), priv = privateRef(uid);
+    return db.runTransaction(async tx => {
+      const [d, q] = await Promise.all([tx.get(ref),tx.get(priv)]);
+      const old = d.exists ? d.data() : {}, has = Object.prototype.hasOwnProperty.call(old,"sno");
+      const stored = q.exists ? q.data().sno : undefined;
+      if (has && (typeof old.sno !== "string" || old.sno.length > 100 || (q.exists && stored !== old.sno))) throw new Error("number-conflict");
+      if (has) {
+        if (!q.exists) tx.set(priv,{sno:old.sno,at:FV.serverTimestamp()});
+        tx.update(ref,{sno:FV.delete()});
+        return {moved:true,number:old.sno};
+      }
+      if (q.exists) return {moved:false,number:stored || ""};
+      if (seed) tx.set(priv,{sno:String(seed).slice(0,100),at:FV.serverTimestamp()});
+      return {moved:false,number:String(seed || "").slice(0,100)};
+    });
+  }
+  // Owner-only, paginated, resumable migration. No numbers are displayed or exported.
+  function privacyPanel(p) {
+    if (!ME || !X.isAdmin(ME) || p.role !== "own" || document.getElementById("pf-privacy")) return;
+    const box=document.createElement("section");box.id="pf-privacy";box.className="card";
+    box.innerHTML = `<h3>${bi("حماية بيانات الطلبة","Student data protection")}</h3><p>${bi("نقل الأرقام الجامعية القديمة من الملفات العامة إلى سجلات خاصة. لا تُعرض الأرقام ولا تُحذف قبل نسخها بنجاح.","Move legacy student numbers to private records. No numbers are shown or removed before a successful copy.")}</p><button class="btn" id="pf-migrate" type="button">${bi("ترحيل الأرقام الجامعية","Migrate student numbers")}</button><p id="pf-migrate-status" role="status"></p>`;
+    prof.appendChild(box);
+    box.querySelector("#pf-migrate").onclick=async()=>{
+      const b=box.querySelector("#pf-migrate"),out=box.querySelector("#pf-migrate-status");
+      if(!confirm("ترحيل الأرقام القديمة إلى سجلات خاصة دون فقد البيانات؟ / Move legacy numbers to private records?"))return;
+      b.disabled=true; let moved=0,skipped=0,scanned=0,last=null;
+      try {
+        while (true) {
+          if(!ME || !X.isAdmin(ME))throw new Error("signed-out");
+          let query=db.collection("profiles").orderBy(firebase.firestore.FieldPath.documentId()).limit(100);
+          if(last) query=query.startAfter(last);
+          const page=await query.get({source:"server"});
+          if(page.empty)break;
+          for(const d of page.docs) {
+            scanned++;
+            if(Object.prototype.hasOwnProperty.call(d.data(),"sno")) {
+              try { const result=await moveNumber(d.id); if(result.moved)moved++; }
+              catch (_) { skipped++; }
+            }
+          }
+          last=page.docs[page.docs.length-1];
+          out.textContent="Scanned "+scanned+" | Moved "+moved+" | Needs review "+skipped;
+          if(page.size<100)break;
+        }
+        await db.collection("securityAudit").add({action:"profile-number-migration",uid:ME.uid,at:FV.serverTimestamp(),moved,skipped});
+        out.textContent="تم الفحص / Scanned: "+scanned+" | نُقل / Moved: "+moved+" | مراجعة / Needs review: "+skipped;
+      } catch(_){out.textContent="توقف / Stopped. Moved: "+moved+" | Needs review: "+skipped+" — أعد المحاولة / Retry";}
+      finally{b.disabled=false;}
+    };
+  }
+  const keptProf = u => { let c = null; try { c = JSON.parse(profileStore().getItem(KP(u.uid)) || "null"); } catch (e) {}
     if (c) { c.joined = c.joined ? new Date(c.joined) : null; c.lastSeen = new Date(); c.offline = true; return c; }
     return {email: low(u.email), name: u.displayName || low(u.email).split("@")[0], handle: "", bio: "", role: "sub", offline: true}; };
   const keepProf = (uid, p) => { const c = Object.assign({}, p, {joined: (toD(p.joined) || new Date()).getTime(), lastSeen: Date.now()});
-    try { localStorage.setItem(KP(uid), JSON.stringify(c)); } catch (e) { try { delete c.photo; localStorage.setItem(KP(uid), JSON.stringify(c)); } catch (x) {} } };
+    delete c.sno; try { if(!trusted()) localStorage.removeItem(KP(uid)); profileStore().setItem(KP(uid), JSON.stringify(c)); } catch (e) { try { delete c.photo; profileStore().setItem(KP(uid), JSON.stringify(c)); } catch (x) {} } };
   // the name on the profile is THE name: the app account (users/{uid}.name, read by the owner's lists and dashboards) follows it
   const syncName = async (u, name) => { name = String(name || "").trim().slice(0, 60); if (!name) return;
     try { localStorage.setItem("mhk-pname:" + low(u.email), name); } catch (e) {}
@@ -104,7 +159,7 @@
     const p = {email: low(u.email), name: String(name).slice(0, 80), handle: handle || "", bio: (old && old.bio) || "", role, joined: old && old.joined ? old.joined : joined, lastSeen: FV.serverTimestamp()};
     // academic details: kept from before, else taken from the approval record (student) or the teacher record
     let src = null; if (role === "stu" || role === "tch") { const r = await db.collection(role === "tch" ? "teachers" : "approved").doc(low(u.email)).get().catch(() => null); src = r && r.exists ? r.data() : null; }
-    const MAP = {univ: ["univ", "inst", "institution"], college: ["college"], dept: ["dept"], spec: ["spec"], stage: ["stage"], section: ["section"], shift: ["shift"], sno: ["sno"], title: ["title"]};
+    const MAP = {univ: ["univ", "inst", "institution"], college: ["college"], dept: ["dept"], spec: ["spec"], stage: ["stage"], section: ["section"], shift: ["shift"], title: ["title"]};
     Object.keys(MAP).forEach(k => { const v = (old && old[k]) || (src && MAP[k].map(x => src[x]).find(Boolean)) || ""; if (v) p[k] = String(v).slice(0, 100); });
     try { const sd = su && await firebase.firestore().collection("users").doc(su.uid).get(); const m = window.MHKLab ? (await window.MHKLab.score(su.uid, su.email).catch(() => ({points: (sd && sd.data() || {}).usageMin || 0}))).points : (sd && sd.data() || {}).usageMin || 0, SN = window.SiteNav;
       p.hrs = Math.floor(m / 60); p.lv = SN && (role === "stu" || role === "tch") ? SN.level(role, m).n : 0; p._min = m; } catch (e) {}
@@ -113,12 +168,13 @@
     const g = gUrl(su) || gUrl(u);
     if (!p.photo && g) p.photo = await fromUrl(g).catch(() => "");   // saved, so others see it too
     if (!p.photo) delete p.photo;
-    // until the new rules are published, fall back to the older set of fields
-    const BASE = ["email", "name", "handle", "bio", "photo", "role", "joined", "lastSeen"];
+    // Preserve all legacy fields and never write the number to the public directory.
+    let ownNumber = (old && old.sno) || (src && src.sno) || "";
+    try { ownNumber = (await moveNumber(u.uid, ownNumber)).number; }
+    catch (_) { /* older rules, conflict, or offline: leave original record intact */ }
     keepProf(u.uid, p); syncName(u, p.name);
-    // not awaited: if the connection drops here the page still opens; the write goes out when it comes back
-    ref.set(p).catch(() => ref.set(Object.fromEntries(Object.entries(p).filter(([k]) => BASE.includes(k))))).catch(e => console.warn("profile", e.code || e));
-    return Object.assign({}, p, {lastSeen: new Date(), min}, !p.photo && g ? {gphoto: g} : {});
+    ref.set(p,{merge:true}).catch(e => console.warn("profile", e.code || e));
+    return Object.assign({}, p, {sno:ownNumber,lastSeen: new Date(), min}, !p.photo && g ? {gphoto: g} : {});
   }
 
   // ---------- academic details, completeness, strength and visits ----------
@@ -166,7 +222,7 @@
   }
   // the simulators' experiment reports take the name, number/group and year from here
   function cacheMe(p) {
-    try { localStorage.setItem("mhk-prof", JSON.stringify({name: p.name || "", id: [p.sno, p.section].filter(Boolean).join(" / "), stage: p.stage || "", univ: p.univ || "", dept: p.dept || "", email: p.email || "", at: Date.now()})); } catch (e) {}
+    try { const o={name:p.name||"",id:p.section||"",stage:p.stage||"",univ:p.univ||"",dept:p.dept||"",email:p.email||"",at:Date.now()}; if(trusted()) localStorage.setItem("mhk-prof",JSON.stringify(o)); else {localStorage.removeItem("mhk-prof");sessionStorage.setItem("mhk-prof",JSON.stringify(o));} } catch (e) {}
   }
   // read an ID card photo on this device (nothing is uploaded or kept) and fill what can be found
   const loadOCR = () => window.Tesseract ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
@@ -280,6 +336,7 @@
     if (mine) { cacheMe(p);
       const fx = $("pf-fix"); if (fx) fx.onclick = () => editDlg(p);
       $("pf-edit").onclick = () => editDlg(p);
+      privacyPanel(p);
     } else { $("pf-msg").onclick = () => toChat(p); $("pf-grp").onclick = () => window.MHKScan.groupDialog(p, MYP && MYP.name); }
   }
   // photo: cut to a square, shrink to 256 px JPEG, keep it under 80 KB in the profile document
@@ -347,7 +404,15 @@
         const upd = {name, handle: h, bio, lastSeen: FV.serverTimestamp()}, ac = {};
         document.querySelectorAll("#pf-dlg [data-ac]").forEach(i => { const v = i.value.trim().slice(0, 100); ac[i.dataset.ac] = v; upd[i.dataset.ac] = v || FV.delete(); });
         upd.photo = photo ? photo : FV.delete();
-        await db.collection("profiles").doc(ME.uid).update(upd);
+        const ref=db.collection("profiles").doc(ME.uid), batch=db.batch();
+        // A private field is edited separately from the public profile.
+        if(Object.prototype.hasOwnProperty.call(ac,"sno")){
+          await moveNumber(ME.uid);
+          delete upd.sno;
+          batch.set(privateRef(ME.uid),{sno:ac.sno,at:FV.serverTimestamp()});
+        }
+        batch.update(ref,upd);
+        await batch.commit();
         syncName(ME, name);
         Object.assign(MYP, {name, handle: h, bio, photo}, ac); Object.keys(ac).forEach(k => { if (!ac[k]) delete MYP[k]; });
         if (!photo) delete MYP.photo;
@@ -483,7 +548,7 @@
 
   async function start() {
     MYP = await ensureMine(ME);
-    try { const su = await X.siteUser; const d = su && await firebase.firestore().collection("phones").doc(su.uid).get(); PHONE_OK = !!(d && d.exists && d.data().status === "ok"); } catch (e) { PHONE_OK = null; }
+    try { const su = await X.siteUser; const d = su && await firebase.firestore().collection("phones").doc(su.uid).get(); PHONE_OK = !!(su && su.phoneNumber); } catch (e) { PHONE_OK = null; }
     const h = qp.get("u"), id = /^[A-Za-z0-9]{10,128}$/.test(qp.get("id") || "") ? qp.get("id") : "";
     drawChatShell(); listenChats();
     if (id && id !== ME.uid) return showOther("", id);
