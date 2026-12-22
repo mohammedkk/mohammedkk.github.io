@@ -9,3 +9,5 @@
 - Automated rule tests use only emulator project IDs beginning with demo- and synthetic records; they never target production.
 
 - Email-keyed invitations, subscriptions and lab-time writes require verified identities. Group chat/file membership only grants access while the parent group exists. Voucher redemption requires mutually matching atomic writes and server timestamps; used voucher details are hidden from other customers. Phone requests must use the account email. Developer-approved WhatsApp remains distinct from a provider-linked SMS number.
+
+- Local encrypted Firestore backup utility: see [LOCAL-BACKUP.md](LOCAL-BACKUP.md). Requires local ADC, an external private folder, and an explicit passphrase. Synthetic encryption and integrity tests are automated; no live student backup has been performed. Never place encrypted backup files or credentials in GitHub, and do not consider the utility a tested production restore solution.
