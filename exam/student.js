@@ -257,9 +257,10 @@ $("b-start").onclick = async () => {
       const ref = S.db.collection("exams").doc(S.sid).collection("att").doc(S.user.uid);
       // first start: the paper, the start time and the first question's clock are stamped once on the server;
       // a later start (reload, another device) keeps them, so it gives no fresh clock
-      ref.get().then(d => { const a = d.data() || {}, ST = firebase.firestore.FieldValue.serverTimestamp();
+      const stamp = (tries) => ref.get().then(d => { const a = d.data() || {}, ST = firebase.firestore.FieldValue.serverTimestamp();
         if (!a.started) return ref.update(Object.assign({ids: S.paper.map(q => q.id), started: ST}, S.ex.qt || S.ex.nb ? {cur: 0, qAt: ST} : {}));
-        if (!a.ids) return ref.update({ids: S.paper.map(q => q.id)}); }).catch(() => {});
+        if (!a.ids) return ref.update({ids: S.paper.map(q => q.id)}); }).catch(() => { if (tries < 8 && !S.done) setTimeout(() => stamp(tries + 1), 3000); });
+      stamp(0);
       S.ref = ref;
       S.unsub.push(ref.onSnapshot(d => { const a = d.data(); if (a && S.ex.qt && typeof a.cur === "number") { if (a.cur > S.cur) { S.cur = a.cur; LS.set("exam-cur-" + S.sid, S.cur); if (!S.done) render(); } if (a.cur === S.cur && a.qAt && a.qAt.toMillis) { S.qAt = a.qAt.toMillis(); S.qAtCur = a.cur; } } if (a && (a.extra || 0) !== (S.extra || 0)) { const more = (a.extra || 0) - (S.extra || 0); S.extra = a.extra || 0; setEnd(); if (more > 0 && !S.done) moreTime(more); } if (a && a.done && !S.done) { S.done = true; leaveExam(); finishedView(a); } }));
     } else {
@@ -366,8 +367,10 @@ addEventListener("message", e => {
   if (d.t !== "mhk-sim" || !q || q.ty !== "sim" || q.v2 || q.id !== d.id) return;
   if (S.ans[q.id] !== undefined && S.ans[q.id] !== "") return;
   setAns(q, q.task.m === "dig" ? (typeof d.v === "string" && /^[01-]+$/.test(d.v) ? d.v : "x") : d.v == null || !isFinite(d.v) ? "x" : String(+(+d.v).toPrecision(4)));
-  if (S.cur < S.paper.length - 1) { advance(); }
-  else if (S.ex.qt || S.ex.nb) return submit();          // the last question was a simulator task: hand the paper in
+  if (S.subWait) { const w = S.subWait; S.subWait = null; return submit(w); }   // the paper was waiting for this answer
+  if (S.cur < S.paper.length - 1) { advance(); render(); return; }
+  if (S.cur >= S.paper.length - 1 && (S.ex.qt || S.ex.nb) && !(S.prac && S.prac.photo && !S.photo))
+    return submit(S.collect ? "time" : "");               // the last question was a simulator task: hand the paper in
   render();
 });
 // moving to the next question: kept on the device and, online, in the attendance record with the server's time,
@@ -483,9 +486,9 @@ function tick() {
     if (ql <= 0) {
       // a simulator task whose time ran out: ask the simulator for what the circuit reads now, then move on
       const q = S.paper[S.cur], fr = document.querySelector("iframe.simx");
-      if (q && q.ty === "sim" && (S.ans[q.id] === undefined || S.ans[q.id] === "") && fr && !S.collect) {
-        S.collect = 1; try { fr.contentWindow.postMessage({t: "mhk-sim-collect"}, location.origin); } catch (e) {}
-        return setTimeout(tick, 800);
+      if (q && q.ty === "sim" && (S.ans[q.id] === undefined || S.ans[q.id] === "") && fr) {
+        if (!S.collect) { S.collect = Date.now(); try { fr.contentWindow.postMessage({t: "mhk-sim-collect"}, location.origin); } catch (e) {} }
+        if (Date.now() - S.collect < 3000) return setTimeout(tick, 200);   // the answer moves on by itself when it arrives
       }
       S.collect = 0;
       if (S.cur >= S.paper.length - 1) return submit("time");
@@ -534,7 +537,16 @@ const push = o => { if (S.mode === "on" && S.ref) S.ref.update(o).catch(() => {}
 
 // ---------- submit ----------
 function submit(why) {
-  if (S.done) return; if (SIM.q) closeSim(why === "exits" ? "exits" : "time"); simSettle(true); S.done = true; clearTimeout(pushT);
+  if (S.done) return;
+  // the whole exam ends (time, exits) while a simulator task is open: ask the simulator for its reading first (up to 3 s)
+  if (why && S.subWait !== null) {
+    if (S.subWait) return;
+    const q = S.paper && S.paper[S.cur], fr = document.querySelector("iframe.simx");
+    if (q && q.ty === "sim" && (S.ans[q.id] === undefined || S.ans[q.id] === "") && fr) {
+      S.subWait = why; try { fr.contentWindow.postMessage({t: "mhk-sim-collect"}, location.origin); } catch (e) {}
+      return setTimeout(() => { const w = S.subWait; S.subWait = null; if (w) submit(w); }, 3000);
+    }
+  } if (SIM.q) closeSim(why === "exits" ? "exits" : "time"); simSettle(true); S.done = true; clearTimeout(pushT);
   leaveExam();
   if (S.mode === "on") {
     const o = {done: true, doneAt: firebase.firestore.FieldValue.serverTimestamp(), ans: S.ans, exits: S.exits, ids: S.paper.map(q => q.id)};

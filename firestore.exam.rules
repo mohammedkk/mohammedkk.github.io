@@ -413,6 +413,7 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ans', 'exits', 'done', 'doneAt', 'ids', 'started', 'lastExit', 'forced', 'photo', 'cur', 'qAt'])
           // the paper is fixed once drawn; the current question only moves forward, stamped with the server's time
           && (!('ids' in resource.data) || request.resource.data.ids == resource.data.ids)
+          && (!('cur' in resource.data) || 'cur' in request.resource.data)
           && (!('cur' in request.resource.data) || (request.resource.data.cur is int && request.resource.data.cur >= resource.data.get('cur', 0) && request.resource.data.cur <= 214))
           && (request.resource.data.get('qAt', null) == resource.data.get('qAt', null) || (request.resource.data.qAt == request.time
             && (!('qAt' in resource.data) || request.resource.data.get('cur', 0) > resource.data.get('cur', 0))))

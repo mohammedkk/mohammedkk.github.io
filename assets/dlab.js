@@ -485,13 +485,13 @@ function examMode(T) {
   .xtask button{font:inherit;font-weight:700;min-height:40px;padding:0 16px;border-radius:10px;border:0;background:#1f7a4d;color:#fff;cursor:pointer}.xlock{position:fixed;inset:0;z-index:99;background:rgba(8,20,28,.82);color:#fff;display:grid;place-items:center;font-size:22px;text-align:center;padding:20px}`;
   document.head.appendChild(css); document.body.classList.add('dexam');
   document.addEventListener('contextmenu', e => e.preventDefault());
-  $('dl').insertAdjacentHTML('afterbegin', `<div class="xtask" dir="rtl"><b>📝 ${tx('مهمة الامتحان', 'Exam task')}:</b> ${xesc(T.ar + ' — استعمل بوابات اللوحة الأساسية فقط (AND, OR, NOT, NAND, NOR, XOR).')}.replace(/([A-Za-z0-9][A-Za-z0-9 .,+−\-×\/·'⊕()=<>Ωµ\[\]]*[A-Za-z0-9\])'Ωµ]|[A-Za-z0-9])/g, '<bdi dir="ltr">$1</bdi>')}
+  $('dl').insertAdjacentHTML('afterbegin', `<div class="xtask" dir="rtl"><b>📝 ${tx('مهمة الامتحان', 'Exam task')}:</b> ${xesc(T.ar)}.replace(/([A-Za-z0-9][A-Za-z0-9 .,+−\-×\/·'⊕()=<>Ωµ\[\]]*[A-Za-z0-9\])'Ωµ]|[A-Za-z0-9])/g, '<bdi dir="ltr">$1</bdi>')}
     <div style="margin-top:6px"><button type="button" id="xsend">✅ ${tx('تسليم الجواب', 'Submit the answer')}</button></div></div>`);
   addEventListener('blur', () => { try { parent.postMessage({t: 'mhk-sim-blur'}, location.origin); } catch (e) {} });
   // only the basic gate blocks may be used (no MSI blocks, test boards, flip-flops or clocks); a clash, oscillation,
   // short or an undefined LED level in any input combination makes the answer invalid ("x")
   const GATES = new Set(['and', 'nand', 'nor', 'or', 'xor', 'not1', 'not2']);
-  const allowed = () => cords.every(c => c.every(id => { const b = id.split('.')[0]; return !id.includes('.') ? /^(S\d+|L\d+|V\d+|G\d+|VCC|GND)$/.test(id) : GATES.has(b); }));
+  const allowed = () => cords.every(c => c.every(id => { const b = id.split('.')[0]; return !id.includes('.') ? /^(S\d+|L\d+|V\d+|G\d+|VCC|GND|PRB)$/.test(id) : GATES.has(b); }));
   const check = () => {
     if (!S.power) return null;
     if (!allowed()) return 'x';
