@@ -1277,9 +1277,6 @@ async function labTimeRow(btn, em, cols) {
   } catch (e) { set(`<small class="msg err">${esc(e.code || String(e))}</small>`); }
 }
 
-})();
-
-
 // ---------- the developer's welcome and "complete your profile" messages ----------
 // One private message (exam project chats, from the developer's account) to each verified student: a welcome, and the
 // items still missing from their profile, numbered, with the link to complete them. The send date is kept per student
@@ -1358,3 +1355,4 @@ async function remindUI() {
 // the users card is drawn again by the dashboard's tabs, so the button is put back whenever it is missing
 setInterval(() => { const l = $("us-load"); if (!l || $("rm-open")) return; const rb = document.createElement("button"); rb.type = "button"; rb.id = "rm-open"; rb.className = "btn"; rb.style.alignSelf = "end";
   rb.innerHTML = `📨 ${bi("رسائل إكمال الملف", "Profile messages")}`; rb.onclick = remindUI; l.before(rb, " "); }, 1500);
+})();
