@@ -876,6 +876,7 @@ $("s-close").onclick = () => { T.unsub.forEach(f => f()); T.unsub = []; stopScan
 
 // ---------- session (shared) ----------
 function sessHeader(cfg, code, joinUrl, sub) {
+  if (T.sess.mode !== "on") { const ad = $("s-adm"); if (ad) ad.remove(); }
   $("v-home").hidden = true; $("v-sess").hidden = false; if (!T.sess.shown) { T.sess.shown = true; scrollTo(0, 0); }
   $("s-title").innerHTML = bi(esc(cfg.title.ar) + " · " + X.typeName(cfg.type)[0], esc(cfg.title.en) + " · " + X.typeName(cfg.type)[1]);
   $("s-sub").innerHTML = sub;
@@ -998,11 +999,33 @@ function openOnline(sid) {
   // students who joined the group after the exam was made may sit it too
   const syncGroup = () => { const gp = GRP(); if (!gp || !ex || ex.groupId !== gp.id || ex.only || ex.status === "ended") return; const now = gp.emails(), miss = now.filter(e => !(ex.emails || []).includes(e)); if (miss.length) ref.update({emails: [...new Set((ex.emails || []).concat(miss))]}).catch(() => {}); };
   if (GRP()) { const gt = setInterval(syncGroup, 5000); T.unsub.push(() => clearInterval(gt)); }
+  // admission by QR: whoever scans the exam's QR on the screen (signed in, verified) is added to this exam's students,
+  // even when the exam is for chosen students, a class or a group. exams/{sid}/priv/a {code} is read by the teacher only.
+  const admRef = ref.collection("priv").doc("a"), ADMK = "exam-adm:" + sid;
+  const head = () => { if (!ex) return;
+    sessHeader(ex, sid, joinUrl + (T.sess.admit && ex.status !== "ended" ? "&a=" + T.sess.admit : ""), bi("🌐 بالإنترنت · افتح هذه اللوحة على هاتفك من الباركود الصغير", "🌐 Online · open this dashboard on your phone from the small code") + `<span style="display:inline-block;width:64px;vertical-align:middle;margin-inline-start:8px;background:#fff;border-radius:6px">${X.qr(X.BASE + "/exam/teacher.html#s=" + sid, 2)}</span>`);
+    admitBox(); };
+  const setAdmit = async on => {
+    try { if (on) { const d = await admRef.get(); let c = d.exists ? d.data().code : "";
+        if (!c) { c = Array.from(crypto.getRandomValues(new Uint8Array(12)), v => "abcdefghjkmnpqrstuvwxyz23456789"[v % 31]).join(""); await admRef.set({code: c}); }
+        T.sess.admit = c; }
+      else { await admRef.delete().catch(() => {}); T.sess.admit = null; }
+      LS.set(ADMK, on ? 1 : 0); } catch (e) { T.sess.admit = null; T.sess.admErr = e.code || String(e); }
+    head(); };
+  let admN = 0;
+  const admitBox = () => { let b = $("s-adm"); if (!b) { $("s-qr").insertAdjacentHTML("afterend", `<div id="s-adm" style="margin:6px 0;text-align:start;font-size:.92em"></div>`); b = $("s-adm"); }
+    b.innerHTML = ex.status === "ended" ? "" : `<label style="display:flex;gap:6px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="s-admc"${T.sess.admit ? " checked" : ""} style="margin-top:4px">
+      <span><b>➕ ${bi("إضافة تلقائية لمن يمسح الباركود", "Add whoever scans the QR")}</b><br><small style="opacity:.8">${T.sess.admErr ? bi("لم تُنشر قواعد الإضافة بالباركود بعد.", "The QR admission rules are not published yet.")
+        : T.sess.admit ? bi(`الطالب الموثّق الذي يمسح هذا الباركود يُضاف إلى طلبة الامتحان فوراً، حتى لو لم يكن في القائمة أو الشعبة. أُضيف به: <b>${admN}</b>`, `A verified student who scans this QR joins the exam's students at once. Added so far: <b>${admN}</b>`)
+        : bi("الباركود يُدخل الطلبة المحددين فقط.", "The QR admits only the chosen students.")}</small></span></label>`;
+    const c = $("s-admc"); if (c) c.onchange = () => setAdmit(c.checked); };
+  T.unsub.push(ref.collection("in").onSnapshot(s => { admN = s.size; if (ex) admitBox(); }, () => {}));
+  T.sess.admit = null; let admInit = false;
   T.unsub.push(ref.onSnapshot(d => {
     ex = d.data(); if (!ex) return;
     T.sess.cfg = ex; syncGroup();
-    sessHeader(ex, sid, joinUrl, bi("🌐 بالإنترنت · افتح هذه اللوحة على هاتفك من الباركود الصغير", "🌐 Online · open this dashboard on your phone from the small code") + `<span style="display:inline-block;width:64px;vertical-align:middle;margin-inline-start:8px;background:#fff;border-radius:6px">${X.qr(X.BASE + "/exam/teacher.html#s=" + sid, 2)}</span>`);
-    ctlOnline(ref, ex); regrade();
+    if (!admInit) { admInit = true; if (LS.get(ADMK) !== 0 && ex.status !== "ended") { setAdmit(true); } }
+    head(); ctlOnline(ref, ex); regrade();
   }));
   T.unsub.push(ref.collection("att").onSnapshot(s => { atts = s.docs.map(d => d.data()); regrade(); }));
   const t = setInterval(() => {

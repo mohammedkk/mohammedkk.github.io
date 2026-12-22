@@ -208,6 +208,8 @@ service cloud.firestore {
       // an exam tied to a class admits only its accepted members
       function classOk() { return owner() || (student() &&
         (classMember(ex().get('classId',''), request.auth.uid) ||
+         // added by scanning the exam's QR on the teacher's screen (admission code)
+         exists(/databases/$(database)/documents/exams/$(sid)/in/$(request.auth.uid)) ||
          (ex().get('groupId','') != '' && email() in ex().get('emails',[])) ||
          (ex().get('classId','') == '' && ex().get('groupId','') == '' &&
            (ownerEmail(ex().ownerEmail) ||
@@ -222,6 +224,21 @@ service cloud.firestore {
         && request.resource.data.get('classId','') == resource.data.get('classId','')
         && request.resource.data.bank == resource.data.bank;
       allow delete: if owner() || (teacher() && resource.data.ownerEmail == email());
+
+      // Admission by QR: the code lives in priv/a (the teacher only); a verified student who brings it is added in in/{uid}.
+      match /priv/{k} {
+        allow read, write: if mine();
+      }
+      match /in/{uid} {
+        allow read: if mine() || (signedIn() && request.auth.uid == uid);
+        allow create: if student() && request.auth.uid == uid && ex().status in ['open', 'running']
+          && request.resource.data.keys().hasOnly(['email', 'name', 'code', 'at'])
+          && request.resource.data.email == email() && request.resource.data.name is string && request.resource.data.name.size() <= 80
+          && request.resource.data.at == request.time
+          && exists(/databases/$(database)/documents/exams/$(sid)/priv/a)
+          && request.resource.data.code == get(/databases/$(database)/documents/exams/$(sid)/priv/a).data.code;
+        allow delete: if mine();
+      }
 
       // The key that unlocks the question pack: readable only once the teacher has pressed Start.
       match /key/{k} {
