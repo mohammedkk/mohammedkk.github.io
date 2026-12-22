@@ -548,7 +548,7 @@
 
   async function start() {
     MYP = await ensureMine(ME);
-    try { const su = await X.siteUser; const d = su && await firebase.firestore().collection("phones").doc(su.uid).get(); PHONE_OK = !!(su && su.phoneNumber); } catch (e) { PHONE_OK = null; }
+    try { const su = await X.siteUser; const d = su && await firebase.firestore().collection("phones").doc(su.uid).get(); const x = d && d.exists ? d.data() : {}; PHONE_OK = !!(su && (su.phoneNumber || (x.status === "ok" && x.via === "wa" && x.okAt))); } catch (e) { PHONE_OK = null; }
     const h = qp.get("u"), id = /^[A-Za-z0-9]{10,128}$/.test(qp.get("id") || "") ? qp.get("id") : "";
     drawChatShell(); listenChats();
     if (id && id !== ME.uid) return showOther("", id);

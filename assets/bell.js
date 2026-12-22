@@ -99,7 +99,8 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
     detOn = true;
     try {
       const ref = db.collection("profiles").doc(eu.uid), p = await ref.get({source: "server"}), a = await db.collection(tch ? "teachers" : "approved").doc(em).get();
-      const ph = !!(SU && SU.phoneNumber);
+      let ph = !!(SU && SU.phoneNumber);
+      if (!ph && SU) try { const pd = await firebase.firestore().collection("phones").doc(SU.uid).get(); const x = pd.exists ? pd.data() : {}; ph = x.status === "ok" && x.via === "wa" && !!x.okAt; } catch (e) {}
       const old = p.exists ? p.data() : {}, rec = a.exists ? a.data() : {}, raw = k => String(old[k] || rec[k] || "").trim(), sc = raw("section");
       const F = tch ? {title: [["اللقب العلمي", "Academic title"], [["مدرس مساعد", "Assistant Lecturer"], ["مدرس", "Lecturer"], ["أستاذ مساعد", "Assistant Professor"], ["أستاذ", "Professor"], ["مهندس", "Engineer"], ["مهندس أقدم", "Senior Engineer"], ["مدرب", "Trainer"]]]} : {stage: [["المرحلة", "Year"], [["الأولى", "1st"], ["الثانية", "2nd"], ["الثالثة", "3rd"], ["الرابعة", "4th"], ["الخامسة", "5th"], ["ماجستير", "MSc"], ["دكتوراه", "PhD"]]],
         section: [["الشعبة", "Section"], [["أ", "A"], ["ب", "B"], ["ج", "C"], ["د", "D"], ["هـ", "E"], ["و", "F"], ["بدون شعبة", "No sections"]]],

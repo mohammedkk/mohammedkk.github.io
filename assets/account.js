@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=fbb00971"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=f9980162"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=041d8044"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
@@ -759,7 +759,8 @@ function phoneCard(u) {
   if (!db) { open(""); return; }
   c.innerHTML = H + `<p class="note">…</p>`;
   db.collection("phones").doc(u.uid).get().then(d => { const x = d.exists ? d.data() : null;
-    if (x && x.status === "ok" && x.via === "sms" && u.phoneNumber === x.phone) ok(x.phone, x.via);
+    // confirmed by SMS on this account, or a WhatsApp check the developer approved (only an admin can set status ok + okAt for "wa")
+    if (x && x.status === "ok" && ((x.via === "sms" && u.phoneNumber === x.phone) || (x.via === "wa" && x.okAt))) ok(x.phone, x.via);
     else if (x && x.status === "ok") open(x.phone, bi("تحتاج إلى تأكيد ملكية الرقم عبر SMS.", "Verify ownership of this number by SMS."));
     else if (x && x.status === "pending" && x.via === "wa") {
       const msg = waMsg(x.code, u.email, u.uid);
