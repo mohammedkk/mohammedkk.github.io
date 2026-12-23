@@ -365,8 +365,16 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
         url: location.pathname + location.search + "#notice=" + d.id}; });
       merge("sys"); noticeFromHash(); }, () => {}));
     un.push(db.collection("chats").where("members", "array-contains", eu.uid).onSnapshot(async q => {
-      SRC.chat = await Promise.all(q.docs.map(async d => { const c = d.data(), n = (c.unread && c.unread[eu.uid]) || 0; if (!n) return null;
+      const IGN = ls.get("mhk-ign:" + eu.uid, {});
+      SRC.chat = await Promise.all(q.docs.map(async d => { const c = d.data(), n = (c.unread && c.unread[eu.uid]) || 0;
+        // read but not answered: the other person wrote last, and it was not set aside with «تجاهل»
+        const waits = !n && c.by && c.by !== eu.uid && c.last && !(IGN[d.id] >= t0(c.at));
+        if (!n && !waits) return null;
         const o = (c.members || []).find(x => x !== eu.uid), p = await profOf(db, o);
+        if (waits) { const url = "/account.html" + (p.handle ? "?chat=" + encodeURIComponent(p.handle) : "") + "#me-chat";
+          return {key: "w:" + d.id + ":" + t0(c.at), nw: true, at: t0(c.at), ic: p.photo || "", em: "⏳",
+            title: (en() ? "Awaiting your reply · " : "رسالة بانتظار ردك · ") + (p.name || ""), body: c.last || "",
+            url, acts: [["rep", url, en() ? "Reply" : "الرد"], ["ign", d.id + "|" + t0(c.at), en() ? "Dismiss" : "تجاهل"]]}; }
         return {key: "c:" + d.id + ":" + t0(c.at), nw: true, n, at: t0(c.at), ic: p.photo || "", em: "💬",
           title: (p.name || (en() ? "New message" : "رسالة جديدة")) + (n > 1 ? ` (${n})` : ""), body: c.last || "",
           url: "/account.html" + (p.handle ? "?chat=" + encodeURIComponent(p.handle) : "") + "#me-chat"}; })).then(a => a.filter(Boolean));
@@ -598,6 +606,9 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
   }
   // the buttons inside the panel
   async function act(kind, id) {
+    if (kind === "rep") { location.href = id; return; }
+    if (kind === "ign") { const [cid, at] = id.split("|"); if (EXU) { const g = ls.get("mhk-ign:" + EXU.uid, {}); g[cid] = +at || Date.now(); ls.set("mhk-ign:" + EXU.uid, g); }
+      SRC.chat = SRC.chat.filter(i => !i.key.startsWith("w:" + cid + ":")); merge(); return; }
     const d = firebase.firestore(), FV = firebase.firestore.FieldValue, u = SU; if (!u) return;
     const em = low(u.email);
     try {

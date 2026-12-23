@@ -456,9 +456,11 @@
     unsubChats = db.collection("chats").where("members", "array-contains", ME.uid).onSnapshot(async q => {
       const docs = q.docs.map(d => Object.assign({id: d.id}, d.data())).sort((a, b) => (toD(b.at) || 0) - (toD(a.at) || 0));
       let tot = 0; CHATS = docs;
+      const IGN = ignGet();
       const items = await Promise.all(docs.map(async c => { const other = c.members.find(x => x !== ME.uid), p = await profOf(other), n = (c.unread && c.unread[ME.uid]) || 0; tot += n;
+        const wait = !n && c.by && c.by !== ME.uid && c.last && !(IGN[c.id] >= (toD(c.at) || 0));
         return `<div class="ch-it${c.id === openId ? " on" : ""}" data-u="${esc(other)}">${avatar(p, 40)}<div class="t"><div><b>${esc(p.name || "")}</b></div>
-          <div style="opacity:.7;font-size:.88em">${c.by === ME.uid ? bi("أنت: ", "You: ") : ""}${esc((c.last || "").slice(0, 60))}</div></div>${n ? `<span class="ch-n">${n}</span>` : ""}</div>`; }));
+          <div style="opacity:.7;font-size:.88em">${c.by === ME.uid ? bi("أنت: ", "You: ") : ""}${esc((c.last || "").slice(0, 60))}</div>${wait ? `<div style="color:#b45309;font-weight:700;font-size:.82em">⏳ ${bi("بانتظار ردك", "Awaiting your reply")}</div>` : ""}</div>${n ? `<span class="ch-n">${n}</span>` : ""}</div>`; }));
       const list = $("ch-list"); if (!list) return;
       if (items.length) list.innerHTML = items.join("");
       list.querySelectorAll(".ch-it").forEach(it => it.onclick = () => openChatWith(it.dataset.u));
@@ -466,6 +468,18 @@
       $("ch-tot").innerHTML = tot ? `<span class="ch-n">${tot}</span>` : "";
       try { document.title = (tot ? `(${tot}) ` : "") + document.title.replace(/^\(\d+\) /, ""); } catch (e) {}
     }, e => console.warn("chats", e.code || e));
+  }
+  // ---------- unanswered messages and suggested replies ----------
+  let CHIPS = null;
+  const ignGet = () => { try { return JSON.parse(localStorage.getItem("mhk-ign:" + ME.uid) || "{}"); } catch (e) { return {}; } };
+  const ignSet = (cid, at) => { const g = ignGet(); g[cid] = at || Date.now(); try { localStorage.setItem("mhk-ign:" + ME.uid, JSON.stringify(g)); } catch (e) {} };
+  // replies that fit the last message: a profile reminder, a question, or anything else
+  function suggest(t) {
+    t = String(t || "");
+    if (/ملفك الشخصي|نواقص|نقص|إكمال|الاسم الثلاثي/.test(t)) return ["سأكمل جميع المتطلبات قريباً، شكراً لكم.", "أكملت ملفي الآن، يُرجى المراجعة.", "أحتاج مساعدة في إكمال ملفي الشخصي."];
+    if (/امتحان|درجة|درجات/.test(t)) return ["شكراً، اطّلعت على التفاصيل.", "لدي استفسار عن الامتحان.", "سأكون حاضراً في الموعد."];
+    if (/[؟?]\s*$/.test(t)) return ["نعم.", "لا.", "سأتحقق وأعود إليك."];
+    return ["شكراً، وصلت الرسالة.", "تم، سأقوم بذلك.", "لدي سؤال بخصوص ذلك."];
   }
   async function openChatWith(other, known) {
     const id = chatId(ME.uid, other), ref = db.collection("chats").doc(id), p = known || await profOf(other);
@@ -491,6 +505,22 @@
       $("ch-snd").disabled = false; $("ch-txt").focus();
     };
     $("ch-snd").onclick = send;
+    // suggested replies when the other person wrote last and nothing was answered yet (tap to send; «تجاهل» sets it aside)
+    const chips = async () => { const old = $("ch-sug"); if (old) old.remove(); if (!exists) return;
+      let c = null; try { c = (await ref.get()).data(); } catch (e) {}
+      if (!c || !c.by || c.by === ME.uid || !c.last || (ignGet()[id] >= (toD(c.at) || 0))) return;
+      const box = document.createElement("div"); box.id = "ch-sug";
+      box.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;border-top:1px solid rgba(127,127,127,.25);align-items:center";
+      box.innerHTML = `<small style="width:100%;opacity:.75">⏳ ${bi("رسالة بانتظار ردك. اختر رداً جاهزاً أو اكتب ردك:", "Awaiting your reply. Pick a ready reply or write your own:")}</small>`
+        + suggest(c.last).map(s => `<button type="button" class="btn ghost" data-s="${esc(s)}" style="min-height:32px;padding:0 12px;font-size:.9em">${esc(s)}</button>`).join("")
+        + `<button type="button" class="btn ghost" data-ign style="min-height:32px;padding:0 12px;font-size:.9em;opacity:.8">🙈 ${bi("تجاهل الرسالة", "Dismiss")}</button>`;
+      $("ch-snd").parentElement.before(box);
+      box.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { const s = b.dataset.s;
+        if (/سؤال|استفسار|مساعدة/.test(s)) { $("ch-txt").value = s + " "; $("ch-txt").focus(); box.remove(); return; }
+        $("ch-txt").value = s; send().then(() => box.remove()); });
+      box.querySelector("[data-ign]").onclick = () => { ignSet(id, toD(c.at) || Date.now()); box.remove(); };
+    };
+    chips(); CHIPS = chips;
     // 📎 picture or file, 🎤 voice note (the chat is made first if it is new)
     if (window.MHKMedia && (exists || canStart())) $("ch-snd").before(MHKMedia.tools({files: ref.collection("f"), uid: ME.uid, send: async att => {
       if (!exists) { const m = [ME.uid, other].sort(); await ref.set({members: m, last: "", at: FV.serverTimestamp(), by: ME.uid, unread: {[m[0]]: 0, [m[1]]: 0}}); exists = true; listenMsgs(ref); }
@@ -507,6 +537,7 @@
       if (window.MHKMedia) MHKMedia.hydrate(box, ref.collection("f"));
       box.scrollTop = box.scrollHeight;
       if (q.docChanges().some(c => c.type === "added" && c.doc.data().from !== ME.uid)) ref.update({["unread." + ME.uid]: 0}).catch(() => {});
+      if (CHIPS && q.docChanges().some(c => c.type === "added")) setTimeout(() => CHIPS && CHIPS(), 600);
     }, e => console.warn("msgs", e.code || e));
   }
 
