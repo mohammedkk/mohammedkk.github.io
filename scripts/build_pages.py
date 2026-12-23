@@ -8,6 +8,7 @@ one source of truth. After you edit a lab on the home page, run:
 
 It rewrites labs/, sim/, the Course list in index.html and sitemap.xml.
 """
+import urllib.parse
 import html, json, pathlib, re, datetime, hashlib, subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -720,6 +721,39 @@ def article_pages(teach):
     return arts
 
 
+def course_refs():
+    """Library section: references for every course of the curriculum, with a search box."""
+    L = json.loads((ROOT / "scripts" / "library_refs.json").read_text(encoding="utf-8"))
+    O, S, V = L["open"], L["std"], L.get("videos", {})
+    def ob(k):
+        t, a, lic, u = O[k]; pdf = u.lower().endswith(".pdf")
+        return (f'<li class="lb-o"><a href="{esc(u)}" target="_blank" rel="noopener">{"📄" if pdf else "📘"} <b dir="ltr">{esc(t)}</b></a>'
+                f' <span dir="ltr" style="opacity:.8">— {esc(a)}</span> <span class="tag" dir="ltr">{esc(lic)}</span></li>')
+    def sb(k):
+        t, a, pub = S[k]; q = urllib.parse.quote_plus(f"{t} {a.split(',')[0]}")
+        return (f'<li><b dir="ltr">{esc(t)}</b> <span dir="ltr" style="opacity:.8">— {esc(a)} · {esc(pub)}</span>'
+                f' <a href="https://search.worldcat.org/search?q={q}" target="_blank" rel="noopener" style="font-size:.85em" dir="auto">{bi("أين أجده في مكتبة؟", "Find in a library")}</a></li>')
+    cards = ""
+    for codes, ar, en, op, st in L["courses"]:
+        vid = "".join(f"""<details class="lb-v" open><summary>🎬 {bi(esc(v["ar"]), esc(v["en"]))}</summary>
+<div style="position:relative;padding-top:56.25%;margin-top:8px;border-radius:12px;overflow:hidden"><iframe loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;border:0" src="https://www.youtube-nocookie.com/embed/videoseries?list={esc(v["list"])}" title="{esc(v["en"])}" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+<p style="margin:6px 0 0"><a href="https://www.youtube.com/playlist?list={esc(v["list"])}" target="_blank" rel="noopener">▶️ {bi("افتح القائمة في يوتيوب", "Open the playlist on YouTube")}</a></p></details>""" for c in codes for v in ([V[c]] if c in V else []))
+        cards += f"""<section class="lb-c" id="c-{esc(codes[0].replace(' ', ''))}" data-k="{esc((ar + ' ' + en + ' ' + ' '.join(codes) + ' ' + ' '.join(O[k][0] + ' ' + O[k][1] for k in op) + ' ' + ' '.join(S[k][0] + ' ' + S[k][1] for k in st)).lower())}">
+<h3 style="margin:0 0 4px">{bi(esc(ar), esc(en))}</h3><div style="font-size:.85em;opacity:.7" dir="ltr">{' · '.join(esc(c) for c in codes)}</div>
+{vid}<h4 style="margin:10px 0 4px">📥 {bi('مراجع مجانية كاملة (PDF أو قراءة مباشرة)', 'Free full-text references (PDF or online)')}</h4><ul dir="ltr" style="text-align:left">{''.join(ob(k) for k in op)}</ul>
+<h4 style="margin:10px 0 4px">📚 {bi('المراجع العالمية الأكثر اعتماداً في المقرر', 'Most widely adopted textbooks')}</h4><ul dir="ltr" style="text-align:left">{''.join(sb(k) for k in st)}</ul></section>"""
+    return f"""<h2 id="refs">{bi('مراجع المقررات الدراسية', 'Course references')}</h2>
+<p class="sub">{bi('لكل مقرر في منهج القسم: كتب كاملة مجانية بترخيص مفتوح أو بإذن مؤلفيها تُفتح من مصدرها الرسمي، ثم المراجع العالمية الأكثر اعتماداً في جامعات العالم. المراجع العالمية محمية بحقوق النشر فلا تُرفع نسخها هنا، ويدلّك الرابط بجانبها على أقرب مكتبة تملكها.', 'For each course of the department curriculum: complete free books (open licence or author permission) opened at their official source, then the textbooks most universities adopt. Those are copyrighted, so no copies are hosted here; the link beside each finds a library that holds it.')}</p>
+<input id="lb-q" type="search" placeholder="🔎 ابحث باسم المقرر أو الكتاب أو المؤلف أو الرمز · Search course, book, author or code" style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;margin:6px 0 10px">
+<p id="lb-n" class="note" style="margin:0 0 8px"></p>
+<style>.lb-c{{border:1px solid rgba(127,127,127,.3);border-radius:14px;padding:14px;margin:12px 0}}.lb-c ul{{margin:0;padding-inline-start:20px}}.lb-c li{{margin:5px 0;line-height:1.6}}.lb-c .tag{{white-space:nowrap;font-size:.75em;padding:1px 7px;border-radius:8px;background:rgba(46,160,90,.18)}}.lb-v summary{{cursor:pointer;font-weight:700;margin-top:8px}}@media print{{#lb-q,#lb-n,.lb-v{{display:none}}}}</style>
+<div id="lb-list">{cards}</div>
+<script>(()=>{{const q=document.getElementById('lb-q'),n=document.getElementById('lb-n'),C=[...document.querySelectorAll('.lb-c')];
+const norm=s=>s.toLowerCase().replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
+const run=()=>{{const w=norm(q.value).split(/\s+/).filter(Boolean);let k=0;C.forEach(c=>{{const t=norm(c.dataset.k+' '+c.textContent);const ok=w.every(x=>t.includes(x));c.hidden=!ok;k+=ok}});n.textContent=w.length?(document.documentElement.dataset.lang==='en'?k+' course(s) found':'عدد المقررات المطابقة: '+k):''}};
+q.addEventListener('input',run);if(location.hash.startsWith('#c-')){{const e=document.getElementById(location.hash.slice(1));if(e)e.scrollIntoView()}}}})();</script>"""
+
+
 def library_page(teach):
     SECT = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95]; IZ = [19.5, 27, 36, 46, 63, 85, 112, 138, 168, 213, 258]
     BRK = [16, 25, 32, 40, 63, 80, 100, 125, 160, 200, 250]
@@ -730,10 +764,12 @@ def library_page(teach):
     E12 = "1.0 1.2 1.5 1.8 2.2 2.7 3.3 3.9 4.7 5.6 6.8 8.2"; E24 = "1.0 1.1 1.2 1.3 1.5 1.6 1.8 2.0 2.2 2.4 2.7 3.0 3.3 3.6 3.9 4.3 4.7 5.1 5.6 6.2 6.8 7.5 8.2 9.1"
     awg = "".join(f"<tr><td>{n if n > 0 else str(1 - n) + '/0'}</td><td>{0.127 * 92 ** ((36 - n) / 39):.3f}</td><td>{(0.127 * 92 ** ((36 - n) / 39)) ** 2 * 3.14159 / 4:.3f}</td></tr>" for n in [-3, -2, -1, 0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30])
     man = "".join(f'<tr><td><a href="/labs/{t["id"]}.html">{bi(t["ar"], t["en"])}</a></td><td>{(f"<a class=tbtn href={esc(t[chr(112)+chr(100)+chr(102)])} download>📄 PDF</a>") if t["pdf"] else bi("تُضاف قريباً", "Coming soon")}</td></tr>' for t in teach)
+    refs = course_refs()
     body = f"""<h1>{bi('مكتبة الملفات والجداول', 'Files and reference tables')}</h1>
 <p class="sub">{bi('الملازم، وجداول مرجعية جاهزة للطباعة، وقالب تقرير المختبر، ورموز التطبيق. اضغط «اطبع» لتحصل على نسخة ورقية أو PDF.', 'Manuals, printable reference tables, the lab report template and the app QR codes. Press “Print” for paper or PDF.')}</p>
 <div class="ta"><button class="tbtn" type="button" onclick="print()">🖨️ {bi('اطبع الجداول', 'Print the tables')}</button><a class="tbtn tpl" href="/assets/lab-report-template.docx" download="تقرير-مختبر.docx">📝 {bi('قالب تقرير المختبر (Word)', 'Lab report template (Word)')}</a></div>
 <h2>{bi('الملازم', 'Lab manuals')}</h2><div style="overflow-x:auto"><table class="tbl">{man}</table></div>
+{refs}
 <h2>{bi('الكابلات والقواطع (نحاس PVC، داخل أنبوب، 30°C)', 'Cables and breakers (copper PVC, in conduit, 30 °C)')}</h2>
 <div style="overflow-x:auto"><table class="tbl" style="direction:ltr;text-align:center"><tr><th>mm²</th><th>I_z (A)</th><th>{bi('أكبر قاطع', 'Max breaker')} (A)</th><th>{bi('استخدام شائع', 'Typical use')}</th></tr>{cab}</table></div>
 <p class="note">{bi('قيم تقريبية من IEC 60364-5-52 لموصلين محمّلين. في حرارة الصيف العالية أو مع تجميع الكابلات تقل السعة.', 'Approximate IEC 60364-5-52 values for two loaded conductors; capacity drops in high heat or when cables are grouped.')}</p>
@@ -752,6 +788,7 @@ def library_page(teach):
 
 def curriculum_page(teach):
     T = {t["id"]: t for t in teach}
+    REFA = {c: "c-" + cs[0].replace(" ", "") for cs, *_ in json.loads((ROOT / "scripts" / "library_refs.json").read_text(encoding="utf-8"))["courses"] for c in cs}
     YR = {1: ("المرحلة الأولى", "First year"), 2: ("المرحلة الثانية", "Second year"), 3: ("المرحلة الثالثة", "Third year"), 4: ("المرحلة الرابعة", "Fourth year")}
     body = f"""<h1>{bi('منهج قسم الهندسة الكهربائية 2025–2026', 'Electrical Engineering curriculum 2025–2026')}</h1>
 <p class="sub">{bi('مقررات بكالوريوس الهندسة الكهربائية في جامعة واسط حسب السنة والفصل، برموزها الرسمية وساعاتها الأسبوعية (نظري، مناقشة، مختبر) ووحداتها. المقررات التي لها مختبر في البوابة مرتبطة بصفحتها.', 'B.Sc. Electrical Engineering courses at the University of Wasit by year and semester, with official codes, weekly hours (theory, tutorial, lab) and credits. Courses with a lab on this hub link to it.')}</p>
@@ -761,7 +798,7 @@ def curriculum_page(teach):
         for sm in y["sems"]:
             tot = [sum(c[i] for c in sm["c"]) for i in (3, 4, 5, 6)]
             rows = "".join(
-                f'<tr id="c-{c[0].replace(" ", "")}"><td dir="ltr" style="white-space:nowrap">{esc(c[0])}</td><td><span lang="ar">{esc(c[2])}</span><span lang="en">{esc(c[1])}</span><br><small class="note" dir="ltr">{esc(c[1])}</small></td><td>{c[3]}</td><td>{c[4]}</td><td>{c[5]}</td><td><b>{c[6]}</b></td><td>'
+                f'<tr id="c-{c[0].replace(" ", "")}"><td dir="ltr" style="white-space:nowrap">{esc(c[0])}</td><td><span lang="ar">{esc(c[2])}</span><span lang="en">{esc(c[1])}</span><br><small class="note" dir="ltr">{esc(c[1])}</small>{(' <a href="/library.html#' + REFA[c[0]] + '" style="font-size:.85em">📚 ' + bi('المراجع', 'References') + '</a>') if c[0] in REFA else ''}</td><td>{c[3]}</td><td>{c[4]}</td><td>{c[5]}</td><td><b>{c[6]}</b></td><td>'
                 + " ".join(f'<a class="chip" style="text-decoration:none" href="/labs/{l}.html">{bi("📘 " + T[l]["ar"].split(" –")[0][:24], "📘 Lab")}</a>' for l in c[7] if l in T) + "</td></tr>"
                 for c in sm["c"])
             body += f"""<h3 style="margin:16px 0 8px">{bi(f"الفصل {sm['s']}", f"Semester {sm['s']}")}</h3><div style="overflow-x:auto"><table class="tbl">
