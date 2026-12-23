@@ -1008,6 +1008,11 @@ def write_sw(teach):
     vf = ROOT / "assets" / "version.json"
     try: vd = json.loads(vf.read_text(encoding="utf-8"))
     except Exception: vd = {"n": 0, "cache": ""}
+    # devices update only to a higher number, so it never goes back (an unreadable file after a merge once restarted it at 1)
+    for x in subprocess.run(["git", "log", "-15", "--format=%H", "--", "assets/version.json"], cwd=ROOT, capture_output=True, text=True).stdout.split():
+        try: old = json.loads(subprocess.run(["git", "show", x + ":assets/version.json"], cwd=ROOT, capture_output=True, text=True).stdout)
+        except Exception: continue
+        if int(old.get("n", 0)) > int(vd.get("n", 0)): vd = {"n": int(old["n"]), "cache": ""}
     if vd.get("cache") != cache:
         import datetime
         vd = {"n": int(vd.get("n", 0)) + 1, "cache": cache, "date": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3))).strftime("%Y-%m-%d %H:%M")}
