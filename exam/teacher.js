@@ -1512,7 +1512,7 @@ function remMissing(p) {
   const odd = /\b(the|of|and|engineering|university|college|department|great|warrior|king|eng|student)\b|[:@\d_]/i.test(nm);
   if (nm.split(" ").length < 3 || odd) m.push(nm ? `الاسم الثلاثي الحقيقي كما في الوثائق الرسمية (المسجّل حالياً: «${nm}»)` : "الاسم الثلاثي");
   else if (/[A-Za-z]/.test(nm) && !/[\u0600-\u06FF]/.test(nm)) m.push(`كتابة الاسم الثلاثي بالحروف العربية كما في الوثائق الرسمية (المسجّل حالياً: «${nm}»)`);
-  REM_FIELDS.forEach(([k, l]) => { if (!String(p[k] || "").trim()) m.push(l); });
+  REM_FIELDS.forEach(([k, l]) => { if (p.role === "tch" && /^(stage|section|shift)$/.test(k)) return; if (!String(p[k] || "").trim()) m.push(l); });
   return m;
 }
 const remN = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${many}`;
@@ -1521,11 +1521,11 @@ const remHM = sec => { const m = Math.max(1, Math.round((sec || 0) / 60)), h = M
 // a message written for this one student: role and level, time in the app and in each lab, experiments done, and only the missing items
 function remText(p, miss, inf) {
   inf = inf || {};
-  const nm0 = String(p.name || "").trim(), first = miss.some(x => /الاسم/.test(x)) ? "" : (nm0.split(/\s+/)[0] || ""), SNv = window.SiteNav, use = inf.use || 0, lv = SNv && SNv.level ? SNv.level("stu", use) : null;
+  const nm0 = String(p.name || "").trim(), first = miss.some(x => /الاسم/.test(x)) ? "" : (nm0.split(/\s+/)[0] || ""), SNv = window.SiteNav, use = inf.use || 0, lv = SNv && SNv.level ? SNv.level(p.role, inf.pts || 0) : null;   // the level counts app + labs + experiments
   const ago = inf.seen ? (Date.now() - inf.seen) / 864e5 : 99, labs = (inf.labs || []).filter(l => l.total >= 60).sort((x, y) => y.total - x.total);
   const L = [];
   L.push(`السلام عليكم${first ? " " + first : ""}،`, `المطوّر يهديك تحياته، ويرحّب بك في بوابة الهندسة الكهربائية.`, "");
-  L.push(`صفتك الحالية في التطبيق: طالب موثّق${lv ? `، ومستواك: ${lv.icon} ${lv.ar}` : ""}.`);
+  L.push(`صفتك الحالية في التطبيق: ${({tch: "أستاذ موثّق", stu: "طالب موثّق"})[p.role] || "مستخدم"}${lv ? `، ومستواك: ${lv.icon} ${lv.ar}` : ""}.`);
   if (use > 0) L.push(`مجموع وقتك في التطبيق حتى الآن: ${remHM(use * 60)}${ago < 1 ? "، وآخر نشاط لك اليوم" : ago < 2 ? "، وآخر نشاط لك أمس" : ""}.`);
   if (labs.length) { L.push(`وقتك في المختبرات:`);
     labs.slice(0, 4).forEach(l => { const top = Object.values(l.exps || {}).filter(e => e && e.s >= 60 && e.t && !/صفحة المختبر|المحاكي الافتراضي/.test(e.t)).sort((x, y) => y.s - x.s).slice(0, 2);
@@ -1542,64 +1542,107 @@ function remText(p, miss, inf) {
   L.push("", "مع التحية،", "نظام معلومات بوابة الهندسة الكهربائية");
   return L.join("\n");
 }
+// the kinds of message: who it is for (can), who should get it now (need), its title, its text, and how an earlier one is recognised
+const MSG = [
+  {k: "complete", ic: "📋", t: ["إكمال الملف الشخصي", "Profile completion"], d: ["لمن ملفه ناقص: قائمة بما ينقصه، ومن اكتمل ملفه يصله شكر.", "What is missing from the profile; a thank-you to those who completed it."],
+    can: () => true, need: r => r.miss.length > 0, title: r => r.miss.length ? "إكمال الملف الشخصي" : "تحية وشكر", text: r => remText(r, r.miss, r.inf), is: (t, r) => t === "إكمال الملف الشخصي" || t === "تحية وشكر"},
+  {k: "welcome", ic: "👋", t: ["الترحيب بالمستخدمين الجدد", "Welcome new users"], d: ["ترحيب بمن انضم حديثاً، وما يجده في البوابة، وكيف يوثّق حسابه.", "A welcome, what the portal offers and how to get verified."],
+    can: () => true, need: r => r.joined > Date.now() - 7 * 864e5, lv: 0},
+  {k: "promo", ic: "🎓", t: ["تهنئة بالتوثيق (تغيّر الصفة)", "Verification congratulations"], d: ["لمن تحوّل من مستخدم إلى طالب موثّق أو إلى أستاذ موثّق: تأكيد وتهنئة وما صار متاحاً له.", "For a user who became a verified student or teacher: confirmation and what is now open to them."],
+    can: r => r.role === "stu" || r.role === "tch", need: r => r.role === "stu" || r.role === "tch", lv: 1},
+  {k: "levelup", ic: "🏅", t: ["تهنئة بالارتقاء في المستوى", "Level-up congratulations"], d: ["لمن بلغ المستوى الثاني فما فوق ولم يُهنّأ بمستواه الحالي.", "For those at level 2 or above not yet congratulated on their level."],
+    can: r => r.lv > 1, need: r => r.lv > 1, lv: 1},
+  {k: "level", ic: "📈", t: ["بيان المستوى ومتطلبات المستوى التالي", "Level and next-level requirements"], d: ["يشرح لكل شخص مستواه ورصيده، والمتبقي له، وكيف ينتقل إلى المستوى الأعلى.", "Each person's level, total, what is left and how to reach the next level."],
+    can: r => r.lv > 0, need: r => r.lv > 0}
+];
+MSG.slice(1).forEach(m => { const P = r => ({name: r.miss.some(x => /الاسم/.test(x)) ? "" : r.name, role: r.role, app: r.inf.use, lab: r.inf.lab, done: r.inf.done});
+  m.title = r => SiteNav.letterTitle(m.k, P(r)); m.text = (r, lv) => SiteNav.letter(m.k, P(r), {lv}); m.is = (t, r) => t === m.title(r); });
 async function remindUI() {
   const ea = firebase.app("exam"), me = ea.auth().currentUser, db = ea.firestore(), FV = firebase.firestore.FieldValue;
   const ov = document.createElement("div");
   ov.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto";
-  ov.innerHTML = `<div class="card" style="max-width:760px;width:100%;margin:0;position:relative"><button class="btn ghost" type="button" data-x style="position:absolute;top:8px;inset-inline-end:8px;min-height:30px;padding:0 10px">✕</button>
-    <h2 style="margin-top:0">📨 ${bi("رسائل الترحيب وإكمال الملف الشخصي", "Welcome and profile-completion messages")}</h2><div id="rm-b">⏳</div></div>`;
+  ov.innerHTML = `<div class="card" role="dialog" aria-modal="true" style="max-width:820px;width:100%;margin:0;position:relative"><button class="btn ghost" type="button" data-x aria-label="Close" style="position:absolute;top:8px;inset-inline-end:8px;min-height:30px;padding:0 10px">✕</button>
+    <h2 style="margin-top:0">📨 ${bi("رسائل نظام المعلومات", "Information system messages")}</h2><div id="rm-b">⏳</div></div>`;
   document.body.appendChild(ov); ov.querySelector("[data-x]").onclick = () => ov.remove();
   const box = ov.querySelector("#rm-b");
   if (!me) { box.innerHTML = `<p class="msg err">${bi("سجّل الدخول في قسم الامتحانات بحساب المطوّر أولاً.", "Sign in to the exam section with the developer account first.")}</p>`; return; }
-  let rows = [];
+  let rows = [], noprof = 0; const ms = x => x && x.toMillis ? x.toMillis() : 0;
   try {
-    const [p, a] = await Promise.all([db.collection("profiles").get(), db.collection("approved").get()]);
-    const A = new Set(a.docs.map(d => d.id));
-    rows = p.docs.map(d => ({uid: d.id, ...d.data()})).filter(x => A.has(lowE(x.email)) && x.uid !== me.uid)
-      .map(x => ({...x, miss: remMissing(x), sent: LS.get("rem-sent:" + x.uid)})).sort((x, y) => y.miss.length - x.miss.length);
-    box.dataset.noprof = [...A].filter(e => !p.docs.some(d => lowE(d.data().email) === e)).length;
-    // time in the app (site users), time per lab and experiments done (site labtime / progress), per student
-    const sdb = firebase.firestore(), US = {};
-    (await sdb.collection("users").get()).forEach(d => { const x = d.data(); if (x.email) US[lowE(x.email)] = {suid: d.id, use: x.usageMin || 0, seen: x.lastSeen && x.lastSeen.toMillis ? x.lastSeen.toMillis() : 0}; });
-    await Promise.all(rows.map(async r => { const u = US[lowE(r.email)] || {}; r.inf = {use: u.use || 0, seen: u.seen || 0, labs: [], done: 0};
-      try { (await sdb.collection("labtime").doc(lowE(r.email)).collection("labs").get()).forEach(d => r.inf.labs.push(d.data())); } catch (e) {}
-      if (u.suid) try { (await sdb.collection("users").doc(u.suid).collection("progress").get()).forEach(d => { r.inf.done += Object.values((d.data() || {}).done || {}).filter(Boolean).length; }); } catch (e) {} }));
+    const sdb = firebase.firestore();
+    const [p, a, tc, bl, us, cards] = await Promise.all([db.collection("profiles").get(), db.collection("approved").get(), db.collection("teachers").get(), db.collection("blocked").get(), sdb.collection("users").get(), sdb.collection("labtime").get()]);
+    const ids = q => new Set(q.docs.map(d => d.id)), A = ids(a), Tc = ids(tc), Bl = ids(bl), US = {}, CD = {}, has = new Set(p.docs.map(d => lowE(d.data().email)));
+    us.forEach(d => { const x = d.data(); if (x.email) US[lowE(x.email)] = x; }); cards.forEach(d => CD[d.id] = d.data());
+    noprof = new Set([...A, ...Tc, ...Object.keys(US)].filter(e => !has.has(e) && !X.ADMINS.includes(e))).size;
+    rows = p.docs.map(d => ({uid: d.id, ...d.data()})).map(x => ({...x, em: lowE(x.email)})).filter(x => x.em && x.uid !== me.uid && !X.ADMINS.includes(x.em) && !Bl.has(x.em))
+      .map(x => ({...x, role: Tc.has(x.em) ? "tch" : A.has(x.em) ? "stu" : "sub", joined: ms(x.joined), sent: {}, on: false}));
+    await Promise.all(rows.map(async r => { const u = US[r.em] || {}, c = CD[r.em] || {}; r.miss = remMissing(r); r.inf = {use: u.usageMin || 0, seen: ms(u.lastSeen), labs: [], done: c.done || 0};
+      await Promise.all([sdb.collection("labtime").doc(r.em).collection("labs").get().then(q => q.forEach(d => r.inf.labs.push(d.data()))).catch(() => {}),
+        // what the information system already sent to this person, from any device
+        db.collection("notices").doc(r.uid).collection("n").orderBy("at", "desc").limit(30).get().then(q => { r.old = q.docs.map(d => d.data()); }).catch(() => { r.old = []; })]);
+      r.inf.lab = Math.round(r.inf.labs.reduce((t, l) => t + (l.total || 0), 0) / 60); r.inf.pts = SiteNav.letterPts({app: r.inf.use, lab: r.inf.lab, done: r.inf.done});
+      const L = SiteNav.level(r.role, r.inf.pts); r.L = L; r.lv = L ? L.n : 0;
+      MSG.forEach(m => { const o = m.can(r) && r.old.find(x => m.is(x.title, r)); if (o) r.sent[m.k] = {at: ms(o.at), read: !!o.read}; });
+      const was = LS.get("rem-sent:" + r.uid); if (was && !r.sent.complete) r.sent.complete = {at: was}; }));
+    rows.sort((x, y) => y.joined - x.joined);
   } catch (e) { box.innerHTML = `<p class="msg err">${esc(e.code || String(e))}</p>`; return; }
-  const draw = () => {
-    const withMiss = rows.filter(r => r.miss.length).length;
-    box.innerHTML = `<p style="margin:0 0 8px">${bi(`الطلبة الموثّقون الذين لهم صفحة شخصية: <b>${rows.length}</b> · ملفاتهم ناقصة: <b style="color:#d32f2f">${withMiss}</b> · مكتملة: <b style="color:#16a34a">${rows.length - withMiss}</b>`, `Verified students with a profile: ${rows.length} · incomplete: ${withMiss}`)}
-      <br><small style="opacity:.8">${bi(`و<b>${box.dataset.noprof}</b> طالباً موثّقاً لم تُنشأ صفحتهم بعد، فلا تصلهم رسالة خاصة الآن؛ تُنشأ صفحتهم أول ما يفتحون التطبيق.`, `${box.dataset.noprof} verified students have no profile yet and cannot be messaged until they open the app.`)}</small></p>
-      <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="btn ghost" type="button" data-sel="miss">${bi("تحديد الناقصة فقط", "Select incomplete")}</button><button class="btn ghost" type="button" data-sel="all">${bi("تحديد الكل (مع الترحيب بالمكتملين)", "Select all")}</button><button class="btn ghost" type="button" data-sel="new">${bi("من لم تُرسَل له رسالة", "Not yet messaged")}</button><button class="btn ghost" type="button" data-sel="none">${bi("إلغاء التحديد", "Clear")}</button></div>
-      <div style="max-height:46vh;overflow:auto;border:1px solid rgba(127,127,127,.3);border-radius:10px">${rows.map((r, i) => `<label style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-bottom:1px solid rgba(127,127,127,.18);cursor:pointer">
-        <input type="checkbox" data-i="${i}"${r.miss.length && !r.sent ? " checked" : ""} style="margin-top:4px"><span style="flex:1;min-width:0"><b>${esc(r.name || r.email)}</b> <small dir="ltr" style="opacity:.7">${esc(r.email || "")}</small>
-        <br><small style="color:${r.miss.length ? "#d32f2f" : "#16a34a"}">${r.miss.length ? "✖ " + r.miss.map(esc).join(" · ") : "✔ " + bi("مكتمل", "Complete")}</small>${r.sent ? `<br><small style="opacity:.75">📨 ${bi("أُرسلت له رسالة في ", "Messaged on ")}${fmtDate(r.sent)}</small>` : ""}</span>
-        <button type="button" class="btn ghost" data-pv="${i}" style="min-height:26px;padding:0 8px">👁️ ${bi("المعاينة", "Preview")}</button></label>`).join("")}</div>
-      <pre id="rm-pv" style="white-space:pre-wrap;font-family:inherit;background:rgba(11,79,108,.08);border-radius:10px;padding:10px;margin:10px 0;max-height:30vh;overflow:auto">${esc(rows[0] ? remText(rows[0], rows[0].miss, rows[0].inf) : "")}</pre>
-      <div class="row" style="gap:8px;align-items:center;position:sticky;bottom:0;background:var(--card,#fff);padding:10px 0;border-top:1px solid rgba(127,127,127,.3)"><button class="btn" type="button" id="rm-go">📨 ${bi("إرسال إلى المحددين", "Send to selected")} (<span id="rm-n"></span>)</button><span id="rm-m" role="status"></span></div>`;
-    const sel = () => [...box.querySelectorAll("input[data-i]")].filter(c => c.checked).map(c => rows[+c.dataset.i]);
-    const count = () => { box.querySelector("#rm-n").textContent = sel().length; };
-    box.querySelectorAll("input[data-i]").forEach(c => c.onchange = count); count();
-    box.querySelectorAll("[data-pv]").forEach(b => b.onclick = e => { e.preventDefault(); const r = rows[+b.dataset.pv]; box.querySelector("#rm-pv").textContent = remText(r, r.miss, r.inf); });
-    box.querySelectorAll("[data-sel]").forEach(b => b.onclick = () => { const k = b.dataset.sel; box.querySelectorAll("input[data-i]").forEach(c => { const r = rows[+c.dataset.i]; c.checked = k === "all" || (k === "miss" && r.miss.length > 0) || (k === "new" && !r.sent); }); count(); });
-    box.querySelector("#rm-go").onclick = async () => {
-      const list = sel(); if (!list.length) return;
-      if (!confirm(ar() ? `سيُرسل إشعار من نظام معلومات البوابة إلى ${list.length} طالباً. متابعة؟` : `Send a notice from the portal's information system to ${list.length} students?`)) return;
-      const btn = box.querySelector("#rm-go"), m = box.querySelector("#rm-m"); btn.disabled = true; let ok = 0, bad = 0;
-      for (const r of list) {
-        m.textContent = `⏳ ${ok + bad + 1} / ${list.length}`;
-        try {
-          // a notice from the portal's information system (the student's bell), not a chat from the developer's own account
-          const text = remText(r, r.miss, r.inf).slice(0, 4000);
-          await db.collection("notices").doc(r.uid).collection("n").add({title: r.miss.length ? "إكمال الملف الشخصي" : "تحية وشكر", text, from: "sys", read: false, at: FV.serverTimestamp()});
-          r.sent = Date.now(); LS.set("rem-sent:" + r.uid, r.sent); ok++;
-        } catch (e) { bad++; }
-      }
-      draw(); box.querySelector("#rm-m").innerHTML = `<b style="color:#16a34a">✅ ${bi(`أُرسلت ${ok}`, `${ok} sent`)}</b>${bad ? ` · <b style="color:#d32f2f">${bi(`تعذّر ${bad}`, `${bad} failed`)}</b>` : ""}`;
+  const RN = {sub: ["مستخدم", "User"], stu: ["طالب موثّق", "Verified student"], tch: ["أستاذ موثّق", "Verified teacher"]};
+  let M = MSG[0], F = {role: "", lv: "", join: "", sent: "", q: ""}, withLv = true, pv = null;
+  const due = (m, r) => m.can(r) && m.need(r) && !r.sent[m.k], opt = (v, a, e, c) => `<option value="${v}"${v === c ? " selected" : ""}>${ar() ? a : e}</option>`;
+  const shown = () => rows.filter(r => M.can(r) && (!F.role || r.role === F.role) && (!F.lv || r.lv === +F.lv) && (!F.join || r.joined > Date.now() - F.join * 864e5)
+    && (!F.sent || (F.sent === "no") === !r.sent[M.k]) && (!F.q || (r.name + " " + r.em).toLowerCase().includes(F.q.toLowerCase())));
+  const pick = m => { M = m; withLv = m.lv !== 0; pv = null; rows.forEach(r => r.on = due(m, r)); F = {role: "", lv: "", join: "", sent: "", q: ""}; draw(); };
+  const text = r => M.text(r, withLv).slice(0, 4000);
+  const draw = msg => {
+    box.innerHTML = `<p style="margin:0 0 6px">${bi("اختر نوع الرسالة. الرقم هو عدد من يستحقونها ولم تصلهم بعد.", "Choose the message. The number is how many are due it and have not had it.")}</p>
+      <div id="rm-k" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin-bottom:10px">${MSG.map(m => `<button type="button" class="btn${m === M ? "" : " ghost"}" data-k="${m.k}" aria-pressed="${m === M}" style="justify-content:flex-start;text-align:start;white-space:normal;height:auto;padding:9px 12px">${m.ic} ${bi(...m.t)} <b style="margin-inline-start:auto">${rows.filter(r => due(m, r)).length}</b></button>`).join("")}</div>
+      <p class="msg" style="margin:0 0 8px">${M.ic} ${bi(...M.d)}</p>
+      ${M.lv != null ? `<label style="display:flex;gap:8px;align-items:center;margin:0 0 8px;cursor:pointer"><input type="checkbox" id="rm-lv"${withLv ? " checked" : ""}> ${bi("إضافة بيان المستوى ومتطلبات المستوى التالي إلى الرسالة نفسها", "Add the level and next-level requirements to the same message")}</label>` : ""}
+      <div id="rm-f" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:8px">
+        <label>${bi("الصفة", "Status")}<select id="rf-role">${opt("", "الكل", "All", F.role)}${Object.keys(RN).map(k => opt(k, ...RN[k], F.role)).join("")}</select></label>
+        <label>${bi("المستوى", "Level")}<select id="rf-lv">${opt("", "الكل", "All", F.lv)}${[1, 2, 3, 4, 5].map(n => opt(String(n), "المستوى " + n, "Level " + n, F.lv)).join("")}</select></label>
+        <label>${bi("تاريخ الانضمام", "Joined")}<select id="rf-join">${opt("", "أي وقت", "Any time", F.join)}${opt("1", "آخر 24 ساعة", "Last 24 h", F.join)}${opt("7", "آخر 7 أيام", "Last 7 days", F.join)}${opt("30", "آخر 30 يوماً", "Last 30 days", F.join)}</select></label>
+        <label>${bi("حالة الإرسال", "Sent")}<select id="rf-sent">${opt("", "الكل", "All", F.sent)}${opt("no", "لم تُرسل له", "Not sent", F.sent)}${opt("yes", "أُرسلت له", "Sent", F.sent)}</select></label>
+        <label>${bi("بحث", "Search")}<input id="rf-q" class="rs-q" type="search" value="${esc(F.q)}"></label></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="btn ghost" type="button" data-sel="due">${bi("تحديد المستحقين فقط", "Select those due")}</button><button class="btn ghost" type="button" data-sel="all">${bi("تحديد كل الظاهرين", "Select all shown")}</button><button class="btn ghost" type="button" data-sel="none">${bi("إلغاء التحديد", "Clear")}</button></div>
+      <div id="rm-l" style="max-height:40vh;overflow:auto;border:1px solid rgba(127,127,127,.3);border-radius:10px"></div>
+      <small style="display:block;opacity:.8;margin:6px 0">${bi(`لم يفتح ${noprof} حساباً التطبيق منذ إضافة الصفحات الشخصية، فلا يمكن مراسلتهم الآن. يظهرون هنا عند أول دخول.`, `${noprof} accounts have no profile page yet and cannot be messaged; they appear here once they open the app.`)}</small>
+      <b>${bi("معاينة الرسالة", "Preview")}: <span id="rm-pn"></span></b>
+      <pre id="rm-pv" style="white-space:pre-wrap;font-family:inherit;background:rgba(127,127,127,.12);border-radius:10px;padding:10px;margin:6px 0 10px;max-height:34vh;overflow:auto"></pre>
+      <div class="row" style="gap:8px;align-items:center;position:sticky;bottom:-16px;background:${getComputedStyle(ov.firstElementChild).backgroundColor};border-top:1px solid rgba(127,127,127,.3);padding:10px 0"><button class="btn" type="button" id="rm-go">📨 ${bi("إرسال إلى المحددين", "Send to selected")} (<span id="rm-n"></span>)</button><span id="rm-m" role="status">${msg || ""}</span></div>`;
+    box.querySelectorAll("#rm-f label").forEach(l => { l.style.cssText = "display:flex;flex-direction:column;gap:3px;min-width:0"; const c = l.querySelector("select,input"); c.style.width = "100%"; c.style.boxSizing = "border-box"; });
+    const q = s => box.querySelector(s), chosen = () => rows.filter(r => r.on && M.can(r));
+    const count = () => { q("#rm-n").textContent = chosen().length; q("#rm-go").disabled = !chosen().length; };
+    const prev = r => { pv = r || null; q("#rm-pn").textContent = r ? r.name || r.em : ""; q("#rm-pv").textContent = r ? M.title(r) + "\n\n" + text(r) : ar() ? "لا أحد في هذه القائمة." : "Nobody in this list."; };
+    const list = () => { const S = shown();
+      q("#rm-l").innerHTML = S.map(r => { const s = r.sent[M.k]; return `<label style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-bottom:1px solid rgba(127,127,127,.18);cursor:pointer">
+        <input type="checkbox" data-u="${esc(r.uid)}"${r.on ? " checked" : ""} style="margin-top:4px"><span style="flex:1;min-width:0"><b>${esc(r.name || r.em)}</b> <small dir="ltr" style="opacity:.7">${esc(r.em)}</small>
+        <br><small>${bi(...RN[r.role])}${r.L ? ` · ${r.L.icon} ${bi(`المستوى ${r.lv}`, `Level ${r.lv}`)}` : ""}${r.joined ? ` · ${bi("انضم في", "joined")} ${fmtDate(r.joined)}` : ""}</small>
+        ${M.k === "complete" ? `<br><small style="color:${r.miss.length ? "#d32f2f" : "#16a34a"}">${r.miss.length ? "✖ " + r.miss.map(esc).join(" · ") : "✔ " + bi("مكتمل", "Complete")}</small>` : ""}
+        ${s ? `<br><small style="opacity:.75">📨 ${bi("أُرسلت له في", "Sent on")} ${fmtDate(s.at)}${s.read ? " · " + bi("قرأها ✓", "read ✓") : ""}</small>` : ""}</span>
+        <button type="button" class="btn ghost" data-pv="${esc(r.uid)}" style="min-height:26px;padding:0 8px">👁️ ${bi("المعاينة", "Preview")}</button></label>`; }).join("") || `<p style="padding:10px;margin:0;opacity:.75">${bi("لا أحد يطابق هذا الاختيار.", "Nobody matches.")}</p>`;
+      const by = id => rows.find(r => r.uid === id);
+      q("#rm-l").querySelectorAll("[data-u]").forEach(c => c.onchange = () => { by(c.dataset.u).on = c.checked; count(); });
+      q("#rm-l").querySelectorAll("[data-pv]").forEach(b => b.onclick = e => { e.preventDefault(); prev(by(b.dataset.pv)); q("#rm-pv").scrollIntoView({block: "nearest", behavior: "smooth"}); });
+      if (!pv || !S.includes(pv)) prev(S.find(r => r.on) || S[0]); count(); };
+    list();
+    box.querySelectorAll("[data-k]").forEach(b => b.onclick = () => pick(MSG.find(m => m.k === b.dataset.k)));
+    if (q("#rm-lv")) q("#rm-lv").onchange = e => { withLv = e.target.checked; prev(pv); };
+    // changing the filter never leaves somebody ticked out of sight
+    ["role", "lv", "join", "sent", "q"].forEach(k => { const el = q("#rf-" + k); el[k === "q" ? "oninput" : "onchange"] = () => { F[k] = el.value; const S = new Set(shown()); rows.forEach(r => { if (!S.has(r)) r.on = false; }); list(); }; });
+    box.querySelectorAll("[data-sel]").forEach(b => b.onclick = () => { const S = new Set(shown()), k = b.dataset.sel; rows.forEach(r => r.on = S.has(r) && (k === "all" || (k === "due" && due(M, r)))); list(); });
+    q("#rm-go").onclick = async () => {
+      const L = chosen(); if (!L.length) return; const again = L.filter(r => r.sent[M.k]).length;
+      if (!confirm(ar() ? `سترسل رسالة «${M.t[0]}» باسم نظام معلومات البوابة إلى ${SiteNav.arN(L.length, "شخص واحد", "شخصين", "أشخاص", "شخصاً")}.${again ? ` عدد من وصلتهم هذه الرسالة من قبل: ${again}.` : ""} متابعة؟` : `Send “${M.t[1]}” to ${L.length} people?${again ? ` ${again} already had it.` : ""}`)) return;
+      box.querySelectorAll("button,input,select").forEach(x => x.disabled = true); let ok = 0, bad = 0;
+      for (const r of L) { q("#rm-m").textContent = `⏳ ${ok + bad + 1} / ${L.length}`;
+        try { await db.collection("notices").doc(r.uid).collection("n").add({title: M.title(r).slice(0, 120), text: text(r), from: "sys", read: false, at: FV.serverTimestamp()});
+          r.sent[M.k] = {at: Date.now(), read: false}; r.on = false; ok++; } catch (e) { bad++; } }
+      draw(`<b style="color:#16a34a">✅ ${bi(`أُرسلت ${ok}`, `${ok} sent`)}</b>${bad ? ` · <b style="color:#d32f2f">${bi(`تعذّر ${bad}`, `${bad} failed`)}</b>` : ""}`);
     };
   };
-  draw();
+  pick(MSG[0]);
 }
 // the users card is drawn again by the dashboard's tabs, so the button is put back whenever it is missing
 setInterval(() => { const l = $("us-load"); if (!l || $("rm-open")) return; const rb = document.createElement("button"); rb.type = "button"; rb.id = "rm-open"; rb.className = "btn"; rb.style.alignSelf = "end";
-  rb.innerHTML = `📨 ${bi("رسائل إكمال الملف", "Profile messages")}`; rb.onclick = remindUI; l.before(rb, " "); }, 1500);
+  rb.innerHTML = `📨 ${bi("رسائل نظام المعلومات", "Information system messages")}`; rb.onclick = remindUI; l.before(rb, " "); }, 1500);
 })();
