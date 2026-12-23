@@ -104,13 +104,20 @@ test('The name list of a section: its teacher only',async()=>{
   await no(getDoc(doc(db('ali'),N))); await no(getDoc(doc(db('tch2'),N))); await no(setDoc(doc(db('ali'),N),v));
   await yes(deleteDoc(doc(db('tch'),N)));
 });
-test('Joining a section: only one that matches the profile (year, section, study)',async()=>{
-  const cls=(id,x)=>env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'classes',id),{name:id,ownerEmail:mail('tch'),code:id,...x}));
-  const prof=(u,x)=>env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'profiles',u),{name:u,email:mail(u),...x}));
-  const ask=(u,id)=>setDoc(doc(db(u),'classes',id,'members',u),{uid:u,email:mail(u),name:u,status:'pending',at:now()});
-  await cls('a',{section:'أ',shift:'صباحي',stage:'الأولى'}); await cls('b',{section:'ب',shift:'صباحي',stage:'الأولى'}); await cls('e',{section:'أ',shift:'مسائي',stage:'الأولى'});
-  await cls('y',{section:'أ',shift:'صباحي',stage:'الثانية'}); await cls('any',{section:'',shift:'',stage:''}); await cls('oth',{section:'أ',shift:'',stage:'دورة صيفية'});
-  await prof('new',{section:'أ',shift:'صباحي',stage:'الأولى'}); await prof('bare',{});
-  await yes(ask('new','a')); await no(ask('new','b')); await no(ask('new','e')); await no(ask('new','y')); await yes(ask('new','any')); await yes(ask('new','oth'));
-  await no(ask('bare','a')); await yes(ask('bare','any')); await no(ask('noprofile','a'));
+test('Joining a section: the profile must match; a verified match is in at once',async()=>{
+  const S='classes/s1',P=u=>S+'/members/'+u,m=(u,x)=>({uid:u,email:mail(u),name:u,at:now(),...x}),IN={status:'approved',auto:true},ASK={status:'pending'};
+  const prof=(u,stage,section,shift)=>env.withSecurityRulesDisabled(x=>setDoc(doc(x.firestore(),'profiles',u),{email:mail(u),name:u,stage,section,shift}));
+  await env.withSecurityRulesDisabled(x=>setDoc(doc(x.firestore(),S),{name:'S',ownerEmail:mail('tch'),code:'Y',stage:'1',section:'A',shift:'am'}));
+  await no(setDoc(doc(db('ali'),P('ali')),m('ali',IN)));                     // no profile
+  for(const w of [['1','B','am'],['1','A','pm'],['2','A','am'],['1','','am']]){await prof('ali',...w);await no(setDoc(doc(db('ali'),P('ali')),m('ali',IN)));await no(setDoc(doc(db('ali'),P('ali')),m('ali',ASK)))}
+  await prof('ali','1','A','am');await no(setDoc(doc(db('ali'),P('ali')),m('ali',{status:'approved'})));   // must be marked as automatic
+  await no(setDoc(doc(db('ali'),P('sara')),m('sara',IN)));await yes(setDoc(doc(db('ali'),P('ali')),m('ali',IN)));
+  await prof('new','1','A','am');await no(setDoc(doc(db('new'),P('new')),m('new',IN)));await yes(setDoc(doc(db('new'),P('new')),m('new',ASK)));   // not verified yet: the teacher accepts
+  await no(updateDoc(doc(db('new'),P('new')),{status:'approved'}));
+  // removed by the teacher: can't delete the record and walk back in, only ask
+  await yes(updateDoc(doc(db('tch'),P('ali')),{status:'rejected'}));await no(deleteDoc(doc(db('ali'),P('ali'))));await no(setDoc(doc(db('ali'),P('ali')),m('ali',IN)));
+  await yes(updateDoc(doc(db('ali'),P('ali')),{status:'pending'}));await yes(deleteDoc(doc(db('ali'),P('ali'))));
+  // a section open to everyone (no letter) is never automatic
+  await env.withSecurityRulesDisabled(x=>setDoc(doc(x.firestore(),S),{name:'S',ownerEmail:mail('tch'),code:'Y',stage:'1',section:'',shift:''}));
+  await no(setDoc(doc(db('ali'),P('ali')),m('ali',IN)));await yes(setDoc(doc(db('ali'),P('ali')),m('ali',ASK)));
 });
