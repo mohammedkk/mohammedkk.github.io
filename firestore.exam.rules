@@ -634,7 +634,12 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['members', 'last', 'at', 'by', 'unread']);
       allow update: if verified() && request.auth.uid in resource.data.members
         && request.resource.data.members == resource.data.members
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last', 'at', 'by', 'unread']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last', 'at', 'by', 'unread', 'dlv', 'seen'])
+        // message status: each member records only when they themselves received and saw the chat
+        && request.resource.data.get('dlv', {}).diff(resource.data.get('dlv', {})).affectedKeys().hasOnly([request.auth.uid])
+        && request.resource.data.get('seen', {}).diff(resource.data.get('seen', {})).affectedKeys().hasOnly([request.auth.uid])
+        && (!(request.auth.uid in request.resource.data.get('dlv', {})) || request.resource.data.dlv[request.auth.uid] is timestamp)
+        && (!(request.auth.uid in request.resource.data.get('seen', {})) || request.resource.data.seen[request.auth.uid] is timestamp);
       allow delete: if owner();
       match /m/{mid} {
         allow read: if verified() && request.auth.uid in mem();

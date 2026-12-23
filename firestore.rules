@@ -118,7 +118,9 @@ service cloud.firestore {
           && request.resource.data.name is string && request.resource.data.name.size() <= 60
           && request.resource.data.code == getAfter(/databases/$(database)/documents/groups/$(g)).data.code;
         allow update: if active() && m == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen', 'name', 'lv'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen', 'name', 'lv', 'dlv', 'seen'])
+          && (!('dlv' in request.resource.data) || request.resource.data.dlv is timestamp)
+          && (!('seen' in request.resource.data) || request.resource.data.seen is timestamp)
           && (!('lv' in request.resource.data) || (request.resource.data.lv is int && request.resource.data.lv >= 1 && request.resource.data.lv <= 5));
         allow delete: if active() && (m == request.auth.uid || groupOf(g).by == request.auth.uid) || admin();
       }

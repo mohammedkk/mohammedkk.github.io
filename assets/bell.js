@@ -363,6 +363,10 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
       merge("sys"); noticeFromHash(); }, () => {}));
     un.push(db.collection("chats").where("members", "array-contains", eu.uid).onSnapshot(async q => {
       const IGN = ls.get("mhk-ign:" + eu.uid, {});
+      // delivered: this device now has the newest message of each chat (the sender sees ✓✓)
+      q.docs.forEach(d => { const c = d.data(), at = t0(c.at), k = d.id + ":" + at;
+        if (c.by && c.by !== eu.uid && at && !(t0((c.dlv || {})[eu.uid]) >= at) && !DLV[k]) { DLV[k] = 1;
+          d.ref.update({["dlv." + eu.uid]: firebase.firestore.FieldValue.serverTimestamp()}).catch(() => {}); } });
       SRC.chat = await Promise.all(q.docs.map(async d => { const c = d.data(), n = (c.unread && c.unread[eu.uid]) || 0;
         // read but not answered: the other person wrote last, and it was not set aside with «تجاهل»
         const waits = !n && c.by && c.by !== eu.uid && c.last && !(IGN[d.id] >= t0(c.at));
@@ -560,6 +564,9 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     ls.get("mhk-groups:" + u.uid, []).slice(-8).forEach(gid => { let nm = null;
       un.push(d.collection("groups").doc(gid).collection("msgs").orderBy("at", "desc").limit(1).onSnapshot(async q => {
         const x = q.docs[0], m = x && x.data(), at = m && t0(m.at), seen = ls.get(KG, {});
+        // delivered in the group: my member record says when my device last received its messages
+        if (m && at && m.uid !== u.uid && !DLV["g:" + gid + ":" + at]) { DLV["g:" + gid + ":" + at] = 1;
+          d.collection("groups").doc(gid).collection("members").doc(u.uid).update({dlv: firebase.firestore.FieldValue.serverTimestamp()}).catch(() => {}); }
         if (seen[gid] == null) { seen[gid] = Date.now(); ls.set(KG, seen); }
         if (!m || !at || m.uid === u.uid || at <= seen[gid] || (window.MHKChatOpen === gid && !document.hidden)) delete GMS[gid];
         else { if (nm == null) nm = await d.collection("groups").doc(gid).get().then(g => (g.data() || {}).name || "").catch(() => "");
@@ -604,6 +611,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     return () => un.forEach(f => f());
   }
   // the buttons inside the panel
+  const DLV = {};
   async function act(kind, id) {
     if (kind === "rep") { location.href = id; return; }
     if (kind === "ign") { const [cid, at] = id.split("|"); if (EXU) { const g = ls.get("mhk-ign:" + EXU.uid, {}); g[cid] = +at || Date.now(); ls.set("mhk-ign:" + EXU.uid, g); }

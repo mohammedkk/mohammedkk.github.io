@@ -392,7 +392,34 @@
         <div style="flex:1;min-width:0"><b>${m.lv >= 2 && SN() && SN().nameHTML ? SN().nameHTML(m.name || m.email, "stu", Math.min(+m.lv, 5), esc(m.name || m.email)) : esc(m.name || m.email)}</b>${m.id === g.by ? ` <small>👑</small>` : ""}${m.lv >= 4 ? ` <small style="background:#7c3aed;color:#fff;border-radius:999px;padding:0 7px">🧪 ${bi("مساعد مختبر", "Lab assistant")}</small>` : ""}<br><small style="opacity:.8">${ago(tms(m.lastSeen))}</small></div>
         ${mine && m.id !== U.uid ? `<button class="tbtn ghost" type="button" data-kick="${esc(m.id)}" title="${ar() ? "إخراج" : "Remove"}" style="min-height:26px;padding:0 8px">✖</button>` : ""}</div>`).join("");
       $("t-mem").querySelectorAll("[data-kick]").forEach(b => b.onclick = () => { if (confirm(ar() ? "إخراج هذا العضو؟" : "Remove this member?")) G.collection("members").doc(b.dataset.kick).delete().catch(() => {}); }); };
-    unsub.push(G.collection("members").onSnapshot(q => { members = q.docs.map(d => ({id: d.id, ...d.data()})); drawMem(); }, () => {}));
+    // ---------- message status: how many members received each message and how many saw it, with names and times ----------
+    const fmtG = t => t ? new Date(t).toLocaleString(ar() ? "ar-IQ" : "en-GB", {dateStyle: "short", timeStyle: "short"}) : "";
+    const stampG = () => { const box = $("t-msgs"); if (!box) return;
+      box.querySelectorAll("[data-gat]").forEach(b => { const at = +b.dataset.gat, from = b.dataset.gu, e = b.querySelector(".gst"); if (!e) return;
+        if (!at) { e.textContent = "🕓"; return; }
+        const others = members.filter(x => x.id !== from && tms(x.at) <= at + 60e3);   // members who were in the group when it was sent
+        const seen = others.filter(x => tms(x.seen) >= at), got = others.filter(x => tms(x.dlv) >= at || tms(x.seen) >= at);
+        if (from === U.uid) { e.textContent = (seen.length && seen.length === others.length ? "✓✓" : got.length ? "✓✓" : "✓") + ` 👁️ ${seen.length}/${others.length}`;
+          e.style.color = seen.length && seen.length === others.length ? "#0284c7" : "";
+          e.title = bi(`استلمها ${got.length}، وشاهدها ${seen.length} من ${others.length}`, `Delivered to ${got.length}, seen by ${seen.length} of ${others.length}`); }
+        else { const me = members.find(x => x.id === U.uid) || {}; e.textContent = "ⓘ"; e.title = bi("حالة الرسالة", "Message status"); }
+        e.onclick = () => { let x = b.querySelector(".gdt"); if (x) { x.remove(); return; }
+          x = document.createElement("div"); x.className = "gdt"; x.style.cssText = "font-size:.78em;margin-top:5px;border-top:1px dashed rgba(127,127,127,.5);padding-top:4px;text-align:start";
+          if (from === U.uid) {
+            const row = y => `${tms(y.seen) >= at ? "👁️" : tms(y.dlv) >= at ? "📥" : "📤"} ${esc(y.name || y.email || "")}: ${tms(y.seen) >= at ? bi("شاهدها ", "seen ") + fmtG(tms(y.seen)) : tms(y.dlv) >= at ? bi("استلمها ", "delivered ") + fmtG(tms(y.dlv)) : bi("أُرسلت ولم تُستلم بعد", "sent, not delivered yet")}`;
+            x.innerHTML = `<b>📤 ${bi("أُرسلت", "Sent")}: ${fmtG(at)}</b><br>` + others.sort((p, q2) => tms(q2.seen) - tms(p.seen)).map(row).join("<br>"); }
+          else { const me = members.find(y => y.id === U.uid) || {};
+            x.innerHTML = `📤 ${bi("أُرسلت", "Sent")}: ${fmtG(at)}<br>📥 ${bi("استلمتها", "You received it")}: ${tms(me.dlv) >= at ? fmtG(tms(me.dlv)) : tms(me.seen) >= at ? fmtG(tms(me.seen)) : "…"}<br>👁️ ${bi("شاهدتها", "You saw it")}: ${tms(me.seen) >= at ? fmtG(tms(me.seen)) : "…"}`; }
+          b.append(x); }; }); };
+    // the chat is on my screen: record delivered and seen for the newest message from someone else
+    let lastQ = null, seenG = 0;
+    const markG = q => { if (q) lastQ = q; if (!lastQ || window.MHKChatOpen !== g.id || document.hidden) return;
+      const top = lastQ.docs.find(d => d.data().uid !== U.uid), at = top && tms(top.data().at);
+      const me = members.find(x => x.id === U.uid); if (!at || at <= seenG || (me && tms(me.seen) >= at)) return;
+      seenG = at; G.collection("members").doc(U.uid).update({seen: FV.serverTimestamp(), dlv: FV.serverTimestamp()}).catch(() => { seenG = 0; }); };
+    const vis = () => markG(); document.addEventListener("visibilitychange", vis); unsub.push(() => document.removeEventListener("visibilitychange", vis));
+    const tick = setInterval(() => markG(), 4000); unsub.push(() => clearInterval(tick));
+    unsub.push(G.collection("members").onSnapshot(q => { members = q.docs.map(d => ({id: d.id, ...d.data()})); drawMem(); stampG(); }, () => {}));
     const t = setInterval(drawMem, 60e3); unsub.push(() => clearInterval(t));
     unsub.push(G.collection("msgs").orderBy("at", "desc").limit(150).onSnapshot(q => {
       const box = $("t-msgs"); if (!box) return; const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
@@ -407,15 +434,16 @@
         if (x) return `<div data-exam="${x[1]}">${head}${qr(location.origin + "/exam/#j=" + x[1] + "&g=" + g.id)}<div class="tg-row">${m.uid === U.uid && exams ? `<button class="tbtn" type="button" data-grade="${x[1]}">📊 ${bi("متابعة وتصحيح", "Follow and mark")}</button>` : `<a class="tbtn" href="/exam/#j=${x[1]}&g=${g.id}">▶️ ${bi("دخول الامتحان", "Enter the exam")}</a>`}</div></div>`;
         return `<button type="button" data-goto="${r[1]}" style="display:block;width:100%;text-align:start;font:inherit;font-size:.85em;border:0;border-inline-start:3px solid var(--cu);background:rgba(127,127,127,.14);color:inherit;border-radius:6px;padding:6px 8px;margin-bottom:6px;cursor:pointer">↩️ ${bi("رد على:", "Reply to:")} ${esc(TT[r[1]] || (ar() ? "الامتحان" : "the exam"))}</button>${head}${exams || m.uid === U.uid ? qr(location.origin + "/exam/teacher.html#s=" + r[1] + "&u=" + r[2]) : ""}${exams ? `<button class="tbtn" type="button" data-grade="${r[1]}" data-u="${r[2]}">📊 ${bi("تدقيق الأجوبة والدرجة", "Check answers and mark")}</button>` : ""}`; };
       box.innerHTML = q.docs.slice().reverse().map(d => { const m = d.data(), mineM = m.uid === U.uid, ts = tms(m.at);
-        return `<div style="align-self:${mineM ? "flex-start" : "flex-end"};max-width:85%;background:${mineM ? "rgba(11,79,108,.16)" : "rgba(184,87,31,.14)"};border-radius:12px;padding:6px 10px">
+        return `<div data-gat="${ts}" data-gu="${esc(m.uid)}" style="align-self:${mineM ? "flex-start" : "flex-end"};max-width:85%;background:${mineM ? "rgba(11,79,108,.16)" : "rgba(184,87,31,.14)"};border-radius:12px;padding:6px 10px">
           ${mineM ? "" : `<b style="font-size:.85em">${esc(m.name)}</b><br>`}${body(m)}
-          <div style="font-size:.72em;opacity:.65;text-align:end">${ts ? new Date(ts).toLocaleString(ar() ? "ar-IQ" : "en-GB", {dateStyle: "short", timeStyle: "short"}) : "…"}</div></div>`; }).join("")
+          <div style="font-size:.72em;opacity:.65;text-align:end">${ts ? new Date(ts).toLocaleString(ar() ? "ar-IQ" : "en-GB", {dateStyle: "short", timeStyle: "short"}) : "…"} <span class="gst" style="cursor:pointer;font-weight:700"></span></div></div>`; }).join("")
         || `<p class="note" style="margin:auto">${bi("ابدأ النقاش بأول رسالة.", "Start with the first message.")}</p>`;
       if (window.MHKMedia) MHKMedia.hydrate(box, G.collection("files"));
       box.querySelectorAll("[data-qr]").forEach(e => S.svg(e.dataset.qr).then(h => { e.innerHTML = h; }).catch(() => {}));
       box.querySelectorAll("[data-grade]").forEach(b => b.onclick = () => { examFrame(b.dataset.grade, b.dataset.u); show("exam"); });
       box.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { const e = box.querySelector(`[data-exam="${b.dataset.goto}"]`); if (e) e.scrollIntoView({block: "center", behavior: "smooth"}); });
       if (atEnd || box.dataset.first !== "1") { box.scrollTop = box.scrollHeight; box.dataset.first = "1"; }
+      stampG(); markG(q);
     }, () => { $("t-msgs").innerHTML = `<p class="msg err">${bi("تعذّرت قراءة المحادثة.", "Could not read the chat.")}</p>`; }));
     // 📎 picture or file, 🎤 voice note
     if (window.MHKMedia && !$("t-send").querySelector(".mm-t")) $("t-send").prepend(MHKMedia.tools({files: G.collection("files"), uid: U.uid,

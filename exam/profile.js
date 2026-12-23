@@ -47,6 +47,7 @@
 .ch-pane{border:1px solid rgba(127,127,127,.3);border-radius:12px;display:flex;flex-direction:column;min-height:360px;max-height:520px}
 .ch-top{display:flex;gap:10px;align-items:center;padding:10px;border-bottom:1px solid rgba(127,127,127,.2)}.ch-msgs{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
 .ch-b{max-width:78%;padding:8px 12px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word;line-height:1.5}.ch-b small{display:block;opacity:.65;font-size:11px;margin-top:2px}
+.ch-b .mst{cursor:pointer;margin-inline-start:6px;font-weight:700}.ch-b .mst.seen{color:#7dd3fc}.ch-b .mdt{display:block;font-size:11px;opacity:.85;margin-top:4px;border-top:1px dashed rgba(127,127,127,.5);padding-top:3px}
 .ch-b.me{align-self:flex-end;background:#0b4f6c;color:#fff;border-end-end-radius:4px}.ch-b.them{align-self:flex-start;background:rgba(127,127,127,.16);border-end-start-radius:4px}
 .ch-send{display:flex;gap:8px;padding:10px;border-top:1px solid rgba(127,127,127,.2)}.ch-send textarea{flex:1;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid rgba(127,127,127,.4);resize:none;background:transparent;color:inherit}
 .pf-dlg textarea,.pf-dlg input[type=text]{font:inherit;font-size:16px;padding:9px 11px;border-radius:10px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;width:100%;box-sizing:border-box}`;
@@ -493,7 +494,7 @@
       <div class="ch-msgs" id="ch-msgs">${exists ? "" : `<p style="opacity:.6;text-align:center;margin:auto">${canStart() ? bi("اكتب أول رسالة.", "Write the first message.") : bi("لا تستطيع بدء محادثة قبل توثيق حسابك.", "You can't start a chat before your account is approved.")}</p>`}</div>
       <div class="ch-send"><textarea id="ch-txt" rows="2" maxlength="2000" placeholder="${document.documentElement.dataset.lang === "en" ? "Message…" : "اكتب رسالتك…"}"${!exists && !canStart() ? " disabled" : ""}></textarea>
         <button class="btn" type="button" id="ch-snd"${!exists && !canStart() ? " disabled" : ""}>${bi("إرسال", "Send")}</button></div>`;
-    if (unsubMsgs) unsubMsgs();
+    if (unsubMsgs) unsubMsgs(); if (unsubChat) { unsubChat(); unsubChat = null; }
     if (exists) { listenMsgs(ref); ref.update({["unread." + ME.uid]: 0}).catch(() => {}); }
     const send = async () => {
       const t = $("ch-txt").value.trim().slice(0, 2000); if (!t) return;
@@ -530,12 +531,47 @@
       await ref.update({last: MHKMedia.label(att).slice(0, 120), at: FV.serverTimestamp(), by: ME.uid, ["unread." + other]: FV.increment(1)}); }}));
     $("ch-txt").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && matchMedia("(pointer:fine)").matches) { e.preventDefault(); send(); } };
   }
+  // ---------- message status: sent ✓ · delivered ✓✓ · seen ✓✓ (blue), with the time of each, for both sides ----------
+  // chats/{cid}.dlv.<uid> = when that member's app last received the chat; .seen.<uid> = when they last had it open on screen
+  let CHAT = {}, MSGS = [];
+  const ms = t => { const d = toD(t); return d ? d.getTime() : 0; };
+  function stampChat(ref) {
+    const box = $("ch-msgs"); if (!box) return;
+    const other = (CHAT.members || ref.id.split("_")).find(x => x !== ME.uid) || "";
+    const dl = CHAT.dlv || {}, sn = CHAT.seen || {}, oldRead = CHAT.unread && CHAT.unread[other] === 0;
+    box.querySelectorAll(".ch-b[data-i]").forEach(b => { const m = MSGS[+b.dataset.i]; if (!m) return; const at = ms(m.at), mine = m.from === ME.uid;
+      const who = mine ? other : ME.uid, d = ms(dl[who]), s = ms(sn[who]);
+      // older messages from before this feature: an unread count of 0 means they were read, but the time is unknown
+      const st = !at ? "wait" : s >= at || (mine && oldRead && !s && !d) ? "seen" : d >= at ? "dlv" : "sent";
+      let e = b.querySelector(".mst"); if (!e) { e = document.createElement("span"); e.className = "mst"; b.querySelector("small").append(e); }
+      e.className = "mst" + (st === "seen" ? " seen" : "");
+      e.textContent = mine ? (st === "wait" ? "🕓" : st === "sent" ? "✓" : "✓✓") : "ⓘ";
+      e.title = mine ? ({wait: bi("جارٍ الإرسال", "Sending"), sent: bi("أُرسلت", "Sent"), dlv: bi("استُلمت", "Delivered"), seen: bi("شوهدت", "Seen")})[st] : bi("حالة الرسالة", "Message status");
+      const lines = [`📤 ${bi(mine ? "أُرسلت" : "أُرسلت إليك", mine ? "Sent" : "Sent to you")}: ${fmtTime(m.at) || "…"}`,
+        `📥 ${bi(mine ? "استلمها" : "استلمتها", mine ? "Delivered" : "You received it")}: ${d >= at && at ? fmtTime(dl[who]) : st === "seen" ? bi("نعم", "yes") : bi("لم تُستلم بعد", "not yet")}`,
+        `👁️ ${bi(mine ? "شاهدها" : "شاهدتها", mine ? "Seen" : "You saw it")}: ${s >= at && at ? fmtTime(sn[who]) : st === "seen" ? bi("نعم، دون تسجيل الوقت", "yes, time not recorded") : bi("لم تُشاهد بعد", "not yet")}`];
+      const dt = b.querySelector(".mdt"); if (dt) dt.innerHTML = lines.map(esc).join("<br>");
+      e.onclick = () => { let x = b.querySelector(".mdt"); if (x) { x.remove(); return; } x = document.createElement("span"); x.className = "mdt"; x.innerHTML = lines.map(esc).join("<br>"); b.append(x); }; });
+  }
+  // I have this chat on screen: record delivered and seen once for each new message from the other side
+  let SEEN_AT = 0;
+  function markSeen(ref) {
+    if (document.hidden || openId !== ref.id) return;
+    const last = MSGS.filter(m => m.from !== ME.uid).reduce((a, m) => Math.max(a, ms(m.at)), 0);
+    if (!last || last <= SEEN_AT || ms((CHAT.seen || {})[ME.uid]) >= last) return;
+    SEEN_AT = last; ref.update({["seen." + ME.uid]: FV.serverTimestamp(), ["dlv." + ME.uid]: FV.serverTimestamp()}).catch(() => { SEEN_AT = 0; });
+  }
+  let unsubChat = null;
+  document.addEventListener("visibilitychange", () => { const r = openId && db.collection("chats").doc(openId); if (r && !document.hidden) markSeen(r); });
   function listenMsgs(ref) {
-    if (unsubMsgs) unsubMsgs();
+    if (unsubMsgs) unsubMsgs(); if (unsubChat) unsubChat(); CHAT = {}; MSGS = []; SEEN_AT = 0;
+    unsubChat = ref.onSnapshot(s => { CHAT = s.data() || {}; stampChat(ref); markSeen(ref); }, () => {});
     unsubMsgs = ref.collection("m").orderBy("at", "asc").limitToLast(200).onSnapshot(q => {
       const box = $("ch-msgs"); if (!box) return;
-      box.innerHTML = q.docs.map(d => { const m = d.data(), me = m.from === ME.uid;
-        return `<div class="ch-b ${me ? "me" : "them"}">${m.att && window.MHKMedia ? MHKMedia.view(m.att) : ""}${esc(m.text || "")}<small>${fmtTime(m.at)}</small></div>`; }).join("");
+      MSGS = q.docs.map(d => d.data({serverTimestamps: "none"}));
+      box.innerHTML = MSGS.map((m, i) => { const me = m.from === ME.uid;
+        return `<div class="ch-b ${me ? "me" : "them"}" data-i="${i}">${m.att && window.MHKMedia ? MHKMedia.view(m.att) : ""}${esc(m.text || "")}<small>${fmtTime(m.at)}</small></div>`; }).join("");
+      stampChat(ref); markSeen(ref);
       if (window.MHKMedia) MHKMedia.hydrate(box, ref.collection("f"));
       box.scrollTop = box.scrollHeight;
       if (q.docChanges().some(c => c.type === "added" && c.doc.data().from !== ME.uid)) ref.update({["unread." + ME.uid]: 0}).catch(() => {});
@@ -612,7 +648,7 @@
   }
   addEventListener("hashchange", () => { if (location.hash === "#scan" && ME && MYP) { history.replaceState(null, "", location.pathname + location.search); scanAny(); } });
   auth.onAuthStateChanged(async u => {
-    if (unsubChats) unsubChats(); if (unsubMsgs) unsubMsgs(); clearInterval(seenT); unsubChats = unsubMsgs = null;
+    if (unsubChats) unsubChats(); if (unsubMsgs) unsubMsgs(); if (unsubChat) unsubChat(); unsubChat = null; clearInterval(seenT); unsubChats = unsubMsgs = null;
     prof.innerHTML = chat.innerHTML = team.innerHTML = ""; ME = MYP = null; CHATS = []; if ($("lg-btn")) $("lg-btn").remove(); if ($("lg-dlg")) $("lg-dlg").close();
     if (!u) return;
     const ver = u.emailVerified || (u.providerData || []).some(p => p.providerId === "google.com"); if (!ver) return;
