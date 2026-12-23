@@ -592,7 +592,7 @@
   }
 
   // ---------- message log: the icon beside «البريد مؤكَّد / الهاتف موثَّق» lists every message, received and sent ----------
-  const LOG_CHATS = 25, LOG_EACH = 40;   // newest chats, and newest messages of each: keeps the reads small
+  const LOG_CHATS = 120, LOG_EACH = 40;   // newest chats, and newest messages of each: keeps the reads small
   function logBtn(n) {
     const v = $("a-ver"); if (!v) return;
     let b = $("lg-btn");
@@ -623,7 +623,12 @@
   async function allPeople() {
     if (ALLP) return ALLP;
     if (MYP && (MYP.role === "own" || MYP.role === "tch")) {
-      try { const q = await db.collection("profiles").limit(2000).get(); return ALLP = {all: true, list: q.docs.filter(d => d.id !== ME.uid).map(d => Object.assign({}, d.data(), {uid: d.id}))}; } catch (e) {}
+      try { const q = await db.collection("profiles").limit(2000).get(), list = q.docs.filter(d => d.id !== ME.uid).map(d => Object.assign({}, d.data(), {uid: d.id}));
+        // «online» comes from the site record (users/{uid}.lastSeen, kept fresh on every page), matched by email; the developer can read it
+        try { const su = await firebase.firestore().collection("users").get(), seen = {};
+          su.forEach(x => { const u = x.data(), e = low(u.email), t = toD(u.lastSeen); if (e && t && (!seen[e] || t > seen[e])) seen[e] = t; });
+          list.forEach(p => { const t = seen[low(p.email)], o = toD(p.lastSeen); if (t && (!o || t > o)) p.lastSeen = t; }); } catch (e) {}
+        return ALLP = {all: true, list}; } catch (e) {}
     }
     const list = await Promise.all(CHATS.map(c => c.members.find(x => x !== ME.uid)).map(async o => Object.assign({}, await profOf(o), {uid: o})));
     return ALLP = {all: false, list};
