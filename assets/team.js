@@ -401,8 +401,8 @@
         const seen = others.filter(x => tms(x.seen) >= at), got = others.filter(x => tms(x.dlv) >= at || tms(x.seen) >= at);
         if (from === U.uid) { e.textContent = (seen.length && seen.length === others.length ? "✓✓" : got.length ? "✓✓" : "✓") + ` 👁️ ${seen.length}/${others.length}`;
           e.style.color = seen.length && seen.length === others.length ? "#0284c7" : "";
-          e.title = bi(`استلمها ${got.length}، وشاهدها ${seen.length} من ${others.length}`, `Delivered to ${got.length}, seen by ${seen.length} of ${others.length}`); }
-        else { const me = members.find(x => x.id === U.uid) || {}; e.textContent = "ⓘ"; e.title = bi("حالة الرسالة", "Message status"); }
+          e.title = (ar() ? (a, b) => a : (a, b) => b)(`استلمها ${got.length}، وشاهدها ${seen.length} من ${others.length}`, `Delivered to ${got.length}, seen by ${seen.length} of ${others.length}`); }
+        else { const me = members.find(x => x.id === U.uid) || {}; e.textContent = "ⓘ"; e.title = ar() ? "حالة الرسالة" : "Message status"; }
         e.onclick = () => { let x = b.querySelector(".gdt"); if (x) { x.remove(); return; }
           x = document.createElement("div"); x.className = "gdt"; x.style.cssText = "font-size:.78em;margin-top:5px;border-top:1px dashed rgba(127,127,127,.5);padding-top:4px;text-align:start";
           if (from === U.uid) {

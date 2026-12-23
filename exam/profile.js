@@ -534,6 +534,7 @@
   // ---------- message status: sent ✓ · delivered ✓✓ · seen ✓✓ (blue), with the time of each, for both sides ----------
   // chats/{cid}.dlv.<uid> = when that member's app last received the chat; .seen.<uid> = when they last had it open on screen
   let CHAT = {}, MSGS = [];
+  const tx = (a, e) => document.documentElement.dataset.lang === "en" ? e : a;
   const ms = t => { const d = toD(t); return d ? d.getTime() : 0; };
   function stampChat(ref) {
     const box = $("ch-msgs"); if (!box) return;
@@ -546,10 +547,10 @@
       let e = b.querySelector(".mst"); if (!e) { e = document.createElement("span"); e.className = "mst"; b.querySelector("small").append(e); }
       e.className = "mst" + (st === "seen" ? " seen" : "");
       e.textContent = mine ? (st === "wait" ? "🕓" : st === "sent" ? "✓" : "✓✓") : "ⓘ";
-      e.title = mine ? ({wait: bi("جارٍ الإرسال", "Sending"), sent: bi("أُرسلت", "Sent"), dlv: bi("استُلمت", "Delivered"), seen: bi("شوهدت", "Seen")})[st] : bi("حالة الرسالة", "Message status");
-      const lines = [`📤 ${bi(mine ? "أُرسلت" : "أُرسلت إليك", mine ? "Sent" : "Sent to you")}: ${fmtTime(m.at) || "…"}`,
-        `📥 ${bi(mine ? "استلمها" : "استلمتها", mine ? "Delivered" : "You received it")}: ${d >= at && at ? fmtTime(dl[who]) : st === "seen" ? bi("نعم", "yes") : bi("لم تُستلم بعد", "not yet")}`,
-        `👁️ ${bi(mine ? "شاهدها" : "شاهدتها", mine ? "Seen" : "You saw it")}: ${s >= at && at ? fmtTime(sn[who]) : st === "seen" ? bi("نعم، دون تسجيل الوقت", "yes, time not recorded") : bi("لم تُشاهد بعد", "not yet")}`];
+      e.title = mine ? ({wait: tx("جارٍ الإرسال", "Sending"), sent: tx("أُرسلت", "Sent"), dlv: tx("استُلمت", "Delivered"), seen: tx("شوهدت", "Seen")})[st] : tx("حالة الرسالة", "Message status");
+      const lines = [`📤 ${tx(mine ? "أُرسلت" : "أُرسلت إليك", mine ? "Sent" : "Sent to you")}: ${fmtTime(m.at) || "…"}`,
+        `📥 ${tx(mine ? "استلمها" : "استلمتها", mine ? "Delivered" : "You received it")}: ${d >= at && at ? fmtTime(dl[who]) : st === "seen" ? tx("نعم", "yes") : tx("لم تُستلم بعد", "not yet")}`,
+        `👁️ ${tx(mine ? "شاهدها" : "شاهدتها", mine ? "Seen" : "You saw it")}: ${s >= at && at ? fmtTime(sn[who]) : st === "seen" ? tx("نعم، دون تسجيل الوقت", "yes, time not recorded") : tx("لم تُشاهد بعد", "not yet")}`];
       const dt = b.querySelector(".mdt"); if (dt) dt.innerHTML = lines.map(esc).join("<br>");
       e.onclick = () => { let x = b.querySelector(".mdt"); if (x) { x.remove(); return; } x = document.createElement("span"); x.className = "mdt"; x.innerHTML = lines.map(esc).join("<br>"); b.append(x); }; });
   }
