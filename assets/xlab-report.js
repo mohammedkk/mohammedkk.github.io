@@ -223,13 +223,22 @@ function html(M) {
   return b;
 }
 
+/* ---------- the official stamp: students from level 4 (Expert) get the report as an official portal document ---------- */
+function official(M) {
+  const SN = window.SiteNav, l = SN && SN.myLevel ? SN.myLevel() : {n: 0}, L = SN && SN.LEVELS && SN.LEVELS.stu;
+  if (!(l.role === 'stu' && l.n >= 4 && L)) return '';
+  const x = L[l.n - 1], me = info(), id = 'EE-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+  return `<div style="border:2px solid ${x[3]};border-radius:12px;padding:10px 14px;margin:0 0 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <div style="font-size:30px">📜</div><div style="flex:1;min-width:220px"><b>${T('تقرير تجربة رسمي · بوابة الهندسة الكهربائية، قسم الهندسة الكهربائية، جامعة واسط', 'Official experiment report · Electrical Engineering Portal, University of Wasit')}</b><br>
+    <span>${esc(me.name || '')}</span> · <b style="color:${x[3]}">${x[0]} ${T(x[1], x[2])}</b> · ${T('رمز التقرير', 'Report code')}: <span dir="ltr">${id}</span> · ${new Date().toLocaleDateString(M.rtl ? 'ar-IQ' : 'en-GB')}</div></div>`;
+}
 /* ---------- exports ---------- */
 async function openPrint() {
   const w = window.open('', '_blank'); if (!w) { alert(T('اسمح بالنوافذ المنبثقة لعرض التقرير', 'Allow pop-ups to open the report')); return; }
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"></head><body style="font-family:Tahoma;padding:40px">${T('جارٍ تجهيز التقرير…', 'Preparing the report…')}</body></html>`);
   const M = await model();
   w.document.open();
-  w.document.write(`<!doctype html><html lang="${M.rtl ? 'ar' : 'en'}" dir="${M.rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${esc(M.head)}</title><style>${CSS}</style></head><body><div class="bar"><button onclick="print()">🖨️ ${T('طباعة / حفظ PDF', 'Print / save as PDF')}</button><button onclick="close()">✕</button></div>${html(M)}</body></html>`);
+  w.document.write(`<!doctype html><html lang="${M.rtl ? 'ar' : 'en'}" dir="${M.rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${esc(M.head)}</title><style>${CSS}</style></head><body><div class="bar"><button onclick="print()">🖨️ ${T('طباعة / حفظ PDF', 'Print / save as PDF')}</button><button onclick="close()">✕</button></div>${official(M)}${html(M)}</body></html>`);
   w.document.close();
 }
 /* .docx writer */

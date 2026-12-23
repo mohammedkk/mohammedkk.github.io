@@ -219,7 +219,8 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     if (acc) {
       let a = acc.querySelector("a.accb");
       if (!a) { a = document.createElement("a"); a.className = "accb"; a.href = "/account.html"; acc.prepend(a); }
-      const html = avHtml() + `<bdi>${esc(ME.label)}</bdi>`;
+      const SNv = window.SiteNav, mlv = SNv ? SNv.myLevel() : {n: 0};
+      const html = avHtml() + `<bdi>${SNv && mlv.n >= 2 ? SNv.nameHTML(ME.label, mlv.role, mlv.n, esc(ME.label)) : esc(ME.label)}</bdi>`;
       if (a.dataset.me !== html) { a.dataset.me = html; a.innerHTML = html; a.classList.add("mhk-me"); a.title = SU.displayName || SU.email || ""; }
     }
     if (acct && acct.classList.contains("in")) {
@@ -487,6 +488,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
       // a device that has not met this person yet still tells of an approval of the last 14 days
       const recent = (role === "stu" || role === "tch") && AT[role] > Date.now() - 14 * 864e5;
       const cur = {role, lv: lv ? lv.n : 0}, old = ls.get(K, null) || (recent ? {role: "sub", lv: 0} : null), add = [];
+      try { const was = localStorage.getItem("mhk-lvl"), now = JSON.stringify({role, n: cur.lv}); if (was !== now) { localStorage.setItem("mhk-lvl", now); paint(); } } catch (e) {}
       if (old && old.role !== role) {
         const up = {sub: 0, ban: -1, stu: 1, tch: 2, own: 3}, better = (up[role] || 0) > (up[old.role] || 0);
         add.push({key: "r:" + role + ":" + Date.now(), em: role === "ban" ? "⛔" : better ? "🎉" : "🔄",
@@ -500,8 +502,9 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
       if (old && lv && old.role === role && cur.lv > (old.lv || 0)) {
         add.push({key: "l:" + role + ":" + cur.lv, em: lv.icon,
           title: en() ? `Level up: ${lv.en}` : `ارتقيت إلى المستوى ${cur.lv}: ${lv.ar}`,
-          body: (en() ? "Time in the app: " : "وقتك في التطبيق: ") + Math.floor(R.use / 60) + (en() ? " h" : " ساعة")
-            + (cur.lv === 2 && role === "stu" ? (en() ? " · You can now create work groups" : " · صار بإمكانك إنشاء مجموعة عمل") : ""),
+          body: (en() ? "🎉 Well done! Your total: " : "🎉 أحسنت! رصيدك: ") + Math.floor(R.use / 60) + (en() ? " h" : " ساعة")
+            + (role === "stu" && SN.PERKS[cur.lv - 1] && SN.PERKS[cur.lv - 1].length ? (en() ? " · New for you: " : " · الجديد لك: ") + SN.PERKS[cur.lv - 1].map(x => x[en() ? 1 : 0]).join(en() ? "; " : "؛ ") : "")
+            + (SN.LEVEL_MIN[cur.lv] ? (en() ? ` · Next level at ${SN.LEVEL_MIN[cur.lv] / 60} h` : ` · المستوى التالي عند ${SN.LEVEL_MIN[cur.lv] / 60} ساعة`) : ""),
           url: cur.lv === 2 && role === "stu" ? "/team/#new" : "/account.html"});
       }
       ls.set(K, cur);

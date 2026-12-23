@@ -333,7 +333,7 @@
     // my own card carries my name and photo: the account card above keeps only email, badges and sign-out
     if (mine) { const h = document.querySelector(".ahead"); if (h) h.classList.add("ahead-slim"); document.body.classList.toggle("pf-tch", p.role === "tch"); }
     el.innerHTML = `<div class="card"><div class="pf-head">${avatar(p, 92)}<div style="flex:1;min-width:200px">
-      <h2 style="margin:0">${esc(p.name || "")} ${badge(p.role)}</h2>
+      <h2 style="margin:0">${lvName(p)} ${badge(p.role)}</h2>
       <div class="pf-h">@${esc(p.handle || "—")}</div>
       <div class="pf-meta"><span>🗓️ ${bi("سجّل في التطبيق:", "Joined:")} <b>${fmtDay(p.joined)}</b></span><span>🟢 ${bi("آخر ظهور:", "Last seen:")} <b>${ago(p.lastSeen)}</b></span><span id="pf-visits"></span></div>
       ${acad(p) ? `<div class="pf-meta" style="margin-top:4px">🎓 ${esc(acad(p))}</div>` : ""}${mine && p.role === "tch" ? `<div class="pf-meta" style="margin-top:4px" id="pf-subj">${window.MHKSubj ? `${bi("المادة:", "Subject:")} <b>${esc(window.MHKSubj)}</b>` : ""}</div>` : ""}</div>
@@ -459,7 +459,7 @@
       const IGN = ignGet();
       const items = await Promise.all(docs.map(async c => { const other = c.members.find(x => x !== ME.uid), p = await profOf(other), n = (c.unread && c.unread[ME.uid]) || 0; tot += n;
         const wait = !n && c.by && c.by !== ME.uid && c.last && !(IGN[c.id] >= (toD(c.at) || 0));
-        return `<div class="ch-it${c.id === openId ? " on" : ""}" data-u="${esc(other)}">${avatar(p, 40)}<div class="t"><div><b>${esc(p.name || "")}</b></div>
+        return `<div class="ch-it${c.id === openId ? " on" : ""}" data-u="${esc(other)}">${avatar(p, 40)}<div class="t"><div><b>${lvName(p)}</b></div>
           <div style="opacity:.7;font-size:.88em">${c.by === ME.uid ? bi("أنت: ", "You: ") : ""}${esc((c.last || "").slice(0, 60))}</div>${wait ? `<div style="color:#b45309;font-weight:700;font-size:.82em">⏳ ${bi("بانتظار ردك", "Awaiting your reply")}</div>` : ""}</div>${n ? `<span class="ch-n">${n}</span>` : ""}</div>`; }));
       const list = $("ch-list"); if (!list) return;
       if (items.length) list.innerHTML = items.join("");
@@ -481,12 +481,14 @@
     if (/[؟?]\s*$/.test(t)) return ["نعم.", "لا.", "سأتحقق وأعود إليك."];
     return ["شكراً، وصلت الرسالة.", "تم، سأقوم بذلك.", "لدي سؤال بخصوص ذلك."];
   }
+  // a name in the colour and sign of its owner's level (levels 2 to 5)
+  function lvName(p) { const SN = window.SiteNav, e = esc(p.name || ""); return SN && SN.nameHTML && (p.role === "stu" || p.role === "tch") && p.lv >= 2 ? SN.nameHTML(p.name || "", p.role, Math.min(+p.lv, 5), e) : e; }
   async function openChatWith(other, known) {
     const id = chatId(ME.uid, other), ref = db.collection("chats").doc(id), p = known || await profOf(other);
     openId = id; document.querySelectorAll(".ch-it").forEach(x => x.classList.toggle("on", x.dataset.u === other));
     let exists = false; try { exists = (await ref.get()).exists; } catch (e) {}
     const pane = $("ch-pane"); if (!pane) return;
-    pane.innerHTML = `<div class="ch-top">${avatar(p, 40)}<div style="flex:1;min-width:0"><b>${esc(p.name || "")}</b> ${badge(p.role)}
+    pane.innerHTML = `<div class="ch-top">${avatar(p, 40)}<div style="flex:1;min-width:0"><b>${lvName(p)}</b> ${badge(p.role)}
         <div style="font-size:.85em;opacity:.75"><a href="?u=${encodeURIComponent(p.handle || "")}" class="pf-h">@${esc(p.handle || "")}</a> · ${ago(p.lastSeen)}</div></div></div>
       <div class="ch-msgs" id="ch-msgs">${exists ? "" : `<p style="opacity:.6;text-align:center;margin:auto">${canStart() ? bi("اكتب أول رسالة.", "Write the first message.") : bi("لا تستطيع بدء محادثة قبل توثيق حسابك.", "You can't start a chat before your account is approved.")}</p>`}</div>
       <div class="ch-send"><textarea id="ch-txt" rows="2" maxlength="2000" placeholder="${document.documentElement.dataset.lang === "en" ? "Message…" : "اكتب رسالتك…"}"${!exists && !canStart() ? " disabled" : ""}></textarea>

@@ -232,7 +232,9 @@ function presence() {
       d.collection("users").doc(u.uid).set(x, {merge: true}).catch(() => { if (add) d.collection("users").doc(u.uid).set({email: x.email, lastSeen: FV.serverTimestamp()}, {merge: true}).catch(() => {}); });
       // work groups this person belongs to show the same online dot to the other members
       let gs = []; try { gs = JSON.parse(LS.get("mhk-groups:" + u.uid) || "[]"); } catch (e) {}
-      gs.slice(0, 10).forEach(g => d.collection("groups").doc(g).collection("members").doc(u.uid).update({lastSeen: FV.serverTimestamp()}).catch(() => {})); };
+      const ml = myLevel(), lvn = ml.role === "stu" ? ml.n : 0;   // the lab-assistant sign is for students
+      gs.slice(0, 10).forEach(g => { const r = d.collection("groups").doc(g).collection("members").doc(u.uid);
+        r.update({lastSeen: FV.serverTimestamp()}).catch(() => {}); if (lvn) r.update({lv: lvn}).catch(() => {}); }); };
     a.onAuthStateChanged(u => { LS.set("mhk-signed", u ? "1" : ""); if (u) beat(true); });
     setInterval(beat, 120e3);
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") beat(Date.now() - last > 60e3); });
@@ -331,9 +333,23 @@ function updates() {
 // 1 new · 2 active (5 h) · 3 advanced (15 h) · 4 expert (30 h) · 5 distinguished (50 h). From level 2 a student may open a work group.
 const LEVEL_MIN = [0, 300, 900, 1800, 3000];
 const LEVELS = {
-  stu: [["🌱", "طالب جديد", "New student", "#16a34a"], ["⚡", "طالب نشِط", "Active student", "#2563eb"], ["🚀", "طالب متقدّم", "Advanced student", "#7c3aed"], ["🎯", "طالب خبير", "Expert student", "#be185d"], ["🏆", "طالب مميّز", "Distinguished student", "#c58a00"]],
-  tch: [["🌱", "أستاذ جديد", "New teacher", "#16a34a"], ["⚡", "أستاذ نشِط", "Active teacher", "#2563eb"], ["🚀", "أستاذ متقدّم", "Advanced teacher", "#7c3aed"], ["🎓", "أستاذ خبير", "Expert teacher", "#be185d"], ["🏆", "أستاذ مميّز", "Distinguished teacher", "#c58a00"]]
+  stu: [["◽", "طالب جديد", "New student", "#64748b"], ["🌱", "طالب نشِط", "Active student", "#16a34a"], ["⚡", "طالب متقدّم", "Advanced student", "#2563eb"], ["🔷", "طالب خبير", "Expert student", "#7c3aed"], ["👑", "طالب مميّز", "Distinguished student", "#c58a00"]],
+  tch: [["◽", "أستاذ جديد", "New teacher", "#64748b"], ["🌱", "أستاذ نشِط", "Active teacher", "#16a34a"], ["⚡", "أستاذ متقدّم", "Advanced teacher", "#2563eb"], ["🔷", "أستاذ خبير", "Expert teacher", "#7c3aed"], ["👑", "أستاذ مميّز", "Distinguished teacher", "#c58a00"]]
 };
+// what each student level adds (each level keeps the ones below it); teachers have their panel's permissions whatever the level
+const PERKS = [[],
+  [["إنشاء مجموعة عمل وإضافة الزملاء إليها", "Create a work group and add classmates"]],
+  [["3 مجاميع عمل بدل مجموعة واحدة", "3 work groups instead of 1"], ["المساعد الذكي: 80 سؤالاً يومياً بدل 40", "Smart assistant: 80 questions a day instead of 40"], ["أولوية حجز لوحات المختبر: تحجز قبل غيرك بيوم", "Lab board booking priority: you book a day before the others"]],
+  [["شارة «مساعد مختبر» في مجموعتك", "A “lab assistant” badge in your group"], ["تقرير التجربة بصيغة رسمية PDF باسمك ومستواك", "An official PDF experiment report with your name and level"], ["المساعد الذكي: 120 سؤالاً يومياً", "Smart assistant: 120 questions a day"]],
+  [["شهادة تميّز PDF باسمك", "A certificate of distinction (PDF) in your name"], ["اسمك في لوحة المتميّزين (بموافقتك)", "Your name on the distinguished board (if you agree)"], ["يستطيع أستاذك ترشيحك «طالباً مساعداً» في شعبته", "Your teacher may name you a student assistant in the section"], ["تجربة الميزات الجديدة قبل الجميع", "Try new features before everyone"]]];
+const perksUpTo = n => PERKS.slice(0, n).flat();
+// the signed-in person's level as the bell last worked it out ({role, n}); 0 when unknown
+const myLevel = () => { try { const x = JSON.parse(localStorage.getItem("mhk-lvl") || "null"); return x && x.n ? x : {role: "", n: 0}; } catch (e) { return {role: "", n: 0}; } };
+const aiCap = n => (n >= 4 ? 120 : n >= 3 ? 80 : 40);
+const groupCap = n => (n >= 3 ? 3 : n >= 2 ? 1 : 0);
+// a name in its level's colour with the level's sign (level 1 stays plain); level 5 shines gold
+const nameHTML = (name, role, n, escd) => { const L = LEVELS[role], x = L && n >= 2 && L[n - 1]; if (!x) return escd;
+  return `<span class="lvl-name lvl-${n}" title="${x[1]}" style="color:${x[3]};font-weight:800${n >= 5 ? ";text-shadow:0 0 8px rgba(197,138,0,.45)" : ""}">${escd}</span> <span aria-hidden="true">${x[0]}</span>`; };
 const levelOf = min => LEVEL_MIN.reduce((l, m, i) => (min || 0) >= m ? i : l, 0);
 const level = (role, min) => { const L = LEVELS[role]; if (!L) return null; const i = levelOf(min), x = L[i];
   return {n: i + 1, icon: x[0], ar: x[1], en: x[2], color: x[3], next: LEVEL_MIN[i + 1] || null, min: min || 0}; };
@@ -360,7 +376,9 @@ if (typeof document !== "undefined" && typeof location !== "undefined") {
   addEventListener("hashchange", g); addEventListener("DOMContentLoaded", g); if (document.readyState !== "loading") setTimeout(g, 0);
   document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href="#guide"]'); if (a) { e.preventDefault(); closeAll && closeAll(); guide(); } });
 }
-window.SiteNav = {MENU, html, wire, mount, closeAll, LEVELS, LEVEL_MIN, level, levelBadge, usageText, SIMS, guide};
+window.SiteNav = {MENU, html, wire, mount, closeAll, LEVELS, LEVEL_MIN, level, levelBadge, usageText, SIMS, guide, PERKS, perksUpTo, myLevel, aiCap, groupCap, nameHTML, beta: () => myLevel().n >= 5};
+// new features under trial carry data-beta: level-5 students see them first
+if (typeof document !== "undefined") addEventListener("DOMContentLoaded", () => { if (myLevel().n < 5) document.querySelectorAll("[data-beta]").forEach(e => { e.hidden = true; }); });
 if (typeof document !== "undefined") {
   const go = () => { mountSupport(); mountHomeSupport(); const links = document.getElementById("navlinks");
     if (links) { if (!links.querySelector("[data-about]")) links.insertAdjacentHTML("beforeend", `<a href="#about-app" data-about>${bi("ℹ️ حول التطبيق", "ℹ️ About")}</a>`); wire(links); } else mount(); };

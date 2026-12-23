@@ -55,8 +55,11 @@
     const got = await Promise.all(ids.map(id => db.collection("groups").doc(id).get().then(d => d.exists ? {id, ...d.data()} : null).catch(() => null)));
     groups = got.filter(Boolean); saveIds();
   }
-  // teachers and the owner from the start; students from level 2 (one hour in the app)
-  const canCreate = () => ROLE === "own" || ROLE === "tch" || STAFF || ((me.score != null ? me.score : me.usageMin || 0) >= 300 && (ROLE === "stu" || !EX));
+  // teachers and the owner from the start; students from level 2 (5 hours): one group at level 2, three from level 3
+  const myMin = () => (me.score != null ? me.score : me.usageMin || 0), myLv = () => (SN() ? SN().level("stu", myMin()).n : 1);
+  const madeByMe = () => groups.filter(g => g.by === U.uid).length, cap = () => (SN() ? SN().groupCap(myLv()) : 1);
+  const staffLike = () => ROLE === "own" || ROLE === "tch" || STAFF;
+  const canCreate = () => staffLike() || (myMin() >= 300 && (ROLE === "stu" || !EX) && madeByMe() < cap());
   const invitesRef = () => db.collection("invites").doc(low(U.email)).collection("g");
 
   const css = document.createElement("style");
@@ -127,7 +130,8 @@
         <div class="tg-step"><h3><span class="tg-n">2</span>${bi("الطلاب", "Students")} <small id="t-pn"></small></h3><p class="note">${bi("ابحث عن الطالب أو امسح باركوده. تستطيع إضافة غيرهم لاحقاً من داخل المجموعة.", "Search for a student or scan their QR. You can add more later inside the group.")}${ROLE === "tch" || ROLE === "own" ? " " + bi("ويصل إشعار بالمجموعة إلى بقية طلابك، فيطلبون الانضمام وأنت تقبل أو ترفض.", "Your other students are notified and can ask to join; you accept or refuse.") : ""}</p><div id="t-ppl"></div><div class="tg-chips" id="t-chips"></div></div>
         <div class="tg-step"><h3><span class="tg-n">3</span>${bi("المحاكيات", "Simulators")} <small id="t-sn"></small></h3><p class="note">${simNote()}</p><div id="t-sb">${simBoxes(SIMS())}</div></div>
         <button class="tbtn" type="submit" id="t-make" style="width:100%;justify-content:center;min-height:52px;font-size:17px">✅ ${bi("إنشاء المجموعة", "Create the group")}</button></form>`
-        : `<p class="note">🔒 ${ROLE === "stu" || !EX ? bi(`تستطيع إنشاء مجموعة حين تصل المستوى الثاني (ساعة في التطبيق). باقي لك ${Math.max(0, 60 - min)} دقيقة. وتستطيع الآن الانضمام إلى مجموعة بدعوة من زميلك.`, `You can create a group at level 2 (one hour in the app): ${Math.max(0, 60 - min)} min to go. You can still join with a classmate's invite.`)
+        : `<p class="note">🔒 ${(ROLE === "stu" || !EX) && myMin() >= 300 ? bi(`أنشأت ${madeByMe()} من ${cap()} ${cap() > 1 ? "مجاميع" : "مجموعة"} يسمح بها مستواك. ${myLv() < 3 ? "في المستوى الثالث «متقدّم» (15 ساعة) تستطيع إنشاء 3 مجاميع." : "احذف مجموعة انتهى عملها لتنشئ غيرها."}`, `You made ${madeByMe()} of the ${cap()} group(s) your level allows. ${myLv() < 3 ? "At level 3, Advanced (15 h), you may make 3 groups." : "Delete a group that is done to make another."}`)
+          : ROLE === "stu" || !EX ? bi(`تستطيع إنشاء مجموعة حين تصل المستوى الثاني «نشِط» (5 ساعات). باقي لك ${SN() ? SN().usageText(Math.max(0, 300 - min)) : Math.max(0, 300 - min) + " دقيقة"}. وتستطيع الآن الانضمام إلى مجموعة بدعوة من زميلك.`, `You can create a group at level 2, Active (5 h): ${Math.max(0, 300 - min)} min to go. You can still join with a classmate's invite.`)
           : bi("إنشاء المجاميع متاح للطلاب الموثّقين من المستوى الثاني وللأساتذة. وتستطيع الانضمام إلى مجموعة بدعوة من زميلك.", "Creating groups is for approved students from level 2 and for teachers. You can still join with an invite.")}</p>`}
       <div id="t-m" role="status"></div></div>
       ${ROLE === "own" ? `<div class="card" style="margin-top:14px" id="sims"><h2 style="margin-top:0">🔐 ${bi("المحاكيات: الطلبات والقفل", "Simulators: requests and locks")}</h2><div id="t-dev">…</div></div>` : ""}</div>`;
@@ -385,7 +389,7 @@
     const drawMem = () => { const now = Date.now(), on = members.filter(m => now - tms(m.lastSeen) < ONLINE).length;
       $("t-on").textContent = `(${members.length}) 🟢 ${on}`; drawWait();
       $("t-mem").innerHTML = members.sort((a, b) => tms(b.lastSeen) - tms(a.lastSeen)).map(m => `<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(127,127,127,.18)">${dot(tms(m.lastSeen))}
-        <div style="flex:1;min-width:0"><b>${esc(m.name || m.email)}</b>${m.id === g.by ? ` <small>👑</small>` : ""}<br><small style="opacity:.8">${ago(tms(m.lastSeen))}</small></div>
+        <div style="flex:1;min-width:0"><b>${m.lv >= 2 && SN() && SN().nameHTML ? SN().nameHTML(m.name || m.email, "stu", Math.min(+m.lv, 5), esc(m.name || m.email)) : esc(m.name || m.email)}</b>${m.id === g.by ? ` <small>👑</small>` : ""}${m.lv >= 4 ? ` <small style="background:#7c3aed;color:#fff;border-radius:999px;padding:0 7px">🧪 ${bi("مساعد مختبر", "Lab assistant")}</small>` : ""}<br><small style="opacity:.8">${ago(tms(m.lastSeen))}</small></div>
         ${mine && m.id !== U.uid ? `<button class="tbtn ghost" type="button" data-kick="${esc(m.id)}" title="${ar() ? "إخراج" : "Remove"}" style="min-height:26px;padding:0 8px">✖</button>` : ""}</div>`).join("");
       $("t-mem").querySelectorAll("[data-kick]").forEach(b => b.onclick = () => { if (confirm(ar() ? "إخراج هذا العضو؟" : "Remove this member?")) G.collection("members").doc(b.dataset.kick).delete().catch(() => {}); }); };
     unsub.push(G.collection("members").onSnapshot(q => { members = q.docs.map(d => ({id: d.id, ...d.data()})); drawMem(); }, () => {}));

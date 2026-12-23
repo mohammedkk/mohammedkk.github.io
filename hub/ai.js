@@ -15,6 +15,8 @@
   const safeInput = value => !privatePattern.test(String(value || ''));
   const isPilot = u => !!u && u.emailVerified === true && !u.isAnonymous && String(u.email || '').toLowerCase() === OWNER;
   let boot = null, modelIx = 0;
+  // the daily allowance grows with the student level (SiteNav.aiCap: 40, 80 from level 3, 120 from level 4)
+  const capNow = () => { try { const SN = root.SiteNav, l = SN && SN.myLevel(); return SN && SN.aiCap && l && l.role === "stu" ? SN.aiCap(l.n) : DAY_CAP; } catch (e) { return DAY_CAP; } };
 
   function guide() {
     const S = root.HubSupport, faq = S && S.faq ? S.faq : [];
@@ -58,7 +60,7 @@
     const previous = (history || []).slice(-6).filter(h => h && h.text);
     if (!safeInput(question) || previous.some(h => !safeInput(h.text))) throw new Error("private");
     if (!root.confirm || !root.confirm("تجربة للمالك البالغ فقط: سيُرسل سؤالك وسياق المحادثة إلى Google Gemini؛ قد تُستخدم المدخلات المجانية لتحسين الخدمة. لا ترسل أي بيانات شخصية أو سرية. هل توافق على الإرسال؟")) throw new Error("consent");
-    const [k, n] = used(u.uid); if (n >= DAY_CAP) throw new Error("limit");
+    const cap = capNow(), [k, n] = used(u.uid); if (n >= cap) throw new Error("limit");
     const contents = previous.map(h => ({role: h.role === "model" ? "model" : "user", parts: [{text: String(h.text).slice(0, 1200)}]}));
     for (let tries = 0; tries < MODELS.length; tries++) {
       const model = G.getGenerativeModel(ai, {model: MODELS[modelIx], systemInstruction: system(mode), generationConfig: {temperature: 0.3, maxOutputTokens: 1400}});
@@ -68,7 +70,7 @@
         let text = "";
         for await (const ch of res.stream) { text += ch.text(); onText && onText(text); }
         try { k && localStorage.setItem(k, String(n + 1)); } catch (e) {}
-        return {text, left: DAY_CAP - n - 1};
+        return {text, left: cap - n - 1};
       } catch (e) {
         const msg = String(e && (e.message || e.code) || e);
         if (/not.?found|404|unsupported|deprecat|retired/i.test(msg) && modelIx < MODELS.length - 1) { modelIx++; continue; }
@@ -103,7 +105,7 @@
     private: "أزل البريد وأرقام الهواتف والمعرّفات والمعلومات السرية قبل الإرسال، أو ابدأ محادثة جديدة.",
     consent: "لم يتم إرسال أي سؤال؛ لم تُمنح الموافقة.",
     signin: 'المساعد الذكي متاح للمستخدمين المسجّلين. <a href="/account.html">سجّل الدخول</a> ثم ارجع إلى هذه الصفحة.',
-    limit: "وصلت إلى حدّ الأسئلة اليومي (" + DAY_CAP + " سؤالاً). يعود المساعد غداً، وتبقى الإجابات المحلية متاحة.",
+    limit: "وصلت إلى حدّ أسئلتك اليومي (" + capNow() + " سؤالاً). يعود المساعد غداً، وتبقى الإجابات المحلية متاحة. يرتفع الحد إلى 80 في المستوى الثالث و120 في الرابع.",
     offline: "لا يوجد اتصال بالإنترنت؛ المساعد الذكي يحتاج الاتصال.",
     busy: "المساعد الذكي مشغول الآن (انتهت الحصة المجانية المؤقتة). جرّب بعد دقائق، وتبقى الإجابات المحلية متاحة.",
     empty: "اكتب سؤالك أولاً."

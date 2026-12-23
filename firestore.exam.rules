@@ -198,6 +198,10 @@ service cloud.firestore {
         allow update: if (owner() || (teacher() && cl().ownerEmail == email()))
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
           && request.resource.data.status in ['pending','approved','rejected'];
+        // the class teacher names a distinguished (level 5) student the section's student assistant, or takes it back
+        allow update: if (owner() || (teacher() && cl().ownerEmail == email()))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['asst'])
+          && request.resource.data.asst is bool && resource.data.status == 'approved';
         allow delete: if verified() && (request.auth.uid == uid || owner() || (teacher() && cl().ownerEmail == email()));
       }
       // Lab attendance: one lecture of the class with the experiments done in it. The class members see the lecture;
@@ -542,7 +546,7 @@ service cloud.firestore {
              'univ', 'college', 'dept', 'spec', 'stage', 'section', 'shift', 'sno', 'title', 'lv', 'hrs'])
         && st(request.resource.data, 'univ') && st(request.resource.data, 'college') && st(request.resource.data, 'dept') && st(request.resource.data, 'spec')
         && st(request.resource.data, 'stage') && st(request.resource.data, 'section') && st(request.resource.data, 'shift') && st(request.resource.data, 'sno') && st(request.resource.data, 'title')
-        && (!('lv' in request.resource.data) || (request.resource.data.lv is int && request.resource.data.lv >= 0 && request.resource.data.lv <= 4))
+        && (!('lv' in request.resource.data) || (request.resource.data.lv is int && request.resource.data.lv >= 0 && request.resource.data.lv <= 5))
         && (!('hrs' in request.resource.data) || request.resource.data.hrs is int)
         && request.resource.data.email == email() && roleOk(request.resource.data.role)
         && request.resource.data.name is string && request.resource.data.name.size() <= 80

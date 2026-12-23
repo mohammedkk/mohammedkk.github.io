@@ -39,6 +39,15 @@ service cloud.firestore {
     }
 
     // Teachers (copied here by the owner's dashboard from the exam project) may open work groups from the start.
+    // The distinguished board: a level-5 student (50 hours on the score card) shows their name if they wish.
+    match /stars/{uid} {
+      allow read: if verified();
+      allow create: if verified() && uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['name', 'at']) && request.resource.data.at == request.time
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+        && get(/databases/$(database)/documents/labtime/$(request.auth.token.email.lower())).data.points >= 3000;
+      allow delete: if (verified() && uid == request.auth.uid) || admin();
+    }
     match /staff/{em} {
       allow read: if active();
       allow write: if admin();
@@ -109,7 +118,8 @@ service cloud.firestore {
           && request.resource.data.name is string && request.resource.data.name.size() <= 60
           && request.resource.data.code == getAfter(/databases/$(database)/documents/groups/$(g)).data.code;
         allow update: if active() && m == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen', 'name']);
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen', 'name', 'lv'])
+          && (!('lv' in request.resource.data) || (request.resource.data.lv is int && request.resource.data.lv >= 1 && request.resource.data.lv <= 5));
         allow delete: if active() && (m == request.auth.uid || groupOf(g).by == request.auth.uid) || admin();
       }
       match /msgs/{id} {

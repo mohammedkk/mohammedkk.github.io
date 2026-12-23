@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=214f4529"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=80fef902"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=eb24f76b"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
@@ -1058,6 +1058,49 @@ window.MHKLab = {score: labScore, html: labTimeHTML, hms};
 if (PATH === "/account.html" && firebase.auth) firebase.auth().onAuthStateChanged(async u => { if (!u || document.getElementById("my-labtime")) return;
   const host = document.querySelector("main") || document.body, box = document.createElement("section"); box.id = "my-labtime"; box.className = "card"; box.style.marginTop = "14px";
   box.innerHTML = `<h2 style="margin-top:0">⏱️ ${bi("وقتي في المختبرات", "My time in the labs")}</h2><div>…</div>`; host.appendChild(box);
-  try { box.querySelector("div").innerHTML = await labTimeHTML(u.email); } catch (e) { box.querySelector("div").textContent = e.code || String(e); } });
+  try { box.querySelector("div").innerHTML = await labTimeHTML(u.email); } catch (e) { box.querySelector("div").textContent = e.code || String(e); }
+  levelCard(u, host).catch(e => console.warn("level", e)); });
+
+/* ---------- My page: the student's level, what it opens, and what the next ones add; level 5 prints a certificate
+   and may join the distinguished board (stars/{uid}, which the rules allow only with 50 hours on the score card) ---------- */
+async function levelCard(u, host) {
+  const SN = window.SiteNav; if (!SN || !SN.PERKS) return;
+  const role = await roleOf(u).catch(() => "sub"); if (role !== "stu") return;
+  const em = (u.email || "").toLowerCase(), sc = await labScore(u.uid, em).catch(() => null), min = sc ? sc.points : 0, lv = SN.level("stu", min), L = SN.LEVELS.stu;
+  try { localStorage.setItem("mhk-lvl", JSON.stringify({role: "stu", n: lv.n})); } catch (e) {}
+  const box = document.createElement("section"); box.id = "my-level"; box.className = "card"; box.style.marginTop = "14px";
+  const next = L[lv.n], left = lv.next ? lv.next - min : 0, from = SN.LEVEL_MIN[lv.n - 1], pct = lv.next ? Math.round((min - from) / (lv.next - from) * 100) : 100;
+  const row = (x, i) => `<li style="margin:3px 0">${i < lv.n ? "✅" : "🔒"} ${bi(x[0], x[1])}${i < lv.n ? "" : ` <small style="opacity:.7">(${bi("المستوى", "level")} ${i + 1})</small>`}</li>`;
+  box.innerHTML = `<h2 style="margin-top:0">🎖️ ${bi("مستواك وصلاحياتك", "Your level and what it opens")}</h2>
+    <p style="margin:0 0 8px">${SN.levelBadge("stu", min)} <b>${SN.nameHTML(u.displayName || em, "stu", lv.n, esc(u.displayName || em))}</b></p>
+    <div style="height:14px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden"><div style="height:100%;width:${pct}%;background:${L[lv.n - 1][3]}"></div></div>
+    <p style="margin:6px 0 10px">${next ? `⬆️ ${bi(`باقي لك <b>${SN.usageText(Math.max(1, left))}</b> لتصل المستوى ${lv.n + 1} «${next[1]}» ${next[0]}`, `<b>${SN.usageText(Math.max(1, left))}</b> to level ${lv.n + 1}, ${next[2]} ${next[0]}`)}` : `👑 ${bi("وصلت أعلى مستوى. أنت من الطلبة المميّزين!", "You reached the top level.")}`}</p>
+    <ul style="margin:0;padding-inline-start:20px">${SN.PERKS.map((ps, i) => ps.map(x => row(x, i)).join("")).join("")}</ul>
+    <div id="lv-top" style="margin-top:12px"></div><div id="lv-board" style="margin-top:12px"></div>`;
+  host.appendChild(box);
+  const top = box.querySelector("#lv-top"), board = box.querySelector("#lv-board"), ref = db.collection("stars").doc(u.uid);
+  if (lv.n >= 5) {
+    const on = await ref.get().then(d => d.exists).catch(() => false);
+    top.innerHTML = `<button class="btn" type="button" id="lv-cert">🏆 ${bi("شهادة التميّز (PDF)", "Certificate of distinction (PDF)")}</button>
+      <button class="btn ghost" type="button" id="lv-star">${on ? bi("إخفاء اسمي من لوحة المتميّزين", "Take my name off the board") : bi("أظهر اسمي في لوحة المتميّزين", "Show my name on the board")}</button>`;
+    top.querySelector("#lv-cert").onclick = () => certificate(u.displayName || em, min);
+    top.querySelector("#lv-star").onclick = async () => { try { if (on) await ref.delete(); else await ref.set({name: String(u.displayName || em.split("@")[0]).slice(0, 80), at: firebase.firestore.FieldValue.serverTimestamp()}); box.remove(); levelCard(u, host); } catch (e) { top.insertAdjacentHTML("beforeend", `<p class="msg err">${esc(e.code || String(e))}</p>`); } };
+  }
+  try { const q = await db.collection("stars").orderBy("at", "desc").limit(30).get();
+    if (!q.empty) board.innerHTML = `<b>👑 ${bi("لوحة المتميّزين", "Distinguished board")}</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${q.docs.map(d => `<span style="border:1.5px solid #c58a00;border-radius:999px;padding:2px 10px">${SN.nameHTML(d.data().name || "", "stu", 5, esc(d.data().name || ""))}</span>`).join("")}</div>`; } catch (e) {}
+}
+function certificate(name, min) {
+  const w = window.open("", "_blank"); if (!w) return;
+  const d = new Date().toLocaleDateString("ar-IQ", {year: "numeric", month: "long", day: "numeric"}), id = "EE5-" + Date.now().toString(36).toUpperCase();
+  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>شهادة تميّز</title><style>@page{size:A4 landscape;margin:12mm}body{font-family:Tahoma,Arial;margin:0;color:#1f2937}
+  .c{border:10px double #c58a00;border-radius:18px;padding:40px 50px;text-align:center;min-height:150mm;display:flex;flex-direction:column;justify-content:center;gap:14px}
+  h1{color:#c58a00;font-size:40px;margin:0}.n{font-size:34px;font-weight:800;color:#0b4f6c}.s{display:flex;justify-content:space-between;margin-top:40px;font-size:15px}.bar{text-align:center;margin:10px}@media print{.bar{display:none}}</style></head><body>
+  <div class="bar"><button onclick="print()">🖨️ طباعة / حفظ PDF</button></div>
+  <div class="c"><div style="font-size:18px">جامعة واسط · كلية الهندسة · قسم الهندسة الكهربائية · بوابة الهندسة الكهربائية</div><h1>👑 شهادة تميّز</h1>
+  <div style="font-size:20px">تُمنح هذه الشهادة إلى الطالب</div><div class="n">${esc(name)}</div>
+  <div style="font-size:19px;line-height:1.9">لبلوغه المستوى الخامس «طالب مميّز» في بوابة الهندسة الكهربائية، برصيد ${Math.floor(min / 60)} ساعة من العمل في التطبيق والمختبرات الافتراضية والتجارب المنجزة.</div>
+  <div class="s"><div>التاريخ: ${d}<br>رمز الشهادة: <span dir="ltr">${id}</span></div><div>محمد حمزة خضر<br>مطوّر البوابة</div></div></div></body></html>`);
+  w.document.close();
+}
 })();
 
