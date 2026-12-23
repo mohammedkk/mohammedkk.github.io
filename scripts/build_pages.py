@@ -504,6 +504,12 @@ def login_page():
     body = f"""<div id="login-root" class="card" style="max-width:480px;margin:10px auto 0">
 <h1 style="font-size:28px">{bi('تسجيل الدخول', 'Sign in')}</h1>
 <div id="lform">
+<details id="lguide" class="lguide" style="margin:6px 0 14px;border:2px solid var(--cu,#c2571a);border-radius:14px;padding:10px 12px">
+<summary style="cursor:pointer;font-weight:700;list-style:none;display:flex;align-items:center;gap:8px">🎬 <span><span lang="ar">أول مرة؟ شاهد دليل التسجيل والتوثيق وإكمال الملف (دقيقتان)</span><span lang="en">First time? Watch the sign-up and verification guide (2 min)</span></span></summary>
+<video src="/assets/video/register-guide.mp4?v=2" poster="/assets/video/register-guide.jpg?v=2" controls playsinline preload="none" style="display:block;width:100%;max-width:260px;margin:10px auto 4px;border-radius:12px;background:#0b4f6c;aspect-ratio:9/16"></video>
+<p style="margin:4px 0 0;font-size:.9em;color:var(--mute)"><span lang="ar">يشرح: إنشاء الحساب، وأين تجد رسالة تأكيد البريد، وتوثيق الطالب بالباركود أو بالطلب، وتوثيق الأستاذ، وإكمال الملف الشخصي.</span><span lang="en">Covers: creating the account, finding the verification email, student verification by QR or request, teacher verification, and completing the profile.</span></p>
+</details>
+<script>(()=>{{try{{const d=document.getElementById("lguide");if(!localStorage.getItem("mhk-signed")&&!localStorage.getItem("mhk-lguide")){{d.open=true;localStorage.setItem("mhk-lguide","1")}}}}catch(e){{}}}})()</script>
 <p class="sub">{bi('سجّل حساباً مجانياً بالبريد وكلمة السر، أو ادخل مباشرة بحساب Google أو Microsoft أو Facebook أو غيرها. بعد الدخول تستطيع متابعة تقدّمك في التجارب، وكتابة ملاحظاتك، والتعليق.', 'Create a free account with email and password, or continue with Google, Microsoft, Facebook and others. Then you can track your progress, keep notes and comment.')}</p>
 <div style="display:flex;gap:8px;margin:14px 0"><button class="tbtn" type="button" id="lt-in">{bi('تسجيل الدخول', 'Sign in')}</button><button class="tbtn ghost" type="button" id="lt-up">{bi('حساب جديد', 'New account')}</button></div>
 <form id="lf" class="lfm" novalidate>
