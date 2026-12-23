@@ -321,24 +321,20 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
   // the three sources each keep their list; together they make the bell
   // A class section in words: course · year · section · study (morning or evening)
   const classLabel = (c, en) => [c.subjectName, c.stage && (en ? "Year " : "المرحلة ") + c.stage, c.section && (en ? "Section " : "شعبة ") + c.section, c.shift].filter(Boolean).join(" · ");
-  // Before a join request: does this section match the student's own year, section and study, and has the student already
-  // asked another section of the same course? Returns warnings as [Arabic, English] pairs (empty when all is well).
-  const joinCheck = async (db, uid, cls, cid) => {
-    const p = await db.collection("profiles").doc(uid).get().then(d => d.data() || {}).catch(() => ({})), w = [];
-    if (p.stage && cls.stage && p.stage !== cls.stage) w.push([`هذه الشعبة للمرحلة ${cls.stage}، ومرحلتك في ملفك ${p.stage}.`, `This section is for year ${cls.stage}; your profile says ${p.stage}.`]);
-    if (p.section && cls.section && p.section !== "بدون شعبة" && p.section !== cls.section) w.push([`هذه الشعبة «${cls.section}»، وشعبتك في ملفك «${p.section}».`, `This is section ${cls.section}; your profile says ${p.section}.`]);
-    if (p.shift && cls.shift && p.shift !== cls.shift) w.push([`هذه الشعبة للدراسة ال${cls.shift}ة، ودراستك في ملفك ${p.shift}ة.`, `This section is ${cls.shift === "صباحي" ? "morning" : "evening"} study; yours is ${p.shift === "صباحي" ? "morning" : "evening"}.`]);
-    try {
-      const q = await db.collectionGroup("members").where("uid", "==", uid).get();
-      const pend = q.docs.filter(d => d.data().status === "pending" && d.ref.parent.parent.id !== cid);
-      const cs = await Promise.all(pend.map(d => d.ref.parent.parent.get().then(x => x.data() || {}).catch(() => ({}))));
-      const same = cs.filter(c => c.subjectId && c.subjectId === cls.subjectId);
-      if (same.length) w.push([`لديك طلب آخر لنفس المقرر (${classLabel(same[0])}) ينتظر موافقة الأستاذ. أرسل الطلب إلى شعبتك أنت فقط، فالأستاذ يرى كل طلباتك.`, `You already asked another section of this course (${classLabel(same[0], 1)}). Ask only your own section; the teacher sees every request.`]);
-      else if (pend.length >= 3) w.push([`لديك ${pend.length} طلبات انضمام تنتظر الموافقة. أرسل الطلبات إلى شعب مقرراتك الفعلية فقط.`, `You have ${pend.length} join requests waiting. Ask only the sections of your own courses.`]);
-    } catch (e) {}
-    return w;
+  // Before joining a section: the student's own year, section and study (profile) against the section's.
+  // → {bad: [[k, Arabic, English, section's value, mine]], miss: [[k, Arabic, English]], other: the student's own section of this course,
+  //    old: requests to other sections of this course still waiting, full: the section names a year and a letter (so a match means something)}
+  const JK = [["stage", "المرحلة", "year"], ["section", "الشعبة", "section"], ["shift", "الدراسة (صباحي/مسائي)", "study (morning/evening)"]];
+  const joinJudge = async (db, uid, cls, cid, own) => {
+    const p = own || await db.collection("profiles").doc(uid).get({source: "server"}).then(d => d.data() || {}), v = (o, k) => String(o[k] || "").trim(), r = {bad: [], miss: [], other: null, old: [], full: !!(v(cls, "stage") && v(cls, "section"))};
+    JK.forEach(([k, a, e]) => { if (!v(cls, k)) return; if (!v(p, k)) r.miss.push([k, a, e]); else if (v(p, k) !== v(cls, k)) r.bad.push([k, a, e, v(cls, k), v(p, k)]); });
+    const q = await db.collectionGroup("members").where("uid", "==", uid).get().catch(() => ({docs: []}));
+    await Promise.all(q.docs.filter(d => d.ref.parent.parent.id !== cid && /^(approved|pending)$/.test(d.data().status)).map(async d => {
+      const c = await d.ref.parent.parent.get().then(x => x.data()).catch(() => null); if (!c || !c.subjectId || c.subjectId !== cls.subjectId) return;
+      if (d.data().status === "approved") r.other = c; else r.old.push({ref: d.ref, c}); }));
+    return r;
   };
-  window.MHKJoin = {check: joinCheck, label: classLabel};
+  window.MHKJoin = {judge: joinJudge, label: classLabel};
   const SRC = {sys: [], chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: [], feed: [], gm: [], creq: [], add: [], det: [], flt: [], prp: [], vreq: [], preq: [], alr: []};
   const t0 = x => x && x.toMillis ? x.toMillis() : 0;
   const PRIMED = {};   // a source rings only from its second reading on: what was already waiting shows as a count, without a burst of sounds
@@ -403,9 +399,9 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
           title: en() ? `${c.teacher} opened a new class section: ${classLabel(c, 1)}` : `أنشأ الأستاذ ${c.teacher} شعبة دراسية جديدة: ${classLabel(c)}`,
           body: (en() ? `Course: ${c.subjectName || "—"} · Year: ${c.stage || "all"} · Section: ${c.section || "all"} · Study: ${c.shift ? (c.shift === "صباحي" ? "morning" : "evening") : "both"}. `
                      : `المقرر: ${c.subjectName || "—"} · المرحلة: ${c.stage || "الكل"} · الشعبة: ${c.section || "الكل"} · الدراسة: ${c.shift || "الصباحي والمسائي"}. `)
-            + (off ? (en() ? "⚠️ This is not your year, section or study as in your profile; don't ask to join it." : "⚠️ هذه ليست مرحلتك أو شعبتك أو دراستك حسب ملفك، فلا تطلب الانضمام إليها.")
-                   : (en() ? "Ask to join only if this is your own section; the teacher accepts." : "اطلب الانضمام فقط إن كانت شعبتك أنت، والأستاذ يوافق.")),
-          url: "/account.html", acts: [["cjoin", d.id, en() ? "Ask to join" : "طلب الانضمام"], ["chide", d.id, en() ? "Hide" : "إخفاء"]]}; }))).filter(Boolean);
+            + (off ? (en() ? "⚠️ This is not your year, section or study as in your profile, so you can't join it." : "⚠️ هذه ليست مرحلتك أو شعبتك أو دراستك حسب ملفك، فلا يمكنك الانضمام إليها.")
+                   : (en() ? "This is your own section: press Join and your details are checked first." : "هذه شعبتك: اضغط «الانضمام» وتُطابَق معلومات ملفك أولاً.")),
+          url: "/account.html", acts: [...(off ? [] : [["cjoin", d.id, en() ? "Join" : "الانضمام"]]), ["chide", d.id, en() ? "Hide" : "إخفاء"]]}; }))).filter(Boolean);
       merge("feed"); }, () => {}));
     // (teacher) requests to join my classes, to accept or refuse from the bell
     (async () => { try {
@@ -616,10 +612,9 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     const em = low(u.email);
     try {
       if (kind === "cjoin" || kind === "chide") { if (!EXDB || !EXU) return;
-        if (kind === "cjoin") { const p = await EXDB.collection("profiles").doc(EXU.uid).get().then(x => x.data() || {}).catch(() => ({}));
-          const it = SRC.feed.find(i => i.cf === id), warn = await joinCheck(EXDB, EXU.uid, it ? it.c : {}, id).catch(() => []);
-          if (warn.length && !confirm(warn.map(w => "• " + (en() ? w[1] : w[0])).join("\n") + "\n\n" + (en() ? "Send the request anyway?" : "هل تريد إرسال الطلب مع ذلك؟"))) return;
-          await EXDB.collection("classes").doc(id).collection("members").doc(EXU.uid).set({uid: EXU.uid, email: low(EXU.email), name: String(p.name || u.displayName || em).slice(0, 80), status: "pending", at: FV.serverTimestamp()}); }
+        // joining is done on My page, where the section is checked against the profile first (exam/me.js)
+        if (kind === "cjoin") { const c = await EXDB.collection("classes").doc(id).get().then(x => x.data() || {}); if (!c.code) return;
+          try { sessionStorage.setItem("exam-class-go", c.code); } catch (e) {} location.href = "/account.html?class=" + encodeURIComponent(c.code); return; }
         const s = ls.get("mhk-cf:" + EXU.uid, {}); s[id] = 1; ls.set("mhk-cf:" + EXU.uid, s); SRC.feed = SRC.feed.filter(i => i.cf !== id); merge(); return; }
       if (kind === "cok" || kind === "cno") { if (!EXDB) return; const [ci, mi] = id.split("|"), it = SRC.creq.find(i => i.cm && i.cm[0] === ci && i.cm[1] === mi), x = it ? it.x : {};
         await EXDB.collection("classes").doc(ci).collection("members").doc(mi).update({status: kind === "cok" ? "approved" : "rejected"});

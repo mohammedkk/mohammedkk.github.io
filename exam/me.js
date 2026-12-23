@@ -264,13 +264,15 @@
     const mine = await db.collectionGroup("members").where("uid", "==", u.uid).get().catch(() => null);
     const pend = mine ? mine.docs.filter(d => d.data().status === "pending") : [];
     const names = await Promise.all(pend.map(d => d.ref.parent.parent.get().then(c => c.exists ? c.data() : {}).catch(() => ({}))));
+    const had = Object.assign({}, ...await Promise.all([db.collection("studentRequests").doc(em), db.collection("profiles").doc(u.uid)].map(r => r.get().then(d => Object.fromEntries(Object.entries(d.data() || {}).filter(([k, v]) => /^(stage|section|shift)$/.test(k) && v))).catch(() => ({})))));
     $("me-body").insertAdjacentHTML("beforeend", card(`<h2 style="margin-top:0">🏫 ${bi("الانضمام إلى شعبة دراسية", "Join a class section")}</h2>
       <p class="lead" style="margin-top:0">${bi("اكتب رمز الانضمام الذي أعطاك إياه أستاذ المادة. حين يقبلك يصير حسابك <b>طالباً موثّقاً</b> بالعلامة الزرقاء تلقائياً.", "Type the join code from your teacher. Once accepted, your account becomes a <b>verified student</b> with the blue mark.")}</p>
       ${pend.length ? `<p class="msg">${pend.map((d, i) => `⏳ ${esc(names[i].name || "")}${names[i].teacher ? " · " + esc(names[i].teacher) : ""}`).join("<br>")}<br>${bi("بانتظار موافقة الأستاذ.", "Waiting for the teacher.")}</p>` : ""}
       <div class="row"><label>${bi("رمز الانضمام", "Join code")}<input type="text" id="cj-code" dir="ltr" maxlength="8" style="text-transform:uppercase"></label>
       <label>${bi("اسمك الرباعي", "Full name")}<input type="text" id="cj-name" maxlength="80" value="${esc(u.displayName || "")}"></label>
+      ${[["stage", "المرحلة", "Year"], ["section", "الشعبة", "Section"], ["shift", "الدراسة", "Study"]].map(([k, a, e]) => `<label>${bi(a, e)}<select id="cj-${k}"><option value="">${bi("— اختر —", "— choose —")}</option>${OPTS[k].map(([x, y]) => `<option value="${esc(x)}"${had[k] === x ? " selected" : ""}>${bi(x, y)}</option>`).join("")}</select></label>`).join("")}
       <button class="btn" type="button" id="cj-go">${bi("طلب الانضمام", "Ask to join")}</button></div><p class="msg" id="cj-m" hidden></p>`));
-    classJoin(u, () => $("cj-name").value, $("cj-code"), $("cj-go"), $("cj-m"));
+    classJoin(u, () => $("cj-name").value, $("cj-code"), $("cj-go"), $("cj-m"), 0, () => ({stage: $("cj-stage").value, section: $("cj-section").value, shift: $("cj-shift").value}));
   }
   // The exams this student can enter now. A teacher's new exam leaves its code in the section's record (classes/{cid}.live);
   // the exam itself says the rest: course, type, date, time and state. Once it ends, is handed in or its time is over, there is no way in.
@@ -303,28 +305,37 @@
       r.onSnapshot(d => { const c = d.exists ? d.data() : {}; Object.entries(c.live || {}).forEach(([sid, t]) => { if (Date.now() - t < 864e5) add(sid, c); }); draw(); }, () => { delete CS[r.id]; }); });
   }
   // asking to join a section: its code typed, its QR scanned here, or the QR opened with the phone's camera (/account.html?class=CODE)
-  function classJoin(u, nameOf, inp, btn, m, ver) {   // ver: verified already, the name comes from the profile
+  // The section is checked against the student's profile first: another year, section or study is refused with the reason;
+  // a verified student whose details match is in at once; an account not verified yet waits for the teacher.
+  function classJoin(u, nameOf, inp, btn, m, ver, ownOf) {   // ver: verified already, the name and details come from the profile; ownOf: details chosen on the card
     const say = (h, ok) => { m.hidden = false; m.className = "msg " + (ok ? "ok" : "err"); m.innerHTML = h; };
-    let sure = "";
+    const editBtn = ` <button class="btn ghost" type="button" data-pfe style="min-height:34px;padding:4px 14px;margin-top:8px">✏️ ${bi("مراجعة معلومات ملفي", "Check my details")}</button>`;
+    const wait = () => { m.hidden = false; m.className = "msg"; m.innerHTML = `<b>⏳ ${bi("انتظر لحظات، نتأكد من مطابقة معلومات ملفك مع الشعبة…", "One moment: checking your details against the section…")}</b>`; return new Promise(o => setTimeout(o, 2500)); };
+    const no = h => { say(h); const b = m.querySelector("[data-pfe]"); if (b) b.onclick = () => { const x = $("pf-edit"); if (x) { x.click(); setTimeout(() => $("pf-dlg") && $("pf-dlg").scrollIntoView({block: "start", behavior: "smooth"}), 200); } else { location.hash = "edit"; location.reload(); } }; };
     const go = async () => {
       const code = inp.value.trim().toUpperCase(), name = String(nameOf() || "").trim().replace(/\s+/g, " ").slice(0, 80);
       if (code.length < 4) return say(bi("اكتب رمز الانضمام أو امسح باركود الشعبة.", "Type the join code or scan the section's QR."));
       if (!ver && name.split(" ").length < 3) return say(bi("اكتب اسمك الثلاثي على الأقل.", "Your full name (three names) is needed."));
-      btn.disabled = true;
+      btn.disabled = true; const shown = wait();
       try { const q = await db.collection("classes").where("code", "==", code).limit(1).get();
         if (q.empty) return say(bi("لا توجد شعبة بهذا الرمز.", "No class section with this code."));
-        const x = q.docs[0].data(), ref = q.docs[0].ref.collection("members").doc(u.uid), old = await ref.get(), nm = esc([x.subjectName, x.name].filter(Boolean).join(" · "));
-        if (old.exists && old.data().status === "approved") return say(bi(`أنت مسجَّل في ${nm}.`, `You are already in ${nm}.`), true);
-        if (old.exists && old.data().status === "pending") return say(bi(`طلبك إلى ${nm} بانتظار موافقة الأستاذ.`, `Your request to ${nm} is waiting for the teacher.`), true);
-        // the section should be the student's own (year, section, study) and one request per course: warn, and send on a second press
-        const warn = window.MHKJoin ? await window.MHKJoin.check(db, u.uid, x, q.docs[0].id).catch(() => []) : [];
-        if (warn.length && sure !== code) { sure = code;
-          return say(`⚠️ ${bi("تأكد من شعبتك قبل الإرسال:", "Check your section before sending:")}<br>${warn.map(w => "• " + bi(esc(w[0]), esc(w[1]))).join("<br>")}<br>${bi("لا ترسل طلباً لشعبة غير شعبتك؛ الأستاذ يرى كل طلباتك. إن كانت هذه شعبتك فعلاً فاضغط «طلب الانضمام» مرة أخرى.", "Do not ask a section that is not yours; the teacher sees every request. If this really is your section, press Join again.")}`); }
-        sure = "";
-        if (old.exists) await ref.delete();   // refused before: a new request takes its place
-        await ref.set({uid: u.uid, email: low(u.email), name, status: "pending", at: firebase.firestore.FieldValue.serverTimestamp()});
-        inp.value = ""; say(bi(`✅ أُرسل طلب الانضمام إلى ${nm}. يظهر المقرر في قائمتك، وتدخل الشعبة حين يُقبل الطلب.`, `✅ Request sent to ${nm}. You are in once it is accepted.`), true);
-      } catch (e) { say(esc(e.code || String(e))); } finally { btn.disabled = false; }
+        const cid = q.docs[0].id, x = q.docs[0].data(), ref = q.docs[0].ref.collection("members").doc(u.uid), old = await ref.get(), st = old.exists ? old.data().status : "", nm = esc([x.subjectName, x.name].filter(Boolean).join(" · "));
+        const own = ownOf ? ownOf() : null, j = await window.MHKJoin.judge(db, u.uid, x, cid, own); await shown;
+        if (st === "approved") return say(bi(`أنت مسجَّل في ${nm}.`, `You are already in ${nm}.`), true);
+        if (j.miss.length) return no(`⚠️ ${bi(`لا يمكن إتمام الانضمام: لم تحدد ${j.miss.map(k => k[1]).join(" و")} في ${own ? "الخانات أعلاه" : "ملفك"}. أكملها ثم أعد المحاولة.`, `Can't join yet: ${j.miss.map(k => k[2]).join(", ")} not set. Fill it in and try again.`)}${own ? "" : "<br>" + editBtn}`);
+        if (j.bad.length) return no(`<b>⛔ ${bi(`لا يمكنك الانضمام إلى ${nm}`, `You can't join ${nm}`)}</b><br>${bi("معلومات ملفك تختلف عن معلومات هذه الشعبة:", "Your details differ from this section's:")}
+          <table style="border-collapse:collapse;margin:8px 0">${[["", bi("الشعبة المطلوبة", "This section"), bi("ملفك", "You")], ...j.bad.map(b => [bi(esc(b[1]), esc(b[2])), `<b>${esc(b[3])}</b>`, `<b>${esc(b[4])}</b>`])].map(r => `<tr>${r.map(c => `<td style="padding:4px 12px;border-bottom:1px solid rgba(127,127,127,.35)">${c}</td>`).join("")}</tr>`).join("")}</table>
+          ${bi(`تأكد من ${j.bad.map(b => b[1]).join(" ومن ")}، واطلب من أستاذك رمز شعبتك أنت. إن كان الخطأ في ملفك فصحّحه ثم أعد المحاولة.`, `Check your ${j.bad.map(b => b[2]).join(", ")} and ask your teacher for your own section's code. If your profile is wrong, correct it and try again.`)}${own ? "" : "<br>" + editBtn}`);
+        if (j.other) return say(bi(`⛔ أنت مسجَّل في شعبة أخرى من المقرر نفسه (${esc(window.MHKJoin.label(j.other))}). لا ينتسب الطالب إلى شعبتين في مقرر واحد؛ إن نُقلت شعبتك فاطلب من أستاذك إخراجك من الأولى.`, `⛔ You are already in another section of this course (${esc(window.MHKJoin.label(j.other, 1))}). If you were moved, ask your teacher to remove you from it first.`));
+        const rec = {uid: u.uid, email: low(u.email), name, at: firebase.firestore.FieldValue.serverTimestamp()}; let inNow = false;
+        if (ver && j.full && st !== "rejected") try { if (st) await ref.delete(); await ref.set({...rec, status: "approved", auto: true}); inNow = true; } catch (e) { if (e.code !== "permission-denied") throw e; }
+        if (!inNow) { if (st === "rejected") await ref.update({status: "pending"}).catch(async () => { await ref.delete(); await ref.set({...rec, status: "pending"}); });   // refused or removed by the teacher: only the teacher lets back in
+          else if (st !== "pending" || !(await ref.get()).exists) await ref.set({...rec, status: "pending"}); }
+        await Promise.all(j.old.map(o => o.ref.delete().catch(() => {})));   // requests sent earlier to other sections of this course
+        inp.value = ""; const gone = j.old.length ? "<br>" + bi("أُلغيت طلباتك السابقة إلى الشعب الأخرى من المقرر نفسه.", "Your earlier requests to other sections of this course were withdrawn.") : "";
+        say((inNow ? bi(`✅ <b>تم الانضمام</b> إلى ${nm}. معلومات ملفك مطابقة.`, `✅ <b>You're in</b> ${nm}. Your details match.`)
+          : bi(`✅ معلوماتك مطابقة، وأُرسل طلب الانضمام إلى ${nm}. انتظر موافقة الأستاذ.`, `✅ Your details match and the request to ${nm} was sent. Wait for the teacher.`)) + gone, true);
+      } catch (e) { say(e.code === "unavailable" ? bi("تعذّر التحقق بدون اتصال. أعد المحاولة حين يعود الإنترنت.", "Can't check without a connection. Try again when you are online.") : esc(e.code || String(e))); } finally { btn.disabled = false; }
     };
     btn.onclick = go;
     const box = document.createElement("div"); box.style.marginTop = "10px";
@@ -336,7 +347,8 @@
     b.onclick = async () => { if (stop) return end(); m.hidden = true; v.hidden = false; v.style.display = "block"; b.innerHTML = `⏹ ${bi("إيقاف الكاميرا", "Stop camera")}`;
       try { stop = await X.scanner(v, got); } catch (e) { end(); say(bi("تعذّر فتح الكاميرا. اسمح للموقع باستخدامها، أو اكتب رمز الانضمام.", "Could not open the camera. Allow it, or type the join code.")); } };
     const pb = X.picBtn(got, () => say(bi("لم أجد باركوداً في الصورة. جرّب صورة أوضح.", "No QR found in the picture."))); pb.style.cssText += ";display:inline-flex;flex-direction:row;width:auto;margin:0"; b.after(pb);
-    const w = clsPend.get(); if (w) { clsPend.set(""); inp.value = w; say(bi("قرأنا باركود الشعبة. اضغط «طلب الانضمام» للتأكيد.", "Section QR read. Press “Ask to join” to confirm."), true); setTimeout(() => btn.scrollIntoView({block: "center"}), 600); }
+    const w = clsPend.get(); if (w) { clsPend.set(""); inp.value = w; say(bi("قرأنا باركود الشعبة. اضغط «طلب الانضمام» للتأكيد.", "Section QR read. Press “Ask to join” to confirm."), true); setTimeout(() => btn.scrollIntoView({block: "center"}), 600);
+      try { if (sessionStorage.getItem("exam-class-go") === w) { sessionStorage.removeItem("exam-class-go"); go(); } } catch (e) {} }   // pressed «الانضمام» on the notice already
   }
 
   // the developer or a teacher verified this account while the page was open: the request form gives way to the full profile

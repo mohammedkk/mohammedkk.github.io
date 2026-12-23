@@ -184,11 +184,28 @@ service cloud.firestore {
         && request.resource.data.ownerEmail == email() && request.resource.data.subjectId == resource.data.subjectId);
       allow delete: if owner() || (teacher() && resource.data.ownerEmail == email());
       match /members/{uid} {
+        // the student's profile says the same year, section and study as the section (what the section leaves open is not asked)
+        function same(p, c, k) { return c.get(k, '') == '' || p.get(k, '') == c.get(k, ''); }
+        function fits(uid) {
+          let p = get(/databases/$(database)/documents/profiles/$(uid)).data; let c = cl();
+          return same(p, c, 'stage') && same(p, c, 'section') && same(p, c, 'shift');
+        }
         allow read: if verified() && (request.auth.uid == uid || owner() || (teacher() && cl().ownerEmail == email()));
         // any registered (verified-email) user may ask to join with the code; the class teacher accepts
         allow create: if verified() && request.auth.uid == uid && request.resource.data.status == 'pending'
           && request.resource.data.uid == uid && request.resource.data.email == email()
-          && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'status', 'at']);
+          && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'status', 'at'])
+          && (!exists(/databases/$(database)/documents/approved/$(email())) || fits(uid));
+        // a verified student whose year, section and study in the profile are the section's own is in at once
+        allow create: if verified() && request.auth.uid == uid && request.resource.data.status == 'approved' && request.resource.data.auto == true
+          && request.resource.data.uid == uid && request.resource.data.email == email()
+          && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'status', 'at', 'auto']) && request.resource.data.at == request.time
+          && request.resource.data.name is string && request.resource.data.name.size() <= 80
+          && exists(/databases/$(database)/documents/approved/$(email()))
+          && cl().get('stage', '') != '' && cl().get('section', '') != '' && fits(uid);
+        // refused or removed: the student may only ask again, and the teacher decides
+        allow update: if verified() && request.auth.uid == uid && resource.data.status == 'rejected' && request.resource.data.status == 'pending'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
         // the class teacher adds a verified student directly (found by username, email or their QR)
         allow create: if (owner() || (teacher() && cl().ownerEmail == email())) && request.resource.data.status == 'approved'
           && request.resource.data.uid == uid && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'status', 'at'])
@@ -198,7 +215,11 @@ service cloud.firestore {
         allow update: if (owner() || (teacher() && cl().ownerEmail == email()))
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
           && request.resource.data.status in ['pending','approved','rejected'];
-        allow delete: if verified() && (request.auth.uid == uid || owner() || (teacher() && cl().ownerEmail == email()));
+        // the class teacher names a distinguished (level 5) student the section's student assistant, or takes it back
+        allow update: if (owner() || (teacher() && cl().ownerEmail == email()))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['asst'])
+          && request.resource.data.asst is bool && resource.data.status == 'approved';
+        allow delete: if verified() && ((request.auth.uid == uid && resource.data.status != 'rejected') || owner() || (teacher() && cl().ownerEmail == email()));
       }
       // Lab attendance: one lecture of the class with the experiments done in it. The class members see the lecture;
       // each student sees only their own record, made by scanning the changing code on the lab screen.
@@ -542,7 +563,7 @@ service cloud.firestore {
              'univ', 'college', 'dept', 'spec', 'stage', 'section', 'shift', 'sno', 'title', 'lv', 'hrs'])
         && st(request.resource.data, 'univ') && st(request.resource.data, 'college') && st(request.resource.data, 'dept') && st(request.resource.data, 'spec')
         && st(request.resource.data, 'stage') && st(request.resource.data, 'section') && st(request.resource.data, 'shift') && st(request.resource.data, 'sno') && st(request.resource.data, 'title')
-        && (!('lv' in request.resource.data) || (request.resource.data.lv is int && request.resource.data.lv >= 0 && request.resource.data.lv <= 4))
+        && (!('lv' in request.resource.data) || (request.resource.data.lv is int && request.resource.data.lv >= 0 && request.resource.data.lv <= 5))
         && (!('hrs' in request.resource.data) || request.resource.data.hrs is int)
         && request.resource.data.email == email() && roleOk(request.resource.data.role)
         && request.resource.data.name is string && request.resource.data.name.size() <= 80
