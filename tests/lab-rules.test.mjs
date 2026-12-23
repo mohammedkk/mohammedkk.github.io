@@ -98,3 +98,9 @@ test('The class teacher adds a verified student directly, nobody else',async()=>
   await no(setDoc(doc(db('tch'),P('guest')),m('guest'))); await no(setDoc(doc(db('tch'),P('omar')),{...m('omar'),email:mail('ali')}));
   await yes(getDoc(doc(db('tch'),P('omar')))); await yes(setDoc(doc(db('tch'),P('omar')),m('omar')));
 });
+test('The name list of a section: its teacher only',async()=>{
+  const N=C+'/lectures/_roster/gate/names',v={names:['ali hasan omar'],at:now()};
+  await yes(setDoc(doc(db('tch'),N),v)); await yes(getDoc(doc(db('tch'),N)));
+  await no(getDoc(doc(db('ali'),N))); await no(getDoc(doc(db('tch2'),N))); await no(setDoc(doc(db('ali'),N),v));
+  await yes(deleteDoc(doc(db('tch'),N)));
+});

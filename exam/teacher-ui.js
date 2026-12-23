@@ -170,7 +170,7 @@
         box.hidden = false; $("ib-pn").textContent = q.size; window.MHKPhN = q.size; dispatchEvent(new Event("mhk-phn"));
         $("ph-rows").innerHTML = q.empty ? `<p style="opacity:.7">${bi("لا توجد طلبات.", "None.")}</p>` : q.docs.map(d => { const x = d.data();
           return `<div class="row" style="align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap"><span style="flex:1;min-width:180px"><b>${esc(x.name)}</b> <small dir="ltr">${esc(x.email)}</small><br>
-            <span dir="ltr">${esc(x.phone)}</span> · ${bi("الرمز", "code")} <b dir="ltr">${esc(x.code || "")}</b></span>
+            <span dir="ltr">${esc(x.phone)}</span> · ${bi("الرمز", "code")} <b dir="ltr">${esc(x.code || "")}</b>${/^9/.test(x.code || "") ? `<br><small>📞 ${bi("طلب مكالمة: اتصل بالرقم واسأله عن الرمز.", "Asked for a call: ring the number and ask for the code.")}</small>` : ""}</span>
             <button class="btn" type="button" data-ph="ok" data-id="${esc(d.id)}" style="min-height:32px;padding:3px 12px">${bi("توثيق", "Verify")}</button>
             <button class="btn ghost" type="button" data-ph="no" data-id="${esc(d.id)}" style="min-height:32px;padding:3px 12px">${bi("رفض", "Refuse")}</button></div>`; }).join("");
         $("ph-rows").querySelectorAll("[data-ph]").forEach(b => b.onclick = async () => { b.disabled = true;

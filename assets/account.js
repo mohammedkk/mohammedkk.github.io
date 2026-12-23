@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=0981b3a2"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=e9cf5652"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=07516d0c"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
@@ -439,25 +439,29 @@ const normPhone = s => { let d = String(s || "").replace(/[^\d+]/g, "");
   if (/^0?7\d{9}$/.test(d)) d = "+964" + d.replace(/^0/, "");   // Iraqi mobile written locally: 07XX XXX XXXX
   else if (/^964\d{8,12}$/.test(d)) d = "+" + d;
   return /^\+\d{8,15}$/.test(d) ? d : ""; };
-const PH_ERR = {"auth/invalid-phone-number": ["الرقم غير صحيح. اكتبه مثل 07801234567 أو بالصيغة الدولية ‎+9647801234567.", "That number isn't valid. Write it like 07801234567 or +9647801234567."],
-  "auth/operation-not-allowed": ["رسائل SMS متاحة للأرقام العراقية فقط. لرقم من بلد آخر استخدم واتساب.", "SMS works for Iraqi numbers only. For a number from another country, use WhatsApp."],
+const isCall = c => /^9/.test(String(c || ""));   // a code that starts with 9: the person asked for a phone call instead of WhatsApp
+const smsOff = x => /billing-not-enabled|operation-not-allowed|quota/.test((x && x.code) || "");
+const PH_ERR = {"auth/billing-not-enabled": ["خدمة رسائل SMS غير مفعّلة في الموقع حالياً، والخلل ليس من رقمك. وثّق رقمك عبر واتساب أو بمكالمة هاتفية.", "SMS isn't switched on for this site yet; nothing is wrong with your number. Use WhatsApp or a phone call."],
+  "auth/invalid-phone-number": ["الرقم غير صحيح. اكتبه مثل 07801234567 أو بالصيغة الدولية ‎+9647801234567.", "That number isn't valid. Write it like 07801234567 or +9647801234567."],
+  "auth/operation-not-allowed": ["رسائل SMS متاحة للأرقام العراقية فقط. لرقم من بلد آخر استخدم واتساب أو مكالمة هاتفية.", "SMS works for Iraqi numbers only. For a number from another country, use WhatsApp or a phone call."],
   "auth/too-many-requests": ["محاولات كثيرة. انتظر قليلاً أو استخدم واتساب.", "Too many tries. Wait a while or use WhatsApp."],
-  "auth/quota-exceeded": ["وصلنا حدّ رسائل SMS لهذا اليوم. استخدم واتساب.", "Today's SMS limit is reached. Use WhatsApp."],
+  "auth/quota-exceeded": ["وصلنا حدّ رسائل SMS لهذا اليوم. استخدم واتساب أو مكالمة هاتفية.", "Today's SMS limit is reached. Use WhatsApp."],
   "auth/credential-already-in-use": ["هذا الرقم موثَّق لحساب آخر.", "This number is already confirmed on another account."],
   "auth/account-exists-with-different-credential": ["هذا الرقم موثَّق لحساب آخر.", "This number is already confirmed on another account."],
   "auth/invalid-verification-code": ["الرمز غير صحيح. تأكد منه وأعد المحاولة.", "Wrong code. Check it and try again."],
   "auth/code-expired": ["انتهت صلاحية الرمز. اطلب رمزاً جديداً.", "The code expired. Ask for a new one."],
   "auth/requires-recent-login": ["لأمانك، سجّل الخروج ثم ادخل مرة أخرى وأعد المحاولة.", "For your safety, sign out, sign in again and retry."]};
 const phErr = x => { const m = PH_ERR[x && x.code]; return m ? bi(m[0], m[1]) : errMsg(x); };
+const callNote = (p, code) => `<p class="msg ok" style="margin:10px 0 6px">📞 ${bi(`سيتصل بك المطور على الرقم <bdi dir="ltr">${esc(p)}</bdi> ويسألك عن هذا الرمز: <b><bdi dir="ltr" style="font-size:1.3em">${esc(code)}</bdi></b>. احتفظ به ولا تعطه لغيره. يبقى الرمز ظاهراً في «صفحتي».`, `The developer will call <bdi>${esc(p)}</bdi> and ask for this code: <b><bdi style="font-size:1.3em">${esc(code)}</bdi></b>. Keep it to yourself; it stays on “My page”.`)}</p>`;
 // panel: host element, user, {phone: prefilled number, skip: label of the skip button or null, done: called after success or skip}
 function phonePanel(host, u, o = {}) {
   host.hidden = false;
   host.innerHTML = `<div class="phv">
 <h2 style="margin:0 0 4px;font-size:21px">📱 ${bi("توثيق الحساب برقم الهاتف", "Confirm your account with a phone number")} <small style="font-weight:500;color:var(--mute)">${bi("(اختياري)", "(optional)")}</small></h2>
-<p class="sub" style="margin:0 0 10px">${bi("خطوة اختيارية تزيد موثوقية حسابك. البريد الإلكتروني يبقى إلزامياً وهو طريقة الدخول. اختر رسالة SMS أو واتساب.", "An optional step that makes your account more trusted. Email stays required and is how you sign in. Choose SMS or WhatsApp.")}</p>
+<p class="sub" style="margin:0 0 10px">${bi("خطوة اختيارية تزيد موثوقية حسابك. البريد الإلكتروني يبقى إلزامياً وهو طريقة الدخول. اختر رسالة SMS أو واتساب أو مكالمة هاتفية.", "An optional step that makes your account more trusted. Email stays required and is how you sign in. Choose SMS, WhatsApp or a phone call.")}</p>
 <form class="lfm" novalidate onsubmit="return false">
 <label for="ph-n">${bi("رقم الهاتف", "Phone number")}</label><input id="ph-n" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" dir="ltr" placeholder="07XX XXX XXXX">
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px"><button class="tbtn" type="button" id="ph-sms" style="justify-content:center">📩 ${bi("رمز برسالة SMS", "Code by SMS")}</button><button class="tbtn" type="button" id="ph-wa" style="justify-content:center;background:#1f8a4c;border-color:#1f8a4c">🟢 ${bi("عبر واتساب", "Via WhatsApp")}</button></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px"><button class="tbtn" type="button" id="ph-sms" style="justify-content:center">📩 ${bi("رمز برسالة SMS", "Code by SMS")}</button><button class="tbtn" type="button" id="ph-wa" style="justify-content:center;background:#1f8a4c;border-color:#1f8a4c">🟢 ${bi("عبر واتساب", "Via WhatsApp")}</button><button class="tbtn ghost" type="button" id="ph-call" style="justify-content:center;grid-column:1/-1">📞 ${bi("ليس لدي واتساب: توثيق بمكالمة هاتفية", "No WhatsApp: confirm by a phone call")}</button></div>
 <div id="ph-cw" hidden><label for="ph-c">${bi("اكتب الرمز المكوّن من 6 أرقام الذي وصلك", "Type the 6-digit code you received")}</label><input id="ph-c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr"><button class="tbtn" type="button" id="ph-ok" style="justify-content:center">${bi("تأكيد الرمز", "Confirm code")}</button></div>
 </form>
 <div id="ph-wbox" hidden></div>
@@ -479,7 +483,7 @@ ${o.skip ? `<button class="lnk" type="button" id="ph-skip">${o.skip}</button>` :
       conf = await (u.phoneNumber ? new firebase.auth.PhoneAuthProvider().verifyPhoneNumber(p, rv).then(id => ({id})) : u.linkWithPhoneNumber(p, rv));
       q("ph-cw").hidden = false; q("ph-c").focus();
       say(bi(`أرسلنا رمزاً إلى <bdi dir="ltr">${esc(p)}</bdi>. اكتبه في الأسفل.`, `We sent a code to <bdi>${esc(p)}</bdi>. Type it below.`), true);
-    } catch (x) { resetRv(); say(phErr(x) + (/operation-not-allowed|quota|too-many/.test((x && x.code) || "") ? "" : "<br>" + bi("أو جرّب التوثيق عبر واتساب.", "Or try WhatsApp instead."))); }
+    } catch (x) { resetRv(); say(phErr(x) + (smsOff(x) || (x && x.code) === "auth/too-many-requests" ? "" : "<br>" + bi("أو جرّب واتساب أو المكالمة الهاتفية.", "Or try WhatsApp or a phone call."))); if ((x && x.code) === "auth/billing-not-enabled") { b.hidden = true; q("ph-wa").style.gridColumn = "1/-1"; } }
     b.disabled = false;
   };
   q("ph-ok").onclick = async () => {
@@ -493,16 +497,17 @@ ${o.skip ? `<button class="lnk" type="button" id="ph-skip">${o.skip}</button>` :
       done(bi("تم توثيق رقمك ✓", "Your number is confirmed ✓"));
     } catch (x) { say(phErr(x)); b.disabled = false; }
   };
-  q("ph-wa").onclick = async () => {
+  const ask = async call => {
     const p = num(); if (!p) return; if (!db) { say(errMsg({code: "unavailable"})); return; }
-    const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
-    const b = q("ph-wa"); b.disabled = true;
+    const code = String((call ? 900000 : 100000) + (crypto.getRandomValues(new Uint32Array(1))[0] % (call ? 100000 : 800000)));
+    const b = q(call ? "ph-call" : "ph-wa"); b.disabled = true;
     try {
       const was = await phoneRec(u);   // the same number accepted before: never put back to "waiting"
       if (was && was.status === "ok" && was.phone === p) { done(bi("رقمك موثَّق مسبقاً ✓", "Your number is already confirmed ✓")); return; }
       await db.collection("phones").doc(u.uid).set({phone: p, via: "wa", status: "pending", code, name: nameOf(u).slice(0, 60), email: (u.email || "").slice(0, 100), at: TS()});
-      const msg = waMsg(code, u.email, u.uid);
       const w = q("ph-wbox"); w.hidden = false;
+      if (call) { w.innerHTML = callNote(p, code); say(bi("✅ وصل طلبك. لا داعي لإعادته.", "✅ Request received. No need to repeat it."), true); MHKA("phone", "Phone-call verification request"); b.disabled = false; if (o.ok) o.ok("wa"); return; }
+      const msg = waMsg(code, u.email, u.uid);
       w.innerHTML = `<p style="margin:10px 0 6px">${bi(`الخطوة الأخيرة: اضغط الزر، فتنفتح محادثة واتساب <b>مع رقمك نفسه</b> <bdi dir="ltr">${esc(p)}</bdi> (رسالة إلى نفسك)، وأرسل الرمز فيها. إرسال رسالة لنفسك لا يثبت ملكية الرقم. يظل الطلب بانتظار تحقق فعلي من المطور أو التوثيق عبر SMS.`, `Last step: tap the button; a WhatsApp chat <b>with your own number</b> <bdi>${esc(p)}</bdi> opens (a message to yourself). Send the code there. Sending a message to yourself does not prove ownership. Manual verification or SMS is required.`)}</p>
 <a class="tbtn" style="background:#1f8a4c;border-color:#1f8a4c;justify-content:center;width:100%" target="_blank" rel="noopener" href="https://wa.me/${String(p).replace(/\D/g, "")}?text=${encodeURIComponent(msg)}">🟢 ${bi("افتح واتساب (رسالة إلى نفسك) وأرسل الرمز", "Open WhatsApp (message to yourself) and send the code")} <bdi dir="ltr">${code}</bdi></a>`;
       say(bi("✅ حُفظ طلبك. أرسل رسالة الواتساب، ثم ينتظر طلبك موافقة المطور (يدوياً، عادة خلال ساعات). لا داعي لإعادة المحاولة؛ ستظهر علامة ✓ في «صفحتي» حين يُقبل.", "✅ Saved. Send the WhatsApp message; your request then waits for the developer to accept it (by hand, usually within hours). No need to retry; a ✓ shows on “My page” once accepted."), true);
@@ -510,6 +515,7 @@ ${o.skip ? `<button class="lnk" type="button" id="ph-skip">${o.skip}</button>` :
     } catch (x) { say(errMsg(x)); }
     b.disabled = false;
   };
+  q("ph-wa").onclick = () => ask(false); q("ph-call").onclick = () => ask(true);
   const s = q("ph-skip"); if (s) s.onclick = () => o.done && o.done();
 }
 
@@ -791,8 +797,8 @@ function phoneCard(u) {
     if (x && x.status === "ok") ok(x.phone, x.via);
     else if (x && x.status === "pending" && x.via === "wa") {
       const msg = waMsg(x.code, u.email, u.uid);
-      c.innerHTML = H + `<p class="msg ok" style="margin:0 0 8px">⏳ ${bi(`طلبك لتوثيق الرقم <bdi dir="ltr">${esc(x.phone)}</bdi> وصل، وهو <b>بانتظار موافقة المطور</b>، فلا داعي لإعادته. إن لم ترسل الرمز بعد فأرسله إلى نفسك على واتساب بالزر أدناه.`, `Your WhatsApp check for <bdi>${esc(x.phone)}</bdi> is under review. If you haven't sent the code yet, send it to yourself on WhatsApp with the button below.`)}</p>
-<a class="tbtn" style="background:#1f8a4c;border-color:#1f8a4c" target="_blank" rel="noopener" href="https://wa.me/${String(x.phone).replace(/\D/g, "")}?text=${encodeURIComponent(msg)}">🟢 ${bi("أرسل الرمز إلى نفسك على واتساب", "Send the code to yourself on WhatsApp")} <bdi dir="ltr">${esc(x.code)}</bdi></a> <button class="lnk" type="button" id="a-phch">${bi("رقم آخر أو رسالة SMS", "Another number or SMS")}</button>`;
+      c.innerHTML = H + (isCall(x.code) ? callNote(x.phone, x.code) + `<button class="lnk" type="button" id="a-phch">${bi("رقم آخر أو طريقة أخرى", "Another number or way")}</button>` : `<p class="msg ok" style="margin:0 0 8px">⏳ ${bi(`طلبك لتوثيق الرقم <bdi dir="ltr">${esc(x.phone)}</bdi> وصل، وهو <b>بانتظار موافقة المطور</b>، فلا داعي لإعادته. إن لم ترسل الرمز بعد فأرسله إلى نفسك على واتساب بالزر أدناه.`, `Your WhatsApp check for <bdi>${esc(x.phone)}</bdi> is under review. If you haven't sent the code yet, send it to yourself on WhatsApp with the button below.`)}</p>
+<a class="tbtn" style="background:#1f8a4c;border-color:#1f8a4c" target="_blank" rel="noopener" href="https://wa.me/${String(x.phone).replace(/\D/g, "")}?text=${encodeURIComponent(msg)}">🟢 ${bi("أرسل الرمز إلى نفسك على واتساب", "Send the code to yourself on WhatsApp")} <bdi dir="ltr">${esc(x.code)}</bdi></a> <button class="lnk" type="button" id="a-phch">${bi("رقم آخر أو رسالة SMS", "Another number or SMS")}</button>`);
       chip(bi("الهاتف قيد التوثيق ⏳", "Phone check pending ⏳")); $("a-phch").onclick = () => open(x.phone); }
     else open(x ? x.phone : "", x && x.status === "no" ? `<p class="msg err" style="margin:0 0 8px">${bi("لم يُقبل طلب التوثيق السابق. تأكد أن الرسالة تُرسَل من الرقم نفسه ثم أعد المحاولة.", "Your last check wasn't accepted. Make sure the message comes from the same number, then try again.")}</p>` : "");
   }).catch(() => { c.innerHTML = H + `<p class="note" style="margin:0 0 8px">📴 ${bi("تعذّرت قراءة حالة التوثيق الآن. إن كان رقمك موثَّقاً من قبل فتوثيقه محفوظ، ولا داعي لإعادته.", "Your phone status could not be read just now. An earlier confirmation is kept; no need to repeat it.")}</p><button class="tbtn ghost" type="button" id="a-phre">${bi("إعادة المحاولة", "Try again")}</button>`; $("a-phre").onclick = () => phoneCard(u); });
@@ -806,7 +812,7 @@ window.MHKPhone = {async row(el) {
   const state = st === "ok" ? `<span style="color:#1f8a4c">✓ ${bi("موثَّق", "verified")}</span>` : st === "pending" ? `⏳ ${bi("قيد التوثيق", "being checked")}` : st === "no" ? bi("لم يُقبل", "not accepted") : "";
   el.innerHTML = `<div class="row" style="margin-top:14px;align-items:center;flex-wrap:wrap;gap:8px"><b style="flex:1">📱 ${bi("رقم الهاتف", "Phone number")} <small style="font-weight:500;opacity:.75">${bi("(اختياري)", "(optional)")}</small>: ${cur ? `<bdi dir="ltr">${esc(cur)}</bdi> ${state}` : bi("لا يوجد", "none")}</b>
     <button class="btn ghost" type="button" id="pf-phb" style="flex:none">${cur ? bi("تغيير الرقم", "Change number") : bi("إضافة رقم وتوثيقه", "Add and confirm a number")}</button></div>
-    <p class="note" style="margin:4px 0 0">${bi("الرقم الجديد يُوثَّق من جديد برسالة SMS أو عبر واتساب، وتبقى علامة «الهاتف موثَّق» حين يُقبل.", "A new number is confirmed again by SMS or WhatsApp; the “Phone verified” mark shows once accepted.")}</p><div id="pf-php"></div>`;
+    <p class="note" style="margin:4px 0 0">${bi("الرقم الجديد يُوثَّق من جديد برسالة SMS أو واتساب أو مكالمة هاتفية، وتبقى علامة «الهاتف موثَّق» حين يُقبل.", "A new number is confirmed again by SMS, WhatsApp or a phone call; the “Phone verified” mark shows once accepted.")}</p><div id="pf-php"></div>`;
   el.querySelector("#pf-phb").onclick = () => { const h = el.querySelector("#pf-php"); h.style.marginTop = "10px";
     phonePanel(h, u, {phone: "", ok: v => setTimeout(() => { phoneCard(u); if (!v) window.MHKPhone.row(el); }, 1200)}); };
 }};
@@ -887,7 +893,7 @@ async function reqBox(u) {
 // WhatsApp number checks waiting for the owner: accept once the message has come from that same number with the same code
 async function phoneBox() {
   let box = $("ad-ph");
-  if (!box) { const a = $("ad-req"); if (!a) return; a.insertAdjacentHTML("afterend", `<h2>📱 ${bi("طلبات توثيق الرقم عبر واتساب", "WhatsApp number checks")}</h2><div id="ad-ph" class="mebox">…</div>`); box = $("ad-ph"); }
+  if (!box) { const a = $("ad-req"); if (!a) return; a.insertAdjacentHTML("afterend", `<h2>📱 ${bi("طلبات توثيق رقم الهاتف", "Phone number checks")}</h2><div id="ad-ph" class="mebox">…</div>`); box = $("ad-ph"); }
   const fmt = t => t && t.toDate ? new Intl.DateTimeFormat(ar() ? "ar-IQ" : "en-GB", {dateStyle: "medium", timeStyle: "short"}).format(t.toDate()) : "—";
   const draw = async () => { try {
     const s = await db.collection("phones").where("status", "==", "pending").get();
@@ -900,8 +906,8 @@ async function phoneBox() {
           <p class="note" style="margin:0 0 8px">${bi("قارن الرقم أعلاه برقم المرسل في محادثة الواتساب، والرمز بالرمز في الرسالة. إذا تطابقا اضغط «قبول».", "Compare the number above with the WhatsApp sender's number, and the code with the code in the message. If both match, accept.")}</p>
           <button class="tbtn" type="button" data-ph="ok" data-id="${esc(want)}">✓ ${bi("قبول", "Accept")}</button> <button class="tbtn ghost" type="button" data-ph="no" data-id="${esc(want)}">✗ ${bi("رفض", "Reject")}</button></div>`; }
     box.innerHTML = top + (s.empty ? `<p style="margin:0;opacity:.7">${bi("لا توجد طلبات توثيق.", "No number checks waiting.")}</p>`
-      : `<p class="note" style="margin:0 0 8px">${bi("اقبل الطلب فقط إذا وصلتك رسالة واتساب من الرقم نفسه وفيها الرمز نفسه.", "Accept only if a WhatsApp message came from that same number with the same code.")}</p><div style="overflow-x:auto"><table class="tbl"><tr><th>${bi("الاسم", "Name")}</th><th>${bi("البريد", "Email")}</th><th>${bi("الرقم", "Number")}</th><th>${bi("الرمز", "Code")}</th><th>${bi("الوقت", "Time")}</th><th></th></tr>`
-        + s.docs.map(d => { const x = d.data(); return `<tr${d.id === want ? ' style="outline:2px solid #1f8a4c"' : ""}><td>${esc(x.name)}</td><td dir="ltr">${esc(x.email)}</td><td dir="ltr"><a href="https://wa.me/${esc(String(x.phone).replace(/\D/g, ""))}" target="_blank" rel="noopener">${esc(x.phone)}</a></td><td dir="ltr"><b>${esc(x.code)}</b></td><td>${fmt(x.at)}</td><td style="white-space:nowrap"><button class="tbtn" type="button" data-ph="ok" data-id="${d.id}">✓ ${bi("قبول", "Accept")}</button> <button class="tbtn ghost" type="button" data-ph="no" data-id="${d.id}">✗ ${bi("رفض", "Reject")}</button></td></tr>`; }).join("") + `</table></div>`);
+      : `<p class="note" style="margin:0 0 8px">${bi("اقبل الطلب فقط إذا وصلتك رسالة واتساب من الرقم نفسه وفيها الرمز نفسه. الطلب المعلَّم 📞 يحتاج مكالمة: اتصل بالرقم واسأله عن الرمز، واقبله إذا طابق.", "Accept only if a WhatsApp message came from that same number with the same code. A 📞 request needs a call: ring the number, ask for the code, accept if it matches.")}</p><div style="overflow-x:auto"><table class="tbl"><tr><th>${bi("الاسم", "Name")}</th><th>${bi("البريد", "Email")}</th><th>${bi("الرقم", "Number")}</th><th>${bi("الرمز", "Code")}</th><th>${bi("الوقت", "Time")}</th><th></th></tr>`
+        + s.docs.map(d => { const x = d.data(); return `<tr${d.id === want ? ' style="outline:2px solid #1f8a4c"' : ""}><td>${esc(x.name)}</td><td dir="ltr">${esc(x.email)}</td><td dir="ltr"><a href="https://wa.me/${esc(String(x.phone).replace(/\D/g, ""))}" target="_blank" rel="noopener">${esc(x.phone)}</a></td><td dir="ltr"><b>${esc(x.code)}</b>${isCall(x.code) ? " 📞" : ""}</td><td>${fmt(x.at)}</td><td style="white-space:nowrap"><button class="tbtn" type="button" data-ph="ok" data-id="${d.id}">✓ ${bi("قبول", "Accept")}</button> <button class="tbtn ghost" type="button" data-ph="no" data-id="${d.id}">✗ ${bi("رفض", "Reject")}</button></td></tr>`; }).join("") + `</table></div>`);
     if (want) box.scrollIntoView({behavior: "smooth", block: "start"});
   } catch (x) { box.innerHTML = errMsg(x) + `<br><small>${bi("إن ظهر خطأ صلاحية فانشر قواعد firestore.rules الجديدة في Firebase.", "A permission error means the new firestore.rules still need publishing in Firebase.")}</small>`; } };
   box.onclick = async e => { const b = e.target.closest("[data-ph]"); if (!b) return; b.disabled = true;
