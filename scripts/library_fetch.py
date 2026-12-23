@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]; OUT = ROOT / "library" / "books"
 M = "https://www2.mvcc.edu/users/faculty/jfiore/"; IB = "https://www.ibiblio.org/kuphaldt/"
 HOSTS = {"www2.mvcc.edu", "www.jimfiore.org", "www.ibiblio.org", "openstax.org", "assets.openstax.org", "vtechworks.lib.vt.edu", "ocw.mit.edu",
-         "hefferon.net", "joshua.smcvt.edu", "pressbooks.library.torontomu.ca"}
+         "jheffero.w3.uvm.edu", "pressbooks.library.torontomu.ca"}
 # Not here: Steer (NC State) and Bergmann (Rowan), whose sites refuse automatic downloads.
 BOOKS = {   # file name: address, or (page to look in, pattern of the PDF link), or ("openstax", slug)
     "fiore-dc-circuits": M + "books/DCElectricalCircuitAnalysis.pdf", "fiore-ac-circuits": M + "books/ACElectricalCircuitAnalysis.pdf",
@@ -25,7 +25,7 @@ BOOKS = {   # file name: address, or (page to look in, pattern of the PDF link),
     "ellingson-em-1": "https://vtechworks.lib.vt.edu/server/api/core/bitstreams/d275ff31-6bf9-48a8-8145-14cd9197f853/content",
     "ellingson-em-2": "https://vtechworks.lib.vt.edu/server/api/core/bitstreams/0a2690e9-be2c-4b50-802d-c74d6e77560f/content",
     "kirtley-power-systems": "https://ocw.mit.edu/courses/6-061-introduction-to-electric-power-systems-spring-2011/6_061_s11_textbook.pdf",
-    "hefferon-linear-algebra": ("https://hefferon.net/linearalgebra/", r'href="([^"]*book\.pdf)"'),
+    "hefferon-linear-algebra": "https://jheffero.w3.uvm.edu/linearalgebra/book.pdf",
     "zywno-control": "https://pressbooks.library.torontomu.ca/controlsystems/open/download?type=pdf",
 }
 
@@ -61,7 +61,7 @@ for name, v in BOOKS.items():
             subprocess.run(["gs", "-q", "-dNOPAUSE", "-dBATCH", "-dSAFER", "-sDEVICE=pdfwrite", "-dCompatibilityLevel=1.6", "-dPDFSETTINGS=/ebook", "-dColorImageResolution=110", "-dGrayImageResolution=110", f"-sOutputFile={t}", str(f)], check=True, timeout=1500)
             if t.stat().st_size < size: t.replace(f)
             else: t.unlink()
-        if f.stat().st_size > 60_000_000: raise ValueError(f"still {f.stat().st_size} bytes after shrinking")
+        if f.stat().st_size > 95_000_000: raise ValueError(f"still {f.stat().st_size} bytes after shrinking")
         info = subprocess.run(["pdfinfo", str(f)], capture_output=True, text=True).stdout
         pages = int(re.search(r"Pages:\s+(\d+)", info).group(1))
         head = subprocess.run(["pdftotext", "-l", "14", str(f), "-"], capture_output=True, text=True).stdout
