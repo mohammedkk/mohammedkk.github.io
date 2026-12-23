@@ -77,7 +77,7 @@ def bundle(f, title, by, src, lic, parts, note):
             if not keep or len(keep) < 0.5 * len(r.pages): print("   left out:", name); continue
             at = len(w.pages)
             for pg in keep: w.add_page(pg)
-            w.add_outline_item(name[:110], at); used.append(name)
+            w.add_outline_item(title=name[:110], page_number=at); used.append(name)
         except Exception as e: print("   unreadable:", name, repr(e)[:90])
     if not used: raise ValueError("nothing usable")
     c = canvas.Canvas(b, pagesize=(595, 842)); y = 720

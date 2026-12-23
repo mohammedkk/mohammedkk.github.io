@@ -61,5 +61,4 @@ WEB = {"hkust-differential-equations": HK + "differential-equations.pdf", "hkust
        "hkust-applied-linear-algebra": HK + "applied-linear-algebra-and-differential-equations.pdf",
        "adams-signals-systems": "https://www.ece.uvic.ca/~frodo/sigsysbook/downloads/signals_and_systems-6.0.pdf",
        "py4e": "https://do1.dr-chuck.com/pythonlearn/EN_us/pythonlearn.pdf", "py4e-ar": "https://www.py4e.com/translations/AR/ar/book_ar_2023_01_01.pdf",
-       "chew-em-theory": "https://engineering.purdue.edu/wcchew/ece604f20/EMFTAll.pdf",
        "trench-differential-equations": "https://digitalcommons.trinity.edu/cgi/viewcontent.cgi?article=1008&context=mono"}
