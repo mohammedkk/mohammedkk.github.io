@@ -5,21 +5,26 @@ on:
   workflow_dispatch:
     inputs:
       names:
-        description: File names from scripts/library_fetch.py, separated by spaces (empty = all that are missing)
+        description: File names from scripts/library_fetch.py, separated by spaces (empty = all that are missing); "probe" lists what publishers offer
         default: ""
 permissions:
   contents: write
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
+    env:
+      NAMES: ${{ inputs.names }}
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ghostscript poppler-utils
-      - run: python3 scripts/library_fetch.py $NAMES
-        env:
-          NAMES: ${{ inputs.names }}
+      - if: ${{ inputs.names == 'probe' }}
+        run: python3 scripts/library_probe.py
+      - if: ${{ inputs.names != 'probe' }}
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ghostscript poppler-utils qpdf
+      - if: ${{ inputs.names != 'probe' }}
+        run: python3 scripts/library_fetch.py $NAMES
       - name: Save to the import branch
+        if: ${{ inputs.names != 'probe' }}
         run: |
           git config user.name "library-books"
           git config user.email "actions@users.noreply.github.com"
