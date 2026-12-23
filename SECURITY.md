@@ -15,3 +15,11 @@
 - Exam integrity: teacher reconstructs the deterministic paper from the approved bank and session configuration, rejects mismatched question lists for automatic grading, and validates hybrid transport against the authenticated submission document UID. Previously finalized legacy exam marks are preserved, and untrusted QR account claims require roster/profile identity confirmation before manual sending. Pure offline QR cannot independently authenticate a person or prevent manipulation of a client-controlled seed; use supervised online exams for high-stakes assessments. Raster images are allowlisted before rendering and writing, and submitted answers/attempt metadata are schema-checked. No historical marks were changed by the release.
 
 - Simulator-integrated exams are included in canonical paper reconstruction and require teacher review before release; readings are still client-produced and must not be treated as independently authenticated.
+
+
+## Security hardening — December 2026
+- Teacher grants require a manual owner decision; a university mailbox does not prove employment. Review all previously auto-approved teacher accounts before granting new banks or privileges.
+- Ordinary verified profile directory queries have a limit of 8. This only limits unbounded reads; direct lookups and paginated enumeration remain possible. Migrate to minimal public directory documents and private profiles before claiming full isolation.
+- Browser alerts no longer send personal data to Apps Script. Publish both canonical Firestore rules, then refresh clients for atomic per-UID/per-kind rate limiting. The old public Apps Script deployment must be retired separately in its owner's Google account; the repository replacement alone cannot disable an existing deployed URL.
+- Gemini is an adult owner pilot, with explicit consent and basic personal-data filtering. Client-side controls and local quotas are not security boundaries; before student rollout require age-appropriate provider terms, server-side authorization, provider-side quotas, and no reuse of educational personal data. Local title templates remain available.
+- The existing passkey deployment and managed backups remain deferred until the owner approves a trusted backend/billing. Do not store credentials or biometric data in a browser or repository.

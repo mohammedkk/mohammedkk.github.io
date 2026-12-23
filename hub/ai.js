@@ -8,7 +8,12 @@
     storageBucket: "ee-hub-59690.firebasestorage.app", messagingSenderId: "363977167979", appId: "1:363977167979:web:00cfb423c93b0efcdd8d2e"};
   const SITE_KEY = "6Lfey04uAAAAACU0aT-YsXnNDorLRRINlH2iUuBY";
   const MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"];   // the first that answers is kept
-  const DAY_CAP = 40, MAX_Q = 1200;
+  const DAY_CAP = 15, MAX_Q = 1200;
+  // Adult owner pilot only. Client-side guard; provider-side authorization is still required before rollout.
+  const OWNER = 'mhmdhmazahkut@gmail.com';
+  const privatePattern = /[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\+?\d[\s().-]*){8,}|(?:[٠-٩][\s().-]*){8,}|(?:password|passcode|api[_ -]?key|otp|كلمة المرور|رمز التحقق|رقم الطالب|رقم الهوية|جواز السفر)\s*[:=]/i;
+  const safeInput = value => !privatePattern.test(String(value || ''));
+  const isPilot = u => !!u && u.emailVerified === true && !u.isAnonymous && String(u.email || '').toLowerCase() === OWNER;
   let boot = null, modelIx = 0;
 
   function guide() {
@@ -24,7 +29,7 @@
       "الأسئلة الهندسية والعلمية: أجب بدقة، مع المعادلات والوحدات والقيم النموذجية، وأضف تنبيه سلامة قصيراً فقط حين يكون السؤال عن جهد الشبكة أو أجهزة خطرة فعلاً. إن لم تكن متأكداً فقل ذلك.",
       "اكتب المعادلات نصاً عادياً بالرموز (مثل τ = R × C = 10 kΩ × 100 µF = 1 s)، ولا تستخدم LaTeX أو علامات $ أبداً.",
       "لا تطلب كلمات المرور أو رموز التحقق أو أرقام الحسابات، ولا تدّعِ أنك نفّذت شيئاً في حساب المستخدم؛ أنت تشرح فقط. لا تحلّ امتحاناً جارياً نيابة عن الطالب: اشرح المفهوم وطريقة الحل.",
-      mode === "support" ? "السياق: صفحة الدعم التقني؛ ركّز على حل مشكلة المستخدم داخل البوابة." : "السياق: المساعد الهندسي المعرفي؛ الأسئلة غالباً هندسية، وقد تكون عن البوابة.",
+      mode === "titles" ? "السياق: اقتراح مسودات عناوين هندسية أكاديمية. اكتب عناوين بالعربية والإنجليزية مع الهدف والمنهج ومؤشر التحقق والمتطلبات. لا تدّع الجِدّة أو تذكر مراجع غير متحققة." : mode === "support" ? "السياق: صفحة الدعم التقني؛ ركّز على حل مشكلة المستخدم داخل البوابة." : "السياق: المساعد الهندسي المعرفي؛ الأسئلة غالباً هندسية، وقد تكون عن البوابة.",
       "دليل البوابة:\n" + guide()
     ].join("\n\n");
   }
@@ -49,8 +54,12 @@
     if (root.navigator && navigator.onLine === false) throw new Error("offline");
     const {auth, ai, G} = await ready();
     const u = auth.currentUser; if (!u) throw new Error("signin");
+    if (!isPilot(u)) throw new Error("pilot");
+    const previous = (history || []).slice(-6).filter(h => h && h.text);
+    if (!safeInput(question) || previous.some(h => !safeInput(h.text))) throw new Error("private");
+    if (!root.confirm || !root.confirm("تجربة للمالك البالغ فقط: سيُرسل سؤالك وسياق المحادثة إلى Google Gemini؛ قد تُستخدم المدخلات المجانية لتحسين الخدمة. لا ترسل أي بيانات شخصية أو سرية. هل توافق على الإرسال؟")) throw new Error("consent");
     const [k, n] = used(u.uid); if (n >= DAY_CAP) throw new Error("limit");
-    const contents = (history || []).slice(-10).filter(h => h && h.text).map(h => ({role: h.role === "model" ? "model" : "user", parts: [{text: String(h.text).slice(0, 4000)}]}));
+    const contents = previous.map(h => ({role: h.role === "model" ? "model" : "user", parts: [{text: String(h.text).slice(0, 1200)}]}));
     for (let tries = 0; tries < MODELS.length; tries++) {
       const model = G.getGenerativeModel(ai, {model: MODELS[modelIx], systemInstruction: system(mode), generationConfig: {temperature: 0.3, maxOutputTokens: 1400}});
       try {
@@ -78,7 +87,7 @@
     .replace(new RegExp("\\\\(" + Object.keys(TEX).sort((a, b) => b.length - a.length).join("|") + ")", "g"), (m, w) => TEX[w]).replace(/\\(?:text|mathrm|mathbf|operatorname)\{([^}]*)\}/g, "$1").replace(/\\([A-Za-z]+)/g, "$1").replace(/\\[,;! ]/g, " ").replace(/\^\{([^}]*)\}/g, "^$1").replace(/_\{([^}]*)\}/g, "_$1").replace(/[{}]/g, "");
   function md(t) { t = untex(t);
     const inline = s => esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>")
-      .replace(/\((\/[\w\-./#?=&%]*)\)/g, '(<a href="$1">$1</a>)');
+      .replace(/\((\/(?!\/)[\w\-./#?=&%]*)\)/g, '(<a href="$1">$1</a>)');
     const out = []; let list = null;
     String(t || "").split(/\n/).forEach(line => {
       const m = /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/.exec(line), h = /^\s*#{1,4}\s+(.*)$/.exec(line);
@@ -90,13 +99,16 @@
     return out.join("");
   }
   const why = code => ({
+    pilot: "التوليد المباشر تجربة للمالك البالغ فقط حالياً؛ استخدم المولد المحلي أو التصدير دون بيانات شخصية.",
+    private: "أزل البريد وأرقام الهواتف والمعرّفات والمعلومات السرية قبل الإرسال، أو ابدأ محادثة جديدة.",
+    consent: "لم يتم إرسال أي سؤال؛ لم تُمنح الموافقة.",
     signin: 'المساعد الذكي متاح للمستخدمين المسجّلين. <a href="/account.html">سجّل الدخول</a> ثم ارجع إلى هذه الصفحة.',
     limit: "وصلت إلى حدّ الأسئلة اليومي (" + DAY_CAP + " سؤالاً). يعود المساعد غداً، وتبقى الإجابات المحلية متاحة.",
     offline: "لا يوجد اتصال بالإنترنت؛ المساعد الذكي يحتاج الاتصال.",
     busy: "المساعد الذكي مشغول الآن (انتهت الحصة المجانية المؤقتة). جرّب بعد دقائق، وتبقى الإجابات المحلية متاحة.",
     empty: "اكتب سؤالك أولاً."
   }[code] || "تعذّر الحصول على إجابة الآن. جرّب مرة أخرى بعد قليل.");
-  const notice = "المساعد الذكي يعمل بنموذج Gemini من Google: يُرسل سؤالك إلى Google لتوليد الإجابة. لا تكتب كلمات مرور أو رموز تحقق أو بيانات شخصية. قد يخطئ، فتحقق من المهم.";
+  const notice = "Gemini متاح في تجربة مقيّدة للمالك البالغ فقط. الإرسال إلى Google بعد موافقة صريحة، وقد تُستخدم بيانات الخدمة المجانية لتحسينها. لا ترسل معلومات شخصية أو سرية. النتائج غير مضمونة.";
 
-  root.HubAI = {ask, md, why, notice, DAY_CAP, ready};
+  root.HubAI = {ask, md, why, notice, DAY_CAP, safeInput, isPilot};
 })(typeof window !== "undefined" ? window : globalThis);

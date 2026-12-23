@@ -275,8 +275,83 @@ service cloud.firestore {
 
     // Owner alerts (assets/alerts.js): any signed-in visitor's page files one about itself; only the owner reads,
     // marks as read or deletes them. Banned accounts can still file one (that is one of the alerts).
+    function alertKind(k) { return k in ['req','treq','capture','devtools','deny','intrude','banned','phone','auto','exam','test']; }
+    function alertLedger(uid, kind) { return /databases/$(database)/documents/alertQuota/$(uid)/kinds/$(kind); }
+    match /alertQuota/{uid}/kinds/{kind} {
+      function newAlert() { return /databases/$(database)/documents/alerts/$(request.resource.data.alertId); }
+      function validQuota() {
+        return signedIn() && request.auth.uid == uid && alertKind(kind)
+          && request.resource.data.keys().hasOnly(['at','alertId'])
+          && request.resource.data.at == request.time
+          && request.resource.data.alertId is string && request.resource.data.alertId.matches('^[A-Za-z0-9]{20}
+        && request.resource.data.keys().hasOnly(['kind', 'detail', 'page', 'name', 'email', 'uid', 'ua', 'seen', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && (request.auth.token.email == null || request.resource.data.email == request.auth.token.email.lower())
+        && request.resource.data.kind is string && request.resource.data.kind.size() <= 12
+        && request.resource.data.detail is string && request.resource.data.detail.size() <= 300
+        && request.resource.data.page is string && request.resource.data.page.size() <= 120
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.ua is string && request.resource.data.ua.size() <= 160
+        && request.resource.data.seen == false && request.resource.data.at == request.time;
+      allow read, delete: if admin();
+      allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen']);
+    }
+
+    // Which simulators are paid (read by every page); only the owner edits it.
+    match /config/{id} {
+      allow read: if id != 'alerts' || admin();
+      allow write: if admin();
+    }
+    // Simulator subscriptions by email: the subscriber reads their own. The owner grants or ends them; a user can extend
+    // their own only together with an unused activation code, by at most that code's months.
+    match /subs/{em} {
+      function myEm() { return request.auth.token.email != null && request.auth.token.email.lower() == em; }
+      function voucher() { return /databases/$(database)/documents/vouchers/$(request.resource.data.code); }
+      allow read: if admin() || (verified() && myEm());
+      allow create, update: if admin() || (verified() && myEm()
+        && request.resource.data.keys().hasOnly(['until', 'code', 'by', 'at'])
+        && request.resource.data.code is string && request.resource.data.code.size() >= 10
+        && exists(voucher()) && get(voucher()).data.usedBy == null
+        && getAfter(voucher()).data.usedBy == em && getAfter(voucher()).data.usedAt == request.time
+        && request.resource.data.by == 'code' && request.resource.data.at == request.time
+        && request.resource.data.until is timestamp && request.resource.data.until > request.time
+        && request.resource.data.until <= ((resource == null || resource.data.until < request.time) ? request.time : resource.data.until)
+             + duration.value(31 * get(voucher()).data.months, 'd'));
+      allow delete: if admin();
+    }
+    // Activation codes the owner hands out after a payment: fetched only by their exact code, used once.
+    match /vouchers/{code} {
+      allow get: if admin() || (verified() && (resource == null || resource.data.get('usedBy', null) == null || resource.data.usedBy == request.auth.token.email.lower()));
+      allow list, create, delete: if admin();
+      allow update: if admin() || (verified() && resource.data.usedBy == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy', 'usedAt'])
+        && request.resource.data.usedBy == request.auth.token.email.lower() && request.resource.data.usedAt == request.time
+        && getAfter(/databases/$(database)/documents/subs/$(request.auth.token.email.lower())).data.code == code
+        && getAfter(/databases/$(database)/documents/subs/$(request.auth.token.email.lower())).data.at == request.time);
+    }
+
+    // Accounts the owner has banned: they can no longer write anything.
+    match /blocked/{em} {
+      allow read: if admin() || (signedIn() && request.auth.token.email != null && request.auth.token.email.lower() == em);
+      allow write: if admin();
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}
+)
+          && !exists(newAlert()) && getAfter(newAlert()).data.uid == uid
+          && getAfter(newAlert()).data.kind == kind && getAfter(newAlert()).data.at == request.time;
+      }
+      allow create: if validQuota();
+      allow update: if validQuota() && request.time >= resource.data.at + duration.value(60, 's');
+      allow read, delete: if false;
+    }
     match /alerts/{id} {
       allow create: if signedIn()
+        && alertKind(request.resource.data.kind)
+        && getAfter(alertLedger(request.auth.uid, request.resource.data.kind)).data.at == request.time
+        && getAfter(alertLedger(request.auth.uid, request.resource.data.kind)).data.alertId == id
         && request.resource.data.keys().hasOnly(['kind', 'detail', 'page', 'name', 'email', 'uid', 'ua', 'seen', 'at'])
         && request.resource.data.uid == request.auth.uid
         && (request.auth.token.email == null || request.resource.data.email == request.auth.token.email.lower())

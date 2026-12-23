@@ -305,6 +305,7 @@
   // asking to join a section: its code typed, its QR scanned here, or the QR opened with the phone's camera (/account.html?class=CODE)
   function classJoin(u, nameOf, inp, btn, m, ver) {   // ver: verified already, the name comes from the profile
     const say = (h, ok) => { m.hidden = false; m.className = "msg " + (ok ? "ok" : "err"); m.innerHTML = h; };
+    let sure = "";
     const go = async () => {
       const code = inp.value.trim().toUpperCase(), name = String(nameOf() || "").trim().replace(/\s+/g, " ").slice(0, 80);
       if (code.length < 4) return say(bi("اكتب رمز الانضمام أو امسح باركود الشعبة.", "Type the join code or scan the section's QR."));
@@ -315,6 +316,11 @@
         const x = q.docs[0].data(), ref = q.docs[0].ref.collection("members").doc(u.uid), old = await ref.get(), nm = esc([x.subjectName, x.name].filter(Boolean).join(" · "));
         if (old.exists && old.data().status === "approved") return say(bi(`أنت مسجَّل في ${nm}.`, `You are already in ${nm}.`), true);
         if (old.exists && old.data().status === "pending") return say(bi(`طلبك إلى ${nm} بانتظار موافقة الأستاذ.`, `Your request to ${nm} is waiting for the teacher.`), true);
+        // the section should be the student's own (year, section, study) and one request per course: warn, and send on a second press
+        const warn = window.MHKJoin ? await window.MHKJoin.check(db, u.uid, x, q.docs[0].id).catch(() => []) : [];
+        if (warn.length && sure !== code) { sure = code;
+          return say(`⚠️ ${bi("تأكد من شعبتك قبل الإرسال:", "Check your section before sending:")}<br>${warn.map(w => "• " + bi(esc(w[0]), esc(w[1]))).join("<br>")}<br>${bi("لا ترسل طلباً لشعبة غير شعبتك؛ الأستاذ يرى كل طلباتك. إن كانت هذه شعبتك فعلاً فاضغط «طلب الانضمام» مرة أخرى.", "Do not ask a section that is not yours; the teacher sees every request. If this really is your section, press Join again.")}`); }
+        sure = "";
         if (old.exists) await ref.delete();   // refused before: a new request takes its place
         await ref.set({uid: u.uid, email: low(u.email), name, status: "pending", at: firebase.firestore.FieldValue.serverTimestamp()});
         inp.value = ""; say(bi(`✅ أُرسل طلب الانضمام إلى ${nm}. يظهر المقرر في قائمتك، وتدخل الشعبة حين يُقبل الطلب.`, `✅ Request sent to ${nm}. You are in once it is accepted.`), true);

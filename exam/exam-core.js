@@ -350,5 +350,6 @@ X.roleCard = async (db, em, r) => { em = String(em || "").trim().toLowerCase(); 
 // the academic year a date falls in; it starts on 1 September (Dec 2026 and Mar 2027 are both "2026-2027")
 X.acadYear = (d = new Date()) => { d = d && d.toDate ? d.toDate() : new Date(d); const y = d.getFullYear(), s = d.getMonth() >= 8 ? y : y - 1; return `${s}-${s + 1}`; };
 window.EXAM = X;
+
 })();
 

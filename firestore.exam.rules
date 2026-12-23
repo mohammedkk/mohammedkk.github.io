@@ -44,16 +44,7 @@ service cloud.firestore {
     match /teachers/{em} {
       allow read: if owner() || (verified() && email() == em);
       allow write: if owner();
-      // automatic: a complete request from a university email, no question banks, in one write with the request
-      allow create: if verified() && email() == em && unverifiedYet() && autoOn('tch')
-        && em.matches('^[^@]+@([a-z0-9-]+[.])+(edu|ac)([.][a-z][a-z])?$') && !em.matches('^[^@]+@(st|std|stu|stud|student|students)[.].*$')
-        && request.resource.data.keys().hasOnly(['name', 'title', 'inst', 'college', 'dept', 'gen', 'spec', 'subjects', 'examSubj', 'stage', 'phone', 'note', 'banks', 'by', 'via', 'at'])
-        && filled(request.resource.data, ['name', 'title', 'inst', 'college', 'dept', 'spec', 'examSubj'])
-        && fullName(request.resource.data.name) && txt(request.resource.data.inst) && txt(request.resource.data.college) && txt(request.resource.data.dept)
-        && txt(request.resource.data.spec) && txt(request.resource.data.examSubj)
-        && request.resource.data.title in ['مهندس', 'مدرس مساعد', 'مدرس', 'أستاذ مساعد', 'أستاذ']
-        && request.resource.data.banks == [] && request.resource.data.by == 'auto' && request.resource.data.via == 'auto' && request.resource.data.at == request.time
-        && getAfter(/databases/$(database)/documents/teacherRequests/$(em)).data.status == 'auto';
+      // University email proves mailbox access, not employment. Only the owner grants teacher privileges.
     }
     // Automatic verification, switched on by the developer for students (stu) or teachers (tch), until a given time.
     match /settings/verify {
@@ -69,11 +60,7 @@ service cloud.firestore {
     match /teacherDir/{em} {
       allow read: if verified();
       allow write: if owner();
-      allow create: if verified() && email() == em && getAfter(/databases/$(database)/documents/teachers/$(em)).data.via == 'auto'
-        && request.resource.data.keys().hasOnly(['name', 'title', 'inst', 'college', 'dept', 'spec', 'examSubj'])
-        && request.resource.data.name == getAfter(/databases/$(database)/documents/teachers/$(em)).data.name
-        && request.resource.data.title == getAfter(/databases/$(database)/documents/teachers/$(em)).data.title
-        && txt(request.resource.data.inst) && txt(request.resource.data.college) && txt(request.resource.data.dept) && txt(request.resource.data.spec) && txt(request.resource.data.examSubj);
+
     }
     // already verified as a student or teacher: no further request from the person themself
     function unverifiedYet() { return !exists(/databases/$(database)/documents/approved/$(email())) && !exists(/databases/$(database)/documents/teachers/$(email())); }
@@ -82,8 +69,6 @@ service cloud.firestore {
       allow read: if owner() || (verified() && email() == em);
       allow create, update: if (verified() && email() == em && unverifiedYet() && request.resource.data.status == 'pending'
           && request.resource.data.email == em && request.resource.data.size() <= 20)
-        || (verified() && email() == em && unverifiedYet() && request.resource.data.status == 'auto' && request.resource.data.email == em
-          && request.resource.data.size() <= 20 && getAfter(/databases/$(database)/documents/teachers/$(em)).data.via == 'auto')
         || owner();
       allow delete: if owner();
     }
@@ -552,7 +537,9 @@ service cloud.firestore {
             && getAfter(/databases/$(database)/documents/profilePrivate/$(uid)).data.sno == resource.data.sno));
     }
     match /profiles/{uid} {
-      allow read: if verified();
+      // Ordinary directory searches are limited; direct lookups remain compatible with chat and QR invitations.
+      allow get: if verified();
+      allow list: if staff() || (verified() && request.query.limit != null && request.query.limit <= 8);
       allow create, update: if verified() && request.auth.uid == uid
         && numberPreserved(uid)
         && request.resource.data.keys().hasOnly(['email', 'name', 'handle', 'bio', 'photo', 'role', 'joined', 'lastSeen',

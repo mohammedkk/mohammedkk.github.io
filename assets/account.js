@@ -3,9 +3,9 @@
    Data lives in Cloud Firestore (project ee-hub-59690); see firestore.rules. */
 (() => {
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
-(() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=0981b3a2"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=214f4529"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=c0bd1f5c"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=75b80be9"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
@@ -318,6 +318,16 @@ if (SIM) { if (document.body) lockSim("wait"); else document.addEventListener("D
 
 if (!window.firebase) { if (SIM) { const f = () => { lockSim("nofb"); }; if (document.body) f(); else document.addEventListener("DOMContentLoaded", f); } return; }
 try { firebase.app(); } catch (e) { firebase.initializeApp(CFG); }
+  // App Check monitoring: enable the registered site app without enforcing Firestore/Auth yet.
+  // Keep ordinary login working if the network or reCAPTCHA is unavailable.
+  (() => {
+    if (window.MHKAppCheckLoading) return; window.MHKAppCheckLoading = true;
+    const init = () => { try { firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider("6Lfey04uAAAAACU0aT-YsXnNDorLRRINlH2iUuBY"), true); } catch (_) {} };
+    if (firebase.appCheck) return init();
+    const match = [...document.scripts].map(s => s.src.match(/^https:\/\/www\.gstatic\.com\/firebasejs\/([\d.]+)\/firebase-app-compat\.js$/)).find(Boolean);
+    if (!match) return;
+    const script = document.createElement("script"); script.src = "https://www.gstatic.com/firebasejs/" + match[1] + "/firebase-app-check-compat.js"; script.onload = init; script.async = true; document.head.appendChild(script);
+  })();
 const auth = firebase.auth(); auth.useDeviceLanguage();
 const db = firebase.firestore ? firebase.firestore() : null;
 // Sensitive Firestore snapshots use memory only. Never enable persistent IndexedDB on shared lab computers.
@@ -922,7 +932,13 @@ function adminPage() {
   auth.onAuthStateChanged(async u => {
     $("ad-no").hidden = isAdmin(u); $("ad-yes").hidden = !isAdmin(u);
     if (!u) { $("ad-no").innerHTML = bi("سجّل دخولك بحساب المطور.", "Sign in with the developer account.") + ` <a class="tbtn" href="${loginHref()}">${bi("دخول", "Sign in")}</a>`; return; }
-    if (!isAdmin(u)) { $("ad-no").innerHTML = bi("هذه الصفحة لمطور الموقع فقط.", "This page is for the site developer only."); if (u) MHKA("intrude", "/admin.html"); return; }
+    if (!isAdmin(u)) {
+      // say plainly who the visitor is and that this panel is not theirs; the attempt is logged for the developer
+      const R = {stu: ["طالب موثّق", "a verified student"], tch: ["أستاذ موثّق", "a verified teacher"], pst: ["طالب (طلب التوثيق قيد المراجعة)", "a student (verification pending)"], ptc: ["أستاذ (طلب التوثيق قيد المراجعة)", "a teacher (verification pending)"], sub: ["مستخدم غير موثّق", "an unverified user"], ban: ["حساب محظور", "a blocked account"]};
+      const r = u ? await roleOf(u).catch(() => "sub") : "", w = R[r] || R.sub;
+      $("ad-no").innerHTML = u ? `🚫 ${bi(`هذه اللوحة غير مخصّصة لك. أنت حالياً بصفة «${w[0]}»، ولا تملك الصلاحيات اللازمة للوصول إلى لوحة المطوّر؛ فهي لمطوّر الموقع وحده. سُجّلت هذه المحاولة.`, `This panel is not for you. You are currently ${w[1]} and do not have the permissions needed to reach the developer panel; it is for the site developer alone. This attempt has been logged.`)}<br><a class="btn" href="/account.html" style="margin-top:10px">${bi("صفحتي", "My page")}</a>`
+        : bi("هذه اللوحة لمطوّر الموقع وحده. سجّل الدخول إن كنت المطوّر.", "This panel is for the site developer alone. Sign in if you are the developer.");
+      if (u) MHKA("intrude", "/admin.html"); return; }
     reqBox(u); phoneBox();
     const PH = {}; try { (await db.collection("phones").get()).forEach(d => PH[d.id] = d.data()); } catch (e) {}
     const phCell = id => { const x = PH[id]; return !x ? "—" : x.status === "ok" ? `✓ <bdi dir="ltr">${esc(x.phone)}</bdi>` : x.status === "pending" ? `⏳ <bdi dir="ltr">${esc(x.phone)}</bdi>` : "—"; };
