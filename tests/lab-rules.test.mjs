@@ -2,7 +2,7 @@
 import {readFileSync} from 'node:fs';
 import {test,before,beforeEach,after} from 'node:test';
 import {initializeTestEnvironment,assertSucceeds as yes,assertFails as no} from '@firebase/rules-unit-testing';
-import {doc,getDoc,setDoc,updateDoc,deleteDoc,writeBatch,serverTimestamp as now,Timestamp,collection,query,where,getDocs} from 'firebase/firestore';
+import {doc,getDoc,setDoc,updateDoc,deleteDoc,writeBatch,serverTimestamp as now,Timestamp,collection,query,where,getDocs,arrayUnion} from 'firebase/firestore';
 let env; const mail=u=>u+'@example.test';
 const db=u=>env.authenticatedContext(u,{email:mail(u),email_verified:true,firebase:{sign_in_provider:'password'}}).firestore();
 const C='classes/c1',L=C+'/lectures/l1',R=C+'/rounds/r1';
@@ -120,4 +120,25 @@ test('Joining a section: the profile must match; a verified match is in at once'
   // a section open to everyone (no letter) is never automatic
   await env.withSecurityRulesDisabled(x=>setDoc(doc(x.firestore(),S),{name:'S',ownerEmail:mail('tch'),code:'Y',stage:'1',section:'',shift:''}));
   await no(setDoc(doc(db('ali'),P('ali')),m('ali',IN)));await yes(setDoc(doc(db('ali'),P('ali')),m('ali',ASK)));
+});
+const E='exams/e1',A=E+'/att/ali';
+const exam=async(x={})=>env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
+  await setDoc(doc(d,E),{ownerEmail:mail('tch'),owner:'tch',status:'open',dur:10,bank:'b',classId:'c1',groupId:'',lk:2,...x}); await setDoc(doc(d,E+'/key/k'),{k:'secret'});
+  await setDoc(doc(d,A),{uid:'ali',name:'a b c',stage:'1',ans:{},exits:0,done:false})});
+test('Phone security: the paper opens only after the teacher approves the phone',async()=>{
+  await exam(); const me=db('ali');
+  await yes(updateDoc(doc(me,A),{ph:'ios:abc123'})); await no(updateDoc(doc(me,A),{ph:'<b>'})); await no(updateDoc(doc(me,A),{lk:'abc123'})); await no(updateDoc(doc(me,A),{ph:'ios:abc123x',lk:'x'})); await no(updateDoc(doc(db('sara'),A),{ph:'ios:abc123y'}));
+  await setDocs(E,{status:'running',startAt:Timestamp.now()});
+  await no(getDoc(doc(me,E+'/key/k'))); await no(updateDoc(doc(me,A),{lk:'abc123'})); await no(updateDoc(doc(db('tch2'),A),{lk:'abc123'}));
+  await yes(updateDoc(doc(db('tch'),A),{lk:'abc123'})); await yes(getDoc(doc(me,E+'/key/k')));
+});
+test('Phone security: guidance only, or none, leaves the exam as it was',async()=>{
+  await exam({lk:1,status:'running',startAt:Timestamp.now()}); await yes(getDoc(doc(db('ali'),E+'/key/k')));
+  await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),E),{ownerEmail:mail('tch'),owner:'tch',status:'running',startAt:Timestamp.now(),dur:10,bank:'b',classId:'c1',groupId:''})); await yes(getDoc(doc(db('ali'),E+'/key/k')));
+});
+test('Device log: only ever added to, by its own student',async()=>{
+  await exam({lk:0,status:'running',startAt:Timestamp.now()}); const r=doc(db('ali'),A);
+  await yes(updateDoc(r,{ev:arrayUnion('1|start|abc')})); await yes(updateDoc(r,{ev:arrayUnion('2|out|')})); await yes(updateDoc(r,{exits:1,ans:{q1:'a'}}));
+  await no(updateDoc(r,{ev:[]})); await no(updateDoc(r,{ev:['1|start|abc']})); await no(updateDoc(r,{ev:['1|start|abc','9|out|']})); await no(updateDoc(r,{ev:'x'})); await no(updateDoc(doc(db('sara'),A),{ev:arrayUnion('3|out|')}));
+  await no(updateDoc(r,{ev:arrayUnion(...Array.from({length:200},(_,i)=>'z'+i))}));
 });
