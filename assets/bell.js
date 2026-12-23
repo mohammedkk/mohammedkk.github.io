@@ -246,7 +246,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
   const UNI = /^[^@\s]+@(?:[a-z0-9-]+\.)+(?:edu|ac)(?:\.[a-z]{2})?$/, STUMAIL = /@(?:st|std|stu|stud|student|students)\./;
   const V = window.MHKVerify = {
     cfg: null,
-    on: k => { const c = V.cfg && V.cfg[k]; return !!c && (c.mode === "auto" || (c.mode === "temp" && +c.until > Date.now())); },
+    on: k => { if (k !== "stu") return false; const c = V.cfg && V.cfg[k]; return !!c && (c.mode === "auto" || (c.mode === "temp" && +c.until > Date.now())); },
     load: async () => { try { const d = await firebase.firestore().collection("config").doc("verify").get(); V.cfg = d.exists ? d.data() : {}; } catch (e) { V.cfg = V.cfg || {}; } return V.cfg; },
     // what stops a request from being accepted automatically: [[Arabic, English], …]; empty = accepted
     why: (k, r, em) => { const out = [], t = x => String(r[x] || "").trim(), w = t("name").split(/\s+/);
@@ -273,6 +273,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
   };
   // the developer or a teacher accepts one request
   async function acceptReq(db, stu, id, by, via) {
+    if (!stu && via === "auto") throw new Error("teacher-manual-only");
     const FV = firebase.firestore.FieldValue, col = stu ? "studentRequests" : "teacherRequests", r = (await db.collection(col).doc(id).get()).data() || {}, extra = via ? {via} : {};
     if (stu) { const d0 = new Date(), y0 = d0.getMonth() >= 8 ? d0.getFullYear() : d0.getFullYear() - 1, prof = V.pick(r, V.SK);
       await db.collection("approved").doc(id).set({...prof, ay: prof.ay || `${y0}-${y0 + 1}`, by, ...extra, at: FV.serverTimestamp()}); await roleCard(db, id, "stu"); }
@@ -414,7 +415,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     (async () => { try { await 0;   // OWN is declared further down
       const em = low(eu.email), own = OWN.includes(em); if (!own && !(await db.collection("teachers").doc(em).get()).exists) return;
       const per = {s: [], t: []}, raw = {s: [], t: []}, tried = {};
-      const auto = async () => { if (!own) return; for (const [k, w] of [["s", "stu"], ["t", "tch"]]) for (const [id, r] of raw[k]) {
+      const auto = async () => { if (!own) return; for (const [k, w] of [["s", "stu"]]) for (const [id, r] of raw[k]) {
         if (!V.on(w) || tried[k + id] || (k === "s" && r.to) || V.why(w, r, id).length) continue; tried[k + id] = 1;
         await acceptReq(db, k === "s", id, em, "auto").catch(e => console.warn("auto", e.code || e)); } };
       const hold = (k, w) => per[k].filter(i => !(own && V.on(w) && raw[k].some(([id, r]) => i.key.endsWith(":" + id) && !(k === "s" && r.to) && !V.why(w, r, id).length)));   // about to be accepted: no ringing

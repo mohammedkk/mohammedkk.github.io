@@ -1,16 +1,4 @@
-/* Owner alerts (window.MHKA).
-   Any visitor's page reports an event worth the owner's attention: a new student or teacher request, a capture or print
-   attempt, developer tools, a refused write (someone trying what their account may not do), a banned account at work,
-   an exam student leaving the exam window, or a non-owner opening an owner page.
-   Each report goes three ways:
-     1. the private "alerts" list in Firestore (project ee-hub; only the developer reads it), shown live in the developer dashboard;
-     2. ONLY for a serious danger (someone trying to enter the developer's pages, a banned account at work, repeated refused
-        actions): an email, and a WhatsApp message when it is set up in the script, through his own Google Apps Script mailer (assets/alerts-mailer.gs; its web-app URL is
-        saved in the dashboard as config/alerts.hook). Everything ordinary (requests, phone checks,
-        captures, exam exits) stays inside the site;
-     3. the owner's open dashboard or profile rings and shows a notification on that device (exam/owner-live.js).
-   The owner's own actions never raise alerts (owners are recognised by a hash of their email, so no address sits here).
-   Repeats of one kind from one page are held back for a while. */
+/* In-app security reports: authenticated, atomic per-user/per-kind quota. Never relay personal data from browsers to external webhooks. */
 (function () {
   "use strict";
   if (window.MHKA) return;
@@ -51,10 +39,6 @@
     try { const a = JSON.parse(sessionStorage.getItem(key) || "[]").filter(t => now - t < DENY_MIN * 60000); a.push(now);
       const hit = a.length >= DENY_N; sessionStorage.setItem(key, JSON.stringify(hit ? [] : a)); return hit; } catch (e) { return false; } };
   const clip = (s, n) => String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, n);
-  let hookP = null;   // the owner's mailer URL, read once per page from config/alerts
-  const hook = () => hookP || (hookP = (async () => { try { const f = fb(); if (!f || !f.firestore) return "";
-    const d = await f.app().firestore().collection("config").doc("alerts").get(); const h = d.exists ? String(d.data().hook || "") : "";
-    return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(h) ? h : ""; } catch (e) { return ""; } })());
 
   async function send(kind, detail, opt) {
     opt = opt || {};
@@ -66,20 +50,17 @@
     if (!opt.force && held(kind) && !(out && k[5] === 2)) return;
     const name = clip(opt.name || (u && u.name) || (u ? u.email.split("@")[0] : "زائر / visitor"), 60);
     const page = clip(location.pathname + location.search, 120), d = clip(detail, 300);
-    const when = new Date().toLocaleString("en-GB", {timeZone: "Asia/Baghdad", hour12: false});
-    // 1. the private list (only for a signed-in visitor; the rules accept only these fields)
-    try { const f = fb();
-      if (u && f && f.firestore) f.app().firestore().collection("alerts").add({
-        kind, detail: d, page, name, email: clip(u.email, 120), uid: u.uid, ua: clip(navigator.userAgent, 160), seen: false,
-        at: f.firestore.FieldValue.serverTimestamp()}).catch(() => {});
-    } catch (e) {}
-    // 2. email and WhatsApp through the owner's mailer (text/plain + no-cors: a simple request, no CORS preflight; the reply is not read)
-    if (out) try { const to = await hook();
-      if (to) fetch(to, {method: "POST", mode: "no-cors", keepalive: true, headers: {"Content-Type": "text/plain;charset=utf-8"},
-        body: JSON.stringify({level: kind === "test" ? "test" : "danger", kind: `${k[0]}`, subject: `${k[0]} | ${name} — بوابة الهندسة الكهربائية`, fields: {
-          "النوع / Kind": `${k[0]} (${k[1]})`, "الشخص / Who": name + (u ? ` <${u.email}>` : ""), "التفاصيل / Detail": d || "—",
-          "الصفحة / Page": location.origin + page, "الوقت (بغداد) / Time": when, "لوحة التنبيهات / Dashboard": DASH}})}).catch(() => {});
-    } catch (e) {}
+    // Firestore rules enforce one event per account and kind per minute, even when browser storage is cleared.
+    // Require the site-project identity (never write an exam-project UID to the site).
+    try { const f = fb(), su = f && f.app().auth().currentUser;
+      if (!su || !u || su.uid !== u.uid || !f.firestore) return;
+      const db = f.app().firestore(), ref = db.collection("alerts").doc(), batch = db.batch();
+      const at = f.firestore.FieldValue.serverTimestamp();
+      batch.set(ref, {kind, detail: d, page: clip(location.pathname, 120), name, email: clip(u.email, 120), uid: u.uid,
+        ua: clip(navigator.userAgent, 160), seen: false, at});
+      batch.set(db.collection("alertQuota").doc(u.uid).collection("kinds").doc(kind), {at, alertId: ref.id});
+      await batch.commit();
+    } catch (e) { /* Reports are best-effort; rules may reject repeated events. */ }
   }
 
   window.MHKA = {send, KINDS, isOwner};

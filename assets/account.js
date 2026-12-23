@@ -3,9 +3,9 @@
    Data lives in Cloud Firestore (project ee-hub-59690); see firestore.rules. */
 (() => {
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
-(() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=0981b3a2"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=214f4529"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=8e06aa05"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=75b80be9"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
@@ -318,6 +318,16 @@ if (SIM) { if (document.body) lockSim("wait"); else document.addEventListener("D
 
 if (!window.firebase) { if (SIM) { const f = () => { lockSim("nofb"); }; if (document.body) f(); else document.addEventListener("DOMContentLoaded", f); } return; }
 try { firebase.app(); } catch (e) { firebase.initializeApp(CFG); }
+  // App Check monitoring: enable the registered site app without enforcing Firestore/Auth yet.
+  // Keep ordinary login working if the network or reCAPTCHA is unavailable.
+  (() => {
+    if (window.MHKAppCheckLoading) return; window.MHKAppCheckLoading = true;
+    const init = () => { try { firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider("6Lfey04uAAAAACU0aT-YsXnNDorLRRINlH2iUuBY"), true); } catch (_) {} };
+    if (firebase.appCheck) return init();
+    const match = [...document.scripts].map(s => s.src.match(/^https:\/\/www\.gstatic\.com\/firebasejs\/([\d.]+)\/firebase-app-compat\.js$/)).find(Boolean);
+    if (!match) return;
+    const script = document.createElement("script"); script.src = "https://www.gstatic.com/firebasejs/" + match[1] + "/firebase-app-check-compat.js"; script.onload = init; script.async = true; document.head.appendChild(script);
+  })();
 const auth = firebase.auth(); auth.useDeviceLanguage();
 const db = firebase.firestore ? firebase.firestore() : null;
 // Sensitive Firestore snapshots use memory only. Never enable persistent IndexedDB on shared lab computers.

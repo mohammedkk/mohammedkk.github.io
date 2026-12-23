@@ -252,7 +252,7 @@ test('Verification requests: open to a plain user, closed to a verified student 
   await assertSucceeds(updateDoc(doc(dbFor(exam,'developer',ownerEmail),'studentRequests/vstu@example.test'),{status:'approved'}));
 });
 
-test('Automatic verification: only while switched on, only complete, teachers only with a university email',async()=>{
+test('Automatic student verification respects settings; teachers must be manually approved',async()=>{
   const set=(stu,tch,ms=864e5)=>exam.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'settings/verify'),{stu:{on:stu,until:Timestamp.fromMillis(Date.now()+ms)},tch:{on:tch,until:Timestamp.fromMillis(Date.now()+ms)}}));
   const S={name:'علي حسن كاظم',univ:'جامعة واسط',college:'الهندسة',dept:'الكهرباء',spec:'قدرة',stage:'الثانية',section:'أ',shift:'صباحي'};
   const D={name:'علي حسن كاظم',title:'مدرس',inst:'جامعة واسط',college:'الهندسة',dept:'الكهرباء',spec:'قدرة',examSubj:'القياسات'};
@@ -266,8 +266,31 @@ test('Automatic verification: only while switched on, only complete, teachers on
   await assertSucceeds(stu('au3'));
   await assertFails(setDoc(doc(dbFor(exam,'au4'),'approved/au4@example.test'),{...S,by:'auto',via:'auto',at:serverTimestamp()}));
   await assertFails(tch('at2','at2@gmail.com'));await assertFails(tch('at3','at3@std.uni.edu.iq'));await assertFails(tch('at4','at4@uni.edu.iq',{},['bank1']));
-  await assertSucceeds(tch('at5','at5@uni.edu.iq'));
+  await assertFails(tch('at5','at5@uni.edu.iq'));
+  await assertSucceeds(setDoc(doc(dbFor(exam,'at5','at5@uni.edu.iq'),'teacherRequests/at5@uni.edu.iq'),{...D,email:'at5@uni.edu.iq',status:'pending'}));
+  await assertSucceeds(setDoc(doc(dbFor(exam,'developer',ownerEmail),'teachers/at5@uni.edu.iq'),{...D,banks:[],by:ownerEmail,at:serverTimestamp()}));
   await assertFails(tch('au3','au3@example.test'));
   await assertFails(setDoc(doc(dbFor(exam,'au5'),'settings/verify'),{stu:{on:true}}));
   await assertSucceeds(setDoc(doc(dbFor(exam,'developer',ownerEmail),'settings/verify'),{stu:{on:false,until:Timestamp.now()}},{merge:true}));
+});
+
+test('Exam: ordinary directory searches capped; teacher/admin can list; guests denied',async()=>{
+  await exam.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'profiles/directory-test'),profile('directory@example.test')));
+  const db=dbFor(exam,'directory-reader');
+  await assertFails(getDocs(collection(db,'profiles')));
+  await assertFails(getDocs(query(collection(db,'profiles'),limit(9))));
+  await assertSucceeds(getDocs(query(collection(db,'profiles'),limit(8))));
+  await assertSucceeds(getDoc(doc(db,'profiles/directory-test')));
+  await assertSucceeds(getDocs(collection(dbFor(exam,'developer',ownerEmail),'profiles')));
+});
+test('Site: alert writes require atomic quota and cannot flood or impersonate; webhook config private',async()=>{
+  const db=dbFor(site,'alert-user'), payload={kind:'deny',detail:'Synthetic test',page:'/',name:'Test',email:'alert-user@example.test',uid:'alert-user',ua:'test',seen:false,at:serverTimestamp()};
+  const first=doc(collection(db,'alerts')), second=doc(collection(db,'alerts')), quota=doc(db,'alertQuota/alert-user/kinds/deny');
+  await assertFails(setDoc(first,payload));
+  const batch=writeBatch(db);batch.set(first,payload);batch.set(quota,{at:serverTimestamp(),alertId:first.id});await assertSucceeds(batch.commit());
+  const again=writeBatch(db);again.set(second,payload);again.set(quota,{at:serverTimestamp(),alertId:second.id});await assertFails(again.commit());
+  await assertFails(getDoc(first));
+  await assertSucceeds(getDoc(doc(dbFor(site,'developer',ownerEmail),first.path)));
+  await assertFails(getDoc(doc(db,'config/alerts')));
+  await assertSucceeds(getDoc(doc(dbFor(site,'developer',ownerEmail),'config/alerts')));
 });
