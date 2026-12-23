@@ -45,7 +45,7 @@
     const inv = qs.get("g") && qs.get("c") ? {g: qs.get("g"), c: qs.get("c")} : null;
     if (inv) { await join(inv.g, inv.c); history.replaceState(null, "", location.pathname); }
     await loadGroups();
-    const og = qs.get("open"); if (og && groups.some(g => g.id === og)) { history.replaceState(null, "", location.pathname); return open(og); }
+    const og = qs.get("open"), ot = qs.get("tab") === "sched" ? "sched" : undefined; if (og && groups.some(g => g.id === og)) { history.replaceState(null, "", location.pathname); return open(og, ot); }
     home();
   });
 

@@ -348,7 +348,7 @@ function guide() {
   const d = document.createElement("div"); d.id = "mhk-guide";
   d.style.cssText = "position:fixed;inset:0;z-index:99997;background:rgba(4,16,22,.88);display:flex;align-items:center;justify-content:center;padding:12px";
   d.innerHTML = `<div style="width:min(420px,100%);max-height:100%;display:flex;flex-direction:column;gap:10px">
-    <video src="/assets/video/register-guide.mp4" poster="/assets/video/register-guide.jpg" controls autoplay playsinline preload="auto" style="width:100%;max-height:calc(100vh - 90px);border-radius:16px;background:#0b4f6c;aspect-ratio:9/16"></video>
+    <video src="/assets/video/register-guide.mp4?v=2" poster="/assets/video/register-guide.jpg?v=2" controls autoplay playsinline preload="auto" style="width:100%;max-height:calc(100vh - 90px);border-radius:16px;background:#0b4f6c;aspect-ratio:9/16"></video>
     <div style="display:flex;gap:8px;justify-content:center"><a href="/account.html" style="background:#c2571a;color:#fff;border-radius:10px;padding:10px 18px;font-weight:700;text-decoration:none">${bi("👤 صفحتي", "👤 My page")}</a>
     <button type="button" data-x style="font:inherit;background:transparent;color:#fff;border:1.5px solid #fff;border-radius:10px;padding:10px 18px;cursor:pointer">${bi("إغلاق", "Close")}</button></div></div>`;
   const close = () => { d.remove(); if (location.hash === "#guide") try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} };

@@ -36,7 +36,7 @@
   // places on the page: profile card first, then the page's own sections, then messages and teams
   const box = id => { let e = $(id); if (!e) { e = document.createElement("div"); e.id = id; } return e; };
   const prof = box("me-prof"), chat = box("me-chat"), team = box("me-team");
-  const body = $("me-body"); if (body) { body.before(prof); body.after(chat); chat.after(team); }
+  const body = $("me-body"); if (body) { body.before(prof); prof.after(team); body.after(chat); }
   const style = document.createElement("style");
   style.textContent = `.pf-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.pf-meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.92em;opacity:.85;margin-top:8px}
 .pf-bio{white-space:pre-wrap;margin:10px 0 0}.pf-sh{margin-top:12px;padding-top:12px;border-top:1px solid rgba(127,127,127,.22)}.pf-sh .lbl{font-size:.9em;opacity:.8;margin-bottom:8px}.pf-shb{display:flex;flex-wrap:wrap;gap:8px}.pf-shb a,.pf-shb button,.pf-qrdl{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;border:1.5px solid rgba(127,127,127,.35);background:transparent;color:inherit;font:inherit;font-size:.92em;font-weight:600;cursor:pointer;text-decoration:none}.pf-shb a:hover,.pf-shb button:hover,.pf-qrdl:hover{border-color:#0b4f6c;background:rgba(11,79,108,.08)}.pf-qr{margin-top:14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}.pf-qr[hidden]{display:none}.pf-qr .q{width:150px;min-height:150px;background:#fff;border:1px solid rgba(127,127,127,.35);border-radius:12px;padding:0;overflow:hidden;cursor:zoom-in;flex:none}.pf-qr .q svg,.pf-big .q svg{display:block;width:100%;height:auto}.pf-qrt{flex:1 1 220px;min-width:0}.pf-big{border:0;border-radius:20px;background:#fff;color:#14202b;text-align:center;padding:14px 14px 18px;width:min(420px,92vw)}.pf-big::backdrop{background:rgba(0,0,0,.8)}.pf-big b{font-size:1.25em}.pf-big button{font:inherit;font-weight:700;min-height:44px;padding:0 22px;margin-top:12px;border-radius:22px;border:1.5px solid #0b4f6c;background:transparent;color:#0b4f6c;cursor:pointer}.pf-h{direction:ltr;unicode-bidi:isolate;opacity:.8}
@@ -50,7 +50,7 @@
 .ch-b.me{align-self:flex-end;background:#0b4f6c;color:#fff;border-end-end-radius:4px}.ch-b.them{align-self:flex-start;background:rgba(127,127,127,.16);border-end-start-radius:4px}
 .ch-send{display:flex;gap:8px;padding:10px;border-top:1px solid rgba(127,127,127,.2)}.ch-send textarea{flex:1;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid rgba(127,127,127,.4);resize:none;background:transparent;color:inherit}
 .pf-dlg textarea,.pf-dlg input[type=text]{font:inherit;font-size:16px;padding:9px 11px;border-radius:10px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;width:100%;box-sizing:border-box}`;
-  style.textContent += `.lg-btn{font:inherit;font-size:.9em;font-weight:700;cursor:pointer;background:transparent;margin-inline-start:4px}
+  style.textContent += `.pf-tch .me-tch{display:none}.pf-g{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid rgba(127,127,127,.22)}.pf-g>div{flex:1 1 200px;overflow-wrap:anywhere}.lg-btn{font:inherit;font-size:.9em;font-weight:700;cursor:pointer;background:transparent;margin-inline-start:4px}
 .lg-dlg{width:min(640px,94vw);max-height:86vh;padding:0;border:1px solid rgba(127,127,127,.35);border-radius:16px;background:var(--card,var(--bg,#fff));color:inherit}.lg-dlg::backdrop{background:rgba(0,0,0,.55)}
 .lg-in{display:flex;flex-direction:column;max-height:86vh}.lg-top{display:flex;gap:10px;align-items:center;padding:14px 16px 8px}.lg-top h2{margin:0;flex:1;border:0;padding:0;font-size:1.15em}
 .lg-x{font:inherit;font-size:20px;line-height:1;background:transparent;border:0;color:inherit;cursor:pointer;padding:8px}.lg-tabs{display:flex;gap:8px;padding:0 16px 10px;flex-wrap:wrap}
@@ -161,8 +161,9 @@
     let src = null; if (role === "stu" || role === "tch") { const r = await db.collection(role === "tch" ? "teachers" : "approved").doc(low(u.email)).get().catch(() => null); src = r && r.exists ? r.data() : null; }
     const MAP = {univ: ["univ", "inst", "institution"], college: ["college"], dept: ["dept"], spec: ["spec"], stage: ["stage"], section: ["section"], shift: ["shift"], title: ["title"]};
     Object.keys(MAP).forEach(k => { const v = (old && old[k]) || (src && MAP[k].map(x => src[x]).find(Boolean)) || ""; if (v) p[k] = String(v).slice(0, 100); });
-    try { const sd = su && await firebase.firestore().collection("users").doc(su.uid).get(); const m = window.MHKLab ? (await window.MHKLab.score(su.uid, su.email).catch(() => ({points: (sd && sd.data() || {}).usageMin || 0}))).points : (sd && sd.data() || {}).usageMin || 0, SN = window.SiteNav;
-      p.hrs = Math.floor(m / 60); p.lv = SN && (role === "stu" || role === "tch") ? SN.level(role, m).n : 0; p._min = m; } catch (e) {}
+    let score = null;
+    try { const sd = su && await firebase.firestore().collection("users").doc(su.uid).get(); const sc = window.MHKLab ? await window.MHKLab.score(su.uid, su.email).catch(() => null) : null, m = sc ? sc.points : (sd && sd.data() || {}).usageMin || 0, SN = window.SiteNav;
+      p.hrs = Math.floor(m / 60); p.lv = SN && (role === "stu" || role === "tch") ? SN.level(role, m).n : 0; p._min = m; score = sc; } catch (e) {}
     const min = p._min || 0; delete p._min;
     if (old && okPhoto(old.photo)) p.photo = old.photo;
     const g = gUrl(su) || gUrl(u);
@@ -176,11 +177,11 @@
     const safeWrite = {...p};
     if (old && old.photo && !okPhoto(old.photo) && !p.photo) safeWrite.photo = FV.delete();
     ref.set(safeWrite,{merge:true}).catch(e => console.warn("profile", e.code || e));
-    return Object.assign({}, p, {sno:ownNumber,lastSeen: new Date(), min}, !p.photo && g ? {gphoto: g} : {});
+    return Object.assign({}, p, {sno:ownNumber,lastSeen: new Date(), min, score}, !p.photo && g ? {gphoto: g} : {});
   }
 
   // ---------- academic details, completeness, strength and visits ----------
-  const acad = p => [p.title, p.univ, p.college, p.dept, p.spec, p.stage && (bi("المرحلة ", "Year ") + p.stage), p.section && (bi("شعبة ", "Group ") + p.section), p.shift && (bi("الدراسة ", "Study ") + p.shift)].filter(Boolean).join(" · ").replace(/<[^>]+>/g, "");
+  const acad = p => [p.title, p.univ, p.college, p.dept, p.spec, p.stage && ((L() === "en-GB" ? "Year " : "المرحلة ") + p.stage), p.section && ((L() === "en-GB" ? "Group " : "شعبة ") + p.section), p.shift && ((L() === "en-GB" ? "Study " : "الدراسة ") + p.shift)].filter(Boolean).join(" · ").replace(/<[^>]+>/g, "");
   const autoH = em => low(em).split("@")[0].replace(/[^a-z0-9_.]/g, "").slice(0, 16).padEnd(3, "0");
   let PHONE_OK = null;
   function missing(p) {
@@ -194,24 +195,30 @@
     if (PHONE_OK === false) m.push(["رقم الهاتف (توثيق)", "Phone number (verify)"]);
     return m;
   }
-  const missBox = p => { const m = missing(p); try { localStorage.setItem("mhk-miss:" + low(p.email), String(m.length)); } catch (e) {}
-    return m.length ? `<div style="margin:12px 0 0;padding:10px 12px;border-radius:12px;border:2px solid #d32f2f;background:rgba(211,47,47,.08)">
-      <b style="color:#d32f2f">🔴 ${bi("ملفك ناقص، أكمله:", "Your profile is incomplete:")}</b> ${m.map(x => bi(x[0], x[1])).join(bi("، ", ", "))}
-      <div style="margin-top:8px"><button class="btn" type="button" id="pf-fix">✏️ ${bi("إكمال الملف", "Complete my profile")}</button>
-      ${m.some(x => /هاتف/.test(x[0])) ? ` <a class="btn ghost" href="#a-phone">📱 ${bi("توثيق الرقم", "Verify phone")}</a>` : ""}</div></div>`
-      : `<div style="margin:12px 0 0;color:#16a34a;font-weight:700">✅ ${bi("ملفك مكتمل.", "Your profile is complete.")}</div>`; };
-  // the strength range: four levels by time in the app (later also posts, comments and profile visits)
+  // one box: how complete the profile is, the level by score, and what is left to reach the next one
   function strength(p, mine) {
-    const SN = window.SiteNav; if (!SN || (p.role !== "stu" && p.role !== "tch")) return "";
-    const L = SN.LEVELS[p.role], min = mine ? (p.min || 0) : (p.hrs || 0) * 60, cur = mine ? SN.level(p.role, min) : Object.assign({}, SN.level(p.role, (p.hrs || 0) * 60), p.lv ? {n: p.lv} : {});
-    const edges = SN.LEVEL_MIN.concat([SN.LEVEL_MIN[3] * 1.5]), seg = i => Math.min(1, Math.max(0, (min - edges[i]) / (edges[i + 1] - edges[i])));
-    return `<div style="margin-top:14px;padding:12px;border-radius:12px;border:1px solid ${L[cur.n - 1][3]}66;background:${L[cur.n - 1][3]}12">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><b>💪 ${bi("قوة الملف", "Profile strength")}</b>${SN.levelBadge(p.role, cur.n === 1 ? 0 : SN.LEVEL_MIN[cur.n - 1])}</div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:10px">${L.map((x, i) => `<div><div style="height:10px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden"><div style="height:100%;width:${Math.round((i < cur.n - 1 ? 1 : i === cur.n - 1 ? (mine ? seg(i) : .5) : 0) * 100)}%;background:${x[3]}"></div></div>
-        <div style="font-size:.78em;margin-top:3px;text-align:center;${i === cur.n - 1 ? "font-weight:700;color:" + x[3] : "opacity:.7"}">${x[0]} ${bi(x[1], x[2])}</div></div>`).join("")}</div>
-      <div class="pf-meta" style="margin-top:10px"><span>⏱️ ${bi("ساعات الاستخدام منذ الانضمام:", "Hours in the app since joining:")} <b>${mine ? SN.usageText(min) : (p.hrs || 0) + bi(" ساعة", " h")}</b></span>
-        ${mine && cur.next ? `<span>⬆️ ${bi("للمستوى التالي:", "To next level:")} <b>${SN.usageText(cur.next - min)}</b></span>` : ""}
-        <span style="opacity:.75">📝 ${bi("المنشورات والتعليقات: قريباً", "Posts and comments: soon")}</span></div></div>`;
+    const SN = window.SiteNav, lv = SN && (p.role === "stu" || p.role === "tch"), m = mine ? missing(p) : [];
+    if (mine) try { localStorage.setItem("mhk-miss:" + low(p.email), String(m.length)); } catch (e) {}
+    if (!lv && !mine) return "";
+    const total = 6 + (p.role === "stu" ? 3 : p.role === "tch" ? 1 : 0) - (PHONE_OK === null ? 1 : 0), pct = Math.round((total - m.length) / total * 100);
+    let h = "", col = "#0b4f6c", bdg = "";
+    if (lv) {
+      const L = SN.LEVELS[p.role], min = mine && p.min != null ? p.min : (p.hrs || 0) * 60, cur = mine ? SN.level(p.role, min) : Object.assign({}, SN.level(p.role, min), p.lv ? {n: Math.min(p.lv, L.length)} : {});
+      const E = SN.LEVEL_MIN, seg = i => i === L.length - 1 ? 1 : Math.min(1, Math.max(0, (min - E[i]) / (E[i + 1] - E[i]))), nx = L[cur.n], left = nx ? E[cur.n] - min : 0, S = p.score || {};
+      col = L[cur.n - 1][3]; bdg = SN.levelBadge(p.role, E[cur.n - 1]);
+      h = `<div style="display:grid;grid-template-columns:repeat(${L.length},1fr);gap:4px;margin-top:12px">${L.map((x, i) => `<div><div style="height:10px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden"><div style="height:100%;width:${Math.round((i < cur.n - 1 ? 1 : i === cur.n - 1 ? (mine ? seg(i) : .5) : 0) * 100)}%;background:${x[3]}"></div></div>
+        <div style="font-size:.78em;margin-top:3px;text-align:center;line-height:1.35;${i === cur.n - 1 ? "font-weight:700;color:" + x[3] : "opacity:.7"}">${x[0]} ${bi(x[1], x[2])}</div></div>`).join("")}</div>`
+        + (mine ? `<p style="margin:12px 0 0">${nx ? `⬆️ ${bi(`للانتقال إلى المستوى ${cur.n + 1} «${nx[1]}» تحتاج`, `To reach level ${cur.n + 1}, “${nx[2]}”, you need`)} <b>${SN.usageText(Math.max(1, left))}</b> ${bi("إضافية.", "more.")}` : `🏆 ${bi("وصلت أعلى مستوى. أحسنت!", "You reached the top level.")}`}</p>
+          <div class="pf-meta" style="margin-top:6px"><span>⏱️ ${bi("رصيدك الآن:", "Your total now:")} <b>${SN.usageText(min)}</b></span>${S.app != null ? `<span>📱 ${bi("التطبيق:", "App:")} <b>${SN.usageText(S.app)}</b></span><span>🧪 ${bi("المختبرات:", "Labs:")} <b>${SN.usageText(S.lab)}</b></span><span>✅ ${bi("التجارب المنجزة:", "Experiments done:")} <b>${S.done || 0}</b></span>` : ""}</div>
+          ${nx ? `<small style="opacity:.8;display:block;margin-top:4px">${bi("يُحسب الرصيد من وقتك في التطبيق ووقتك في المختبرات، ومن كل تجربة تنجزها (نصف ساعة لكل تجربة).", "The total counts your time in the app, your time in the labs, and each experiment you finish (half an hour each).")}</small>` : ""}`
+          : `<div class="pf-meta" style="margin-top:8px"><span>⏱️ ${bi("ساعات الاستخدام:", "Hours in the app:")} <b>${p.hrs || 0}</b></span></div>`);
+    }
+    const mb = !mine ? "" : `<div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(127,127,127,.25)"><div style="display:flex;justify-content:space-between;gap:8px"><b>📋 ${bi("اكتمال الملف", "Profile completeness")}</b><b>${pct}%</b></div>
+      <div style="height:10px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden;margin-top:6px"><div style="height:100%;width:${pct}%;background:${m.length ? "#d32f2f" : "#16a34a"}"></div></div>
+      ${m.length ? `<p style="margin:8px 0">🔴 <b>${bi("ينقصك:", "Missing:")}</b> ${m.map(x => bi(x[0], x[1])).join(bi("، ", ", "))}</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn" type="button" id="pf-fix">✏️ ${bi("إكمال الملف", "Complete my profile")}</button>${m.some(x => /هاتف/.test(x[0])) ? ` <a class="btn ghost" href="#a-phone">📱 ${bi("توثيق الرقم", "Verify phone")}</a>` : ""}</div>`
+        : `<p style="margin:8px 0 0;color:#16a34a;font-weight:700">✅ ${bi("ملفك مكتمل.", "Your profile is complete.")}</p>`}</div>`;
+    return `<div id="pf-str" style="margin-top:14px;padding:14px;border-radius:14px;border:1.5px solid ${col}66;background:${col}12">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><b>💪 ${lv ? bi("قوة الملف والمستوى", "Profile strength and level") : bi("قوة الملف", "Profile strength")}</b>${bdg}</div>${h}${mb}</div>`;
   }
   // profile visits: each visitor counts once a day
   async function showVisits(p, mine) {
@@ -324,16 +331,16 @@
   // ---------- the profile card ----------
   function drawCard(el, p, mine) {
     // my own card carries my name and photo: the account card above keeps only email, badges and sign-out
-    if (mine) { const h = document.querySelector(".ahead"); if (h) h.classList.add("ahead-slim"); }
+    if (mine) { const h = document.querySelector(".ahead"); if (h) h.classList.add("ahead-slim"); document.body.classList.toggle("pf-tch", p.role === "tch"); }
     el.innerHTML = `<div class="card"><div class="pf-head">${avatar(p, 92)}<div style="flex:1;min-width:200px">
       <h2 style="margin:0">${esc(p.name || "")} ${badge(p.role)}</h2>
       <div class="pf-h">@${esc(p.handle || "—")}</div>
       <div class="pf-meta"><span>🗓️ ${bi("سجّل في التطبيق:", "Joined:")} <b>${fmtDay(p.joined)}</b></span><span>🟢 ${bi("آخر ظهور:", "Last seen:")} <b>${ago(p.lastSeen)}</b></span><span id="pf-visits"></span></div>
-      ${acad(p) ? `<div class="pf-meta" style="margin-top:4px">🎓 ${esc(acad(p))}</div>` : ""}</div>
-      <div class="row" style="gap:8px">${mine ? `<button class="btn ghost" type="button" id="pf-edit">✏️ ${bi("تعديل الملف", "Edit profile")}</button>`
+      ${acad(p) ? `<div class="pf-meta" style="margin-top:4px">🎓 ${esc(acad(p))}</div>` : ""}${mine && p.role === "tch" ? `<div class="pf-meta" style="margin-top:4px" id="pf-subj">${window.MHKSubj ? `${bi("المادة:", "Subject:")} <b>${esc(window.MHKSubj)}</b>` : ""}</div>` : ""}</div>
+      <div class="row" style="gap:8px">${mine ? `${p.role === "tch" ? `<a class="btn" href="/exam/teacher.html">👨‍🏫 ${bi("لوحة الأستاذ", "Teacher dashboard")}</a><a class="btn ghost" href="/exam/teacher.html#requests">📥 ${bi("طلبات الطلاب", "Student requests")}</a>` : ""}<button class="btn ghost" type="button" id="pf-edit">✏️ ${bi("تعديل الملف", "Edit profile")}</button>`
         : `<button class="btn" type="button" id="pf-msg">💬 ${bi("مراسلة", "Message")}</button><button class="btn ghost" type="button" id="pf-grp">➕ ${bi("إضافة إلى مجموعة", "Add to a group")}</button>`}</div></div>
       ${p.bio ? `<p class="pf-bio">${esc(p.bio)}</p>` : mine ? `<p class="pf-bio" style="opacity:.6">${bi("أضف نبذة عنك من «تعديل الملف».", "Add a short bio from “Edit profile”.")}</p>` : ""}
-      ${mine ? missBox(p) : ""}${strength(p, mine)}${shareBox(p, mine)}
+      ${strength(p, mine)}${shareBox(p, mine)}
       <div id="pf-dlg"></div></div>`;
     showVisits(p, mine); wireShare(el, p);
     if (mine) { cacheMe(p);
@@ -533,10 +540,19 @@
     draw((d.querySelector(".lg-tabs .on") || {dataset: {k: "all"}}).dataset.k);
   }
 
-  // ---------- teams: next update ----------
-  const drawTeam = () => { team.innerHTML = `<div class="card"><h2 style="margin-top:0">👥 ${bi("مجاميع العمل المشتركة", "Work groups")}</h2>
-    <p style="margin:0 0 8px">${bi("مجموعة صغيرة مع زملائك للنقاش في مشروع أو تجربة، مع محادثة ومعرفة من المتصل الآن.", "A small group with classmates to discuss a project, with chat and who is online.")}</p>
-    <a class="btn" href="/team/#new">➕ ${bi("إنشاء مجموعة", "Create a group")}</a> <a class="btn ghost" href="/team/">👥 ${bi("مجاميعي", "My groups")}</a></div>`; };
+  // ---------- my work groups, opened from here; creating another one is below them ----------
+  async function drawTeam() {
+    const mk = `<a class="btn" href="/team/#new">➕ ${bi("إنشاء مجموعة جديدة", "Create a new group")}</a>`, me = ME;
+    const put = h => { team.innerHTML = `<div class="card"><h2 style="margin-top:0">👥 ${bi("مجاميع العمل المشتركة", "Work groups")}</h2>${h}<div style="margin-top:12px">${mk}</div></div>`; };
+    put("<p>⏳</p>");
+    try {
+      const su = await X.siteUser, fs = firebase.firestore(), ids = (((await fs.collection("users").doc(su.uid).get()).data() || {}).groups || []).slice(0, 20);
+      const gs = (await Promise.all(ids.map(id => fs.collection("groups").doc(id).get().then(d => d.exists ? {id, ...d.data()} : null).catch(e => e.code === "permission-denied" ? null : {id, off: 1})))).filter(Boolean);
+      if (ME !== me) return; const off = gs.length && gs.every(g => g.off); if (off) throw 0;
+      put(gs.filter(g => !g.off).map(g => { const u = "/team/?open=" + encodeURIComponent(g.id); return `<div class="pf-g"><div><b>${esc(g.name)}</b><br><small style="opacity:.8">${g.by === su.uid ? bi("أنت منشئها", "You made it") : bi("أنشأها", "by") + " " + esc(g.byName || "")}</small></div><a class="btn" href="${u}">${bi("دخول", "Open")}</a><a class="btn ghost" href="${u}&tab=sched">🗓️ ${bi("جدول المحاضرات", "Timetable")}</a></div>`; }).join("")
+        || `<p style="margin:0;opacity:.8">${bi("لست في أي مجموعة بعد.", "You are not in any group yet.")}</p>`);
+    } catch (e) { if (ME === me) put(`<p style="margin:0">${bi("تعذّر تحميل مجاميعك. تحقق من الاتصال ثم حدّث الصفحة.", "Could not load your groups. Check your connection and reload.")}</p>`); }
+  }
 
   // ---------- someone else's profile: ?u=handle, or ?id=uid from their QR ----------
   async function showOther(h, id) {
