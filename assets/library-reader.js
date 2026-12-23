@@ -12,7 +12,7 @@ for(const b of books){let o=document.createElement("option");o.value=b.id;o.text
 let mode="notes",book=null,pdf=null,loading=null,renderTask=null,token=0,renderSerial=0,page=1,zoom=1,readerState="",uid=null,user=null,authGeneration=0,unsubscribe=null,records=[],editing=null,dirty=false,filterBook=false,busy=false,loaded=false,listFailed=false,authStarted=false;
 const ui=(id,ar,en)=>set(id,L(ar,en));
 function labels(){
-  ui("lr-title",mode==="reader"?(book?.title||"قارئ الكتب"):"سجل ملاحظاتك",mode==="reader"?(book?.title||"Book reader"):"My reading notebook");
+  ui("lib-title",mode==="reader"?(book?.title||"قارئ الكتب"):"سجل ملاحظاتك",mode==="reader"?(book?.title||"Book reader"):"My reading notebook");
   ui("lr-mode",mode==="reader"?"📝 كل ملاحظاتي":"📖 العودة إلى الكتاب",mode==="reader"?"📝 All my notes":"📖 Back to book");
   $("lr-mode").hidden=mode==="notes"&&!book;
   $("lr-close").title=L("إغلاق","Close");
