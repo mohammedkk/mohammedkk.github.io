@@ -186,7 +186,14 @@ service cloud.firestore {
       match /members/{uid} {
         allow read: if verified() && (request.auth.uid == uid || owner() || (teacher() && cl().ownerEmail == email()));
         // any registered (verified-email) user may ask to join with the code; the class teacher accepts
-        allow create: if verified() && request.auth.uid == uid && request.resource.data.status == 'pending'
+        // only for a section that matches the year, letter and study written in that person's profile (assets/bell.js joinFit)
+        function fits() {
+          let c = cl(); let p = get(/databases/$(database)/documents/profiles/$(uid)).data;
+          return (c.get('section', '') == '' || p.get('section', '') == c.section)
+            && (c.get('shift', '') == '' || p.get('shift', '') == c.shift)
+            && (!(c.get('stage', '') in ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'ماجستير', 'دكتوراه']) || p.get('stage', '') == c.stage);
+        }
+        allow create: if verified() && request.auth.uid == uid && fits() && request.resource.data.status == 'pending'
           && request.resource.data.uid == uid && request.resource.data.email == email()
           && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'status', 'at']);
         // the class teacher adds a verified student directly (found by username, email or their QR)

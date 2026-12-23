@@ -578,11 +578,20 @@ def writing_page():
     return page("writing/", "دليل الكتابة العلمية | Scientific writing guide – بوابة الهندسة الكهربائية", "How to choose a research title, write a paper and write a lab report, with worked examples.", body, None,
                 [("الرئيسية", "Home", "/"), ("دليل الكتابة العلمية", "Writing guide", None)], "")
 
+def timetable_page():
+    body = f"""<div id="tt-root"><div class="card"><p>⏳</p></div></div>
+<style>.tg-tabs{{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}}.tg-tabs button{{flex:1 1 180px;min-height:48px;font:inherit;font-weight:700;cursor:pointer;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px}}.tg-tabs button[aria-selected=true]{{background:var(--cu);border-color:var(--cu);color:#fff}}.tg-row{{display:flex;gap:8px;flex-wrap:wrap}}.tg-step{{border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 12px}}</style>
+<script defer src="/assets/schedule.js?v={ver('assets/schedule.js')}"></script>
+<script>addEventListener("DOMContentLoaded",()=>MHKSched.page(document.getElementById("tt-root")))</script>"""
+    return page("timetable/", "جدول المحاضرات | Lecture timetable – بوابة الهندسة الكهربائية", "A lecture timetable opened from its QR code.", body, None,
+                [("الرئيسية", "Home", "/"), ("جدول المحاضرات", "Lecture timetable", None)], '<meta name="robots" content="noindex">\n')
+
 def team_page():
     body = f"""<div id="team-root"><div class="card"><p>…</p></div></div>
 <script defer src="/exam/lib/qrcode.min.js"></script>
 <script defer src="/assets/scan.js?v={ver('assets/scan.js')}"></script>
 <script defer src="/assets/chatmedia.js?v={ver('assets/chatmedia.js')}"></script>
+<script defer src="/hub/ai.js?v={ver('hub/ai.js')}"></script>
 <script defer src="/assets/schedule.js?v={ver('assets/schedule.js')}"></script>
 <script defer src="/assets/team.js?v={ver('assets/team.js')}"></script>"""
     return page("team/", "مجاميع العمل المشتركة | Work groups – بوابة الهندسة الكهربائية", "Work groups for students: chat and see who is online.", body, None,
@@ -1042,6 +1051,7 @@ def main():
     (ROOT / "account.html").write_text(account_page(teach), encoding="utf-8")
     (ROOT / "challenges").mkdir(exist_ok=True); (ROOT / "challenges" / "index.html").write_text(challenges_page(), encoding="utf-8")
     (ROOT / "writing").mkdir(exist_ok=True); (ROOT / "writing" / "index.html").write_text(writing_page(), encoding="utf-8")
+    (ROOT / "timetable").mkdir(exist_ok=True); (ROOT / "timetable" / "index.html").write_text(timetable_page(), encoding="utf-8")
     (ROOT / "team").mkdir(exist_ok=True); (ROOT / "team" / "index.html").write_text(team_page(), encoding="utf-8")
     # Course list on the home page points at the lab pages.
     idx = (ROOT / "index.html").read_text(encoding="utf-8")

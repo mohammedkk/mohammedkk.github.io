@@ -316,10 +316,14 @@
         const x = q.docs[0].data(), ref = q.docs[0].ref.collection("members").doc(u.uid), old = await ref.get(), nm = esc([x.subjectName, x.name].filter(Boolean).join(" · "));
         if (old.exists && old.data().status === "approved") return say(bi(`أنت مسجَّل في ${nm}.`, `You are already in ${nm}.`), true);
         if (old.exists && old.data().status === "pending") return say(bi(`طلبك إلى ${nm} بانتظار موافقة الأستاذ.`, `Your request to ${nm} is waiting for the teacher.`), true);
-        // the section should be the student's own (year, section, study) and one request per course: warn, and send on a second press
+        // the section must be the student's own (year, section, study in the profile); a second request in one course is a warning, sent on a second press
         const warn = window.MHKJoin ? await window.MHKJoin.check(db, u.uid, x, q.docs[0].id).catch(() => []) : [];
+        if (warn.block) { sure = "";
+          say(`⛔ <b>${warn.net ? bi("لم يُرسل الطلب.", "Request not sent.") : bi("لم يُرسل الطلب لأنه لا يطابق ملفك.", "Request not sent: it does not match your profile.")}</b><br>${warn.map(w => "• " + bi(esc(w[0]), esc(w[1]))).join("<br>")}${warn.net ? "" : `<br>${bi("اطلب الانضمام إلى شعبتك أنت. وإن كان ملفك غير صحيح فعدّله أولاً ثم أعد الطلب.", "Ask your own section. If your profile is wrong, edit it first, then ask again.")}<br><button class="btn" type="button" data-ped style="margin-top:8px">✏️ ${bi("تعديل الملف", "Edit profile")}</button>`}`);
+          const pe = m.querySelector("[data-ped]"); if (pe) pe.onclick = () => { const e = $("pf-edit"); if (e) { e.click(); setTimeout(() => $("pf-dlg").scrollIntoView({block: "start", behavior: "smooth"}), 100); } else location.href = "/account.html?edit=1#edit"; };
+          return; }
         if (warn.length && sure !== code) { sure = code;
-          return say(`⚠️ ${bi("تأكد من شعبتك قبل الإرسال:", "Check your section before sending:")}<br>${warn.map(w => "• " + bi(esc(w[0]), esc(w[1]))).join("<br>")}<br>${bi("لا ترسل طلباً لشعبة غير شعبتك؛ الأستاذ يرى كل طلباتك. إن كانت هذه شعبتك فعلاً فاضغط «طلب الانضمام» مرة أخرى.", "Do not ask a section that is not yours; the teacher sees every request. If this really is your section, press Join again.")}`); }
+          return say(`⚠️ ${bi("انتبه قبل الإرسال:", "Before you send:")}<br>${warn.map(w => "• " + bi(esc(w[0]), esc(w[1]))).join("<br>")}<br>${bi("لا ترسل طلباً لشعبة غير شعبتك؛ الأستاذ يرى كل طلباتك. إن كانت هذه شعبتك فعلاً فاضغط «طلب الانضمام» مرة أخرى.", "Do not ask a section that is not yours; the teacher sees every request. If this really is your section, press Join again.")}`); }
         sure = "";
         if (old.exists) await ref.delete();   // refused before: a new request takes its place
         await ref.set({uid: u.uid, email: low(u.email), name, status: "pending", at: firebase.firestore.FieldValue.serverTimestamp()});

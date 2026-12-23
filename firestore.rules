@@ -168,6 +168,22 @@ service cloud.firestore {
       allow delete: if verified() && (admin() || (staffMe() && resource.data.by == request.auth.uid));
     }
 
+    // The copy of a group's timetable behind its QR: whoever holds the QR may open that one document (no listing).
+    // Made, kept up to date and removed by the group's verified teacher or the developer.
+    match /schedPub/{g} {
+      function mine() { return admin() || (verified() && staffMe() && groupOf(g).by == request.auth.uid); }
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if mine() && exists(/databases/$(database)/documents/groups/$(g))
+        && request.resource.data.keys().hasOnly(['name', 'teacher', 'c1', 'c2', 'by', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.teacher is string && request.resource.data.teacher.size() <= 80
+        && request.resource.data.c1 is list && request.resource.data.c1.size() == 15
+        && request.resource.data.c2 is list && request.resource.data.c2.size() == 15
+        && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time;
+      allow delete: if mine();
+    }
+
     // A student asks to join a teacher's group (after the teacher's announcement); the group's maker accepts or refuses.
     match /joinReqs/{id} {
       allow read: if (active() && (resource.data.uid == request.auth.uid || resource.data.maker == request.auth.uid)) || admin();

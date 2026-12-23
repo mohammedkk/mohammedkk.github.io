@@ -30,3 +30,10 @@ test('Halls: added by teachers, changed by whoever added them or the developer',
   await no(updateDoc(doc(db('tch'),'halls/a'),{lat:200,at:now()})); await no(updateDoc(doc(db('tch'),'halls/a'),{r:500,at:now()})); await no(updateDoc(doc(db('tch'),'halls/a'),{acc:900,at:now()}));
   await no(deleteDoc(doc(db('tch2'),'halls/a'))); await yes(deleteDoc(doc(db('tch'),'halls/a')));
 });
+test('Timetable QR: one public document per group, written by its teacher only, never listed',async()=>{
+  const R=Array.from({length:15},()=>({t:'x',d:'',s:'',e:'',room:'',place:''})), P=u=>({name:'g',teacher:'t',c1:R,c2:R,by:u,at:now()}), out=env.unauthenticatedContext().firestore();
+  await yes(setDoc(doc(db('tch'),'schedPub/g1'),P('tch'))); await yes(getDoc(doc(out,'schedPub/g1'))); await no(getDocs(collection(out,'schedPub'))); await no(getDocs(collection(db('sara'),'schedPub')));
+  await no(setDoc(doc(db('tch2'),'schedPub/g1'),P('tch2'))); await no(setDoc(doc(db('sara'),'schedPub/g1'),P('sara'))); await no(setDoc(doc(db('ali'),'schedPub/g2'),P('ali'))); await no(setDoc(doc(out,'schedPub/g1'),P('x')));
+  await no(setDoc(doc(db('tch'),'schedPub/none'),P('tch'))); await no(setDoc(doc(db('tch'),'schedPub/g1'),{...P('tch'),phone:'1'})); await yes(setDoc(doc(db('own'),'schedPub/g1'),P('own')));
+  await no(deleteDoc(doc(db('sara'),'schedPub/g1'))); await yes(deleteDoc(doc(db('tch'),'schedPub/g1')));
+});

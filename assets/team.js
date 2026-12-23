@@ -356,7 +356,7 @@
     let sched = null;   // the lecture timetable (assets/schedule.js), read when its tab is first opened
     const show = t => { root.querySelectorAll("[data-t]").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t)); root.querySelectorAll("[data-p]").forEach(x => x.hidden = x.dataset.p !== t);
       if (t === "exam") examFrame();
-      if (t === "sched" && !sched && window.MHKSched) { sched = MHKSched.mount($("t-sched"), {db, FV, gid: g.id, uid: U.uid, name: myName(), dev: isDev(), edit: isDev() || (maker && STAFF)}); unsub.push(sched.off); }
+      if (t === "sched" && !sched && window.MHKSched) { sched = MHKSched.mount($("t-sched"), {db, FV, gid: g.id, uid: U.uid, name: myName(), title: g.name, teacher: g.byName || "", dev: isDev(), edit: isDev() || (maker && STAFF)}); unsub.push(sched.off); }
       window.MHKChatOpen = t === "chat" ? g.id : ""; if (t === "chat") { const b = $("t-msgs"); b.scrollTop = b.scrollHeight; } };
     // the exam dashboard (/exam/teacher.html) inside the group; it reads window.MHKGroup for the students and the chat
     const examFrame = (sid, uid) => { const el = $("t-exam"); if (!el) return; let fr = el.querySelector("iframe");
@@ -425,7 +425,7 @@
     const leaveIds = async () => { await db.collection("users").doc(U.uid).set({groups: FV.arrayRemove(g.id)}, {merge: true}).catch(() => {}); me.groups = (me.groups || []).filter(x => x !== g.id); await loadGroups(); home(); };
     if ($("t-leave")) $("t-leave").onclick = async () => { if (!confirm(ar() ? "مغادرة المجموعة؟" : "Leave the group?")) return; await G.collection("members").doc(U.uid).delete().catch(() => {}); leaveIds(); };
     if ($("t-del")) $("t-del").onclick = async () => { if (!confirm(ar() ? "حذف المجموعة ومحادثتها نهائياً؟" : "Delete the group and its chat for good?")) return;
-      try { const ms = await G.collection("msgs").get(); for (const d of ms.docs) await d.ref.delete(); const fs = await G.collection("files").get().catch(() => ({docs: []})); for (const d of fs.docs) await d.ref.delete().catch(() => {}); for (const k of ["c1", "c2"]) await G.collection("sched").doc(k).delete().catch(() => {}); const mm = await G.collection("members").get(); for (const d of mm.docs) if (d.id !== U.uid) await d.ref.delete();
+      try { const ms = await G.collection("msgs").get(); for (const d of ms.docs) await d.ref.delete(); const fs = await G.collection("files").get().catch(() => ({docs: []})); for (const d of fs.docs) await d.ref.delete().catch(() => {}); for (const k of ["c1", "c2"]) await G.collection("sched").doc(k).delete().catch(() => {}); await db.collection("schedPub").doc(g.id).delete().catch(() => {}); const mm = await G.collection("members").get(); for (const d of mm.docs) if (d.id !== U.uid) await d.ref.delete();
         await G.collection("members").doc(U.uid).delete(); await G.delete(); } catch (e) {} leaveIds(); };
   }
   // the group's simulators: open for every member; the maker asks the developer for more, or takes one off
