@@ -16,6 +16,8 @@ const saveDraft = extra => {
 let devId = LS.get("exam-dev"); if (!devId) { devId = Math.random().toString(36).slice(2, 10); LS.set("exam-dev", devId); }
 
 const S = {mode: null, sid: null, cfg: null, user: null, db: null, ex: null, paper: null, ans: {}, cur: 0, exits: 0, end: 0, done: false, unsub: []};
+// without guard.js (an old copy of the app) the exam runs as before
+const G = !window.GUARD ? {room: (f) => f(), approved: () => true, mayStart: () => true, start() {}, stop() {}, ev() {}, doneNote() {}} : GUARD.student({S, dev: devId, exit: () => exitEvent(), quiet: () => Date.now() < ignoreUntil || camAsk});
 
 // ---------- entry ----------
 // a verified student's name and year come from the profile (approved/{email}); the fields are filled and locked
@@ -180,10 +182,12 @@ function waitRoom() {
   $("w-title").innerHTML = bi(esc(S.ex.title.ar), esc(S.ex.title.en));
   $("w-who").textContent = S.name + " · " + S.stage;
   readiness();
+  const gate = () => { if (S.paper) return; const run = S.ex.status === "running" && G.approved(); $("w-go").hidden = !run; if (run) $("w-wait").hidden = true; };
+  G.room(gate);
   S.unsub.push(S.db.collection("exams").doc(S.sid).onSnapshot(d => {
     S.ex = d.data();
     if (S.paper) { setEnd(); return; }
-    if (S.ex.status === "running") { $("w-wait").hidden = true; $("w-go").hidden = false; }
+    if (S.ex.status === "running") gate();
     else if (S.ex.status === "ended") { $("w-wait").hidden = true; err("w-err", "انتهى الامتحان.", "The exam has ended."); }
   }));
 }
@@ -194,7 +198,7 @@ const setEnd = () => { if (S.mode === "on" && S.ex.startAt) S.end = S.ex.startAt
 async function startOffline(cfg) {
   S.mode = "off"; S.cfg = cfg; S.sid = cfg.s;
   try { const pk = await X.loadPack(cfg.b); cfg.t = cfg.t || pk.title; S.expNames = (cfg.f || []).map(k => [k, ...((pk.experiments || {})[k] || ["", ""])]); } catch (e) { cfg.t = cfg.t || {ar: "الامتحان", en: "Exam"}; }
-  S.ex = {title: cfg.t, type: cfg.ty, n: cfg.n, dur: cfg.m, maxExits: cfg.x, weight: cfg.w, nb: cfg.nb || cfg.qt ? 1 : 0, qt: cfg.qt || 0, bd: cfg.bd || 0};
+  S.ex = {title: cfg.t, type: cfg.ty, n: cfg.n, dur: cfg.m, maxExits: cfg.x, weight: cfg.w, nb: cfg.nb || cfg.qt ? 1 : 0, qt: cfg.qt || 0, bd: cfg.bd || 0, lk: cfg.lk || 0};
   S.prac = cfg.p ? {k: cfg.p[0], v: cfg.p[1], r1: cfg.p[2], r2: cfg.p[3], tol: cfg.p[4] || 5, photo: !!cfg.p[5], rand: !!cfg.p[6]} : null;
   const prev = LS.get("exam-off-" + cfg.s);
   if (prev && prev.done) return offlineResult(prev);
@@ -214,7 +218,7 @@ function waitRoomOffline() {
   show("wait"); $("w-title").innerHTML = bi(esc(S.ex.title.ar), esc(S.ex.title.en)); $("w-who").textContent = S.name + " · " + S.stage;
   $("w-wait").hidden = true; $("w-go").hidden = false;
   $("w-go").querySelector(".big-n").innerHTML = bi("اضغط حين يطلب الأستاذ البدء", "Press when the teacher says start");
-  readiness();
+  readiness(); G.room(() => {});
 }
 
 // ---------- the screen must not go dark during the exam (a dark screen would be counted as an exit) ----------
@@ -248,6 +252,7 @@ async function readiness() {
 
 // ---------- the exam ----------
 $("b-start").onclick = async () => {
+  if (!G.mayStart()) return; $("w-split").hidden = true;
   $("b-start").disabled = true; $("w-err").hidden = true;
   try {
     let key, bank, filter, seed;
@@ -290,7 +295,7 @@ const saveLocal = extra => { const k = "exam-off-" + S.sid, o = LS.get(k) || {};
 function enterExam() {
   document.body.classList.add("inexam"); $("exam").hidden = false;
   $("x-who").textContent = S.name + " · " + (ar() ? S.ex.title.ar : S.ex.title.en);
-  wake(true); goFull(); history.pushState({x: 1}, ""); armGuards();
+  wake(true); goFull(); history.pushState({x: 1}, ""); G.start(); armGuards();   // the log first: the last exit submits the paper
   render(); tick();
 }
 const goFull = () => { const d = document.documentElement; try { (d.requestFullscreen || d.webkitRequestFullscreen || (() => {})).call(d, {navigationUI: "hide"}); } catch (e) {} };
@@ -585,10 +590,10 @@ function deliverPending(d){
   }).finally(()=>sending=false);
 }
 addEventListener("online",()=>{const d=draft();if(S.mode==="on"&&d?.pending&&S.ref)deliverPending(d);});
-function leaveExam() { wake(false); document.body.classList.remove("inexam"); $("exam").hidden = true; $("warn").hidden = true; try { if (isFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
+function leaveExam() { wake(false); G.stop(); document.body.classList.remove("inexam"); $("exam").hidden = true; $("warn").hidden = true; try { if (isFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
 function whyMsg(f) { if (!f) return; $("d-why").hidden = false; $("d-why").innerHTML = f === "time" ? bi("انتهى الوقت فسُلّم الامتحان تلقائياً.", "Time ran out, so the exam was submitted.") : bi("سُلّم الامتحان تلقائياً لأنك تجاوزت عدد مرات الخروج المسموح.", "The exam was submitted because you left the screen too many times."); }
 function finishedView(a) {
-  show("done"); whyMsg(a.forced);
+  show("done"); whyMsg(a.forced); G.doneNote();
   const paint = a2 => { if (a2 && a2.score != null) $("d-score").innerHTML = `<p class="big-n">${a2.score} / ${a2.total}</p>
     ${a2.nP != null ? `<div class="meta"><div><span>${bi("الأسئلة العملية", "Practical")}</span><b>${a2.sP} / ${a2.nP}</b></div><div><span>${bi("الأسئلة النظرية", "Theory")}</span><b>${a2.sT} / ${a2.nT}</b></div></div>` : ""}
     ${a2.mark != null ? `<p class="lead">${bi("الدرجة", "Mark")}: <b>${a2.mark}</b> ${bi("من", "of")} ${S.ex.weight}</p>` : ""}`; };
@@ -625,7 +630,7 @@ function hybSend(payload) {
     .catch(e => { box.className = "msg err"; box.innerHTML = bi("تعذّر الإرسال عبر الإنترنت (", "Could not send online (") + esc((e && e.code) || "") + bi("). اعرض الباركود على الأستاذ.", "). Show the code to the teacher."); });
 }
 function offlineResult(r) {
-  show("done"); whyMsg(r.forced); $("d-score").hidden = true; $("d-qr").hidden = false;
+  show("done"); whyMsg(r.forced); G.doneNote(); $("d-score").hidden = true; $("d-qr").hidden = false;
   const payload = "EXR1:" + X.packObj({s: S.sid || (S.cfg && S.cfg.s), nm: r.name, st: r.stage, d: devId, i: r.ids, a: (r.ids || []).map(id => r.ans[id] ?? null), x: r.exits || 0, f: r.forced || "", u: uidNow(), ...(r.board ? {b: r.board} : {})});
   $("d-qrimg").innerHTML = X.qr(payload, 5) + `<div style="text-align:center;margin-top:8px">${X.dlBtn()}</div>`;
   $("d-qrimg").querySelector("[data-qrdl]").onclick = () => X.qrPng(payload, r.name || "", (document.documentElement.dataset.lang === "en" ? "Exam answers" : "إجابات الامتحان"), "exam-answers-" + (r.name || ""));

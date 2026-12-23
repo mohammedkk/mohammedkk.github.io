@@ -476,6 +476,10 @@ service cloud.firestore {
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['started']) || request.resource.data.started == request.time)
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastExit']) || request.resource.data.lastExit == request.time)
           && (!request.resource.data.done || ('ids' in request.resource.data && request.resource.data.doneAt == request.time)));
+        // before the paper opens: "my phone is secured" (the kind of phone and its number)
+        allow update: if classOk() && request.auth.uid == uid && resource.data.done == false && ex().status in ['open', 'running']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ph'])
+          && request.resource.data.ph is string && request.resource.data.ph.matches('^(ios|android|pc):[a-z0-9]{1,16}$');
         allow delete: if mine();
       }
 

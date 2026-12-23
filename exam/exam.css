@@ -104,3 +104,6 @@ body.inexam header.top,body.inexam footer,body.inexam .mhk-nag{display:none!impo
 .simfull iframe{flex:1;width:100%;border:0;min-height:0}.simfull .xbar{flex-wrap:wrap}.simfull .xbar .btn{min-height:44px;padding:8px 14px;font-size:15px}
 .simq{padding:14px;border-bottom:2px solid var(--cu,#d9692e);background:var(--card,#fff)}.simq[hidden]{display:none}[data-theme=dark] .simq{background:#12303d}.simq .row{margin-top:10px}
 @media (max-width:560px){.simfull .xbar .who{display:none}}
+/* the student's name across the paper, so a photo of it tells whose it is */
+.xmark{position:fixed;inset:0;z-index:9400;pointer-events:none;opacity:.16;background-repeat:repeat}
+.evd{max-width:560px;width:calc(100vw - 40px);border:1px solid var(--line,#c5d0d8);border-radius:14px;padding:18px;background:var(--card,#fff);color:inherit}.evd::backdrop{background:rgba(0,0,0,.55)}

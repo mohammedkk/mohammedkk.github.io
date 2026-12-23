@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#0b4f6c">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="/assets/sub.css">
-<link rel="stylesheet" href="/exam/exam.css?v=b45500ad">
+<link rel="stylesheet" href="/exam/exam.css?v=1412deb9">
 <script>(()=>{const r=document.documentElement;let l='ar',m='auto';try{l=localStorage.getItem('mhk-lang')||'ar';m=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
 r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
 const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
@@ -135,6 +135,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <label id="f-bdnw" hidden><span lang="ar">عدد اللوحات</span><span lang="en">Boards</span><input type="number" id="f-bdn" value="10" min="1" max="40" style="width:84px"></label>
 <a class="btn ghost" id="f-bdp" href="/exam/boards.html" target="_blank" rel="noopener" hidden style="min-height:36px;padding:6px 12px">🖨️ <span lang="ar">طباعة باركودات اللوحات</span><span lang="en">Print the board codes</span></a>
 <label id="f-rotw"><input type="checkbox" id="f-rot"> <span lang="ar">🔄 تجديد باركود الشاشة كل 30 ثانية (وضع «بالإنترنت» فقط)</span><span lang="en">🔄 The screen code changes every 30 seconds (online only)</span></label></div></div>
+<label style="display:block;margin-top:12px"><span lang="ar">🔒 تأمين هاتف الطالب قبل البدء</span><span lang="en">🔒 Securing the student's phone</span><select id="f-lk"><option value="0">بلا تأمين · None</option><option value="1" selected>إرشادات للطالب · Guidance only</option><option value="2">باعتماد الأستاذ لكل هاتف (بالإنترنت فقط) · Teacher approves each phone (online only)</option></select></label>
 <div id="f-lob" class="card" hidden></div>
 <div id="f-who" class="card" hidden></div>
 <div id="f-sum"></div>
@@ -259,6 +260,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <script src="/exam/lib/jsQR.min.js"></script>
 <script src="/exam/exam-core.js?v=d672b199"></script>
 <script src="/exam/simtasks.js?v=4477452f"></script>
+<script src="/exam/guard.js?v=70a3a462"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=5dcb98a5"></script>
@@ -267,7 +269,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <script src="/assets/bell.js?v=2cce5e8a"></script>
 <script src="/exam/courses.js?v=f1a02080"></script>
 <script src="/exam/profile-lists.js?v=361ddffa"></script>
-<script src="/exam/teacher.js?v=362bd765"></script>
+<script src="/exam/teacher.js?v=c66c4616"></script>
 <script src="/exam/owner-live.js?v=09190f04"></script>
 <script src="/exam/teacher-ui.js?v=3a077671"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
