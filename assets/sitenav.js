@@ -367,7 +367,8 @@ const hmText = (min, en) => { min = Math.max(0, Math.round(min || 0)); const h =
   const M = arN(m, "دقيقة واحدة", "دقيقتان", "دقائق", "دقيقة"); return h ? arN(h, "ساعة واحدة", "ساعتان", "ساعات", "ساعة") + (m ? " و" + M : "") : m ? M : "أقل من دقيقة"; };
 const LETTER_KINDS = ["welcome", "promo", "levelup", "level"];
 const letterPts = p => Math.round((p.app || 0) + (p.lab || 0) + (p.done || 0) * 30);
-function letterTitle(kind, p, en) {
+function letterTitle(kind, p, en, tpl) {
+  if (!en) return fillLetter(((tpl && tpl.t) ? tpl : LETTER_TPL[kind]).t, letterVars(p, {}));
   const lv = level(p.role, letterPts(p));
   if (kind === "welcome") return en ? "Welcome to the Electrical Engineering Hub" : "ترحيب بك في بوابة الهندسة الكهربائية";
   if (kind === "promo") return p.role === "tch" ? (en ? "Congratulations: verified teacher" : "تهنئة بتوثيق حسابك: أستاذ موثّق") : (en ? "Congratulations: verified student" : "تهنئة بتوثيق حسابك: طالب موثّق");
@@ -395,7 +396,32 @@ function levelLines(p, en) {
   if (p.role === "tch") L.push("", T("صلاحياتك أستاذاً ثابتة ولا تتغير بتغيّر المستوى.", "Your permissions as a teacher stay the same at every level."));
   return L;
 }
+// The Arabic texts are general, with {fields} filled in for each person; the developer edits them in the dashboard and may
+// save his own (site config/letters: {kind: {t: title, b: body}}), used from then on by the dashboard and by the bell.
+const SIGN = "مع التحية،\nنظام معلومات بوابة الهندسة الكهربائية";
+const LETTER_TPL = {
+  complete: {t: "بخصوص ملفك الشخصي", b: "السلام عليكم {الاسم}،\nالمطوّر يهديك تحياته، ويرحّب بك في بوابة الهندسة الكهربائية.\n\n{بيان الاستعمال}\n\n{حالة الملف}\n\n" + SIGN},
+  welcome: {t: "ترحيب بك في بوابة الهندسة الكهربائية", b: "السلام عليكم {الاسم}،\nأهلاً بك في بوابة الهندسة الكهربائية. يسرّنا انضمامك إلينا.\n\nتجد في البوابة:\n• المختبرات والمحاكيات الافتراضية.\n• الملازم والمقررات والمكتبة.\n• صفحتك الشخصية التي تحفظ تقدّمك وملاحظاتك.\n\n{الخطوة التالية}\n\n{بيان المستوى}\n\n" + SIGN},
+  promo: {t: "تهنئة بتوثيق حسابك: {الصفة}", b: "السلام عليكم {الاسم}،\nنهنئك ونؤكد لك أن حسابك أصبح حساب {الصفة} ومعتمد في البوابة، وظهرت عليه العلامة الزرقاء.\n\nبإمكانك الآن:\n{المتاح لك}\n\n{بيان المستوى}\n\n" + SIGN},
+  levelup: {t: "تهنئة ب{المستوى}", b: "السلام عليكم {الاسم}،\nنهنئك على ارتقائك إلى {المستوى}. هذه ثمرة عملك في التطبيق والمختبرات.\n\n{مزايا المستوى}\n\n{بيان المستوى}\n\n" + SIGN},
+  level: {t: "مستواك الحالي ومتطلبات المستوى التالي", b: "السلام عليكم {الاسم}،\nهذا بيان بمستواك في البوابة وما تحتاجه للانتقال إلى المستوى الأعلى.\n\n{بيان المستوى}\n\n" + SIGN}
+};
+const LETTER_FIELDS = {"الاسم": "اسم الشخص الأول", "الصفة": "مستخدم أو طالب موثّق أو أستاذ موثّق", "المستوى": "رقم مستواه واسمه", "بيان المستوى": "رصيده والمتبقي له وكيف يصل إلى المستوى التالي",
+  "مزايا المستوى": "الجديد المتاح له في مستواه", "المتاح لك": "ما يستطيع فعله حسب صفته، مع رابط صفحته", "الخطوة التالية": "طلب التوثيق للمستخدم، أو تأكيد صفته لغيره"};
+const ROLE_AR = {sub: "مستخدم", stu: "طالب موثّق", tch: "أستاذ موثّق"};
+function letterVars(p, o = {}) {
+  const lv = level(p.role, letterPts(p)), t = p.role === "tch", U = "https://mohammedkk.github.io", pk = p.role === "stu" && lv ? PERKS[lv.n - 1] || [] : [];
+  return {"الاسم": String(p.name || "").trim().split(/\s+/)[0] || "", "الصفة": ROLE_AR[p.role] || "", "المستوى": lv ? `المستوى ${lv.n}: ${lv.ar}` : "",
+    "بيان المستوى": o.lv && lv ? levelLines(p, false).join("\n") : "", "مزايا المستوى": pk.length ? "الجديد المتاح لك في هذا المستوى:\n" + pk.map(x => "• " + x[0]).join("\n") : "",
+    "المتاح لك": p.role === "sub" ? "• استعمال المحاكيات المجانية وحفظ تقدّمك.\n• طلب التوثيق من «صفحتي»:\n" + U + "/account.html"
+      : t ? "• إنشاء الشُّعب والمجاميع وإضافة الطلاب إليها.\n• إجراء الامتحانات الذكية وتدقيقها وإرسال الدرجات.\n• تسجيل حضور المختبر.\n• مراسلة الطلاب والأساتذة.\n\nلوحة الأستاذ:\n" + U + "/exam/teacher.html"
+      : "• الانضمام إلى شُعب أساتذتك برمز الانضمام.\n• دخول الامتحانات واستلام درجاتك في كشف خاص بك.\n• متابعة سجل حضورك في المختبر.\n• مراسلة زملائك وأساتذتك.\n\nصفحتك:\n" + U + "/account.html",
+    "الخطوة التالية": p.role === "sub" ? "صفتك الحالية: مستخدم. إذا كنت طالباً أو أستاذاً فأكمل ملفك واطلب التوثيق من «صفحتي»:\n" + U + "/account.html" : `صفتك الحالية: ${ROLE_AR[p.role] || ""}.`, ...(o.extra || {})};
+}
+const fieldsIn = t => [...String(t || "").matchAll(/\{([^{}\n]{1,40})\}/g)].map(m => m[1].trim());
+const fillLetter = (t, v) => String(t || "").replace(/\{([^{}\n]{1,40})\}/g, (_, k) => v[k.trim()] ?? "").replace(/[ \t]+([،.؛:!؟])/g, "$1").replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
 function letter(kind, p, o = {}) {
+  if (!o.en) return fillLetter(((o.tpl && o.tpl.b) ? o.tpl : LETTER_TPL[kind]).b, letterVars(p, {lv: kind === "level" || o.lv, extra: o.extra}));
   const en = !!o.en, T = (a, e) => en ? e : a, nm = String(p.name || "").trim().split(/\s+/)[0] || "", L = [], SITE = "https://mohammedkk.github.io";
   const lv = level(p.role, letterPts(p)), withLv = !!lv && (kind === "level" || o.lv);
   L.push(T(`السلام عليكم${nm ? " " + nm : ""}،`, `Hello${nm ? " " + nm : ""},`));
@@ -432,7 +458,7 @@ if (typeof document !== "undefined" && typeof location !== "undefined") {
   addEventListener("hashchange", g); addEventListener("DOMContentLoaded", g); if (document.readyState !== "loading") setTimeout(g, 0);
   document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href="#guide"]'); if (a) { e.preventDefault(); closeAll && closeAll(); guide(); } });
 }
-window.SiteNav = {arN, hmText, letter, letterTitle, letterPts, LETTER_KINDS, MENU, html, wire, mount, closeAll, LEVELS, LEVEL_MIN, level, levelBadge, usageText, SIMS, guide, PERKS, perksUpTo, myLevel, aiCap, groupCap, nameHTML, beta: () => myLevel().n >= 5};
+window.SiteNav = {LETTER_TPL, LETTER_FIELDS, fieldsIn, arN, hmText, letter, letterTitle, letterPts, LETTER_KINDS, MENU, html, wire, mount, closeAll, LEVELS, LEVEL_MIN, level, levelBadge, usageText, SIMS, guide, PERKS, perksUpTo, myLevel, aiCap, groupCap, nameHTML, beta: () => myLevel().n >= 5};
 // new features under trial carry data-beta: level-5 students see them first
 if (typeof document !== "undefined") addEventListener("DOMContentLoaded", () => { if (myLevel().n < 5) document.querySelectorAll("[data-beta]").forEach(e => { e.hidden = true; }); });
 if (typeof document !== "undefined") {

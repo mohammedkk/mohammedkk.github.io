@@ -677,8 +677,9 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     if (!/^(sub|stu|tch)$/.test(LET.role) || (LET.role === "sub" && m[1] !== "welcome")) return;
     let sc = {}; try { sc = await window.MHKLab.score(SU.uid, SU.email); } catch (e) {}
     const pr = EXDB && EXU ? await profOf(EXDB, EXU.uid) : {}, p = {name: pr.name || SU.displayName || "", role: LET.role, app: sc.app || 0, lab: sc.lab || 0, done: sc.done || 0};
+    let tpl = null; if (!en()) try { const d = await firebase.firestore().collection("config").doc("letters").get(); tpl = d.exists ? d.data()[m[1]] : null; } catch (e) {}   // the developer's own text, if he saved one
     if (document.getElementById("mhk-ntc") || !location.hash.startsWith("#letter=")) return;
-    showNotice(SN.letterTitle(m[1], p, en()), SN.letter(m[1], p, {en: en(), lv: true}));
+    showNotice(SN.letterTitle(m[1], p, en(), tpl), SN.letter(m[1], p, {en: en(), lv: true, tpl}));
   }
   function showNotice(title, text) {
     const ov = document.createElement("div"); ov.id = "mhk-ntc";
