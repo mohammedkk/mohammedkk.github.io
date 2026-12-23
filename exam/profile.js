@@ -592,7 +592,7 @@
   }
 
   // ---------- message log: the icon beside «البريد مؤكَّد / الهاتف موثَّق» lists every message, received and sent ----------
-  const LOG_CHATS = 120, LOG_EACH = 40;   // newest chats, and newest messages of each: keeps the reads small
+  const LOG_CHATS = 120, LOG_EACH = 5;   // newest chats, and the newest messages of each: every message read counts against the daily free quota
   function logBtn(n) {
     const v = $("a-ver"); if (!v) return;
     let b = $("lg-btn");
