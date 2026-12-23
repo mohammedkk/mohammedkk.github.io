@@ -154,31 +154,14 @@
     return chooseView(u, em);
   });
 
-  // the level (by total time in the app): coloured profile, progress to the next level, and work groups from level 2
-  async function showLevel(role) {
-    try {
-      const su = await X.siteUser, SN = window.SiteNav; if (!su || !SN) return;
-      const d = await firebase.firestore().collection("users").doc(su.uid).get(), min = window.MHKLab ? (await window.MHKLab.score(su.uid, su.email).catch(() => ({points: (d.data() || {}).usageMin || 0}))).points : (d.data() || {}).usageMin || 0, l = SN.level(role, min);
-      const c = $("me-body").querySelector(".card"); if (!c || !l) return;
-      c.style.borderTop = `6px solid ${l.color}`; c.style.backgroundImage = `linear-gradient(180deg, ${l.color}2e, transparent 160px)`;
-      const pct = l.next ? Math.min(100, Math.round((min - SN.LEVEL_MIN[l.n - 1]) / (l.next - SN.LEVEL_MIN[l.n - 1]) * 100)) : 100;
-      const box = document.createElement("div"); box.style.cssText = `margin:4px 0 12px;padding:10px 12px;border-radius:12px;border:1px solid ${l.color}66`;
-      box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">${SN.levelBadge(role, min)}
-          <span>${bi("وقتك في التطبيق:", "Time in the app:")} <b>${SN.usageText(min)}</b></span></div>
-        <div style="height:8px;border-radius:99px;background:rgba(127,127,127,.25);margin-top:8px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${l.color}"></div></div>
-        <small style="opacity:.8">${l.next ? `${bi("للمستوى التالي:", "To the next level:")} ${SN.usageText(l.next - min)}` : bi("وصلت أعلى مستوى. أحسنت!", "Top level reached.")}</small>
-        ${role === "stu" ? (l.n >= 2 ? `<div style="margin-top:8px"><a class="btn" href="/team/">👥 ${bi("مجاميع العمل المشتركة", "Work groups")}</a></div>`
-          : `<div style="margin-top:6px;font-size:.92em;opacity:.85">👥 ${bi("من المستوى الثاني (5 ساعات: وقت التطبيق + وقت المختبرات + التجارب المنجزة) تستطيع فتح مجموعة عمل مع زملائك ومحادثتهم.", "From level 2 (5 h: app time + lab time + experiments done) you can open a work group with classmates and chat.")}</div>`)
-          : `<div style="margin-top:8px"><a class="btn ghost" href="/team/">👥 ${bi("مجاميع العمل المشتركة", "Work groups")}</a></div>`}`;
-      const h = c.querySelector("h2"); h.after(box);
-    } catch (e) {}
-  }
   function teacherView(p) {
-    $("me-body").innerHTML = card(`<h2 style="margin-top:0">👨‍🏫 ${esc(p.title || "")} ${esc(p.name || "")} <span class="tag">${bi("أستاذ موثّق", "Verified teacher")}</span></h2>${X.verifiedMsg("tch")}
+    // the profile card above (exam/profile.js) already shows the name, the badge, the details and the dashboard button; this one
+    // stays only when that card could not be drawn (no connection)
+    window.MHKSubj = p.examSubj || ""; const sj = $("pf-subj"); if (sj && p.examSubj) sj.innerHTML = `${bi("المادة:", "Subject:")} <b>${esc(p.examSubj)}</b>`;
+    $("me-body").innerHTML = `<div class="me-tch">` + card(`<h2 style="margin-top:0">👨‍🏫 ${esc(p.title || "")} ${esc(p.name || "")} <span class="tag">${bi("أستاذ موثّق", "Verified teacher")}</span></h2>${X.verifiedMsg("tch")}
       <p>${esc([p.inst, p.college, p.dept].filter(Boolean).join(" · "))}</p><p>${esc([p.gen, p.spec].filter(Boolean).join(" · "))}</p>
       ${p.examSubj ? `<p>${bi("المادة:", "Subject:")} <b>${esc(p.examSubj)}</b></p>` : ""}
-      <a class="btn" href="/exam/teacher.html">${bi("لوحة الأستاذ", "Teacher dashboard")}</a>`);
-    showLevel("tch");
+      <a class="btn" href="/exam/teacher.html">${bi("لوحة الأستاذ", "Teacher dashboard")}</a>`) + `</div>`;
   }
 
   function studentView(u, p) {
@@ -192,7 +175,6 @@
         <div id="me-sheet" style="overflow-x:auto">…</div>`)
       + card(`<h2 style="margin-top:0">📬 ${bi("رسائل الدرجات من أساتذتك", "Mark messages from your teachers")}</h2><button class="btn ghost" type="button" id="me-export" disabled>${bi("تصدير درجاتي", "Export my marks")}</button><div id="me-sum"></div><div id="me-msgs">${bi("جارٍ التحميل…", "Loading…")}</div>`)
       + `<p><a class="btn blue" href="/exam/">📷 ${bi("دخول امتحان", "Enter an exam")}</a></p>`;
-    showLevel("stu");
     const drawCls = async () => {
       try { const q = await db.collectionGroup("members").where("uid", "==", u.uid).get();
         if (q.empty) { keep("mhk-cls-html:" + u.uid, ""); $("me-cls").innerHTML = `<p style="opacity:.75;margin:0">${bi("لم تنضم إلى شعبة دراسية بعد. اطلب رمز الانضمام من أستاذك.", "No classes yet. Ask your teacher for the join code.")}</p>`; return; }
