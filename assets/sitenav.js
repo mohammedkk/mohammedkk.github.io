@@ -369,7 +369,8 @@ if (typeof document !== "undefined" && typeof MutationObserver !== "undefined") 
 .mhk-cx:hover{background:#8f1d17!important}.mhk-cx:focus-visible{outline:3px solid #ffb74d;outline-offset:2px}.mhk-cx-old{visibility:hidden!important}@media print{.mhk-cx{display:none!important}}`; document.head.appendChild(st); };
   const isIcon = c => /^[✕✖×]$/.test(c.textContent.trim());
   const layer = el => { if (el.tagName === "DIALOG") return el.open; if (el.nodeType !== 1 || /^(SCRIPT|STYLE|LINK)$/.test(el.tagName) || el.classList.contains("mhk-ov")) return false;
-    const c = getComputedStyle(el); if (c.position !== "fixed" || c.display === "none" || c.pointerEvents === "none") return false; const r = el.getBoundingClientRect(); return r.width >= innerWidth - 2 && r.height >= innerHeight - 2; };
+    const c = getComputedStyle(el); if (c.position !== "fixed" || c.display === "none" || c.pointerEvents === "none") return false; const r = el.getBoundingClientRect(); const D = document.documentElement;
+    return r.width >= Math.min(innerWidth, D.clientWidth) - 24 && r.height >= Math.min(innerHeight, D.clientHeight) - 24; };   // a visible scrollbar makes the layer narrower than the window
   const own = el => [...el.querySelectorAll(CTRL)].filter(b => !b.classList.contains("mhk-cx") && (!b.closest("dialog") || b.closest("dialog") === el.closest("dialog")));
   function fit(el) {
     const w = open.get(el); if (!w) return; if (!el.isConnected || (el.tagName === "DIALOG" ? !el.open : getComputedStyle(el).display === "none")) { drop(el); return; }
