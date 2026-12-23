@@ -147,7 +147,7 @@ test('Section dashboard: report grades by the class teacher, the student reads o
   await yes(setDoc(doc(db('tch'),r('ali')),v)); await no(setDoc(doc(db('tch2'),r('ali')),v)); await no(setDoc(doc(db('ali'),r('ali')),v));
   await no(setDoc(doc(db('tch'),r('sara')),{...v,extra:1}));
   await yes(getDoc(doc(db('ali'),r('ali')))); await no(getDoc(doc(db('sara'),r('ali')))); await no(getDoc(doc(db('tch2'),r('ali'))));
-  await yes(updateDoc(doc(db('tch'),C),{labGroups:{ali:1,sara:1},boards:4,roster:[{u:'ali',n:'ali',g:1,lv:0},{u:'sara',n:'sara',g:1,lv:0}],rosterAt:now()}));
+  await setDocs(C,{subjectId:'s1'}); await yes(updateDoc(doc(db('tch'),C),{labGroups:{ali:1,sara:1},boards:4,roster:[{u:'ali',n:'ali',g:1,lv:0},{u:'sara',n:'sara',g:1,lv:0}],rosterAt:now()}));
   await no(updateDoc(doc(db('ali'),C),{roster:[]}));
   await yes(getDoc(doc(db('sara'),C)));
 });
