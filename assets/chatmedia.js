@@ -107,7 +107,7 @@
           try { const d = await load(files, a.fid, a.n), url = await toBlobUrl(d), x = document.createElement("a"); x.href = url; x.download = a.name || "file"; document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); s.textContent = kb(a.size); }
           catch (e) { s.textContent = ar() ? "تعذّر التنزيل" : "Could not download"; } }; return; }
       try { const d = await load(files, a.fid, a.n);
-        if (a.k === "img") { el.innerHTML = `<img class="mm-img" alt="${esc(a.name || "")}" src="${d}">`; el.querySelector("img").onclick = () => { const o = document.createElement("div"); o.className = "mm-big"; o.innerHTML = `<img src="${d}" alt="">`; o.onclick = () => o.remove(); document.body.appendChild(o); }; }
+        if (a.k === "img") { el.innerHTML = `<img class="mm-img" alt="${esc(a.name || "")}" src="${d}">`; el.querySelector("img").onclick = () => { const o = document.createElement("div"); o.className = "mm-big"; o.innerHTML = `<img src="${d}" alt=""><button type="button" data-x aria-label="Close" style="position:absolute;top:8px;inset-inline-end:8px">✕</button>`; o.onclick = () => o.remove(); document.body.appendChild(o); }; }
         else if (a.k === "aud") { el.innerHTML = `<audio class="mm-aud" controls preload="metadata" src="${await toBlobUrl(d)}"></audio>`; }
       } catch (e) { el.innerHTML = `<span class="mm-ph">${bi("لم يعد المرفق متاحاً", "Attachment no longer available")}</span>`; } };
     if (!("IntersectionObserver" in window)) return els.forEach(go);

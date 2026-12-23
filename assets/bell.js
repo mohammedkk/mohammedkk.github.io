@@ -687,7 +687,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     ov.innerHTML = `<div role="dialog" aria-modal="true" style="background:#fff;color:#10202a;max-width:520px;width:100%;max-height:88vh;overflow:auto;border-radius:16px;padding:18px 18px 14px;box-shadow:0 12px 40px rgba(0,0,0,.35)">
       <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><span style="font-size:26px">📢</span><div><b>${bi("نظام معلومات البوابة", "Portal information system")}</b><br><small style="opacity:.7">${esc(title || "")}</small></div></div>
       <div style="white-space:pre-wrap;line-height:1.85;word-break:break-word">${esc(text || "").replace(/(https:\/\/mohammedkk\.github\.io\/[^\s<]*)/g, '<a href="$1" style="color:#0b4f6c">$1</a>')}</div>
-      <div style="text-align:end;margin-top:12px"><button type="button" style="font:inherit;font-weight:700;border:0;border-radius:10px;padding:9px 18px;background:#0b4f6c;color:#fff;cursor:pointer">${bi("تم", "OK")}</button></div></div>`;
+      <div style="text-align:end;margin-top:12px"><button type="button" data-x style="font:inherit;font-weight:700;border:0;border-radius:10px;padding:9px 18px;background:#0b4f6c;color:#fff;cursor:pointer">${bi("تم", "OK")}</button></div></div>`;
     const close = () => { ov.remove(); try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} };
     ov.onclick = e => { if (e.target === ov || e.target.closest("button")) close(); };
     document.body.appendChild(ov);

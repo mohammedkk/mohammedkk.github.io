@@ -337,7 +337,7 @@
     stopAll(); const g = groups.find(x => x.id === gid) || (isDev() && ALL.find(x => x.id === gid)); if (!g) return home(); cur = g;
     const mine = g.by === U.uid || isDev(), maker = g.by === U.uid, S = window.MHKScan, exams = maker && (ROLE === "tch" || ROLE === "own"), looking = isDev() && !(me.groups || []).includes(g.id);   // looking: the developer in a group he is not a member of
     const link = `${location.origin}/team/?g=${g.id}&c=${g.code}`;
-    root.innerHTML = `<div class="card tg"><div class="row" style="align-items:center;justify-content:space-between;flex-wrap:wrap">
+    root.innerHTML = `<div class="card tg"><button type="button" id="t-x" title="${ar() ? "إغلاق المجموعة" : "Close the group"}" aria-label="${ar() ? "إغلاق المجموعة" : "Close the group"}" style="position:sticky;top:8px;float:inline-end;z-index:30;width:42px;height:42px;padding:0;margin-inline-start:8px;border-radius:50%;border:2px solid #fff;background:#b3261e;color:#fff;font:700 20px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.35)">✕</button><div class="row" style="align-items:center;justify-content:space-between;flex-wrap:wrap">
         <h1 style="margin:0">👥 ${esc(g.name)}</h1><a href="#" id="t-back" class="tbtn ghost">→ ${bi("مجموعاتي", "My groups")}</a></div>
       <div role="status">${note || ""}</div>${mine ? `<div id="t-reqs"></div>` : ""}
       <div class="tg-tabs" role="tablist"><button type="button" role="tab" data-t="chat">💬 ${bi("المحادثة", "Chat")}</button><button type="button" role="tab" data-t="stu">🎓 ${bi("الطلاب", "Students")} <small id="t-on"></small></button><button type="button" role="tab" data-t="sim">🧪 ${bi("المحاكيات", "Simulators")} <small id="t-sc"></small></button><button type="button" role="tab" data-t="sched">🗓️ ${bi("جدول المحاضرات", "Lecture timetable")}</button>${exams ? `<button type="button" role="tab" data-t="exam">📝 ${bi("الامتحانات", "Exams")}</button>` : ""}</div>
@@ -370,6 +370,7 @@
     root.querySelectorAll("[data-t]").forEach(b => b.onclick = () => show(b.dataset.t)); show(tab || "chat");
     if (looking) { $("t-send").hidden = true; $("t-send").insertAdjacentHTML("afterend", `<p class="note">🛡️ ${bi("تتصفح هذه المجموعة بصفتك المطور ولست عضواً فيها، لذلك لا تستطيع الكتابة أو الدعوة. للانضمام امسح باركود المجموعة أو افتح رابطها.", "You are viewing this group as the developer, not as a member, so you cannot write or invite. To join, open the group's link.")}</p>`); }
     if (mine) drawReqs(g);
+    $("t-x").onclick = () => $("t-back").click();
     $("t-back").onclick = e => { e.preventDefault(); if (sched && sched.dirty() && !confirm(ar() ? "في جدول المحاضرات تعديلات غير محفوظة. هل تريد تركها؟" : "The timetable has unsaved changes. Leave them?")) return; home(); };
     // people on their way in: added or invited, not a member yet
     const drawWait = () => { const el = $("t-wait"); if (!el) return; const inn = new Set(members.map(m => low(m.email))), w = S.waiting(g.id, l => members.length ? l.filter(x => !inn.has(x.email)) : l);

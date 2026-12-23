@@ -357,6 +357,50 @@ const usageText = min => { min = Math.round(min || 0); const h = Math.floor(min 
   return h ? bi(`${h} ساعة${m ? ` و${m} د` : ""}`, `${h} h${m ? ` ${m} min` : ""}`) : bi(`${m} دقيقة`, `${m} min`); };
 const levelBadge = (role, min) => { const l = level(role, min); if (!l) return "";
   return `<span class="lvl" title="${l.ar}" style="display:inline-block;padding:1px 9px;border-radius:999px;font-size:.8em;font-weight:700;color:#fff;background:${l.color};white-space:nowrap">${l.icon} ${bi(l.ar, l.en)}</span>`; };
+// ---------- one ✕ for every window that opens over a page ----------
+// Any window (a <dialog>, or a full-page layer added to <body>) gets the same round ✕ at its top corner (left in Arabic,
+// right in English). It stays in view while the window scrolls, and presses the window's own close control, so whatever that
+// window does on closing still happens and the page underneath is as it was. A layer with no close control is left alone on
+// purpose: sign-in locks, bans and exam warnings. A new window needs only a button marked data-x (or a <dialog>).
+if (typeof document !== "undefined" && typeof MutationObserver !== "undefined") (() => {
+  const CTRL = '[data-x=""],[data-x="x"],[data-later],#ab-x,#lr-close,#adx,.lg-x,.sc-x,button.close,[data-close],button[aria-label="Close"],button[aria-label="إغلاق"]', open = new Map();
+  const css = () => { if (document.getElementById("mhk-cx-css")) return; const st = document.createElement("style"); st.id = "mhk-cx-css";
+    st.textContent = `.mhk-cx{position:fixed!important;z-index:2147480000;width:42px!important;height:42px!important;min-height:0!important;min-width:0!important;padding:0!important;margin:0!important;border-radius:50%!important;border:2px solid #fff!important;background:#b3261e!important;color:#fff!important;font:700 20px/1 system-ui,sans-serif!important;display:flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important;box-shadow:0 3px 12px rgba(0,0,0,.4)!important}
+.mhk-cx:hover{background:#8f1d17!important}.mhk-cx:focus-visible{outline:3px solid #ffb74d;outline-offset:2px}.mhk-cx-old{visibility:hidden!important}@media print{.mhk-cx{display:none!important}}`; document.head.appendChild(st); };
+  const isIcon = c => /^[✕✖×]$/.test(c.textContent.trim());
+  const layer = el => { if (el.tagName === "DIALOG") return el.open; if (el.nodeType !== 1 || /^(SCRIPT|STYLE|LINK)$/.test(el.tagName) || el.classList.contains("mhk-ov")) return false;
+    const c = getComputedStyle(el); if (c.position !== "fixed" || c.display === "none" || c.pointerEvents === "none") return false; const r = el.getBoundingClientRect(); return r.width >= innerWidth - 2 && r.height >= innerHeight - 2; };
+  const own = el => [...el.querySelectorAll(CTRL)].filter(b => !b.classList.contains("mhk-cx") && (!b.closest("dialog") || b.closest("dialog") === el.closest("dialog")));
+  function fit(el) {
+    const w = open.get(el); if (!w) return; if (!el.isConnected || (el.tagName === "DIALOG" ? !el.open : getComputedStyle(el).display === "none")) { drop(el); return; }
+    // the window's box: the dialog itself, a full opaque layer, or the panel inside a dimmed layer
+    const bg = getComputedStyle(el).backgroundColor, solid = /^rgb\(/.test(bg), pn = el.tagName === "DIALOG" || solid ? el : [...el.children].find(x => !x.classList.contains("mhk-cx") && !/^(STYLE|SCRIPT)$/.test(x.tagName)) || el;
+    const own1 = own(el), icon = own1.find(isIcon); own1.forEach(c => { if (isIcon(c) && !c.classList.contains("mhk-cx-old")) c.classList.add("mhk-cx-old"); });
+    if (!icon && !w.pad && !solid) { w.pad = pn; pn.style.paddingTop = (parseFloat(getComputedStyle(pn).paddingTop) || 0) + 40 + "px"; }   // room, so it covers nothing
+    if (w.b.parentNode !== el) el.appendChild(w.b);
+    const r = pn.getBoundingClientRect(), rtl = document.documentElement.dir !== "ltr" && document.documentElement.dataset.lang !== "en", W = document.documentElement.clientWidth;
+    w.b.style.top = Math.max(r.top, 0) + 8 + "px"; w.b.style.left = (rtl ? Math.max(r.left, 0) + 8 : Math.min(r.right, W) - 50) + "px"; w.b.style.right = "auto";
+    const t = rtl ? "إغلاق" : "Close"; if (w.b.title !== t) { w.b.title = t; w.b.setAttribute("aria-label", rtl ? "إغلاق النافذة" : "Close window"); }
+  }
+  function drop(el) { const w = open.get(el); if (!w) return; open.delete(el); w.mo.disconnect(); if (w.ro) w.ro.disconnect(); w.b.remove(); el.querySelectorAll(".mhk-cx-old").forEach(x => x.classList.remove("mhk-cx-old")); if (w.pad) w.pad.style.paddingTop = ""; }
+  const close = el => { const c = own(el)[0]; if (c) c.click(); else if (el.tagName === "DIALOG") el.close(); setTimeout(() => fit(el), 0); };
+  function add(el) {
+    if (open.has(el) || !layer(el) || (el.tagName !== "DIALOG" && !own(el).length)) return; css();
+    const b = document.createElement("button"); b.type = "button"; b.className = "mhk-cx"; b.textContent = "✕"; b.onclick = e => { e.stopPropagation(); e.preventDefault(); close(el); };
+    let q = 0; const later = () => { if (!q) q = requestAnimationFrame(() => { q = 0; fit(el); }); };
+    const w = {b, mo: new MutationObserver(later)}; open.set(el, w); w.mo.observe(el, {childList: true, subtree: el.tagName !== "DIALOG", attributes: true, attributeFilter: ["open", "hidden", "class"]});
+    if (window.ResizeObserver) { w.ro = new ResizeObserver(later); w.ro.observe(el); [...el.children].forEach(x => x !== b && w.ro.observe(x)); }
+    el.addEventListener("scroll", later, {passive: true}); el.addEventListener("close", () => drop(el), {once: true}); fit(el); setTimeout(() => fit(el), 320);
+  }
+  const all = () => [...open.keys()].forEach(fit);
+  window.MHKX = add;   // for a layer that is shown by a class instead of being added to the page
+  const start = () => { new MutationObserver(L => { L.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1 && n.parentNode === document.body) add(n); })); all(); }).observe(document.body, {childList: true});
+    new MutationObserver(L => L.forEach(m => { if (m.target.tagName === "DIALOG") m.target.open ? add(m.target) : drop(m.target); })).observe(document.documentElement, {subtree: true, attributes: true, attributeFilter: ["open"]});
+    [...document.querySelectorAll("dialog[open]"), ...document.body.children].forEach(add); };
+  addEventListener("resize", all);
+  addEventListener("keydown", e => { if (e.key !== "Escape" || e.defaultPrevented) return; const L = [...open.keys()].filter(x => x.isConnected), el = L[L.length - 1]; if (el && el.tagName !== "DIALOG") setTimeout(() => { if (el.isConnected && open.has(el)) close(el); }, 0); });
+  if (document.body) start(); else addEventListener("DOMContentLoaded", start);
+})();
 // ---------- letters from the portal's information system ----------
 // welcome · promo (user → verified student / teacher) · levelup · level (what my level is and what the next one needs).
 // The developer sends them from the dashboard (exam/teacher.js); the bell opens the same text by itself when a person's

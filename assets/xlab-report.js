@@ -362,7 +362,7 @@ function dialog() {
   let pn = document.getElementById('xr-pn'); if (!pn) { pn = document.createElement('p'); pn.id = 'xr-pn'; pn.className = 'note'; document.getElementById('xr-sum').before(pn); }
   pn.innerHTML = pr ? '🔒 <span lang="ar">الاسم والرقم والمرحلة مأخوذة من ملفك الشخصي. لتغييرها عدّل ملفك في «صفحتي».</span><span lang="en">Name, number and year come from your profile; edit them on My page.</span>'
     : '<span lang="ar">💡 سجّل الدخول وأكمل ملفك في «صفحتي» فتُملأ هذه الحقول تلقائياً.</span><span lang="en">Sign in and complete your profile on My page to fill these automatically.</span>';
-  summary(); d.classList.add('on');
+  summary(); d.classList.add('on'); if (window.MHKX) window.MHKX(d);
 }
 function summary() { const d = D(), el = document.getElementById('xr-sum'); if (!el || !d) return; const n = d.rows.length; el.textContent = T(`${d.a.noIdx ? '' : 'التجربة ' + d.idx + ': '}${strip(tx(d.title))} — ${n} قراءة، ${shots.length} صورة`, `${d.a.noIdx ? '' : 'Experiment ' + d.idx + ': '}${strip(tx(d.title))} — ${n} readings, ${shots.length} pictures`); }
 
