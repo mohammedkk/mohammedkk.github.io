@@ -23,6 +23,10 @@
   const codeOf = t => { t = String(t || "").trim(); try { const u = new URL(t); t = u.searchParams.get("join") || ""; } catch (e) {} t = t.toUpperCase().replace(/[^A-Z0-9]/g, ""); return /^[A-Z0-9]{10}$/.test(t) ? t : ""; };
   const pend = { get: () => { try { return sessionStorage.getItem(JK) || ""; } catch (e) { return ""; } }, set: c => { try { c ? sessionStorage.setItem(JK, c) : sessionStorage.removeItem(JK); } catch (e) {} } };
   { const c = codeOf(new URLSearchParams(location.search).get("join") || ""); if (c) { pend.set(c); history.replaceState(null, "", location.pathname + location.hash); } }
+  // a class section's QR: /account.html?class=CODE; kept until the person has signed in
+  const clsOf = t => { let c = ""; try { c = new URL(String(t || "").trim()).searchParams.get("class") || ""; } catch (e) {} c = c.toUpperCase(); return /^[A-Z0-9]{4,8}$/.test(c) ? c : ""; };
+  const clsPend = { get: () => { try { return sessionStorage.getItem("exam-class") || ""; } catch (e) { return ""; } }, set: c => { try { c ? sessionStorage.setItem("exam-class", c) : sessionStorage.removeItem("exam-class"); } catch (e) {} } };
+  { const c = clsOf(location.href); if (c) { clsPend.set(c); history.replaceState(null, "", location.pathname + location.hash); } }
   let JOIN = {u: null, em: "", state: ""};   // state: "" | "free" (can join) | "has" (already a student/teacher)
   const scanBox = () => {
     if (JOIN.state === "has") { $("me-qrjoin").innerHTML = ""; return; }
@@ -169,33 +173,26 @@
         <p>${esc([p.univ, p.college, p.dept].filter(Boolean).join(" · "))}</p>
         <p>${bi("المرحلة:", "Year:")} <b>${esc(p.stage || "")}</b>${p.sno ? ` · ${bi("الرقم الجامعي:", "No.:")} <b dir="ltr">${esc(p.sno)}</b>` : ""}</p>
         <p style="opacity:.75" dir="ltr">${esc(u.email || "")}</p>`)
-      + card(`<h2 style="margin-top:0">🏫 ${bi("شُعبي الدراسية", "My class sections")}</h2><div id="me-cls">…</div>
+      + card(`<h2 style="margin-top:0">📝 ${bi("الامتحانات المفتوحة الآن", "Exams open now")}</h2><div id="me-ex"></div>`)
+      + card(`<h2 style="margin-top:0">📚 ${bi("المقررات الدراسية المسجَّلة", "Registered courses")}</h2><p class="lead" style="margin-top:0">${bi("المقررات التي انضممت إليها أو أضافك إليها أساتذتك، مع الشعبة واسم الأستاذ.", "The courses you joined or your teachers added you to, with the section and the teacher.")}</p><div id="me-cls">…</div>
         <div class="row" style="margin-top:8px"><label>${bi("رمز الانضمام من أستاذك", "Join code from your teacher")}<input type="text" id="me-code" dir="ltr" maxlength="8" style="text-transform:uppercase"></label><button class="btn" type="button" id="me-join">${bi("طلب الانضمام", "Ask to join")}</button></div><p class="msg" id="me-cm" hidden></p>`)
       + card(`<h2 style="margin-top:0">📊 ${bi("كشف درجاتي", "My mark sheet")}</h2><p class="lead" style="margin-top:0">${bi("كل امتحان وكويز موثّق هنا: المقرر، المرحلة، الشعبة، النوع، التاريخ والدرجة. يراه أنت وأستاذ الشعبة والمطوّر فقط.", "Every exam and quiz on record: subject, year, class, type, date and mark. Seen by you, the class teacher and the developer only.")}</p>
         <div id="me-sheet" style="overflow-x:auto">…</div>`)
       + card(`<h2 style="margin-top:0">📬 ${bi("رسائل الدرجات من أساتذتك", "Mark messages from your teachers")}</h2><button class="btn ghost" type="button" id="me-export" disabled>${bi("تصدير درجاتي", "Export my marks")}</button><div id="me-sum"></div><div id="me-msgs">${bi("جارٍ التحميل…", "Loading…")}</div>`)
-      + `<p><a class="btn blue" href="/exam/">📷 ${bi("دخول امتحان", "Enter an exam")}</a></p>`;
-    const drawCls = async () => {
-      try { const q = await db.collectionGroup("members").where("uid", "==", u.uid).get();
-        if (q.empty) { keep("mhk-cls-html:" + u.uid, ""); $("me-cls").innerHTML = `<p style="opacity:.75;margin:0">${bi("لم تنضم إلى شعبة دراسية بعد. اطلب رمز الانضمام من أستاذك.", "No classes yet. Ask your teacher for the join code.")}</p>`; return; }
-        const rows = await Promise.all(q.docs.map(async d => { const c = await d.ref.parent.parent.get().catch(() => null), x = c && c.exists ? c.data() : {};
-          return `<div style="margin:6px 0">${d.data().status === "approved" ? "✅" : "⏳"} <b>${esc(x.name || "")}</b> · ${esc(x.subjectName || "")} · ${esc(x.teacher || "")} ${d.data().status === "approved" ? "" : `<small>${bi("(بانتظار موافقة الأستاذ)", "(waiting for the teacher)")}</small>`}</div>`; }));
-        $("me-cls").innerHTML = rows.join("") + `<p style="margin:10px 0 0"><a class="btn ghost" href="/exam/attendance.html">📋 ${bi("سجل حضور المختبر", "Lab attendance")}</a> <a class="btn ghost" href="/exam/safety.html">🛡️ ${bi("اختبار السلامة المختبرية", "Lab safety test")}</a> <a class="btn ghost" href="/exam/booking.html">🗓️ ${bi("حجز لوحات المختبر", "Lab board booking")}</a></p>`; keep("mhk-cls-html:" + u.uid, $("me-cls").innerHTML);
-      } catch (e) { const h = kept("mhk-cls-html:" + u.uid); $("me-cls").innerHTML = h ? offNote() || `<p class="msg" style="margin:0 0 8px">📴 ${bi("بدون اتصال: آخر نسخة محفوظة.", "Offline: last saved copy.")}</p>` + h : esc(e.code || String(e)); }
-    };
-    drawCls();
-    $("me-join").onclick = async () => {
-      const code = $("me-code").value.trim().toUpperCase(), m = $("me-cm"); m.hidden = false;
-      if (code.length < 4) { m.className = "msg err"; m.innerHTML = bi("اكتب رمز الانضمام.", "Type the join code."); return; }
-      try { const q = await db.collection("classes").where("code", "==", code).limit(1).get();
-        if (q.empty) { m.className = "msg err"; m.innerHTML = bi("لا توجد شعبة بهذا الرمز.", "No class section with this code."); return; }
-        const memberRef = q.docs[0].ref.collection("members").doc(u.uid);
-        const existing = await memberRef.get();
-        if (existing.exists) { m.className = "msg ok"; m.innerHTML = bi("أنت مسجل في هذه الشعبة أو طلبك قيد المراجعة.", "You already joined or have a pending request."); return; }
-        await memberRef.set({uid: u.uid, email: low(u.email), name: p.name || "", status: "pending", at: firebase.firestore.FieldValue.serverTimestamp()});
-        m.className = "msg ok"; m.innerHTML = bi("✅ أُرسل طلب الانضمام. تدخل الشعبة حين يوافق أستاذك.", "✅ Request sent. You are in once your teacher accepts."); $("me-code").value = ""; drawCls();
-      } catch (e) { m.className = "msg err"; m.innerHTML = esc(e.code || String(e)); }
-    };
+      ;
+    // every course the student is in: by its join code, its QR, or added by the teacher; follows the changes by itself
+    const drawCls = async q => {
+      try { if (q.empty) { keep("mhk-cls-html:" + u.uid, ""); $("me-cls").innerHTML = `<p style="opacity:.75;margin:0">${bi("لا توجد مقررات مسجَّلة بعد. امسح باركود الشعبة من أستاذك أو اكتب رمز الانضمام.", "No courses yet. Scan your teacher's section QR or type the join code.")}</p>`; return; }
+        const rows = await Promise.all(q.docs.map(async d => { const c = await d.ref.parent.parent.get().catch(() => null); if (c && !c.exists) return "";
+          const x = c ? c.data() : {}, st = d.data().status, T = {approved: ["#1f7a5a", "✅ مسجَّل", "✅ Registered"], rejected: ["#b3261e", "✖ لم يُقبل الطلب", "✖ Not accepted"]}[st] || ["#8a5a00", "⏳ بانتظار موافقة الأستاذ", "⏳ Waiting for the teacher"];
+          return `<div style="margin:8px 0;padding:10px 12px;border:1px solid rgba(127,127,127,.3);border-inline-start:4px solid ${T[0]};border-radius:12px"><b>${esc(x.subjectName || x.name || "")}</b>
+            <div style="opacity:.8;font-size:.92em">${esc([x.subjectName ? x.name : "", x.teacher].filter(Boolean).join(" · "))}</div><small style="font-weight:700">${bi(T[1], T[2])}</small></div>`; }));
+        $("me-cls").innerHTML = (rows.join("") || `<p style="opacity:.75;margin:0">${bi("لا توجد مقررات مسجَّلة بعد.", "No courses yet.")}</p>`) + `<p style="margin:10px 0 0"><a class="btn ghost" href="/exam/attendance.html">📋 ${bi("سجل حضور المختبر", "Lab attendance")}</a> <a class="btn ghost" href="/exam/safety.html">🛡️ ${bi("اختبار السلامة المختبرية", "Lab safety test")}</a> <a class="btn ghost" href="/exam/booking.html">🗓️ ${bi("حجز لوحات المختبر", "Lab board booking")}</a></p>`; keep("mhk-cls-html:" + u.uid, $("me-cls").innerHTML);
+      } catch (e) { clsErr(e); } };
+    const clsErr = e => { const h = kept("mhk-cls-html:" + u.uid); if ($("me-cls")) $("me-cls").innerHTML = h ? (offNote() || `<p class="msg" style="margin:0 0 8px">📴 ${bi("بدون اتصال: آخر نسخة محفوظة.", "Offline: last saved copy.")}</p>`) + h : esc(e.code || String(e)); };
+    const live = openExams(u);
+    db.collectionGroup("members").where("uid", "==", u.uid).onSnapshot(q => { drawCls(q); live(q.docs.filter(d => d.data().status === "approved").map(d => d.ref.parent.parent)); }, clsErr);
+    classJoin(u, () => p.name || u.displayName || "", $("me-code"), $("me-join"), $("me-cm"), 1);
     const CLS_OF = {}, yearName = v => ar() && ["", "الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة"][+v] || String(v);
     const seen = (() => { try { return JSON.parse(localStorage.getItem("exam-seen-msgs") || "{}"); } catch (e) { return {}; } })();
     const KM = "mhk-marks:" + u.uid;
@@ -273,16 +270,67 @@
       <div class="row"><label>${bi("رمز الانضمام", "Join code")}<input type="text" id="cj-code" dir="ltr" maxlength="8" style="text-transform:uppercase"></label>
       <label>${bi("اسمك الرباعي", "Full name")}<input type="text" id="cj-name" maxlength="80" value="${esc(u.displayName || "")}"></label>
       <button class="btn" type="button" id="cj-go">${bi("طلب الانضمام", "Ask to join")}</button></div><p class="msg" id="cj-m" hidden></p>`));
-    $("cj-go").onclick = async () => {
-      const code = $("cj-code").value.trim().toUpperCase(), name = $("cj-name").value.trim().replace(/\s+/g, " "), m = $("cj-m"); m.hidden = false;
-      if (code.length < 4) { m.className = "msg err"; m.innerHTML = bi("اكتب رمز الانضمام.", "Type the join code."); return; }
-      if (name.split(" ").length < 3) { m.className = "msg err"; m.innerHTML = bi("اكتب اسمك الثلاثي على الأقل.", "Write your full name."); return; }
+    classJoin(u, () => $("cj-name").value, $("cj-code"), $("cj-go"), $("cj-m"));
+  }
+  // The exams this student can enter now. A teacher's new exam leaves its code in the section's record (classes/{cid}.live);
+  // the exam itself says the rest: course, type, date, time and state. Once it ends, is handed in or its time is over, there is no way in.
+  // An exam meant for other students is refused by the database and never shown.
+  function openExams(u) {
+    const CS = {}, EX = {}, ms = t => t && t.toMillis ? t.toMillis() : 0, L = document.documentElement;
+    const hm = t => new Intl.DateTimeFormat(L.dataset.lang === "en" ? "en-GB" : "ar-IQ", {hour: "numeric", minute: "2-digit", timeZone: "Asia/Baghdad"}).format(new Date(t));
+    const day = t => new Intl.DateTimeFormat(L.dataset.lang === "en" ? "en-GB" : "ar-IQ", {weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Baghdad"}).format(new Date(t));
+    const isOpen = o => { const x = o.x, n = Date.now(), dur = (+x.dur || 0) * 6e4; if (!x || x.lobby) return false;
+      if (x.status === "open") return n - ms(x.created) < 864e5;
+      if (x.status === "hybrid") return n - ms(x.created) < dur + 72e5;
+      return x.status === "running" && (!ms(x.startAt) || n < ms(x.startAt) + dur + (+((o.a || {}).extra) || 0) * 6e4 + (+x.qtx || 0) * 1e3 + 2e4); };
+    const draw = () => { const el = $("me-ex"); if (!el) return;
+      const A = Object.entries(EX).filter(([, o]) => o.x && isOpen(o)).sort((a, b) => ms(b[1].x.created) - ms(a[1].x.created));
+      el.innerHTML = A.map(([sid, o]) => { const x = o.x, c = o.c || {}, run = x.status === "running", done = o.a && o.a.done, t = x.title || {}, ty = X.typeName(x.type), hyb = x.status === "hybrid", scan = hyb || (x.rot && !o.a), at = ms(run ? x.startAt : x.created) || Date.now(), sub = x.subject || c.subjectName;
+        const row = (a, e, v) => v ? `<div style="flex:1 1 200px"><small style="opacity:.75;display:block">${bi(a, e)}</small><b>${v}</b></div>` : "";
+        return `<div data-ex="${esc(sid)}" style="margin:8px 0;padding:14px;border:1px solid rgba(127,127,127,.3);border-inline-start:5px solid ${done ? "#6b7280" : "#1f7a5a"};border-radius:12px">
+          <div style="display:flex;flex-wrap:wrap;gap:10px">${row("المقرر", "Course", esc(sub || t.ar || ""))}${row("الأستاذ", "Teacher", esc(c.teacher || ""))}${row("نوع الامتحان", "Exam type", bi(esc(ty[0]), esc(ty[1])))}${row("محتوى الأسئلة", "Questions from", sub && t.ar && t.ar !== sub ? bi(esc(t.ar), esc(t.en || t.ar)) : "")}
+          ${row("التاريخ", "Date", esc(day(at)))}${row("مدة الامتحان", "Duration", bi(`${+x.dur || 0} دقيقة`, `${+x.dur || 0} min`))}${row("الحالة", "State", run ? bi(`🟢 جارٍ منذ ${hm(at)}، وينتهي ${hm(at + ((+x.dur || 0) + (+((o.a || {}).extra) || 0)) * 6e4 + (+x.qtx || 0) * 1e3)}`, `🟢 Running since ${hm(at)}, ends ${hm(at + ((+x.dur || 0) + (+((o.a || {}).extra) || 0)) * 6e4 + (+x.qtx || 0) * 1e3)}`) : hyb ? bi(`🟢 مفتوح منذ ${hm(at)}`, `🟢 Open since ${hm(at)}`) : bi(`🟡 التسجيل مفتوح منذ ${hm(at)}، ولم يبدأ الأستاذ الامتحان بعد`, `🟡 Registration open since ${hm(at)}; not started yet`))}</div>
+          <p style="margin:12px 0 0">${done ? `✅ ${bi("سُلّمت إجاباتك. تصلك الدرجة بعد اعتماد الأستاذ.", "Your answers are in. The mark arrives after the teacher approves it.")}` : scan ? `<a class="btn blue" href="/exam/">📷 ${bi("مسح باركود الامتحان من شاشة المختبر", "Scan the exam code on the lab screen")}</a>`
+            : `<a class="btn blue" href="/exam/#j=${encodeURIComponent(sid)}">${o.a ? bi("متابعة الامتحان", "Continue the exam") : bi(`دخول امتحان: ${esc(sub || t.ar || "")}`, `Enter exam: ${esc(sub || t.en || "")}`)}</a>`}</p></div>`; }).join("")
+        || `<p style="opacity:.75;margin:0">${bi("لا يوجد امتحان مفتوح لك الآن. حين يفتح أستاذك امتحاناً لشعبتك تظهر تفاصيله هنا، ويختفي عند انتهائه.", "No exam is open for you now. When your teacher opens one for your section its details appear here, and it goes away when it ends.")}</p><p style="margin:10px 0 0"><a class="btn ghost" href="/exam/">📷 ${bi("مسح باركود الامتحان من شاشة المختبر", "Scan the exam code on the lab screen")}</a></p>`; };
+    const add = (sid, c) => { if (EX[sid]) { if (c) EX[sid].c = c; return; } const o = EX[sid] = {c}, r = db.collection("exams").doc(sid);
+      r.onSnapshot(d => { o.x = d.exists ? d.data() : null; draw(); }, () => { delete EX[sid]; draw(); });   // not for this student, or deleted
+      r.collection("att").doc(u.uid).onSnapshot(d => { o.a = d.exists ? d.data() : null; draw(); }, () => {}); };
+    // an exam entered on this device by its QR (chosen students, a work group)
+    try { const k = JSON.parse(localStorage.getItem("exam-last") || "null"); if (k && k.u === u.uid && Date.now() - k.t < 864e5) add(k.s, null); } catch (e) {}
+    draw(); setInterval(draw, 2e4);
+    return refs => refs.forEach(r => { if (CS[r.id]) return; CS[r.id] = 1;
+      r.onSnapshot(d => { const c = d.exists ? d.data() : {}; Object.entries(c.live || {}).forEach(([sid, t]) => { if (Date.now() - t < 864e5) add(sid, c); }); draw(); }, () => { delete CS[r.id]; }); });
+  }
+  // asking to join a section: its code typed, its QR scanned here, or the QR opened with the phone's camera (/account.html?class=CODE)
+  function classJoin(u, nameOf, inp, btn, m, ver) {   // ver: verified already, the name comes from the profile
+    const say = (h, ok) => { m.hidden = false; m.className = "msg " + (ok ? "ok" : "err"); m.innerHTML = h; };
+    const go = async () => {
+      const code = inp.value.trim().toUpperCase(), name = String(nameOf() || "").trim().replace(/\s+/g, " ").slice(0, 80);
+      if (code.length < 4) return say(bi("اكتب رمز الانضمام أو امسح باركود الشعبة.", "Type the join code or scan the section's QR."));
+      if (!ver && name.split(" ").length < 3) return say(bi("اكتب اسمك الثلاثي على الأقل.", "Your full name (three names) is needed."));
+      btn.disabled = true;
       try { const q = await db.collection("classes").where("code", "==", code).limit(1).get();
-        if (q.empty) { m.className = "msg err"; m.innerHTML = bi("لا توجد شعبة بهذا الرمز.", "No class section with this code."); return; }
-        await q.docs[0].ref.collection("members").doc(u.uid).set({uid: u.uid, email: em, name, status: "pending", at: firebase.firestore.FieldValue.serverTimestamp()});
-        m.className = "msg ok"; m.innerHTML = bi("✅ أُرسل طلب الانضمام. حين يقبلك الأستاذ يصير حسابك طالباً موثّقاً.", "✅ Sent. Once the teacher accepts, you are a verified student.");
-      } catch (e) { m.className = "msg err"; m.innerHTML = esc(e.code || String(e)); }
+        if (q.empty) return say(bi("لا توجد شعبة بهذا الرمز.", "No class section with this code."));
+        const x = q.docs[0].data(), ref = q.docs[0].ref.collection("members").doc(u.uid), old = await ref.get(), nm = esc([x.subjectName, x.name].filter(Boolean).join(" · "));
+        if (old.exists && old.data().status === "approved") return say(bi(`أنت مسجَّل في ${nm}.`, `You are already in ${nm}.`), true);
+        if (old.exists && old.data().status === "pending") return say(bi(`طلبك إلى ${nm} بانتظار موافقة الأستاذ.`, `Your request to ${nm} is waiting for the teacher.`), true);
+        if (old.exists) await ref.delete();   // refused before: a new request takes its place
+        await ref.set({uid: u.uid, email: low(u.email), name, status: "pending", at: firebase.firestore.FieldValue.serverTimestamp()});
+        inp.value = ""; say(bi(`✅ أُرسل طلب الانضمام إلى ${nm}. يظهر المقرر في قائمتك، وتدخل الشعبة حين يُقبل الطلب.`, `✅ Request sent to ${nm}. You are in once it is accepted.`), true);
+      } catch (e) { say(esc(e.code || String(e))); } finally { btn.disabled = false; }
     };
+    btn.onclick = go;
+    const box = document.createElement("div"); box.style.marginTop = "10px";
+    box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="btn blue" type="button">📷 ${bi("مسح باركود الشعبة", "Scan the section's QR")}</button></div><video muted playsinline hidden style="display:block;width:100%;max-width:420px;border-radius:12px;background:#000;margin-top:8px"></video>`;
+    btn.closest(".row").after(box);
+    const b = box.querySelector("button"), v = box.querySelector("video"), lbl = b.innerHTML; let stop = null; v.style.display = "none";
+    const end = () => { if (stop) stop(); stop = null; v.style.display = "none"; b.innerHTML = lbl; };
+    const got = t => { const c = clsOf(t); if (!c) return say(bi("هذا ليس باركود شعبة دراسية.", "This is not a class section QR.")); end(); inp.value = c; go(); };
+    b.onclick = async () => { if (stop) return end(); m.hidden = true; v.hidden = false; v.style.display = "block"; b.innerHTML = `⏹ ${bi("إيقاف الكاميرا", "Stop camera")}`;
+      try { stop = await X.scanner(v, got); } catch (e) { end(); say(bi("تعذّر فتح الكاميرا. اسمح للموقع باستخدامها، أو اكتب رمز الانضمام.", "Could not open the camera. Allow it, or type the join code.")); } };
+    const pb = X.picBtn(got, () => say(bi("لم أجد باركوداً في الصورة. جرّب صورة أوضح.", "No QR found in the picture."))); pb.style.cssText += ";display:inline-flex;flex-direction:row;width:auto;margin:0"; b.after(pb);
+    const w = clsPend.get(); if (w) { clsPend.set(""); inp.value = w; say(bi("قرأنا باركود الشعبة. اضغط «طلب الانضمام» للتأكيد.", "Section QR read. Press “Ask to join” to confirm."), true); setTimeout(() => btn.scrollIntoView({block: "center"}), 600); }
   }
 
   // the developer or a teacher verified this account while the page was open: the request form gives way to the full profile

@@ -8,6 +8,41 @@
    Something new plays a short sound, vibrates the phone and shows a device notification when it is allowed.
    Device notifications reach the phone while the site or app is open (also in the background); with everything
    closed they need a push server, which this static site does not have. */
+/* Class name lists. The teacher saves the names of a section; a request to join whose name is in the list is accepted at
+   once while the teacher's account is open on any page of the site or app (there is no server). Kept where only the class
+   teacher and the owner can read (classes/{cid}/lectures/_roster/gate/names), so students never see it.
+   Accepted: the first three names (or more) are the same as exactly one listed name, and nobody else holds or asks for that
+   name. Anything close but not the same is only pointed out to the teacher. */
+window.MHKRoster = window.MHKRoster || (() => {
+  const norm = s => String(s || "").normalize("NFKC").replace(/[\u0610-\u061A\u064B-\u065F\u0670\u0640\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, "")
+    .replace(/[أإآٱ]/g, "ا").replace(/[ىئی]/g, "ي").replace(/ؤ/g, "و").replace(/ة/g, "ه").replace(/ک/g, "ك").replace(/ء/g, "")
+    .replace(/[^\p{L}\s]/gu, " ").toLowerCase().replace(/\s+/g, " ").trim()
+    .replace(/(^| )(عبد|ابو|ام) (?=\S)/g, "$1$2").replace(/ الدين(?= |$)/g, "الدين").replace(/ الله(?= |$)/g, "الله");
+  const tok = s => norm(s).split(" ").filter(Boolean);
+  const parse = t => { const seen = new Set(); return String(t || "").split(/[\n;،,]+/).map(x => x.replace(/[\d٠-٩۰-۹]+/g, " ").replace(/^[\s.\-–)(ـ:]+|[\s.\-–)(ـ:]+$/g, "").replace(/\s+/g, " ")).filter(x => { const k = norm(x); if (tok(x).length < 2 || seen.has(k)) return false; seen.add(k); return true; }).slice(0, 300); };
+  const dist = (a, b) => { let p = Array.from({length: b.length + 1}, (_, i) => i); for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = c; } return p[b.length]; };
+  // {hit: index in the list} or {near: the closest listed name} or {}
+  const match = (name, list) => { const a = tok(name), hits = []; let near = "";
+    list.forEach((x, i) => { const b = tok(x), n = Math.min(a.length, b.length), A = a.slice(0, n).join(" "), B = b.slice(0, n).join(" ");
+      if (n >= 3 && A === B) hits.push(i); else if (!near && n >= 2 && (dist(A, B) <= 2 || (a[0] === b[0] && a[1] === b[1]))) near = x; });
+    return hits.length === 1 ? {hit: hits[0]} : hits.length ? {near: list[hits[0]]} : near ? {near} : {}; };
+  const ref = (db, cid) => db.collection("classes").doc(cid).collection("lectures").doc("_roster").collection("gate").doc("names");
+  const get = async (db, cid) => { const d = await ref(db, cid).get(); return (d.exists && d.data().names) || []; };
+  const save = (db, cid, names) => ref(db, cid).set({names, at: firebase.firestore.FieldValue.serverTimestamp()});
+  // members: [{id, name, status}] → which listed names are held, and what to do with each request
+  const plan = (list, members) => { const held = {}, ask = {}, out = {};
+    members.forEach(m => { const r = match(m.name, list); out[m.id] = r; if (r.hit == null) return; if (m.status === "approved") held[r.hit] = m.id; else if (m.status === "pending") (ask[r.hit] = ask[r.hit] || []).push(m.id); });
+    const ok = []; Object.entries(ask).forEach(([i, ids]) => { if (held[i] == null && ids.length === 1) { ok.push(ids[0]); held[i] = ids[0]; } else ids.forEach(id => out[id] = {dup: list[i]}); });
+    return {ok, held, info: out, left: list.filter((_, i) => held[i] == null)}; };
+  const run = async (db, cls, by, card) => { const list = await get(db, cls.id); if (!list.length) return 0;
+    const col = db.collection("classes").doc(cls.id).collection("members"), docs = (await col.get()).docs, p = plan(list, docs.map(d => ({id: d.id, ...d.data()}))); let n = 0;
+    for (const id of p.ok) { const x = docs.find(d => d.id === id).data(), y = new Date(), y0 = y.getMonth() >= 8 ? y.getFullYear() : y.getFullYear() - 1;
+      try { await col.doc(id).update({status: "approved"}); n++; } catch (e) { console.warn("roster", e.code || e); continue; }
+      // create only: an account verified before refuses this write, which is fine
+      if (x.email) await db.collection("approved").doc(x.email).set({name: x.name || "", email: x.email, stage: cls.stage || "", ay: `${y0}-${y0 + 1}`, by, via: "class", classId: cls.id, memberUid: id, at: firebase.firestore.FieldValue.serverTimestamp()}).then(() => card && card(x.email)).catch(() => {}); }
+    return n; };
+  return {norm, parse, match, plan, get, save, run, drop: (db, cid) => ref(db, cid).delete()};
+})();
 (() => {
   "use strict";
   if (window.MHKBell) return; window.MHKBell = 1;
@@ -340,6 +375,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
       const em = low(eu.email); if (!(await db.collection("teachers").doc(em).get()).exists && !OWN.includes(em)) return;
       const cs = await db.collection("classes").where("ownerEmail", "==", em).get(), per = {};
       cs.docs.forEach(c => un.push(c.ref.collection("members").where("status", "==", "pending").onSnapshot(q => {
+        if (!q.empty) window.MHKRoster.run(db, {id: c.id, ...c.data()}, em, e => roleCard(db, e, "stu")).then(n => { if (n) dispatchEvent(new Event("mhk-roster")); }).catch(() => {});   // names in the section's list go in by themselves
         per[c.id] = q.docs.map(m => { const x = m.data();
           return {key: "p:" + c.id + ":" + m.id, nw: true, at: t0(x.at), em: "🙋", cm: [c.id, m.id], x,
             title: en() ? `${x.name} asks to join ${c.data().name}` : `${x.name} يطلب الانضمام إلى شعبة ${c.data().name}`, body: x.email || "", url: "/exam/teacher.html",
@@ -465,7 +501,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     if (OWN.includes(em)) un.push(d.collection("phones").where("status", "==", "pending").onSnapshot(q => {
       SRC.preq = q.docs.map(x => { const r = x.data(); return {key: "ph:" + x.id + ":" + t0(r.at), nw: true, at: t0(r.at), em: "📱",
         title: en() ? `${r.name || r.email} asks to verify the number ${r.phone}` : `${r.name || r.email} يطلب توثيق الرقم ${r.phone}`,
-        body: (en() ? "WhatsApp code " : "رمز واتساب ") + (r.code || "") + " · " + (r.email || "") + (en() ? " · verify only if the code reached you from this number" : " · وثّقه فقط إذا وصلك الرمز من هذا الرقم نفسه"),
+        body: (/^9/.test(r.code || "") ? (en() ? "Asked for a phone call, code " : "طلب مكالمة، الرمز ") : (en() ? "WhatsApp code " : "رمز واتساب ")) + (r.code || "") + " · " + (r.email || "") + (/^9/.test(r.code || "") ? (en() ? " · call the number, ask for the code, verify if it is the same" : " · اتصل بالرقم واسأله عن الرمز، ووثّقه إذا طابق") : en() ? " · verify only if the code reached you from this number" : " · وثّقه فقط إذا وصلك الرمز من هذا الرقم نفسه"),
         url: "/exam/teacher.html#requests", acts: [["pok", x.id, en() ? "Verify" : "توثيق"], ["pno", x.id, en() ? "Refuse" : "رفض"]]}; }); merge("preq"); }, () => {}));
     // (developer) dangers, and requests where the exam project is not signed in on this device
     if (OWN.includes(em)) un.push(d.collection("alerts").where("seen", "==", false).limit(60).onSnapshot(q => {

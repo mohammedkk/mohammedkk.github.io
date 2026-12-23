@@ -127,7 +127,7 @@ function startOnline(sid) {
     let ex;
     try { ex = await S.db.collection("exams").doc(sid).get(); } catch (e) { if (!u) { showSignin(); return; } return err("j-err", e.code === "permission-denied" ? "هذا الامتحان مخصّص لطلبة محددين (شعبة دراسية أو مجموعة أو قائمة يحددها الأستاذ) ولست منهم. تأكد أنك دخلت بالحساب نفسه الذي أضافك به الأستاذ، أو راجع أستاذك." : "تعذّر قراءة الامتحان. تأكد من الإنترنت.", e.code === "permission-denied" ? "You are not authorized for this exam or class." : "Could not load the exam. Check the connection."); }
     if (!ex.exists) return err("j-err", "لا يوجد امتحان بهذا الرمز.", "No exam with this code.");
-    S.ex = ex.data();
+    S.ex = ex.data(); try { localStorage.setItem("exam-last", JSON.stringify({s: sid, u: u.uid, t: Date.now()})); } catch (_) {}   // listed under "Exams open now" on My page
     if (S.ex.lobby) return lobbyWait(sid);
     S.expNames = (S.ex.exps || []).map(e => [e.k, e.ar, e.en]); S.prac = S.ex.prac || null;
     $("j-title").innerHTML = bi(esc(S.ex.title.ar) + " · " + X.typeName(S.ex.type)[0], esc(S.ex.title.en) + " · " + X.typeName(S.ex.type)[1]);

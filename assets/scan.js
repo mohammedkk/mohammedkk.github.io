@@ -1,7 +1,7 @@
 /* One QR scanner for the whole portal, and every person's own QR.
    A person's code holds /account.html?id=<uid>: it stays the same when they change their @username, whatever their role.
    MHKScan.open({title, hint, many, onHit})  camera window; also reads a QR from a picture on the device
-   MHKScan.parse(text)   → {k:"person",uid|handle} | {k:"group",g,c} | {k:"join",code} | null
+   MHKScan.parse(text)   → {k:"person",uid|handle} | {k:"group",g,c} | {k:"join",code} | {k:"class",code} | null
    MHKScan.person(db, hit) → the profile, from the exam project (exam-test2026)
    MHKScan.myGroups() / invite(group, profile)  work groups live in the site project (ee-hub-59690) */
 (() => {
@@ -40,6 +40,7 @@
     if (/^\/(account|exam\/me)\.html$/.test(p)) {
       if (/^[A-Za-z0-9]{10,128}$/.test(q("id"))) return {k: "person", uid: q("id")};
       if (/^[a-z0-9_.]{3,20}$/.test(low(q("u")))) return {k: "person", handle: low(q("u"))};
+      if (/^[A-Za-z0-9]{4,8}$/.test(q("class"))) return {k: "class", code: q("class")};   // a class section's join QR
       if (q("join")) return {k: "join", code: q("join")};
     }
     return null;
