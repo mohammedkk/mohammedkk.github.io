@@ -136,6 +136,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <label id="f-bdnw" hidden><span lang="ar">عدد اللوحات</span><span lang="en">Boards</span><input type="number" id="f-bdn" value="10" min="1" max="40" style="width:84px"></label>
 <a class="btn ghost" id="f-bdp" href="/exam/boards.html" target="_blank" rel="noopener" hidden style="min-height:36px;padding:6px 12px">🖨️ <span lang="ar">طباعة باركودات اللوحات</span><span lang="en">Print the board codes</span></a>
 <label id="f-rotw"><input type="checkbox" id="f-rot"> <span lang="ar">🔄 تجديد باركود الشاشة كل 30 ثانية (وضع «بالإنترنت» فقط)</span><span lang="en">🔄 The screen code changes every 30 seconds (online only)</span></label></div></div>
+<label style="display:block;margin-top:12px"><span lang="ar">🔒 تأمين هاتف الطالب قبل البدء</span><span lang="en">🔒 Securing the student's phone</span><select id="f-lk"><option value="0">بلا تأمين · None</option><option value="1" selected>إرشادات للطالب · Guidance only</option><option value="2">باعتماد الأستاذ لكل هاتف (بالإنترنت فقط) · Teacher approves each phone (online only)</option></select></label>
 <div id="f-lob" class="card" hidden></div>
 <div id="f-who" class="card" hidden></div>
 <div id="f-sum"></div>
@@ -185,7 +186,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div class="row" style="flex-wrap:wrap"><label><span lang="ar">اسم المقرر الدراسي</span><span lang="en">Course name</span><input type="text" id="sj-name"></label><label><span lang="ar">المرحلة</span><span lang="en">Year</span><input type="text" id="sj-stage"></label><label><span lang="ar">القسم</span><span lang="en">Department</span><input type="text" id="sj-dept"></label></div>
 <button class="btn" id="sj-add" type="button" style="margin-top:8px"><span lang="ar">تسجيل المقرر</span><span lang="en">Register course</span></button>
 <h3><span lang="ar">الشُّعب الدراسية</span><span lang="en">Class sections</span></h3>
-<p class="lead"><span lang="ar">لكل شعبة دراسية رمز انضمام وباركود تعطيهما لطلابك. يكتب الطالب الرمز أو يمسح الباركود من «صفحتي»، ويدخل بعد موافقتك.</span><span lang="en">Each class section has a join code and a QR for your students. A student types the code or scans the QR on My page and is in after you accept.</span></p>
+<p class="lead"><span lang="ar">لكل شعبة دراسية رمز انضمام وباركود تعطيهما لطلابك. يكتب الطالب الرمز أو يمسح الباركود من «صفحتي»، وتُطابَق مرحلته وشعبته ودراسته مع ملفه قبل الانضمام.</span><span lang="en">Each class section has a join code and a QR for your students. A student types the code or scans the QR on My page and is in after you accept.</span></p>
 <p><a class="btn ghost" href="/team/">🗓️ <span lang="ar">جدول المحاضرات والقاعات (داخل المجموعة)</span><span lang="en">Lecture timetable and halls (inside the group)</span></a></p>
 <div id="cl-rows"></div>
 <div class="row" style="flex-wrap:wrap"><label><span lang="ar">الشعبة</span><span lang="en">Section</span><select id="cl-sec"></select></label><label><span lang="ar">الدراسة</span><span lang="en">Study</span><select id="cl-sh"></select></label><input type="hidden" id="cl-name"><label><span lang="ar">المقرر الدراسي</span><span lang="en">Course</span><select id="cl-subj"></select></label></div>
@@ -260,12 +261,13 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <script src="/exam/lib/jsQR.min.js"></script>
 <script src="/exam/exam-core.js?v=ead4f90e"></script>
 <script src="/exam/simtasks.js?v=4477452f"></script>
+<script src="/exam/guard.js?v=330cbbde"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=5dcb98a5"></script>
 <script src="/assets/alerts.js?v=214f4529"></script>
 <script src="/exam/exam-fb.js?v=7f98c5c2"></script>
-<script src="/assets/bell.js?v=ac7e278f"></script>
+<script src="/assets/bell.js?v=473b0edc"></script>
 <script src="/exam/courses.js?v=f1a02080"></script>
 <script src="/exam/profile-lists.js?v=361ddffa"></script>
 <script src="/exam/teacher.js?v=b669d78c"></script>

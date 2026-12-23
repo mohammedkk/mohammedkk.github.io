@@ -188,7 +188,7 @@ service cloud.firestore {
         function same(p, c, k) { return c.get(k, '') == '' || p.get(k, '') == c.get(k, ''); }
         function fits(uid) {
           let p = get(/databases/$(database)/documents/profiles/$(uid)).data; let c = cl();
-          return same(p, c, 'stage') && same(p, c, 'section') && same(p, c, 'shift');
+          return (!(c.get('stage', '') in ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'ماجستير', 'دكتوراه']) || same(p, c, 'stage')) && same(p, c, 'section') && same(p, c, 'shift');
         }
         allow read: if verified() && (request.auth.uid == uid || owner() || (teacher() && cl().ownerEmail == email()));
         // any registered (verified-email) user may ask to join with the code; the class teacher accepts
@@ -202,7 +202,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'status', 'at', 'auto']) && request.resource.data.at == request.time
           && request.resource.data.name is string && request.resource.data.name.size() <= 80
           && exists(/databases/$(database)/documents/approved/$(email()))
-          && cl().get('stage', '') != '' && cl().get('section', '') != '' && fits(uid);
+          && cl().get('stage', '') in ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'ماجستير', 'دكتوراه'] && cl().get('section', '') != '' && fits(uid);
         // refused or removed: the student may only ask again, and the teacher decides
         allow update: if verified() && request.auth.uid == uid && resource.data.status == 'rejected' && request.resource.data.status == 'pending'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);

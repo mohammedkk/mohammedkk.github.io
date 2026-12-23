@@ -325,9 +325,11 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
   // → {bad: [[k, Arabic, English, section's value, mine]], miss: [[k, Arabic, English]], other: the student's own section of this course,
   //    old: requests to other sections of this course still waiting, full: the section names a year and a letter (so a match means something)}
   const JK = [["stage", "المرحلة", "year"], ["section", "الشعبة", "section"], ["shift", "الدراسة (صباحي/مسائي)", "study (morning/evening)"]];
+  const YRS = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "ماجستير", "دكتوراه"];   // a course may carry another text here (a summer course): not compared
+  const fitOf = (p, cls) => { const v = (o, k) => String(o[k] || "").trim(), yr = YRS.includes(v(cls, "stage")), r = {bad: [], miss: [], full: yr && !!v(cls, "section")};
+    JK.forEach(([k, a, e]) => { if (!v(cls, k) || (k === "stage" && !yr)) return; if (!v(p, k)) r.miss.push([k, a, e]); else if (v(p, k) !== v(cls, k)) r.bad.push([k, a, e, v(cls, k), v(p, k)]); }); return r; };
   const joinJudge = async (db, uid, cls, cid, own) => {
-    const p = own || await db.collection("profiles").doc(uid).get({source: "server"}).then(d => d.data() || {}), v = (o, k) => String(o[k] || "").trim(), r = {bad: [], miss: [], other: null, old: [], full: !!(v(cls, "stage") && v(cls, "section"))};
-    JK.forEach(([k, a, e]) => { if (!v(cls, k)) return; if (!v(p, k)) r.miss.push([k, a, e]); else if (v(p, k) !== v(cls, k)) r.bad.push([k, a, e, v(cls, k), v(p, k)]); });
+    const p = own || await db.collection("profiles").doc(uid).get({source: "server"}).then(d => d.data() || {}), r = {...fitOf(p, cls), other: null, old: []};
     const q = await db.collectionGroup("members").where("uid", "==", uid).get().catch(() => ({docs: []}));
     await Promise.all(q.docs.filter(d => d.ref.parent.parent.id !== cid && /^(approved|pending)$/.test(d.data().status)).map(async d => {
       const c = await d.ref.parent.parent.get().then(x => x.data()).catch(() => null); if (!c || !c.subjectId || c.subjectId !== cls.subjectId) return;
@@ -398,7 +400,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
         const m = await db.collection("classes").doc(d.id).collection("members").doc(eu.uid).get().catch(() => null); if (m && m.exists) return null;
         // the section's year, section letter and study (morning/evening), so a student asks only their own section
         const full = await db.collection("classes").doc(d.id).get().then(x => x.data()).catch(() => null); if (full) c = {...c, ...full};
-        const off = !!joinFit(me, c).block;
+        const off = fitOf(me, c).bad.length > 0;
         return {key: "f:" + d.id, nw: !off, at: t0(c.at), em: "📢", cf: d.id, c,
           title: en() ? `${c.teacher} opened a new class section: ${classLabel(c, 1)}` : `أنشأ الأستاذ ${c.teacher} شعبة دراسية جديدة: ${classLabel(c)}`,
           body: (en() ? `Course: ${c.subjectName || "—"} · Year: ${c.stage || "all"} · Section: ${c.section || "all"} · Study: ${c.shift ? (c.shift === "صباحي" ? "morning" : "evening") : "both"}. `
