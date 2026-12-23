@@ -142,3 +142,12 @@ test('Device log: only ever added to, by its own student',async()=>{
   await no(updateDoc(r,{ev:[]})); await no(updateDoc(r,{ev:['1|start|abc']})); await no(updateDoc(r,{ev:['1|start|abc','9|out|']})); await no(updateDoc(r,{ev:'x'})); await no(updateDoc(doc(db('sara'),A),{ev:arrayUnion('3|out|')}));
   await no(updateDoc(r,{ev:arrayUnion(...Array.from({length:200},(_,i)=>'z'+i))}));
 });
+test('Section dashboard: report grades by the class teacher, the student reads only their own; roster on the class',async()=>{
+  const r=u=>C+'/reports/'+u, v={exps:{'fund:3':{s:'g',m:8,w:10}},at:now()};
+  await yes(setDoc(doc(db('tch'),r('ali')),v)); await no(setDoc(doc(db('tch2'),r('ali')),v)); await no(setDoc(doc(db('ali'),r('ali')),v));
+  await no(setDoc(doc(db('tch'),r('sara')),{...v,extra:1}));
+  await yes(getDoc(doc(db('ali'),r('ali')))); await no(getDoc(doc(db('sara'),r('ali')))); await no(getDoc(doc(db('tch2'),r('ali'))));
+  await yes(updateDoc(doc(db('tch'),C),{labGroups:{ali:1,sara:1},boards:4,roster:[{u:'ali',n:'ali',g:1,lv:0},{u:'sara',n:'sara',g:1,lv:0}],rosterAt:now()}));
+  await no(updateDoc(doc(db('ali'),C),{roster:[]}));
+  await yes(getDoc(doc(db('sara'),C)));
+});
