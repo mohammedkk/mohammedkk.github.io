@@ -1,4 +1,4 @@
-/* دليل الكتابة العلمية — three lessons with worked examples and two small tools:
+/* دليل الكتابة العلمية — existing lessons plus manuscript formats, citations, indexes and publishers:
    1) choosing a research title (with a title builder and checker), 2) writing a paper (IMRaD and the abstract),
    3) writing an experiment report (full worked example with numbers and percentage error, plus a report skeleton). */
 (() => {
@@ -7,7 +7,7 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const st = document.createElement("style");
   st.textContent = `.wg-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 18px}.wg-tabs button{font:inherit;font-weight:700;padding:9px 16px;border-radius:999px;border:1.5px solid var(--line,rgba(127,127,127,.4));background:transparent;color:inherit;cursor:pointer}
-.wg-tabs button.on{background:#0b4f6c;border-color:#0b4f6c;color:#fff}
+.wg-tabs button:focus-visible{outline:3px solid #3293ba;outline-offset:2px}.wg-tabs button.on{background:#0b4f6c;border-color:#0b4f6c;color:#fff}
 .wg h2{margin:26px 0 8px;font-size:21px}.wg h3{margin:18px 0 6px;font-size:17.5px}.wg p,.wg li{line-height:1.85}
 .wg .box{border:1px solid var(--line,rgba(127,127,127,.3));border-radius:14px;padding:14px 16px;margin:12px 0;background:var(--bg,transparent)}
 .wg .good{border-inline-start:5px solid #16a34a}.wg .bad{border-inline-start:5px solid #d32f2f}.wg .tip{border-inline-start:5px solid #b8571f}
@@ -70,6 +70,7 @@
   // ---------- lesson 2: the paper ----------
   const L2 = `<div class="wg">
 <h2>📝 كيف تكتب بحثك</h2>
+<div class="box good"><b>اختَر دليل الكتابة والنشر المناسب:</b> <a href="#formats" data-wg-go="formats">القوالب العالمية</a> · <a href="#references" data-wg-go="references">كتابة المراجع</a> · <a href="#indexes" data-wg-go="indexes">المستوعبات العلمية</a> · <a href="#publishers" data-wg-go="publishers">دور النشر</a>.</div>
 <p>أغلب المجلات الهندسية تتبع بنية <b>IMRaD</b>: مقدمة، طرائق، نتائج، ومناقشة. اكتب بترتيب العمل لا بترتيب القراءة: ابدأ بالطرائق والنتائج (أنت تعرفها)، ثم المناقشة، ثم المقدمة، وأخيراً الملخص والعنوان.</p>
 <table><tr><th>القسم</th><th>ماذا يجيب</th><th>الطول التقريبي</th></tr>
 <tr><td>Abstract</td><td>كل البحث في 150–250 كلمة</td><td>فقرة واحدة</td></tr>
@@ -160,11 +161,29 @@ I النظري = V / R = 6 / 2180 = 0.002752 A = 2.752 mA
 <textarea id="r-out" rows="10" style="margin-top:10px" readonly></textarea></div>
 </div>`;
 
-  const TABS = [["title", "🎯 اختيار عنوان البحث", L1], ["paper", "📝 كتابة البحث", L2], ["report", "🧪 كتابة تقرير التجربة", L3]];
-  const want = (location.hash || "").slice(1), first = TABS.some(t => t[0] === want) ? want : "title";
-  root.innerHTML = `<div class="wg-tabs">${TABS.map(([k, a]) => `<button type="button" data-k="${k}"${k === first ? ' class="on"' : ""}>${a}</button>`).join("")}</div><div id="wg-body"></div>`;
-  const show = k => { $("wg-body").innerHTML = TABS.find(t => t[0] === k)[2]; root.querySelectorAll("[data-k]").forEach(b => b.classList.toggle("on", b.dataset.k === k)); history.replaceState(null, "", "#" + k); wire(); };
-  root.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { show(b.dataset.k); root.scrollIntoView({behavior: "smooth"}); });
+  const academic = window.WritingAcademic;
+  if (academic) academic.mountStyles(document);
+  const TABS = [["title", "اختيار عنوان البحث", L1], ["paper", "كتابة البحث", L2], ...(academic ? academic.sections : []), ["report", "كتابة تقرير التجربة", L3]];
+  const getKey = () => { const k = (location.hash || "").slice(1); return TABS.some(t => t[0] === k) ? k : "title"; };
+  const first = getKey();
+  root.innerHTML = `<nav class="wg-tabs" aria-label="أقسام دليل الكتابة العلمية">${TABS.map(([k, a]) => `<button type="button" data-k="${k}" aria-pressed="${k === first}"${k === first ? ' class="on"' : ""}>${a}</button>`).join("")}</nav><div id="wg-body"></div>`;
+  let current = null;
+  function show(k) {
+    const section = TABS.find(t => t[0] === k);
+    if (!section || current === k) return;
+    current = k;
+    const body = $("wg-body"); body.innerHTML = section[2];
+    root.querySelectorAll("[data-k]").forEach(b => { const active = b.dataset.k === k; b.classList.toggle("on", active); b.setAttribute("aria-pressed", String(active)); });
+    wire(); if (academic) academic.bind(body, go);
+  }
+  function go(k) {
+    if (!TABS.some(t => t[0] === k)) return;
+    if (location.hash !== "#" + k) history.pushState(null, "", "#" + k);
+    show(k); root.scrollIntoView({behavior:"smooth", block:"start"});
+  }
+  root.querySelectorAll("[data-k]").forEach(b => b.onclick = () => go(b.dataset.k));
+  window.addEventListener("hashchange", () => show(getKey()));
+  window.addEventListener("popstate", () => show(getKey()));
 
   // ---------- the tools ----------
   const VAGUE = /\b(a study (?:on|of)|some aspects?|an investigation|towards?|novel|new approach|various|different|etc)\b/i;
@@ -195,5 +214,6 @@ I النظري = V / R = 6 / 2180 = 0.002752 A = 2.752 mA
       const txt = `${p.univ || "الجامعة: ……"}\n${p.dept || "القسم: ……"}\n${$("r-lab").value || "المختبر: ……"}\n\nتقرير التجربة: ${$("r-name").value || "……"}\nالاسم: ${p.name || "……"}\nالمرحلة: ${p.stage || "……"}    الرقم/الشعبة: ${p.id || "……"}\nالتاريخ: ${new Date().toLocaleDateString("ar-IQ")}    المشرف: ……\n\n1. الهدف:\n\n2. النظرية (المعادلات ورموزها ووحداتها):\n\n3. الأجهزة والأدوات (الطراز والمدى):\n\n4. مخطط الدائرة:\n\n5. خطوات العمل:\n\n6. جدول النتائج (مع الوحدات):\n\n7. الحسابات (مثال كامل ثم جدول):\n\n8. الرسم البياني:\n\n9. المناقشة (مقارنة بالنظري، نسبة الخطأ، الأسباب، إجابة الأسئلة):\n\n10. الاستنتاج:\n`;
       $("r-out").value = txt; try { await navigator.clipboard.writeText(txt); $("r-msg").textContent = "✅ نُسخ. الاسم والمرحلة من ملفك الشخصي."; } catch (e) { $("r-msg").textContent = "انسخه من المربع."; } };
   }
+  if (!location.hash) history.replaceState(null, "", "#" + first);
   show(first);
 })();

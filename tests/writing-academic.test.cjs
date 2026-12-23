@@ -1,0 +1,43 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto'),path=require('node:path');
+const base=path.join(__dirname,'..'),read=p=>fs.readFileSync(path.join(base,p),'utf8');
+const a=require('../assets/writing-academic.js');
+test('four academic sections are distinct, with 10 format families and 15 publishers',()=>{
+ assert.deepEqual(a.sections.map(x=>x[0]),['formats','references','indexes','publishers']);
+ assert.equal(a.formats.length,10);assert.equal(a.publishers.length,15);assert.equal(a.styles.length,6);
+ for(const f of a.formats){assert(f.links.length);for(const [key] of f.links)assert(a.LINKS[key]);}
+});
+test('each official resource opens via https and external links are isolated',()=>{
+ for(const u of Object.values(a.LINKS))assert.equal(new URL(u).protocol,'https:');
+ for(const [, ,html] of a.sections)for(const tag of html.match(/<a [^>]*target="_blank"[^>]*>/g)||[])assert.match(tag,/rel="noopener noreferrer"/);
+});
+test('citation examples render the six expected in-text patterns with no invented DOI',()=>{
+ const expected={ieee:'[1]',apa:'(Ali & Hassan, 2025)',vancouver:'(1)',harvard:'(Ali and Hassan, 2025)',chicago:'(Ali and Hassan 2025)',mla:'(Ali and Hassan 12)'};
+ for(const [style,v] of Object.entries(expected)){
+  const c=a.cite(style,a.demo);assert.equal(c.inline,v);assert.match(c.ref,/2025/);assert.match(c.ref,/Example Engineering Journal/);assert.doesNotMatch(c.ref,/doi:/i);
+ }
+});
+test('single author, optional DOI and invalid data',()=>{
+ assert.equal(a.cite('apa',{...a.demo,family2:'',initial2:''}).inline,'(Ali, 2025)');
+ assert.match(a.cite('apa',{...a.demo,doi:'https://doi.org/10.1234/example'}).ref,/https:\/\/doi\.org\/10\.1234\/example$/);
+ for(const d of [{doi:'not-a-doi'},{year:'2025x'},{family:''},{family2:'Hassan',initial2:''}])assert.throws(()=>a.cite('ieee',{...a.demo,...d}));
+ assert.throws(()=>a.cite('unknown',a.demo));
+});
+test('quartile model checks all boundaries and rejects invalid input',()=>{
+ for(const [rank,q] of [[1,'Q1'],[25,'Q1'],[26,'Q2'],[50,'Q2'],[51,'Q3'],[75,'Q3'],[76,'Q4'],[100,'Q4']])assert.equal(a.approximateQuartile(rank,100),q);
+ for(const x of [[0,100],[101,100],[1,0],[2.3,100],['',100]])assert.throws(()=>a.approximateQuartile(...x));
+});
+test('writing guide loads new script before the old guide and both are cached with correct stamps',()=>{
+ const html=read('writing/index.html'),list=JSON.parse(read('assets/offline-list.json')),sw=read('sw.js');
+ const u=['assets/writing-academic.js','assets/writing-guide.js'].map(p=>'/'+p+'?v='+crypto.createHash('sha1').update(fs.readFileSync(path.join(base,p))).digest('hex').slice(0,8));
+ assert(html.indexOf(u[0])>=0&&html.indexOf(u[0])<html.indexOf(u[1]));for(const v of u)assert(list.urls.includes(v));
+ assert.deepEqual(JSON.parse(sw.match(/^const PRE=(.*);$/m)[1]),list.urls);
+ assert.equal(JSON.parse(sw.match(/^const CACHE=(.*);$/m)[1]),list.cache);
+ assert.equal(JSON.parse(read('assets/version.json')).cache,list.cache);
+ assert.match(read('scripts/build_pages.py'),/writing-academic\.js/);
+});
+test('existing title, paper, report and direct links are retained; new tab navigation is accessible',()=>{
+ const source=read('assets/writing-guide.js');
+ for(const k of ['title','paper','report','formats','references','indexes','publishers'])assert(source.includes(k));
+ assert.match(source,/aria-pressed/);assert.match(source,/hashchange/);
+ for(const [, ,html] of a.sections)assert.doesNotMatch(html,/href="undefined"/);
+});
