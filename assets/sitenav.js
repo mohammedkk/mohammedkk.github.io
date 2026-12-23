@@ -357,6 +357,62 @@ const usageText = min => { min = Math.round(min || 0); const h = Math.floor(min 
   return h ? bi(`${h} ساعة${m ? ` و${m} د` : ""}`, `${h} h${m ? ` ${m} min` : ""}`) : bi(`${m} دقيقة`, `${m} min`); };
 const levelBadge = (role, min) => { const l = level(role, min); if (!l) return "";
   return `<span class="lvl" title="${l.ar}" style="display:inline-block;padding:1px 9px;border-radius:999px;font-size:.8em;font-weight:700;color:#fff;background:${l.color};white-space:nowrap">${l.icon} ${bi(l.ar, l.en)}</span>`; };
+// ---------- letters from the portal's information system ----------
+// welcome · promo (user → verified student / teacher) · levelup · level (what my level is and what the next one needs).
+// The developer sends them from the dashboard (exam/teacher.js); the bell opens the same text by itself when a person's
+// status or level goes up (assets/bell.js). p = {name, role: sub|stu|tch, app, lab, done}: minutes, minutes, experiments.
+const arN = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${many}`;
+const hmText = (min, en) => { min = Math.max(0, Math.round(min || 0)); const h = Math.floor(min / 60), m = min % 60;
+  if (en) return [h ? `${h} h` : "", m || !h ? `${m} min` : ""].filter(Boolean).join(" ");
+  const M = arN(m, "دقيقة واحدة", "دقيقتان", "دقائق", "دقيقة"); return h ? arN(h, "ساعة واحدة", "ساعتان", "ساعات", "ساعة") + (m ? " و" + M : "") : m ? M : "أقل من دقيقة"; };
+const LETTER_KINDS = ["welcome", "promo", "levelup", "level"];
+const letterPts = p => Math.round((p.app || 0) + (p.lab || 0) + (p.done || 0) * 30);
+function letterTitle(kind, p, en) {
+  const lv = level(p.role, letterPts(p));
+  if (kind === "welcome") return en ? "Welcome to the Electrical Engineering Hub" : "ترحيب بك في بوابة الهندسة الكهربائية";
+  if (kind === "promo") return p.role === "tch" ? (en ? "Congratulations: verified teacher" : "تهنئة بتوثيق حسابك: أستاذ موثّق") : (en ? "Congratulations: verified student" : "تهنئة بتوثيق حسابك: طالب موثّق");
+  if (kind === "levelup") return lv ? (en ? `Congratulations on level ${lv.n}: ${lv.en}` : `تهنئة بالمستوى ${lv.n}: ${lv.ar}`) : "";
+  return en ? "Your level and how to rise" : "مستواك الحالي ومتطلبات المستوى التالي";
+}
+function levelLines(p, en) {
+  const T = (a, e) => en ? e : a, pts = letterPts(p), lv = level(p.role, pts), L = []; if (!lv) return L;
+  L.push(T(`مستواك الحالي: المستوى ${lv.n} من 5 (${lv.icon} ${lv.ar}).`, `Your level now: ${lv.n} of 5 (${lv.icon} ${lv.en}).`),
+    T(`رصيدك: ${hmText(pts)}، ويتكوّن من:`, `Your total: ${hmText(pts, 1)}, made of:`),
+    T(`• وقتك في التطبيق: ${p.app ? hmText(p.app) : "لا يوجد بعد"}`, `• time in the app: ${hmText(p.app, 1)}`),
+    T(`• وقتك في المختبرات: ${p.lab ? hmText(p.lab) : "لا يوجد بعد"}`, `• time in the labs: ${hmText(p.lab, 1)}`),
+    T(`• التجارب المنجزة: ${p.done || 0} (كل تجربة بنصف ساعة)`, `• experiments done: ${p.done || 0} (half an hour each)`));
+  const perk = n => p.role === "stu" && PERKS[n - 1] ? PERKS[n - 1].map(x => "• " + x[en ? 1 : 0]) : [];
+  if (lv.next) { const left = lv.next - pts, nx = LEVELS[p.role][lv.n], ex = Math.ceil(left / 30);
+    L.push("", T(`المستوى التالي: المستوى ${lv.n + 1} (${nx[0]} ${nx[1]})، ويبدأ عند ${hmText(lv.next)}.`, `Next: level ${lv.n + 1} (${nx[0]} ${nx[2]}), from ${hmText(lv.next, 1)}.`),
+      T(`المتبقي لك: ${hmText(left)}.`, `Left for you: ${hmText(left, 1)}.`), "",
+      T("كيف تصل إليه:", "How to reach it:"),
+      T("1. استعمل التطبيق: يُحتسب وقتك وأنت تتصفح الملازم والمحاكيات.", "1. Use the app: your time with the manuals and simulators counts."),
+      T("2. اعمل في صفحات المختبرات: يُحتسب وقتها إضافةً إلى وقت التطبيق.", "2. Work on the lab pages: their time counts on top of the app time."),
+      T(`3. أشّر «أنجزت» على كل تجربة تُكملها فعلاً: كل تجربة تضيف نصف ساعة${ex <= 20 ? ` (أي أن ${arN(ex, "تجربة واحدة تكفي", "تجربتين تكفيان", "تجارب تكفي", "تجربة تكفي")} لبلوغ المستوى التالي)` : ""}.`,
+        `3. Tick “Done” on each experiment you really finish: each adds half an hour${ex <= 20 ? ` (${ex} would be enough for the next level)` : ""}.`));
+    const pk = perk(lv.n + 1); if (pk.length) L.push("", T("ما يضيفه لك المستوى التالي:", "What the next level adds:"), ...pk);
+  } else L.push("", T("بلغت أعلى مستوى في التطبيق.", "You have reached the top level."));
+  if (p.role === "tch") L.push("", T("صلاحياتك أستاذاً ثابتة ولا تتغير بتغيّر المستوى.", "Your permissions as a teacher stay the same at every level."));
+  return L;
+}
+function letter(kind, p, o = {}) {
+  const en = !!o.en, T = (a, e) => en ? e : a, nm = String(p.name || "").trim().split(/\s+/)[0] || "", L = [], SITE = "https://mohammedkk.github.io";
+  const lv = level(p.role, letterPts(p)), withLv = !!lv && (kind === "level" || o.lv);
+  L.push(T(`السلام عليكم${nm ? " " + nm : ""}،`, `Hello${nm ? " " + nm : ""},`));
+  if (kind === "welcome") { L.push(T("أهلاً بك في بوابة الهندسة الكهربائية. يسرّنا انضمامك إلينا.", "Welcome to the Electrical Engineering Hub. We are glad you joined."), "",
+      T("تجد في البوابة:", "Here you will find:"), T("• المختبرات والمحاكيات الافتراضية.", "• the labs and virtual simulators,"), T("• الملازم والمقررات والمكتبة.", "• the manuals, courses and library,"), T("• صفحتك الشخصية التي تحفظ تقدّمك وملاحظاتك.", "• your own page, which keeps your progress and notes."));
+    if (p.role === "sub") L.push("", T("صفتك الحالية: مستخدم. إذا كنت طالباً أو أستاذاً فأكمل ملفك واطلب التوثيق من «صفحتي»:", "Your status now: user. If you are a student or a teacher, complete your profile and ask for verification on “My page”:"), SITE + "/account.html");
+    else L.push("", T(`صفتك الحالية: ${p.role === "tch" ? "أستاذ موثّق" : "طالب موثّق"}.`, `Your status now: verified ${p.role === "tch" ? "teacher" : "student"}.`)); }
+  if (kind === "promo") { const t = p.role === "tch";
+    L.push(T(`نهنئك ونؤكد لك أن حسابك أصبح حساب ${t ? "أستاذ موثّق" : "طالب موثّق"} ومعتمد في البوابة، وظهرت عليه العلامة الزرقاء.`, `Congratulations. We confirm that your account is now a verified ${t ? "teacher" : "student"} account, with the blue mark.`), "", T("بإمكانك الآن:", "You can now:"));
+    L.push(...(t ? [T("• إنشاء الشُّعب والمجاميع وإضافة الطلاب إليها.", "• open classes and groups and add students,"), T("• إجراء الامتحانات الذكية وتدقيقها وإرسال الدرجات.", "• run smart exams, check them and send marks,"), T("• تسجيل حضور المختبر.", "• record lab attendance,"), T("• مراسلة الطلاب والأساتذة.", "• message students and teachers."), "", T("لوحة الأستاذ:", "Teacher dashboard:"), SITE + "/exam/teacher.html"]
+      : [T("• الانضمام إلى شُعب أساتذتك برمز الانضمام.", "• join your teachers' classes with the join code,"), T("• دخول الامتحانات واستلام درجاتك في كشف خاص بك.", "• sit exams and get your marks in your own mark sheet,"), T("• متابعة سجل حضورك في المختبر.", "• follow your lab attendance,"), T("• مراسلة زملائك وأساتذتك.", "• message classmates and teachers."), "", T("صفحتك:", "Your page:"), SITE + "/account.html"])); }
+  if (kind === "levelup" && lv) { L.push(T(`نهنئك على ارتقائك إلى المستوى ${lv.n}: ${lv.icon} ${lv.ar}. هذه ثمرة عملك في التطبيق والمختبرات.`, `Congratulations on reaching level ${lv.n}: ${lv.icon} ${lv.en}. Your work in the app and the labs earned it.`));
+    const pk = p.role === "stu" ? PERKS[lv.n - 1] || [] : []; if (pk.length) L.push("", T("الجديد المتاح لك في هذا المستوى:", "New for you at this level:"), ...pk.map(x => "• " + x[en ? 1 : 0])); }
+  if (withLv) L.push(...(kind === "level" ? [T("هذا بيان بمستواك في البوابة وما تحتاجه للانتقال إلى المستوى الأعلى.", "This is where you stand and what you need for the next level.")] : []), "", ...levelLines(p, en));
+  L.push("", T("مع التحية،", "Regards,"), T("نظام معلومات بوابة الهندسة الكهربائية", "Information system of the Electrical Engineering Hub"));
+  return L.join("\n");
+}
 // ---------- the one-minute sign-up and verification video ----------
 // Opened from the menu (#guide), and once by itself for a new or not-yet-verified account (assets/bell.js).
 function guide() {
@@ -376,7 +432,7 @@ if (typeof document !== "undefined" && typeof location !== "undefined") {
   addEventListener("hashchange", g); addEventListener("DOMContentLoaded", g); if (document.readyState !== "loading") setTimeout(g, 0);
   document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href="#guide"]'); if (a) { e.preventDefault(); closeAll && closeAll(); guide(); } });
 }
-window.SiteNav = {MENU, html, wire, mount, closeAll, LEVELS, LEVEL_MIN, level, levelBadge, usageText, SIMS, guide, PERKS, perksUpTo, myLevel, aiCap, groupCap, nameHTML, beta: () => myLevel().n >= 5};
+window.SiteNav = {arN, hmText, letter, letterTitle, letterPts, LETTER_KINDS, MENU, html, wire, mount, closeAll, LEVELS, LEVEL_MIN, level, levelBadge, usageText, SIMS, guide, PERKS, perksUpTo, myLevel, aiCap, groupCap, nameHTML, beta: () => myLevel().n >= 5};
 // new features under trial carry data-beta: level-5 students see them first
 if (typeof document !== "undefined") addEventListener("DOMContentLoaded", () => { if (myLevel().n < 5) document.querySelectorAll("[data-beta]").forEach(e => { e.hidden = true; }); });
 if (typeof document !== "undefined") {

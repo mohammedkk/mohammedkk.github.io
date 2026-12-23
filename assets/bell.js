@@ -499,17 +499,20 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
             : role === "ban" ? (en() ? "Your account was suspended" : "أُوقف حسابك")
             : (en() ? "Your status changed" : "تغيّرت صفتك"),
           body: (en() ? "From " : "من ") + (RT[old.role] || RT.sub)[en() ? 1 : 0] + (en() ? " to " : " إلى ") + (RT[role] || RT.sub)[en() ? 1 : 0]
-            + (role === "stu" || role === "tch" ? (en() ? ". The blue mark is on your account; no verification request is needed." : ". ظهرت العلامة الزرقاء على حسابك، ولا حاجة إلى إرسال طلب توثيق.") : ""), url: "/account.html"});
+            + (role === "stu" || role === "tch" ? (en() ? ". The blue mark is on your account; no verification request is needed." : ". ظهرت العلامة الزرقاء على حسابك، ولا حاجة إلى إرسال طلب توثيق.") : ""), url: (role === "stu" || role === "tch") && better ? "/account.html#letter=promo" : "/account.html"});
       }
       if (old && lv && old.role === role && cur.lv > (old.lv || 0)) {
         add.push({key: "l:" + role + ":" + cur.lv, em: lv.icon,
           title: en() ? `Level up: ${lv.en}` : `ارتقيت إلى المستوى ${cur.lv}: ${lv.ar}`,
-          body: (en() ? "🎉 Well done! Your total: " : "🎉 أحسنت! رصيدك: ") + Math.floor(R.use / 60) + (en() ? " h" : " ساعة")
+          body: (en() ? "🎉 Well done! Your total: " : "🎉 أحسنت! رصيدك: ") + SN.hmText(R.use, en())
             + (role === "stu" && SN.PERKS[cur.lv - 1] && SN.PERKS[cur.lv - 1].length ? (en() ? " · New for you: " : " · الجديد لك: ") + SN.PERKS[cur.lv - 1].map(x => x[en() ? 1 : 0]).join(en() ? "; " : "؛ ") : "")
             + (SN.LEVEL_MIN[cur.lv] ? (en() ? ` · Next level at ${SN.LEVEL_MIN[cur.lv] / 60} h` : ` · المستوى التالي عند ${SN.LEVEL_MIN[cur.lv] / 60} ساعة`) : ""),
-          url: cur.lv === 2 && role === "stu" ? "/team/#new" : "/account.html"});
+          url: "/account.html#letter=levelup"});
       }
-      ls.set(K, cur);
+      // a brand-new account: the welcome letter, once
+      if (!old && role === "sub" && Date.now() - Date.parse((eu.metadata || {}).creationTime || 0) < 3 * 864e5)
+        add.push({key: "w0:" + em, em: "👋", title: en() ? "Welcome to the Electrical Engineering Hub" : "أهلاً بك في بوابة الهندسة الكهربائية", body: en() ? "What you will find here, and how to get verified" : "ماذا تجد هنا، وكيف توثّق حسابك", url: "/account.html#letter=welcome"});
+      ls.set(K, cur); LET = {role, em}; letterFromHash();
       // the profile card (read by everyone, and by the developer's lists) follows the real role at once
       if (role !== "ban") { try { localStorage.setItem("mhk-role:" + em, role); } catch (e) {}
         if (role !== "own") roleCard(db, em, role, true);
@@ -665,17 +668,30 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     const m = /#notice=([A-Za-z0-9]{6,40})/.exec(location.hash); if (!m || !EXDB || !EXU || document.getElementById("mhk-ntc")) return;
     const ref = EXDB.collection("notices").doc(EXU.uid).collection("n").doc(m[1]); let x;
     try { const d = await ref.get(); if (!d.exists) return; x = d.data(); } catch (e) { return; }
+    showNotice(x.title, x.text); if (!x.read) ref.update({read: true}).catch(() => {});
+  }
+  // a letter the bell writes itself (status or level went up, a new account): #letter=promo|levelup|level|welcome, from the live figures
+  let LET = null;
+  async function letterFromHash() {
+    const m = /^#letter=(welcome|promo|levelup|level)$/.exec(location.hash), SN = window.SiteNav; if (!m || !LET || !SU || !SN || !SN.letter || document.getElementById("mhk-ntc")) return;
+    if (!/^(sub|stu|tch)$/.test(LET.role) || (LET.role === "sub" && m[1] !== "welcome")) return;
+    let sc = {}; try { sc = await window.MHKLab.score(SU.uid, SU.email); } catch (e) {}
+    const pr = EXDB && EXU ? await profOf(EXDB, EXU.uid) : {}, p = {name: pr.name || SU.displayName || "", role: LET.role, app: sc.app || 0, lab: sc.lab || 0, done: sc.done || 0};
+    if (document.getElementById("mhk-ntc") || !location.hash.startsWith("#letter=")) return;
+    showNotice(SN.letterTitle(m[1], p, en()), SN.letter(m[1], p, {en: en(), lv: true}));
+  }
+  function showNotice(title, text) {
     const ov = document.createElement("div"); ov.id = "mhk-ntc";
     ov.style.cssText = "position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px";
-    ov.innerHTML = `<div style="background:#fff;color:#10202a;max-width:520px;width:100%;max-height:88vh;overflow:auto;border-radius:16px;padding:18px 18px 14px;box-shadow:0 12px 40px rgba(0,0,0,.35)">
-      <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><span style="font-size:26px">📢</span><div><b>${bi("نظام معلومات البوابة", "Portal information system")}</b><br><small style="opacity:.7">${esc(x.title || "")}</small></div></div>
-      <div style="white-space:pre-wrap;line-height:1.85;word-break:break-word">${esc(x.text || "").replace(/(https:\/\/mohammedkk\.github\.io\/[^\s<]*)/g, '<a href="$1" style="color:#0b4f6c">$1</a>')}</div>
+    ov.innerHTML = `<div role="dialog" aria-modal="true" style="background:#fff;color:#10202a;max-width:520px;width:100%;max-height:88vh;overflow:auto;border-radius:16px;padding:18px 18px 14px;box-shadow:0 12px 40px rgba(0,0,0,.35)">
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><span style="font-size:26px">📢</span><div><b>${bi("نظام معلومات البوابة", "Portal information system")}</b><br><small style="opacity:.7">${esc(title || "")}</small></div></div>
+      <div style="white-space:pre-wrap;line-height:1.85;word-break:break-word">${esc(text || "").replace(/(https:\/\/mohammedkk\.github\.io\/[^\s<]*)/g, '<a href="$1" style="color:#0b4f6c">$1</a>')}</div>
       <div style="text-align:end;margin-top:12px"><button type="button" style="font:inherit;font-weight:700;border:0;border-radius:10px;padding:9px 18px;background:#0b4f6c;color:#fff;cursor:pointer">${bi("تم", "OK")}</button></div></div>`;
     const close = () => { ov.remove(); try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} };
-    ov.onclick = e => { if (e.target === ov || e.target.tagName === "BUTTON") close(); };
+    ov.onclick = e => { if (e.target === ov || e.target.closest("button")) close(); };
     document.body.appendChild(ov);
-    if (!x.read) ref.update({read: true}).catch(() => {});
   }
+  addEventListener("hashchange", () => letterFromHash());
   addEventListener("hashchange", () => noticeFromHash());
 
   function drawPanel() {
@@ -721,7 +737,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     offBar();
     auth.onAuthStateChanged(async u => {
       if (!u && was) wipeKept(); was = !!u;
-      SU = u; if (stop) { stop(); stop = null; } SRC.sys = []; SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; SRC.grp = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.feed = []; SRC.creq = []; SRC.vreq = []; SRC.preq = []; SRC.alr = []; SRC.add = []; SRC.gm = []; SRC.det = []; SRC.flt = []; SRC.prp = []; clearInterval(detT); detT = null; detR = ""; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
+      SU = u; LET = null; if (stop) { stop(); stop = null; } SRC.sys = []; SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; SRC.grp = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.feed = []; SRC.creq = []; SRC.vreq = []; SRC.preq = []; SRC.alr = []; SRC.add = []; SRC.gm = []; SRC.det = []; SRC.flt = []; SRC.prp = []; clearInterval(detT); detT = null; detR = ""; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
       if (!u) { placeBell(); return; }
       const em = low(u.email);
       // the sign-up and verification video, once per account on this device: for an account made in the last 7 days,
