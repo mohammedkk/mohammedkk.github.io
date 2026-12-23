@@ -577,7 +577,7 @@ function mineUI() {
         const RS = window.MHKRoster, list = RS ? await RS.get(T.db, c.id).catch(() => []) : [], RP = RS && list.length ? RS.plan(list, m.docs.map(d => ({id: d.id, ...d.data()}))) : null;
         const hint = d => { const r = RP && RP.info[d.id]; return !r ? "" : `<br><small style="color:var(--cu,#b3541e)">${r.dup ? bi(`⚠️ أكثر من حساب بالاسم «${esc(r.dup)}»: تحقّق قبل القبول`, `⚠️ More than one account as “${esc(r.dup)}”: check first`) : r.near ? bi(`قريب من الاسم «${esc(r.near)}» في القائمة`, `Close to “${esc(r.near)}” in the list`) : r.hit == null ? bi("الاسم غير موجود في قائمة هذه الشعبة", "Not in this section's list") : ""}</small>`; };
         const mn = d => PN.id[d.id] || d.data().name || "";
-        box.innerHTML = `<button class="btn ghost" type="button" data-roster="${esc(c.id)}">${bi("تصدير قائمة الشعبة", "Export class roster")}</button> <a class="btn ghost" href="/exam/attendance.html#class=${esc(c.id)}">📋 ${bi("سجل حضور المختبر", "Lab attendance register")}</a> <small>${bi(`${ok.length} طالباً في الشعبة`, `${ok.length} students`)}${pend.length ? bi(` · ${pend.length} طلب انضمام:`, ` · ${pend.length} requests:`) : ""}</small>`
+        box.innerHTML = `<button class="btn" type="button" data-clqr>📷 ${bi("باركود الانضمام", "Join QR")}</button> <button class="btn ghost" type="button" data-roster="${esc(c.id)}">${bi("تصدير قائمة الشعبة", "Export class roster")}</button> <a class="btn ghost" href="/exam/attendance.html#class=${esc(c.id)}">📋 ${bi("سجل حضور المختبر", "Lab attendance register")}</a> <small>${bi(`${ok.length} طالباً في الشعبة`, `${ok.length} students`)}${pend.length ? bi(` · ${pend.length} طلب انضمام:`, ` · ${pend.length} requests:`) : ""}</small>`
           + pend.map(d => `<div><a href="#" data-mprof="${esc(d.id)}" style="color:inherit;font-weight:600">${esc(mn(d))}</a> <span dir="ltr">${esc(d.data().email || "")}</span> <button class="btn" type="button" data-macc="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("قبول", "Accept")}</button> <button class="btn ghost" type="button" data-mrej="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("رفض", "Reject")}</button>${hint(d)}</div>`).join("")
           + (RS ? `<details data-rs="${esc(c.id)}"><summary>${bi(`قائمة أسماء الشعبة والقبول التلقائي${list.length ? ` (${list.length} اسماً)` : ""}`, `Name list and automatic acceptance${list.length ? ` (${list.length})` : ""}`)}</summary>
             <p style="margin:6px 0"><small>${bi("اكتب كل اسم في سطر. كل طلب انضمام يطابق أحد الأسماء (الاسم الثلاثي على الأقل) يُقبل تلقائياً ما دام حسابك مفتوحاً في الموقع أو التطبيق، وما يصل أثناء غيابك يُقبل عند أول فتح. القائمة لا يراها الطلاب.", "One name per line. A request matching a name (three names at least) is accepted automatically while your account is open in the site or app; requests that came while you were away are accepted when you next open it. Students can't see the list.")}</small></p>
@@ -585,6 +585,7 @@ function mineUI() {
             ${RP && RP.left.length ? `<p style="margin:6px 0"><small><b>${bi(`لم ينضمّوا بعد (${RP.left.length}):`, `Not joined yet (${RP.left.length}):`)}</b> ${RP.left.map(esc).join("، ")}</small></p>` : ""}</details>` : "")
           + (ok.length ? `<details><summary>${bi("الأعضاء", "Members")}</summary>${ok.map(d => `<div><a href="#" data-mprof="${esc(d.id)}" style="color:inherit;font-weight:600">${esc(mn(d))}</a> <span dir="ltr">${esc(d.data().email || "")}</span> <button class="btn ghost" type="button" data-msheet="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">📊 ${bi("كشف الدرجات", "Mark sheet")}</button> <button class="btn ghost" type="button" data-mtime="${esc(d.data().email || "")}" style="min-height:28px;padding:2px 8px">⏱️ ${bi("الوقت في المختبرات", "Lab time")}</button> <button class="btn ghost" type="button" data-mrej="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("إخراج", "Remove")}</button></div>`).join("")}</details>` : "");
         box.querySelectorAll("[data-mprof]").forEach(a => a.onclick = e => { e.preventDefault(); const md = m.docs.find(d => d.id === a.dataset.mprof); openProfile(a.dataset.mprof, md && md.data().email); });
+        box.querySelector("[data-clqr]").onclick = () => bigQR(location.origin + "/account.html?class=" + encodeURIComponent(c.code), [c.subjectName, c.name].filter(Boolean).join(" · "), c.code);
         if (RS) { const D = box.querySelector("[data-rs]"); D.querySelector("button").onclick = async e => { const b = e.currentTarget, o = D.querySelector("[data-rsm]"); b.disabled = true;
           try { const names = RS.parse(D.querySelector("textarea").value); if (names.length) await RS.save(T.db, c.id, names); else await RS.drop(T.db, c.id);
             const n = await RS.run(T.db, c, lowE(T.user.email), x => X.roleCard(T.db, x, "stu")); await drawClasses();
@@ -1041,6 +1042,13 @@ window.qtSync = () => { const on = $("f-tm").value === "q"; $("f-qtw").hidden = 
 ["f-tm", "f-qt", "f-n", "f-pr"].forEach(id => { const e = document.getElementById(id); if (e) e.addEventListener(e.tagName === "SELECT" ? "change" : "input", () => qtSync()); });
 setTimeout(() => { try { qtSync(); } catch (e) {} }, 0);
 const extra = c => ({...(c.nb ? {nb: 1} : {}), ...(c.qt ? {qt: c.qt} : {}), subject: c.subject || "", stage: c.stage || "", who: c.who || "", ...(c.groupId ? {groupId: c.groupId, groupName: c.groupName || "", emails: c.emails || []} : {}), ...(c.only ? {only: 1} : {}), ...(c.fromClass ? {fromClass: c.fromClass} : {}), ...(c.cls ? {cls: c.cls} : {}), ...(c.review ? {review: 1} : {})});
+// the new exam's code goes into the section's record, so its students find it on their page with its details (exam/me.js).
+// Chosen students can be from any of the teacher's sections: the code goes to all of them, and the database shows the exam only to those chosen.
+async function announce(sid, cfg) {
+  const now = Date.now(), one = cfg.classId || cfg.fromClass, L = CLS.filter(c => one ? c.id === one : c.ownerEmail === lowE(T.user.email));
+  await Promise.all(L.map(c => { const live = Object.fromEntries(Object.entries(c.live || {}).filter(([, t]) => now - t < 864e5)); live[sid] = now; c.live = live;
+    return T.db.collection("classes").doc(c.id).update({live}).catch(e => console.warn("announce", e.code || e)); }));
+}
 $("f-new").onsubmit = async e => {
   e.preventDefault(); $("f-err").hidden = true;
   for (const k of [0, 1, 2, 3]) { const m = missing(k); if (m) { if (window.MHKWizard) MHKWizard(k); $("f-err").hidden = false; $("f-err").innerHTML = m; return; } }
@@ -1086,6 +1094,7 @@ $("f-new").onsubmit = async e => {
         : bi("تعذّر إنشاء الامتحان عبر الإنترنت: ", "Could not create the online exam: ") + esc((err && (err.code || err.message)) || String(err));
       $("f-err").scrollIntoView({behavior: "smooth", block: "center"}); return;
     }
+    await announce(ref.id, cfg);
     location.hash = "s=" + ref.id; openOnline(ref.id);
   } else {
     let trusted=false; try{trusted=localStorage.getItem("mhk-trusted-device")==="1"}catch(_){}
@@ -1097,6 +1106,7 @@ $("f-new").onsubmit = async e => {
       try {
         if (!T.db || !T.user || !navigator.onLine) throw {code: "offline"};
         await T.db.collection("exams").doc(sid).set({title: cfg.title, type: cfg.type, n: cfg.n, dur: cfg.dur, weight: cfg.weight, status: "hybrid", bank: cfg.bank, classId: cfg.classId || "", ...extra(cfg), owner: T.user.uid, ownerEmail: lowE(T.user.email), created: firebase.firestore.FieldValue.serverTimestamp()});
+        await announce(sid, cfg);
       } catch (err) { cfg.hybOff = true; alert(ar() ? "لا يوجد إنترنت عندك الآن، لذلك سيعمل هذا الامتحان بالباركود فقط." : "No internet right now, so this exam will use result codes only."); }
     }
     const s = {sid, cfg, created: Date.now(), results: {}};
@@ -1362,7 +1372,7 @@ function openOnline(sid) {
 }
 function ctlOnline(ref, ex) {
   const c = $("s-ctl"); $("s-scan-card").hidden = true;
-  if (ex.status === "open") c.innerHTML = `<button class="btn big green" id="c-start" type="button">▶️ ${bi("ابدأ الامتحان للجميع", "Start the exam for everyone")}</button><p class="lead">${bi("اطلب من الطلاب مسح الباركود والتسجيل، ثم اضغط ابدأ.", "Ask students to scan and register, then press start.")}${GRP() ? " " + bi("أو أرسل الباركود إلى المحادثة ليدخلوا منها.", "Or send the code to the chat.") : ""}</p>`;
+  if (ex.status === "open") c.innerHTML = `<button class="btn big green" id="c-start" type="button">▶️ ${bi("ابدأ الامتحان للجميع", "Start the exam for everyone")}</button><p class="lead">${bi("اطلب من الطلاب مسح الباركود والتسجيل، ثم اضغط ابدأ.", "Ask students to scan and register, then press start.")}${GRP() ? " " + bi("أو أرسل الباركود إلى المحادثة ليدخلوا منها.", "Or send the code to the chat.") : ""}</p><button class="btn red" id="c-end" type="button">⏹️ ${bi("إنهاء الامتحان وإغلاق الدخول", "End the exam and close entry")}</button>`;
   else if (ex.status === "running") c.innerHTML = `<button class="btn blue" id="c-more" type="button">⏱️ ${bi("+5 دقائق", "+5 min")}</button><button class="btn red" id="c-end" type="button">⏹️ ${bi("إنهاء الامتحان الآن", "End the exam now")}</button>`;
   else c.innerHTML = `<p class="msg ok">${ex.review ? bi("انتهى الامتحان. دقّق الأجوبة ثم اعتمد الدرجات من الجدول لتصل الطلاب.", "The exam has ended. Check the answers, then approve the marks in the table to send them to the students.") : bi("انتهى الامتحان. الدرجات في الجدول ويمكن تصديرها.", "The exam has ended. Marks are in the table and can be exported.")}</p>`;
   const s = $("c-start"); if (s) s.onclick = () => ref.update({status: "running", startAt: firebase.firestore.FieldValue.serverTimestamp()});

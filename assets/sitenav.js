@@ -8,6 +8,7 @@ const MENU = [
     ["/team/#new", "➕ إنشاء مجموعة", "➕ Create a group"],
     ["/team/", "👥 مجاميع العمل المشتركة", "👥 Work groups"],
     ["/account.html#scan", "📷 مسح باركود", "📷 Scan a QR"],
+    ["#guide", "🎬 دليل التسجيل والتوثيق", "🎬 Sign-up and verification guide"],
     ["/app.html", "تطبيق البوابة", "The hub app"],
     ["/#contact", "تواصل", "Contact"]]},
   {ar: "المختبرات", en: "Labs", items: [
@@ -340,7 +341,26 @@ const usageText = min => { min = Math.round(min || 0); const h = Math.floor(min 
   return h ? bi(`${h} ساعة${m ? ` و${m} د` : ""}`, `${h} h${m ? ` ${m} min` : ""}`) : bi(`${m} دقيقة`, `${m} min`); };
 const levelBadge = (role, min) => { const l = level(role, min); if (!l) return "";
   return `<span class="lvl" title="${l.ar}" style="display:inline-block;padding:1px 9px;border-radius:999px;font-size:.8em;font-weight:700;color:#fff;background:${l.color};white-space:nowrap">${l.icon} ${bi(l.ar, l.en)}</span>`; };
-window.SiteNav = {MENU, html, wire, mount, closeAll, LEVELS, LEVEL_MIN, level, levelBadge, usageText, SIMS};
+// ---------- the one-minute sign-up and verification video ----------
+// Opened from the menu (#guide), and once by itself for a new or not-yet-verified account (assets/bell.js).
+function guide() {
+  if (typeof document === "undefined" || document.getElementById("mhk-guide")) return;
+  const d = document.createElement("div"); d.id = "mhk-guide";
+  d.style.cssText = "position:fixed;inset:0;z-index:99997;background:rgba(4,16,22,.88);display:flex;align-items:center;justify-content:center;padding:12px";
+  d.innerHTML = `<div style="width:min(420px,100%);max-height:100%;display:flex;flex-direction:column;gap:10px">
+    <video src="/assets/video/register-guide.mp4" poster="/assets/video/register-guide.jpg" controls autoplay playsinline preload="auto" style="width:100%;max-height:calc(100vh - 90px);border-radius:16px;background:#0b4f6c;aspect-ratio:9/16"></video>
+    <div style="display:flex;gap:8px;justify-content:center"><a href="/account.html" style="background:#c2571a;color:#fff;border-radius:10px;padding:10px 18px;font-weight:700;text-decoration:none">${bi("👤 صفحتي", "👤 My page")}</a>
+    <button type="button" data-x style="font:inherit;background:transparent;color:#fff;border:1.5px solid #fff;border-radius:10px;padding:10px 18px;cursor:pointer">${bi("إغلاق", "Close")}</button></div></div>`;
+  const close = () => { d.remove(); if (location.hash === "#guide") try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} };
+  d.onclick = e => { if (e.target === d || e.target.closest("[data-x]")) close(); };
+  document.body.appendChild(d);
+}
+if (typeof document !== "undefined" && typeof location !== "undefined") {
+  const g = () => { if (location.hash === "#guide") guide(); };
+  addEventListener("hashchange", g); addEventListener("DOMContentLoaded", g); if (document.readyState !== "loading") setTimeout(g, 0);
+  document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href="#guide"]'); if (a) { e.preventDefault(); closeAll && closeAll(); guide(); } });
+}
+window.SiteNav = {MENU, html, wire, mount, closeAll, LEVELS, LEVEL_MIN, level, levelBadge, usageText, SIMS, guide};
 if (typeof document !== "undefined") {
   const go = () => { mountSupport(); mountHomeSupport(); const links = document.getElementById("navlinks");
     if (links) { if (!links.querySelector("[data-about]")) links.insertAdjacentHTML("beforeend", `<a href="#about-app" data-about>${bi("ℹ️ حول التطبيق", "ℹ️ About")}</a>`); wire(links); } else mount(); };

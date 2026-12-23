@@ -282,6 +282,7 @@
     const S = window.MHKScan;
     S.open({title: `📷 ${bi("مسح باركود", "Scan a QR")}`, hint: bi("وجّه الكاميرا إلى باركود شخص أو مجموعة.", "Point the camera at a person's or a group's QR."), onHit: async (hit, ui) => {
       if (hit.k === "group") { location.href = `/team/?g=${encodeURIComponent(hit.g)}&c=${encodeURIComponent(hit.c)}`; return; }
+      if (hit.k === "class") { location.href = "/account.html?class=" + encodeURIComponent(hit.code); return; }
       if (hit.k === "join") { location.href = "/account.html?join=" + encodeURIComponent(hit.code); return; }
       const p = await S.person(db, hit); if (!p) return gone(ui);
       if (p.uid === ME.uid) return ui.say(bi("هذا باركودك أنت 🙂", "This is your own QR 🙂"));
