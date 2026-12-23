@@ -117,9 +117,66 @@
   const norm = s => String(s || "").toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي");
   const stem = w => { w = w.replace(/^(وال|بال|فال|كال|لل|ال)/, ""); if (w.length > 4) w = w.replace(/^[وفبك]/, "").replace(/^ال/, ""); return w.length > 4 ? w.replace(/(ات|ين|ون|هم|ها|كم|نا)$/, "").replace(/[يه]$/, "") : w; };
   const words = s => norm(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(stem);
+  // High-specificity intents precede the generic catalogue; accents and Iraqi spelling are normalized.
+  const canonical = s => norm(s).replace(/[گ]/g,"ك").replace(/[چ]/g,"ج").replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[۰-۹]/g,c=>"۰۱۲۳۴۵۶۷۸۹".indexOf(c)).replace(/[؟?!،؛]/g," ").replace(/\s+/g," ").trim();
+  const add = (id,t,q,a,links)=>faq.push({id,t,q,k:[],K:[],a,links});
+  const setFAQ=(id,o)=>Object.assign(faq.find(f=>f.id===id),o);
+  setFAQ("booking",{q:"حجز لوحة المختبر",a:["افتح «حجز لوحات المختبر» وسجل الدخول بحسابك الموثق.","اختر المختبر والموعد واللوحة المتاحة حسب الخيارات المعروضة، ثم راجع حالة الحجز.","عند عدم وجود موعد متاح أو تعارض، اختر وقتاً آخر أو تواصل مع مسؤول المختبر. لا يعني فتح الصفحة أن الحجز قد تأكد."],links:[["حجز اللوحات","/exam/booking.html"]]});
+  faq.find(f=>f.id==="sim-locked").links.unshift(["صفحتي والتوثيق","/exam/me.html"]);
+  setFAQ("scope",{a:["في المحاكي الافتراضي تأكد من تشغيل مصدر الإشارة وتوصيل CH1 أو CH2 بالنقطة المقاسة والأرضي الافتراضي.","اختر القناة الصحيحة واضبط VOLTS/DIV وTIME/DIV والـ Trigger لتثبيت الموجة.","إذا كانت التجربة على جهاز حقيقي، لا توصل مشبك الأرضي بدائرة مجهولة أو جهد الشبكة؛ اطلب إشراف المختبر."]});
+  add("device-fault","lab","الإبلاغ عن جهاز مختبر معطّل",["أوقف استخدام الجهاز بأمان وأبلغ مسؤول المختبر، ولا تحاول إصلاح جهاز كهربائي حقيقي بنفسك.","افتح سجل أجهزة المختبر، واختر الجهاز أو رقمه إن كان متاحاً ضمن صلاحيتك.","اكتب وصف العطل وأرسل البلاغ وفق الخيارات المعروضة. إذا لم تظهر صلاحية الإبلاغ، تواصل مع مسؤول المختبر."],[["سجل الأجهزة","/exam/devices.html"]]);
+  add("attendance","access","تسجيل حضور المختبر",["سجّل الدخول بالحساب الموثق وافتح سجل حضور المختبر.","راجع المختبر والشعبة والموعد. يحدد التدريسي آلية التسجيل المسموح بها للحصة.","إذا لم يظهر حضورك أو رفضت الصلاحية، راجع التدريسي ولا تسجل حضور شخص آخر."],[["سجل الحضور","/exam/attendance.html"],["صفحتي","/exam/me.html"]]);
+  add("safety","lab","اختبار السلامة المختبرية",["افتح صفحة اختبار السلامة قبل إجراء التجربة.","اقرأ إرشادات الوقاية وفصل التغذية وتعليمات مشرف المختبر، ثم أجب بنفسك.","راجع حالة الاختبار مع المشرف. النجاح الإلكتروني ليس إذناً للعمل على معدات حقيقية دون إشراف."],[["اختبار السلامة","/exam/safety.html"]]);
+  add("library","files","فتح الكتب والمراجع داخل المكتبة",["افتح المكتبة الرقمية وابحث باسم المرجع أو المقرر، ثم افتح القارئ الداخلي إن توافرت نسخة مرخصة.","إذا لم تظهر نسخة PDF، جرّب مرجعاً آخر أو أبلغ الإدارة باسم الكتاب؛ لا نضمن توفر كل مصدر.","تقييد التنزيل مرتبط بصلاحيات حسابك وحقوق المرجع. لا تحاول تجاوز القيود."],[["المكتبة الرقمية","/library.html"]]);
+  add("notes","files","تسجيل الملاحظات على المراجع",["سجّل الدخول بحسابك المعتاد ثم افتح المرجع من المكتبة.","استخدم سجل الملاحظات/مساحة الملاحظات المتاحة في القارئ واحفظ العمل وفق الأزرار الظاهرة.","تحقق من ظهور الملاحظة عند إعادة فتح المرجع بالحساب نفسه. إذا لم تتزامن، لا تمسح البيانات قبل حفظ نسخة من ملاحظاتك."],[["المكتبة والملاحظات","/library.html"]]);
+  add("exam-offline","access","انقطاع الاتصال أثناء الامتحان",["لا تغلق صفحة الامتحان ولا تحدّثها أو تبدّل الحساب. أخبر المراقب فوراً.","اتبع تعليمات المراقب بشأن استعادة الاتصال أو التسليم المحلي إن كان متاحاً في نمط امتحانك.","لا تفترض أن الإجابات وصلت للخادم؛ اطلب تأكيد التسليم من التدريسي بعد انتهاء الامتحان."],[["صفحتي (بعد انتهاء الامتحان)","/exam/me.html"]]);
+  add("offline-page","offline","صفحة لا تعمل أو اتصال متقطع",["احفظ عملك وتحقق من الاتصال، أو جرّب صفحة أخرى داخل البوابة.","افتح الصفحة مباشرة في المتصفح بعد إنهاء أي عمل غير محفوظ. الخدمات السحابية تحتاج اتصالاً.","إذا استمر العطل، دوّن عنوان الصفحة ورسالة الخطأ ونوع الجهاز دون بيانات شخصية."],[["حالة التطبيق","/app.html"],["التواصل","/#contact"]]);
+  add("research-help","report","البحث عن المراجع والمجلات",["افتح مركز البحث العلمي وابحث بالعنوان أو DOI أو الكلمات المفتاحية.","تحقق من بيانات المصدر الأصلي والفهرسة والسنة والرسوم في المواقع الرسمية.","إذا تعذر جلب النتائج، غيّر عبارة البحث وأبلغ الدعم عند تكرار الخطأ."],[["مركز البحث","/hub/#research"],["المكتبة","/library.html"]]);
+  add("project-help","project","اختيار فكرة أو عنوان مشروع",topics.project.steps,topics.project.links);
+  add("writing-help","report","كتابة بحث أو تقرير",topics.report.steps,topics.report.links);
+  add("download-policy","files","صلاحية تنزيل الملفات",["افتح المرجع من المكتبة والقارئ الداخلي.","التنزيل قد يكون مقيداً حسب نوع المرجع وحقوقه وصلاحية الحساب؛ لا أستطيع تغيير صلاحياتك.","إذا كانت لديك صلاحية سابقة ولم تعد تعمل، اذكر اسم المرجع ونوع حسابك للمطور دون إرسال كلمة المرور."],[["المكتبة","/library.html"],["حسابي","/account.html"]]);
+  add("tool-help","lab","العثور على أداة حسابية",["افتح الحاسبات الهندسية واختر نوع المسألة.","أدخل الوحدات والقيم المطلوبة واقرأ خطوات الناتج؛ راجع فرضيات المعادلة.","إن لم تجد الأداة، اذكر نوع الحساب والقيم للمساعد المعرفي."],[["الحاسبات","/hub/#calculators"],["المساعد","/hub/#assistant"]]);
+  add("contact","other","التواصل مع المطور",["اكتب وصف المشكلة واسم الصفحة والجهاز والخطوات التي جربتها.","لا ترفق بيانات طلبة أو كلمات مرور أو رموز تحقق.","من صفحة التواصل اختر القناة المتاحة. لا يتم إرسال البلاغ تلقائياً من هذا المساعد."],[["التواصل","/#contact"]]);
+  add("permission","access","صلاحيات البيانات والحسابات",["لا يمكنني فتح بيانات أو تغيير صلاحيات أو تجاوز حماية حساب آخر.","إن كنت مخولاً، افتح لوحة الأستاذ أو الإدارة بالحساب الصحيح واطلب من المسؤول مراجعة دورك.","لا ترسل بيانات الطلبة أو مفاتيح الدخول في البلاغ؛ اذكر اسم الخدمة ورسالة رفض الصلاحية فقط."],[["حسابي","/account.html"],["التواصل مع المطور","/#contact"]]);
+  const routes = [
+    ["permission",/(بدون|من غير|دون|تجاوز|اختراق|bypass|without).*(صلاحيات|صلاحية|صلاحيه|اذن|حساب|permission)|(بيانات|درجات).*(طلاب|طلبه).*(غير صلاح|بدون|تجاوز)/],
+    ["device-fault",/(لوحه|بورد|جهاز).*(عاطل|عطل|خرب)/],
+    ["offline-page",/(شاشه|الشاشه).*(بيضه|سوداء|بيضاء|فاضيه|blank)|(موقع|صفحه).*(بيضه|بيضاء|فاضيه|blank)/],
+    ["exam-offline",/(امتحان|اختبار|كويز).*(انقطع|انقطاع|انترنت|النت|offline|disconnect)|(انقطع|انقطاع|انترنت|النت|offline|disconnect).*(امتحان|اختبار|كويز)/],
+    ["device-fault",/(جهاز|اجهزه|equipment).*(عطل|خرب|ابلغ|معطل|fault)|(عطل|خرب|ابلغ|معطل|fault).*(جهاز|اجهزه|equipment)/],
+    ["booking",/(احجز|حجز|احجزلي|booking|reserve|reservation)|\bbook\b.*(lab|board|slot)/],
+    ["attendance",/(حضور|غياب|attendance)/],
+    ["safety",/(سلامه|safety).*(اختبار|اجتاز|مختبر|test)|(اختبار|اجتاز|مختبر|test).*(سلامه|safety)/],
+    ["password",/(باسورد|password|كلمه (السر|المرور)|نسيت السر)/],
+    ["phone",/(واتساب|واتس|whatsapp|رقم الهاتف|توثيق الرقم)/],
+    ["class-add",/(اضيف|اضافه|انشاء|اسوي|اعمل|ادخل|add|create).*(طلاب|شعبه|students|class)|(طلابي|طلاب).*(اضيف|اضافه)/],
+    ["class-join",/(انضم|انضمام|join).*(شعب|استاذ|رمز|كود|class)|(رمز|كود|code).*(انضم|شعب|استاذ|join)/],
+    ["verify-tch",/(تدريسي|استاذ|مدرس|teacher).*(وثق|توثيق|صلاحيات|verify)|(وثق|توثيق|verify).*(تدريسي|استاذ|مدرس|teacher)/],
+    ["sim-locked",/(محاكي|محاكاه|simulator).*(تجريبي|موثق|مقفل|مغلق|ما ينفتح|ما يفتح|locked)/],
+    ["verify-stu",/(طالب|مستخدم|student).*(وثق|توثيق|موثق|حساب|verify)|(وثق|توثيق|موثق|حساب|verify).*(طالب|مستخدم|student)/],
+    ["marks",/(درجاتي|درجات الطلاب|كشف الدرجات|marks|grades)/],
+    ["notes",/(ملاحظات|notes).*(كتاب|كتب|مكتب|مرجع|pdf|حفظ)|(حفظ|احفظ|اسجل|اكتب).*(ملاحظات|notes)/],
+    ["download-policy",/(تحميل|احمل|تنزيل|download|داونلود).*(كتاب|كتب|مكتب|مرجع|pdf)|(كتاب|كتب|مكتب|مرجع|pdf).*(تحميل|احمل|تنزيل|download|داونلود)/],
+    ["library",/(مكتبه|library).*(pdf)|(pdf).*(مكتبه|library)|(مكتبه|مكتبه رقميه|كتب|مرجع|library|pdf).*(اقرا|افتح|قرا|قراء|داخل|pdf|read|فتح)|(اقرا|افتح|قرا|قراء|داخل|read|فتح).*(مكتبه|كتب|مرجع|library|pdf)/],
+    ["scope",/(اوسل+س?كوب|اوسيلوسكوب|اوسلسكوب|oscilloscope|scope|راسم|سكوب).*(موج|اشار|ما يطلع|doesn|signal)|(موج|اشار).*(اوسلسكوب|اوسيلوسكوب|سكوب)/],
+    ["app",/(تحديث|تثبيت|اصدار|نسخه قديمه|update|install|apk)/],
+    ["notify",/(اشعارات|اشعار|تنبيهات|جرس|notification).*(توصل|يوصل|تظهر|ما|not)|(ما يظهر|ما توصل|لا يظهر|عدم وصول).*(جرس|اشعارات|اشعار|notification)/],
+    ["messages",/(رساله خاصه|رسائل خاصه|مراسله|private message|ارسل رساله|صوره الملف|تعديل الملف|غير صوره|profile picture)/],
+    ["signup",/(اشتراك جديد|حساب جديد|انشاء حساب|sign up)/],
+    ["exam",/(ادخل|دخول|ابدا|ابدأ|join|start).*(امتحان|كويز|exam)/],
+    ["offline-page",/(صفحه|موقع|انترنت).*(ما تشتغل|ما تفتح|خطا|انقطع|معلق|error|offline)/],
+    ["research-help",/(وين|كيف|شلون|بحث عن|ابحث عن|where).*(مجلات|مراجع|بحوث|doi|scopus)/],
+    ["project-help",/(مشروع|عنوان).*(اختار|اختيار|فكره|فكرة|مناسب)|(اختار|اختيار|فكره).*(مشروع|عنوان)/],
+    ["writing-help",/(كتابه|اكتب).*(بحث|تقرير)/],
+    ["tool-help",/(حاسبات|حاسبه|calculator).*(وين|ادخل|افتح|موجود)|(وين|افتح|ادخل).*(حاسبات|حاسبه|calculator)/],
+    ["contact",/(تواصل|اتواصل|اكلم|اتصل).*(مطور|اداره|دعم)|(رفع بلاغ|ارسال بلاغ)/]
+  ];
   // the best answers for a text, highest score first; a phrase hit counts 3, a word hit 1 (each word once)
   function answer(text, max = 3) {
-    const t = " " + words(text).join(" ") + " ", ws = new Set(t.trim().split(" "));
+    const normalized=canonical(String(text||"").slice(0,1200));
+    const explicit=routes.find(([,rx])=>rx.test(normalized));
+    if(explicit)return [{f:faq.find(f=>f.id===explicit[0]),s:100}];
+    const t = " " + words(normalized).join(" ") + " ", ws = new Set(t.trim().split(" "));
     return faq.map(f => { let s = 0; const seen = new Set();
       f.k.forEach(k => { const x = stem(norm(k)); if (seen.has(x)) return; seen.add(x);
         if (ws.has(x) || (x.length >= 3 && [...ws].some(w => w.length >= 3 && Math.abs(w.length - x.length) <= 2 && (w.startsWith(x) || x.startsWith(w))))) s += 1; });
@@ -148,7 +205,7 @@
     return forAI ? "أحتاج مساعدة في بوابة الهندسة الكهربائية (https://mohammedkk.github.io/). اقترح خطوات آمنة لحل المشكلة أو تنفيذ المهمة، واسألني عن التفاصيل الناقصة. لا تفترض الوصول إلى حسابي أو قاعدة بيانات الموقع. لا تطلب كلمات المرور أو مفاتيح الدخول أو بيانات الطلاب.\n"+base : "السلام عليكم،\nأحتاج مساعدة في بوابة الهندسة الكهربائية.\n"+base+"\nيرجى إرشادي إلى الحل. شكراً.";
   }
   function render() {
-    return '<div class="support-page"><div class="support-intro card"><div class="support-kicker">المساعد الهندسي / الدعم التقني</div><h1>كيف يمكنني مساعدتك؟</h1><p>اكتب سؤالك أو مشكلتك بكلماتك، أو اختر نوعها، لتحصل على خطوات محددة وروابط داخل البوابة. إذا لم تجد حلاً، يمكنك تجهيز بلاغ للمطور أو استخدام ChatGPT خارج الموقع.</p><div class="actions"><a class="btn secondary" href="/hub/#assistant">العودة إلى المساعد المعرفي</a><a class="btn secondary" href="/hub/#projects?mode=titles">مولّد عناوين المشاريع</a></div></div><div class="support-layout"><section class="card"><h2>صف مشكلتك</h2><form id="support-form" class="stack"><label for="support-topic">نوع المساعدة</label><select id="support-topic" name="topic">'+Object.entries(topics).map(([key,t])=>'<option value="'+key+'"'+(key===selected?' selected':'')+'>'+esc(t.label)+'</option>').join("")+'</select><label for="support-description">سؤالك أو وصف المشكلة</label><textarea id="support-description" name="description" rows="5" maxlength="800" placeholder="مثال: كيف أضيف طلابي إلى شعبتي؟ أو: المحاكي يقول حسابك غير موثّق">'+esc(description)+'</textarea><p class="small">لا تكتب كلمة المرور أو رمز التحقق أو بيانات شخصية للطلبة. الوصف يبقى في هذه الصفحة إلى أن تختار نسخه أو فتح صفحة التواصل.</p><button class="btn" type="submit">عرض الإجابة</button></form></section><section class="card" id="support-guide" aria-live="polite">'+guide(selected)+'</section></div>'+(root&&root.HubAI?'<section class="card support-ai" aria-live="polite"><h2>🤖 اسأل المساعد الذكي</h2><p class="small">'+esc(root.HubAI.notice)+'</p><div class="actions"><button class="btn" type="button" id="support-ask-ai">اسأل المساعد الذكي عن وصفي</button></div><div id="support-ai-out"></div></section>':'')+'<section class="card support-escalate"><h2>ما زلت بحاجة إلى المساعدة؟</h2><p>انسخ البلاغ، ثم افتح صفحة التواصل الرسمية وأرسله إلى المطور عبر القناة المناسبة. أو استخدام ChatGPT اختيارياً للحصول على شرح إضافي؛ لا يوجد اتصال آلي معه ولا يجري إرسال سؤالك إليه من الموقع.</p><div class="actions"><a class="btn" href="/#contact" target="_blank" rel="noopener noreferrer">التواصل مع المطور ↗</a><button class="btn secondary" type="button" id="support-copy-report">نسخ البلاغ</button><button class="btn secondary" type="button" id="support-copy-ai">نسخ سؤال لـ ChatGPT</button><a class="btn secondary" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer nofollow">فتح ChatGPT ↗</a></div><label id="support-preview-wrap" hidden>النص الجاهز للنسخ<textarea id="support-preview" rows="5" readonly></textarea></label><p id="support-status" class="small" role="status" aria-live="polite"></p></section></div>';
+    return '<div class="support-page"><div class="support-intro card"><div class="support-kicker">المساعد الهندسي / الدعم التقني</div><h1>كيف يمكنني مساعدتك؟</h1><p>اكتب سؤالك أو مشكلتك بكلماتك، أو اختر نوعها، لتحصل على خطوات محددة وروابط داخل البوابة. إذا لم تجد حلاً، يمكنك تجهيز بلاغ للمطور أو استخدام ChatGPT خارج الموقع.</p><div class="actions"><a class="btn secondary" href="/hub/#assistant">العودة إلى المساعد المعرفي</a><a class="btn secondary" href="/hub/#projects?mode=titles">مولّد عناوين المشاريع</a></div></div><div class="support-layout"><section class="card"><h2>صف مشكلتك</h2><form id="support-form" class="stack"><label for="support-topic">نوع المساعدة</label><select id="support-topic" name="topic">'+Object.entries(topics).map(([key,t])=>'<option value="'+key+'"'+(key===selected?' selected':'')+'>'+esc(t.label)+'</option>').join("")+'</select><label for="support-description">سؤالك أو وصف المشكلة</label><textarea id="support-description" name="description" rows="5" maxlength="800" placeholder="مثال: شلون أحجز بورد المختبر؟ أو: ما يطلع صوت/قراءة بالمحاكي">'+esc(description)+'</textarea><p class="small">لا تكتب كلمة المرور أو رمز التحقق أو بيانات شخصية للطلبة. يمكنك السؤال باللهجة العراقية أو الإنجليزية. الوصف يبقى في هذه الصفحة إلى أن تختار نسخه أو فتح صفحة التواصل.</p><button class="btn" type="submit">عرض الإجابة</button></form><div class="actions" aria-label="أسئلة شائعة">'+["حجز لوحة مختبر","نسيت كلمة السر","كيف أنضم إلى شعبة؟","وين درجاتي؟","المكتبة PDF","المحاكي مقفل"].map(q=>'<button class="btn secondary small" type="button" data-support-example="'+esc(q)+'">'+esc(q)+'</button>').join("")+'</div></section><section class="card" id="support-guide" aria-live="polite">'+guide(selected)+'</section></div>'+(root&&root.HubAI?'<section class="card support-ai" aria-live="polite"><h2>🤖 اسأل المساعد الذكي</h2><p class="small">'+esc(root.HubAI.notice)+'</p><div class="actions"><button class="btn" type="button" id="support-ask-ai">اسأل المساعد الذكي عن وصفي</button></div><div id="support-ai-out"></div></section>':'')+'<section class="card support-escalate"><h2>ما زلت بحاجة إلى المساعدة؟</h2><p>انسخ البلاغ، ثم افتح صفحة التواصل الرسمية وأرسله إلى المطور عبر القناة المناسبة. أو استخدام ChatGPT اختيارياً للحصول على شرح إضافي؛ لا يوجد اتصال آلي معه ولا يجري إرسال سؤالك إليه من الموقع.</p><div class="actions"><a class="btn" href="/#contact" target="_blank" rel="noopener noreferrer">التواصل مع المطور ↗</a><button class="btn secondary" type="button" id="support-copy-report">نسخ البلاغ</button><button class="btn secondary" type="button" id="support-copy-ai">نسخ سؤال لـ ChatGPT</button><a class="btn secondary" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer nofollow">فتح ChatGPT ↗</a></div><label id="support-preview-wrap" hidden>النص الجاهز للنسخ<textarea id="support-preview" rows="5" readonly></textarea></label><p id="support-status" class="small" role="status" aria-live="polite"></p></section></div>';
   }
   function bind(main) {
     const form=main.querySelector("#support-form"); if(!form)return;
@@ -158,9 +215,10 @@
     // with a description, answer it; otherwise (or with no match) the steps for the chosen kind of problem
     const show=(useText=true)=>{read();const g=main.querySelector("#support-guide"),r=useText&&description.trim()?answer(description):[];
       if(r.length){if(hasTopic(r[0].f.t)){selected=r[0].f.t;sel.value=selected;}g.innerHTML=answerHTML(description);}
-      else g.innerHTML=(useText&&description.trim()?'<p class="msg">لم أجد إجابة مطابقة لوصفك، فهذه خطوات عامة لهذا النوع. جرّب كلمات أوضح (مثل: شعبة، توثيق، محاكي، درجات، كلمة السر).</p>':'')+guide(selected);};
+      else g.innerHTML=(useText&&description.trim()?'<p class="msg">لم أتعرف على المشكلة بدقة. اذكر اسم الصفحة، وما الذي كنت تحاول فعله، ورسالة الخطأ؛ أو اختر نوع المساعدة. لا أستطيع رؤية حسابك أو تغيير بياناته.</p>':'')+guide(selected);};
     sel.addEventListener("change",()=>show(false));
     form.addEventListener("submit",ev=>{ev.preventDefault();show();main.querySelector("#support-guide").scrollIntoView({block:"nearest",behavior:"auto"});});
+    main.querySelectorAll("[data-support-example]").forEach(btn=>btn.addEventListener("click",()=>{field.value=btn.dataset.supportExample;show();main.querySelector("#support-guide").scrollIntoView({block:"nearest",behavior:"auto"});}));
     async function copy(forAI) {read();const value=composer(selected,description,forAI), wrap=main.querySelector("#support-preview-wrap"), preview=main.querySelector("#support-preview");wrap.hidden=false;preview.value=value;
       try { await navigator.clipboard.writeText(value);status.textContent=forAI?"تم النسخ. راجع النص قبل لصقه في ChatGPT.":"تم نسخ البلاغ؛ لم يُرسل بعد."; }
       catch { preview.focus();preview.select();status.textContent="تعذّر النسخ التلقائي؛ انسخ النص المحدد يدوياً."; }
@@ -178,7 +236,71 @@
   function projectBanner() {
     return '<section class="support-promo" aria-label="خدمات المساعد الهندسي للمشاريع"><div><div class="support-kicker">المساعد الهندسي • دعم المشاريع</div><h2>محتار باختيار مشروعك؟</h2><p>أساعدك في اختيار فكرة وعنوان مناسبين، وتحديد المتطلبات، ووضع خطة للتنفيذ والاختبار وكتابة التقرير.</p><div class="actions"><a class="btn" href="/hub/#projects?mode=titles">اختر عنواناً وفكرة</a><a class="btn secondary" href="'+esc(supportUrl("project"))+'">اطلب إرشاداً للمشروع</a><a class="btn secondary" href="/writing/#report">كتابة التقرير</a></div></div><div class="support-promo-symbol" aria-hidden="true">⚙</div></section>';
   }
-  const api={topics,faq,answer,answerHTML,configure,guide,composer,render,bind,projectBanner,supportUrl};
+  // Offline engineering answer engine: scoped educational calculations, then curated topic guidance.
+  // Never guesses missing units, reads accounts, or claims external verification.
+  function engineeringAnswer(question, knowledge=[], previous="") {
+    let q=canonical(question).replace(/٫/g,".").replace(/[−–]/g,"-");
+    if(!q)return null;
+    // For explicit continuation keep the last question only, not account data.
+    if(previous && /^(واذا|و اذا|اذا|وماذا|وكم|احسبها|بدل|غير)/.test(q) && /[\d=]/.test(q))q=canonical(previous)+" "+q;
+    const n=v=>Number.isFinite(v)?Number(v.toPrecision(6)).toString():"—";
+    const val=(keys,units={})=>{
+      // Explicit labels prevent an arbitrary number from being treated as a measured quantity.
+      const matches=[...q.matchAll(new RegExp("(?:^|[\\s,،;(])(?:"+keys+")\\s*(?:=|:|يساوي)?\\s*(-?\\d+(?:\\.\\d+)?)\\s*(?:("+Object.keys(units).sort((a,b)=>b.length-a.length).join("|")+")(?![\\p{L}]))?","gu"))];
+      if(!matches.length)return null;
+      const m=matches[matches.length-1],v=Number(m[1]),u=m[2]||"";
+      return Number.isFinite(v)&&Math.abs(v)<=1e15&&(!Object.keys(units).length||u)?v*(units[u]||1):null;
+    };
+    const R=()=>val("r|المقاومه|مقاومه",{"ohms":1,"ohm":1,"Ω":1,"ω":1,"اوم":1,"kohm":1000,"kω":1000,"كيلو اوم":1000});
+    const C=()=>val("c|السعه|سعه",{"uf":1e-6,"µf":1e-6,"μf":1e-6,"مايكروفاراد":1e-6,"نف":1e-9,"nf":1e-9,"pf":1e-12,"mf":1e-3,"f":1,"فاراد":1});
+    const V=()=>val("v|vl|v_l|الجهد|جهد",{"v":1,"فولت":1,"kv":1000});
+    const I=()=>val("i|il|i_l|التيار|تيار",{"a":1,"امبير":1,"ma":.001});
+    const P=()=>val("pf|معامل القدره");
+    const calc="/hub/#calculators",projects="/hub/#projects?mode=titles", research="/hub/#research", components="/hub/#components";
+    const out=(id,title,body,formula,dest,source)=>({id,title,body,formula,dest,source});
+    // Permission, account and grade questions have priority over technical terms.
+    const explicit=routes.find(([,rx])=>rx.test(q));
+    if(explicit && !["project-help","research-help","writing-help","tool-help"].includes(explicit[0])){
+      const f=faq.find(x=>x.id===explicit[0]);return {...out(f.id,f.q,f.a.map((v,i)=>(i+1)+". "+v).join("\n"),"",f.links[0][1]),links:f.links};
+    }
+    if(/(صعق|شراره|دخان|حريق|جهد الشبكه).*(جهاز|دائره|محرك|لوحه|كهرباء)|(دائره|محرك|لوحه|جهاز|كهرباء).*(صعق|شراره|دخان|حريق|جهد الشبكه)/i.test(q))return out("safety-real","سلامة المختبر أولاً","أوقف العمل وابتعد عن المعدات الخطرة. اطلب من مسؤول المختبر أو كهربائي مؤهل فصل المصدر وتأمينه؛ لا تجرب خطوات المحاكاة على جهد حقيقي. عند وجود إصابة أو حريق اتصل بخدمات الطوارئ.","","/exam/safety.html");
+    if(/(عنوان|فكره|مشروع تخرج).*(مشروع|pid|matlab|اردوينو|plc|محاكاه)|(مشروع|pid|matlab).*(عنوان|فكره)/.test(q)){
+      const pid=/\bpid\b/.test(q),mat=/matlab|ماتلاب|سيميولنك/.test(q),noHardware=/بدون اجهزه|دون اجهزه|محاكاه فقط|فقط/.test(q);
+      const title=pid?"مقارنة استجابة متحكم PID تحت اضطرابات الحمل وتغير معاملات المنظومة":"اختيار مشروع قابل للتنفيذ ضمن الموارد المتاحة";
+      return out("project",title,(pid?"عنوان مقترح: مقارنة أداء PID وPI تحت اضطرابات الحمل في نموذج محاكاة. ":"حدد مشكلة هندسية واحدة ومتغيراً قابلاً للقياس. ")+(mat?"بيئة التنفيذ: MATLAB/Simulink. ":"")+(noHardware?"النطاق: محاكاة فقط، دون أجهزة مختبرية. ":"")+"الخطة: تعريف نموذج مرجعي، بناء baseline، تحديد سيناريوهات الاضطراب، مقارنة زمن الاستقرار والتجاوز والخطأ المستقر، وتوثيق النتائج. تحقق من الفجوة في الأدبيات وراجع المشرف قبل اعتماد العنوان؛ لا ندّعي الجدة العلمية.", "", projects);
+    }
+    if(/clipper|clamper|كليبر|كلامبر|كلمبر|قص الموجه|ازاحه الموجه/.test(q))return out("clipper","الفرق بين Clipper وClamper","Clipper (دائرة القص): تحد جزءاً من الموجة فوق أو تحت عتبة؛ يغيّر شكلها. Clamper (دائرة الإزاحة): يستخدم ديوداً ومتسعة ومقاومة لإزاحة المستوى المستمر للموجة مع الحفاظ تقريباً على سعتها. في المحاكاة قارن Vin وVout والعتبة مع وبدون انحياز. اختيار RC في Clamper يعتمد على زمن الدورة والتفريغ، ولا يُفترض ديود مثالي دائماً.","","/hub/#labs");
+    if(/rectifier|ركتفاير|ريكتي فاير|نصف موجه|تقويم|half wave|full wave/.test(q))return out("rectifier","مقوم الجهد والمرشح","مقوم نصف الموجة (Half-wave) يمرر نصف دورة الإشارة؛ المقوم الكامل يستفيد من النصفين. عند إضافة مكثف ترشيح عبر الحمل في النموذج التعليمي، يشحن قرب القمة ويتفرغ خلال الفاصل، فيقل تموج الخرج. تقريباً ΔV = Iload/(f_r C)، حيث f_r=f لنصف الموجة و2f للتقويم الكامل. راجع القطبية والتصنيف في تجربة محاكاة منخفضة الجهد فقط.","ΔV ≈ Iload/(f_r C)","/hub/#labs");
+    if(/\bplc\b|s7[ -]?1200|بي ال سي|برنامج السلم/.test(q))return out("plc","مسار تعلم PLC S7-1200","ابدأ بمشروع تعليمي في TIA Portal: عرّف المدخلات والمخرجات الافتراضية، ثم نفّذ Start/Stop مع تعشيق ذاتي في Ladder (LAD). اختبر TON وعداد CTU بمنطق محاكاة، ثم وثق جدول I/O وحالات التشغيل والتوقف. لا تتحكم بآلة حقيقية دون تصميم سلامة ومراجعة مختص.","","/hub/#projects");
+    if(/\bldr\b|مقاومه ضوئيه|حساس الضوء/.test(q))return out("ldr","قراءة LDR مع Arduino","في محاكي Arduino، استخدم مقسم جهد: LDR ومقاومة ثابتة، ونقطة الوسط إلى A0. اقرأ analogRead(A0)، وسجل قيم الضوء والظلام، ثم حدد عتبة من القراءات. تتغير جهة ازدياد القيمة بحسب موضع LDR في المقسم. راجع حدود اللوحة قبل التنفيذ الحقيقي.","int value = analogRead(A0);",components,"https://docs.arduino.cc/language-reference/en/functions/analog-io/analogRead/");
+    if(/محول|transformer|\bnp\b|\bns\b/.test(q)){
+      const np=val("np|n_p"),ns=val("ns|n_s"),vp=val("vp|v_p");
+      return out("transformer","نسبة التحويل المثالية",np>0&&ns>0&&vp!==null&&vp>=0?"بافتراض محولة مثالية والجهد الابتدائي بالفولت: Vs = "+n(vp)+" × "+n(ns)+"/"+n(np)+" = "+n(vp*ns/np)+" V. هذا حساب تعليمي لا يحدد قدرة المحولة أو سلامتها.":"في المحولة المثالية Vs/Vp = Ns/Np. للحساب اكتب Np وNs (عدد اللفات) وVp بالفولت. لا تستعمل العلاقة وحدها لتصميم محولة فعلية.","Vs/Vp = Ns/Np",calc);
+    }
+    if(/(تقرير|lab report|report).*(اوم|مختبر|تجربه)|(اكتب|كتابه).*(تقرير)/.test(q))return out("lab-report","هيكل تقرير التجربة","رتب التقرير: العنوان والهدف، النظرية، الأجهزة والمخطط، الخطوات، جدول النتائج الحقيقية، الحسابات والرسم البياني، المناقشة والاستنتاج والمراجع. "+(/اوم|ohm/.test(q)?"لتجربة قانون أوم ارسم V مقابل I، وميل الخط يمثل R؛ قارن المقاومة المحسوبة بالقيمة الاسمية واحسب نسبة الخطأ. ":"وضح فرضيات التجربة ومصادر الخطأ. ")+"لا تختلق قياسات.","Error % = |measured − theoretical| / |theoretical| × 100","/writing/#report");
+    if(/\bscopus\b|سكوباس|\bdoi\b|\bq[1-4]\b|فهرس|مجله|journal/.test(q))return out("publication","التحقق من الفهرسة وتكاليف النشر","ابحث باسم المجلة أو ISSN في Scopus Sources، وتحقق من فترة التغطية وحالتها والسنة ومجال التصنيف. Q2 رتبة ضمن فئة وسنة محددتين وليست ضماناً لقبول البحث. تحقق من الرسوم (APC) أو خيار النشر دون رسوم في موقع الناشر، ثم افحص تطابق العنوان وISSN؛ لا أؤكد الفهرسة الحالية دون مراجعة مباشرة.","DOI ≠ indexing ≠ quartile",research,"https://www.scopus.com/sources");
+    if(/ثلاثي|three.phase|3.phase|معامل القدره|\bpf\b/.test(q)){
+      const v=V(),i=I(),pf=P();
+      return out("three-phase","القدرة في حمل ثلاثي متوازن",v>0&&i>=0&&i!==null&&pf!==null&&pf>=0&&pf<=1?"بافتراض جهد وتيار الخط RMS وحمل متوازن جيبي: P = √3 × "+n(v)+" × "+n(i)+" × "+n(pf)+" = "+n(Math.sqrt(3)*v*i*pf/1000)+" kW.":"أدخل V (جهد الخط بالفولت)، I (تيار الخط بالأمبير)، PF بين 0 و1. للحمل المتوازن الجيبي P = √3 V I PF؛ لا تُعمَّم على حمل غير متوازن.","P = √3 V_L I_L PF",calc);
+    }
+    if(/\brc\b|ثابت الزمن|شحن المتسع|شحن المكثف/.test(q)){
+      const r=R(),c=C();return out("rc","ثابت الزمن في دائرة RC",r>0&&c>0?"τ = R × C = "+n(r)+" Ω × "+n(c)+" F = "+n(r*c)+" ثانية. بعد τ يصل جهد المكثف إلى 63.2% من جهد خطوة التغذية عند بدء الشحن من الصفر.":"τ = R × C؛ اكتب R بوحدة ohm أو kohm و C بوحدة uF أو nF أو F لأحسب القيمة. بعد τ يصل الجهد إلى 63.2% من خطوة التغذية عند بدء الشحن من الصفر.","τ = RC",calc);
+    }
+    if(/(احسب|calculate).*(تيار|current|مقاومه|voltage|جهد)|قانون اوم|ohm/.test(q)){
+      const v=V(),r=R(),i=I();
+      if(r>0&&v!==null&&v>=0)return out("ohm","حساب قانون أوم","I = V/R = "+n(v)+" / "+n(r)+" = "+n(v/r)+" A؛ P = V×I = "+n(v*v/r)+" W. لمقاومة خطية مثالية.","V = IR",calc);
+      if(r>0&&i!==null&&i>=0)return out("ohm","حساب الجهد","V = I×R = "+n(i)+" × "+n(r)+" = "+n(i*r)+" V.","V = IR",calc);
+      if(v!==null&&v>=0&&i>0)return out("ohm","حساب المقاومة","R = V/I = "+n(v/i)+" Ω.","V = IR",calc);
+      return out("ohm","قانون أوم","أعطني قيمتين بوحداتهما: V بالفولت، I بالأمبير، R بالأوم. يجب أن تكون المقاومة موجبة؛ العلاقة لمقاومة خطية مثالية.","V = IR",calc);
+    }
+    if(/\bpid\b|\bpi\b|سيطره|تحكم|control/.test(q))return out("pid","مقارنة P وPI وPID","PI يجمع التناسب والتكامل لتخفيض الخطأ المستقر، بينما PID يضيف المشتقة لتعديل الاستجابة العابرة (وقد يضخم الضجيج). في MATLAB قارن نموذجاً واحداً وحلقة تغذية راجعة سالبة مع stepinfo، وافحص التجاوز وزمن الاستقرار وهوامش الاستقرار. لا توجد معاملات عامة تضمن الاستقرار لكل منظومة.","C(s) = Kp + Ki/s + Kd·s","/hub/#projects","https://www.mathworks.com/help/control/");
+    const candidates=knowledge.map(x=>({x,score:Math.max(0,...x.keys.map(k=>canonical(k)).filter(k=>k.length>=3&&(" "+q+" ").includes(" "+k+" ")).map(k=>k.length**2))})).sort((a,b)=>b.score-a.score);
+    if(candidates[0]?.score>0&&candidates[0].score>(candidates[1]?.score||0))return candidates[0].x;
+    if(explicit){const f=faq.find(x=>x.id===explicit[0]);return {...out(f.id,f.q,f.a.join("\n"),"",f.links[0][1]),links:f.links};}
+    return null;
+  }
+  const api={topics,faq,answer,engineeringAnswer,answerHTML,configure,guide,composer,render,bind,projectBanner,supportUrl};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   if(root)root.HubSupport=api;
 })(typeof window!=="undefined"?window:null);
+

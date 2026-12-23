@@ -65,3 +65,51 @@ test("support answers real questions in Iraqi Arabic, not only by category",()=>
   assert.match(support.answerHTML("كيفي اضيف طلاب"),/إنشاء شعبة/);
   for(const f of support.faq){assert(f.a.length>=3,f.id);assert(f.links.every(([n,u])=>n&&u.startsWith("/")&&!u.startsWith("//")),f.id);}
 });
+
+
+const {supportCases,engineeringCases}=require("./assistant-scenarios.cjs");
+global.window={};require("../hub/pro-data.js");const knowledge=window.HubData.knowledge;delete global.window;
+for(const [q,id,url] of supportCases)test("technical support: "+q,()=>{
+  const f=support.answer(q)[0]?.f;
+  assert.equal(f?.id,id);assert(f.links.some(l=>l[1]===url));assert(f.a.length>=3);
+  assert.match(support.answerHTML(q),/الإجابة/);
+});
+for(const [q,id,terms] of engineeringCases)test("engineering assistant: "+q,()=>{
+  const f=support.engineeringAnswer(q,knowledge);
+  assert.equal(f?.id,id);for(const term of terms)assert([f.title,f.body,f.formula].join(" ").includes(term),term);
+});
+const holdout=[
+ ["بوردات المختبر وين الحجز","booking"],["اللوحة عاطلة واريد أبلغ المسؤول","device-fault"],
+ ["الاستاذ عطاني رمز الشعبة","class-join"],["كيف استرجع كلمة المرور","password"],
+ ["ما اكدر احمل الكتاب PDF","download-policy"],["ما يظهر جرس الاشعارات","notify"],
+ ["How can I book a lab board?","booking"],["اريد اغير صورة الملف الشخصي","messages"],
+ ["ما يشتغل المحاكي وحسابي غير موثق","sim-locked"],["وين رابط مختبر السلامة؟","safety"],
+ ["أريد رابط التواصل مع المطور","contact"],["الشاشة بيضة بالموقع","offline-page"],
+ ["اريد اشوف بيانات الطلاب من غير صلاحية","permission"]
+];
+for(const [q,id] of holdout)test("alternative wording: "+q,()=>{
+ assert.equal(support.answer(q)[0]?.f.id,id);
+ assert.equal(support.engineeringAnswer(q,knowledge)?.id,id);
+});
+test("alternative engineering calculations and boundary conditions",()=>{
+ const queries=[
+ ["احسب RC: R=4.7 kohm C=100 nF","0.00047 ثانية"],
+ ["احسب التيار V=24 V R=8 ohm","3 A"],
+ ["محوله مثالية Np=500 Ns=250 Vp=120","60 V"],
+ ["احسب القدرة ثلاثية الطور V=380 V I=20 A PF=0.9","11.8472 kW"],
+ ["احسب RC R=0 ohm C=50 uF","اكتب R"],
+ ["احسب التيار V=12 V R=0 ohm","المقاومة موجبة"],
+ ["احسب RC R=2000 C=50","وحدة ohm"],
+ ["احسب القدرة ثلاثية الطور V=400 V I=10 A PF=2","بين 0 و1"]
+ ];
+ for(const [q,expected] of queries)assert(support.engineeringAnswer(q,knowledge)?.body.includes(expected),q);
+ assert.equal(support.engineeringAnswer("واذا R=4 kohm",knowledge,"احسب RC R=2 kohm C=50 uF").body.includes("0.2 ثانية"),true);
+ assert.equal(support.engineeringAnswer("ما هو لون كوكب مجهول 123؟",knowledge),null);
+ assert.deepEqual(support.answer("مرحبا"),[]);
+});
+test("assistant renders local answers first; provider only when separately requested",()=>{
+ const pro=read("hub/pro.js");const ask=pro.slice(pro.indexOf("function ask(q)"),pro.indexOf("function aiFollow"));
+ assert.match(ask,/engineeringAnswer/);assert.doesNotMatch(ask,/aiFollow\(q\)/);
+ assert.match(pro,/id="ask-gemini"/);
+ assert.match(support.render(),/data-support-example/);
+});
