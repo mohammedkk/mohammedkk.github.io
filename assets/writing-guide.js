@@ -29,7 +29,7 @@
 <li><b>من مشكلة تراها بعينك:</b> انقطاع الكهرباء وضعف الفولتية في منطقتك، أعطال المحرّكات في معمل، فقدان الطاقة في الأسلاك، حرارة الألواح الشمسية في صيف العراق.</li>
 <li><b>من فجوة في الأبحاث:</b> اقرأ قسم «Future work» و«Limitations» في آخر 5–10 أبحاث حديثة في موضوعك؛ الباحثون يكتبون هناك ما لم يُحل بعد.</li>
 <li><b>من أداة جديدة على مشكلة قديمة:</b> تعلم آلي على تشخيص الأعطال، إنترنت الأشياء على مراقبة المحوّلات، متحكم جديد على محرّك معروف.</li>
-<li><b>من بيانات متوفرة لديك:</b> قراءات مختبر، سجلات محطة، قاعدة بيانات مفتوحة (Kaggle، IEEE DataPort). البحث الذي تملك بياناته أسهل إنجازاً.</li>
+<li><b>من بيانات متوفرة لديك:</b> قراءات مختبر، سجلات محطة، بيانات متاحة (Kaggle، IEEE DataPort). تحقق من ترخيص البيانات وشروط الاستخدام، فقد تكون بعض المجموعات مقيدة.</li>
 </ol>
 <h3>اختبر الفكرة قبل أن تصوغ العنوان (5 أسئلة)</h3>
 <div class="box tip"><ol>
@@ -50,19 +50,19 @@
 <div class="box good"><b>✅ جيد:</b> نظام منخفض الكلفة لمراقبة استهلاك الكهرباء المنزلي وفصل الأحمال آلياً باستعمال ESP32 ومنصة سحابية<br><small dir="ltr">A Low-Cost ESP32-Based IoT System for Household Energy Monitoring and Automatic Load Shedding</small></div>
 <h3>قواعد سريعة</h3>
 <div class="box tip"><ul>
-<li>الطول المناسب 10–20 كلمة بالإنكليزية.</li>
+<li>8–20 كلمة بالإنكليزية نقطة بداية تدريبية، وليست معياراً إلزامياً؛ اتبع حدّ المجلة وصغ عنواناً دقيقاً ومختصراً.</li>
 <li>تجنّب الكلمات الفارغة: «دراسة عن»، «بعض»، «حول»، «A study on»، «Some aspects of»، «Novel» بلا دليل.</li>
 <li>ضع الكلمات المفتاحية التي يبحث بها الناس (MPPT، Fault Diagnosis، IoT) في أول العنوان.</li>
 <li>لا تستعمل اختصاراً غير مشهور في العنوان.</li>
 <li>العنوان يَعِد بما في البحث فقط: لا تكتب «Real-Time» إن لم تختبر الزمن الحقيقي.</li>
 </ul></div>
 <div class="tool"><h3 style="margin-top:0">🛠️ صانع العنوان ومدقّقه</h3>
-<p style="margin:0">املأ الحقول بالإنكليزية (لغة النشر) وسأقترح صيغاً للعنوان وأفحصها.</p>
+<p style="margin:0">املأ الحقول بالإنكليزية إذا كانت لغة النشر. الأداة تقترح صيغاً محلية بسيطة؛ ليست ذكاءً اصطناعياً ولا تبحث عن الجدة أو صحة النتائج.</p>
 <label>الطريقة أو التقنية (Method)</label><input id="t-m" placeholder="e.g. Convolutional Neural Networks">
 <label>المهمة أو المشكلة (Task)</label><input id="t-t" placeholder="e.g. Bearing Fault Diagnosis">
 <label>النظام أو التطبيق (System)</label><input id="t-s" placeholder="e.g. Induction Motors">
 <label>البيانات أو الأداة (اختياري)</label><input id="t-d" placeholder="e.g. Wavelet Scalograms of Vibration Signals">
-<label>النتيجة الأبرز (اختياري)</label><input id="t-r" placeholder="e.g. 99.2% Accuracy">
+<label>نتيجة مثبتة فعلياً فقط (اختياري)</label><input id="t-r" placeholder="e.g. 99.2% Accuracy">
 <div class="out" id="t-out"></div>
 <label style="margin-top:14px">أو الصق عنوانك لأفحصه</label><input id="t-own" placeholder="Paste your title"><div class="out" id="t-chk"></div></div>
 </div>`;
@@ -71,24 +71,24 @@
   const L2 = `<div class="wg">
 <h2>📝 كيف تكتب بحثك</h2>
 <div class="box good"><b>اختَر دليل الكتابة والنشر المناسب:</b> <a href="#formats" data-wg-go="formats">القوالب العالمية</a> · <a href="#references" data-wg-go="references">كتابة المراجع</a> · <a href="#indexes" data-wg-go="indexes">المستوعبات العلمية</a> · <a href="#publishers" data-wg-go="publishers">دور النشر</a>.</div>
-<p>أغلب المجلات الهندسية تتبع بنية <b>IMRaD</b>: مقدمة، طرائق، نتائج، ومناقشة. اكتب بترتيب العمل لا بترتيب القراءة: ابدأ بالطرائق والنتائج (أنت تعرفها)، ثم المناقشة، ثم المقدمة، وأخيراً الملخص والعنوان.</p>
-<table><tr><th>القسم</th><th>ماذا يجيب</th><th>الطول التقريبي</th></tr>
-<tr><td>Abstract</td><td>كل البحث في 150–250 كلمة</td><td>فقرة واحدة</td></tr>
+<p>كثير من البحوث التجريبية الهندسية تتبع بنية <b>IMRaD</b>: مقدمة، طرائق، نتائج، ومناقشة. اكتب بترتيب العمل لا بترتيب القراءة: ابدأ بالطرائق والنتائج (أنت تعرفها)، ثم المناقشة، ثم المقدمة، وأخيراً الملخص والعنوان.</p>
+<table><tr><th>القسم</th><th>ماذا يجيب</th><th>إرشاد تدريبي لا حد إلزامي</th></tr>
+<tr><td>Abstract</td><td>تلخيص السؤال والطريقة وأهم النتائج</td><td>مثلاً 150–250 كلمة؛ قد يكون منظّماً بعناوين وفق المجلة</td></tr>
 <tr><td>Introduction</td><td>لماذا المشكلة مهمة؟ ماذا فعل غيرك؟ ما الفجوة؟ ماذا أضفت؟</td><td>10–15%</td></tr>
 <tr><td>Related Work</td><td>مقارنة منظمة لأقرب الأعمال (جدول مقارنة مفيد جداً)</td><td>10–15%</td></tr>
 <tr><td>Methodology</td><td>النظام، الدائرة، الخوارزمية، البيانات، الإعدادات بحيث يستطيع غيرك إعادتها</td><td>25–30%</td></tr>
 <tr><td>Results</td><td>الأرقام، الجداول، الأشكال، المقارنة مع طرق أخرى</td><td>20–25%</td></tr>
 <tr><td>Discussion</td><td>ماذا تعني النتائج؟ لماذا؟ ما الحدود (Limitations)؟</td><td>10–15%</td></tr>
-<tr><td>Conclusion</td><td>ما الذي ثبت، بالأرقام، وما العمل القادم</td><td>5%</td></tr></table>
-<h3>الملخص بخمس جمل (قالب مجرَّب)</h3>
+<tr><td>Conclusion</td><td>ما الذي ثبت، بالأرقام، وما العمل القادم</td><td>5%</td></tr></table><p><small>النسب تقديرية للتخطيط فقط وليست مجموعاً إلزامياً؛ قد تدمج المجلة النتائج والمناقشة أو الأدبيات في المقدمة. راجع تعليمات القالب المختار.</small></p>
+<h3>الملخص بخمس خطوات تدريبية</h3>
 <ol class="steps"><li><b>السياق والمشكلة:</b> جملة تحدد المشكلة وأهميتها بالأرقام إن أمكن.</li>
 <li><b>الفجوة:</b> ما الذي تعجز عنه الحلول الحالية.</li>
 <li><b>ما فعلته:</b> الطريقة والنظام والبيانات.</li>
 <li><b>النتائج:</b> أرقام محددة ومقارنة بخط أساس.</li>
 <li><b>الأثر:</b> ماذا يعني ذلك عملياً.</li></ol>
-<h3>مثال كامل لملخص</h3>
-<div class="ex" dir="ltr">Bearing faults cause about 40–50% of induction-motor failures, and vibration-based diagnosis still depends on hand-crafted features that break down under changing load. This paper proposes a convolutional neural network that classifies continuous-wavelet scalograms of vibration signals into four classes: healthy, inner-race, outer-race and ball faults. The model was trained and tested on the CWRU bearing dataset at four load levels (0–3 hp) with load-wise cross-validation. It reached 99.2% test accuracy, 3.1 points above an SVM on statistical features, and kept 96.8% accuracy on a load it had not seen in training. The approach runs in 18 ms per sample on a laptop CPU, which makes on-site screening of workshop motors practical.</div>
-<p><small>لاحظ: كل جملة تحمل معلومة محددة، والأرقام تقارن بخط أساس، ولا توجد عبارات عامة مثل «يقدّم هذا البحث مساهمة مهمة». (رقم 40–50% مثال؛ في بحثك ضع رقماً من مصدر توثّقه.)</small></p>
+<h3>مثال كامل لملخص افتراضي</h3><p class="box tip">جميع قيم الدقة والفروق والزمن أدناه بيانات افتراضية لغرض التدريب، وليست نتائج منشورة أو تجربة أُجريت على CWRU. لا تستخدمها في بحثك.</p>
+<div class="ex" dir="ltr">Bearing faults affect induction-motor reliability, and changes in operating load can complicate vibration-based diagnosis. This paper proposes a convolutional neural network that classifies continuous-wavelet scalograms of vibration signals into four classes: healthy, inner-race, outer-race and ball faults. The model was trained and tested on the CWRU bearing dataset at four load levels (0–3 hp) with load-wise cross-validation. It reached 99.2% test accuracy, 3.1 points above an SVM on statistical features, and kept 96.8% accuracy on a load it had not seen in training. In this hypothetical example, inference took 18 ms per sample on a laptop CPU; workshop deployment would require independent field validation.</div>
+<p><small>لاحظ: كل جملة تحمل معلومة محددة، والأرقام تقارن بخط أساس، ولا توجد عبارات عامة مثل «يقدّم هذا البحث مساهمة مهمة». (جميع النتائج أعلاه افتراضية؛ في بحثك ضع قياساتك الفعلية مع تفاصيل البروتوكول، ولا تدّعِ قابلية تعميم دون اختبار مستقل.)</small></p>
 <h3>المقدمة: ترتيب القمع</h3>
 <div class="box tip">من العام إلى الخاص: (1) أهمية المجال ← (2) المشكلة المحددة ← (3) ما قدّمته الأبحاث السابقة مع مراجعها ← (4) ما ينقصها (الفجوة) ← (5) مساهماتك في نقاط مرقّمة ← (6) تنظيم بقية البحث.</div>
 <h3>قسم الطرائق: اكتب بحيث يعيد غيرك تجربتك</h3>
@@ -98,12 +98,12 @@
 <ul><li>كل شكل وجدول يُذكر في النص قبل ظهوره ويُشرح.</li><li>قارن مع طريقة أساس واحدة على الأقل في الظروف نفسها.</li>
 <li>اكتب الحدود بصراحة: «اختُبر النظام في المختبر فقط»، «البيانات من محرّك واحد».</li><li>لا تبالغ: «أفضل» تحتاج مقارنة، و«زمن حقيقي» يحتاج قياس زمن.</li></ul>
 <h3>أخطاء شائعة تؤدي إلى الرفض</h3>
-<div class="box bad"><ul><li>عنوان أو ملخص لا يطابق ما في البحث.</li><li>نتائج بلا مقارنة، أو مقارنة بأبحاث قديمة جداً.</li><li>مراجع قليلة أو قديمة (أغلبها يجب أن يكون من آخر 5 سنوات).</li>
-<li>أشكال غير مقروءة، محاور بلا وحدات.</li><li>نسبة تشابه عالية (Turnitin/iThenticate): أعد الصياغة بلغتك ووثّق كل فكرة.</li><li>نص مولّد آلياً بلا مراجعة: المحكّمون يكتشفونه بسهولة.</li></ul></div>
+<div class="box bad"><ul><li>عنوان أو ملخص لا يطابق ما في البحث.</li><li>نتائج بلا مقارنة، أو مقارنة بأبحاث قديمة جداً.</li><li>مراجعة أدبيات غير كافية أو ناقصة للأعمال الحديثة؛ لا تستبعد الدراسات الأصلية والمعايير القديمة ذات الصلة بسبب عمرها فقط.</li>
+<li>أشكال غير مقروءة، محاور بلا وحدات.</li><li>التشابه النصي غير المفسَّر: راجع المقاطع المتطابقة والاقتباسات والمراجع؛ النسبة وحدها ليست حكماً على الانتحال ولا توجد عتبة واحدة لكل المجلات.</li><li>نص مولّد آلياً بلا مراجعة قد يتضمن أخطاء أو مراجع مختلقة أو مخالفة لسياسة الناشر؛ أدوات الكشف ليست دليلاً قاطعاً.</li></ul></div>
 <h3>المراجع</h3>
 <p>استعمل مدير مراجع (Zotero أو Mendeley) من اليوم الأول، والتزم بنمط المجلة (IEEE غالباً في الهندسة الكهربائية: [1], [2]…). تحقق من كل DOI ومن أن المرجع يقول فعلاً ما نسبته إليه.</p>
 <h3>استعمال أدوات الذكاء الاصطناعي</h3>
-<div class="box tip">مسموح غالباً لتحسين اللغة والتنظيم، بشرط أن تراجع كل جملة، وأن تفصح عن الاستعمال إذا طلبت المجلة ذلك، وألّا تنسب لها نتائج أو مراجع لم تتحقق منها بنفسك.</div>
+<div class="box tip">راجع سياسة الناشر والمجلة قبل الاستخدام. المؤلف البشري مسؤول عن المحتوى والبيانات والمراجع، ولا يُدرج الذكاء الاصطناعي مؤلفاً. أفصح عن المحتوى المولّد حسب السياسة، ولا ترفع بيانات سرية أو أوراقاً غير منشورة بلا إذن. <a href="https://open.ieee.org/author-guidelines-for-artificial-intelligence-ai-generated-text/" target="_blank" rel="noopener noreferrer">سياسة IEEE</a> · <a href="https://www.elsevier.com/connect/updated-generative-ai-policies-for-journals-supporting-responsible-use-while-protecting-trust" target="_blank" rel="noopener noreferrer">سياسة Elsevier</a>.</div>
 </div>`;
 
   // ---------- lesson 3: the experiment report ----------
@@ -125,9 +125,9 @@
 <h3>مثال كامل: التحقق من قانون أوم</h3>
 <div class="ex"><b>الهدف:</b> التحقق من أن التيار في مقاومة ثابتة يتناسب طردياً مع الجهد المسلّط عليها، وإيجاد قيمة المقاومة من ميل منحنى V–I.
 
-<b>النظرية:</b> V = I·R ، حيث V الجهد بالفولت، I التيار بالأمبير، R المقاومة بالأوم. منحنى V مقابل I خط مستقيم يمر بنقطة الأصل وميله R.
+<b>النظرية:</b> V = I·R ، حيث V الجهد بالفولت، I التيار بالأمبير، R المقاومة بالأوم. لمقاومة أومية ثابتة الحرارة، منحنى V مقابل I خط مستقيم مثالي يمر بنقطة الأصل وميله R. <a href="https://openstax.org/books/physics/pages/19-1-ohms-law" target="_blank" rel="noopener noreferrer">مرجع النظرية: OpenStax</a>.
 
-<b>الأجهزة:</b> مجهز قدرة مستمر 0–30 V، مقاومة 2.2 kΩ ±5%، أميتر رقمي (مدى 20 mA)، فولتميتر رقمي (مدى 20 V)، أسلاك توصيل، لوحة توصيل.
+<b>الأجهزة:</b> مجهز قدرة مستمر 0–30 V، مقاومة 2.2 kΩ ±5% (قدرة اسمية مناسبة مثل 0.25 W)، أميتر رقمي (مدى 20 mA)، فولتميتر رقمي (مدى 20 V)، أسلاك توصيل، لوحة توصيل.
 
 <b>خطوات العمل:</b>
 1. قيست المقاومة بالأوميتر قبل التوصيل فكانت 2.18 kΩ.
@@ -142,15 +142,15 @@
 I النظري = V / R = 6 / 2180 = 0.002752 A = 2.752 mA
 نسبة الخطأ = |المقاس − النظري| / النظري × 100 = |2.78 − 2.752| / 2.752 × 100 = 1.0 %
 
-<b>المقاومة من الميل:</b> الخط الأنسب لنقاط V مقابل I ميله ≈ 2.17 kΩ، أي أقل بـ 0.7 % من قيمة الأوميتر (2.18 kΩ).
+<b>المقاومة من الميل:</b> بفرض المرور بالأصل، R = Σ(I·V) / Σ(I²) ≈ 2.162 kΩ عند استخدام I بالملي أمبير. الفرق النسبي عن قراءة الأوميتر 2.18 kΩ يقارب 0.81%.
 
-<b>المناقشة:</b> النقاط تقع على خط مستقيم يمر قرب نقطة الأصل، فالعلاقة خطية كما يتوقع قانون أوم. أكبر خطأ (1.4 %) عند أقل جهد، لأن قراءة 0.93 mA قريبة من دقة الأميتر (±0.01 mA) فيصبح الخطأ النسبي أكبر. بقية الأخطاء أقل من 1 % وتعود إلى سماحية المقاومة (±5 %)، ومقاومة الأميتر الداخلية، وارتفاع حرارة المقاومة قليلاً عند التيارات الأعلى.
+<b>المناقشة:</b> النقاط تقع على خط مستقيم يمر قرب نقطة الأصل، فالعلاقة خطية كما يتوقع قانون أوم. أكبر فرق نسبي (1.4% بالتقريب) عند أقل جهد. إذا كانت خطوة عرض الأميتر 0.01 mA يزداد أثرها النسبي عند التيار الصغير؛ خطوة العرض ليست دقة الجهاز. قد تؤثر لايقينية قياس الجهد والتيار والمقاومة أو التسخين والتوصيلات؛ لا نجزم بالسبب من الجدول وحده. السماحية الاسمية ±5% ليست تفسيراً مباشراً لأن الحساب يستخدم قراءة الأوميتر 2.18 kΩ لا القيمة الاسمية.
 
-<b>الاستنتاج:</b> تحقق قانون أوم ضمن خطأ أقصاه 1.4 %، وقيمة المقاومة من الميل 2.17 kΩ تطابق قيمة الأوميتر ضمن 1 %.</div>
+<b>الاستنتاج:</b> في المثال الافتراضي، القراءات متسقة تقريباً مع قانون أوم، وأقصى فرق نسبي 1.4% بالتقريب؛ ومقاومة الميل 2.162 kΩ تختلف عن قراءة الأوميتر بنسبة 0.81%.</div>
 <p><small>الأرقام أعلاه مثال تعليمي محسوب لتوضيح الطريقة؛ في تقريرك اكتب قراءاتك أنت.</small></p>
 <h3>أخطاء تخسر عليها درجات</h3>
 <div class="box bad"><ul><li>أرقام بلا وحدات، أو وحدات خاطئة (mA مكتوبة A).</li><li>نسخ النظرية من الملزمة كاملة بدل المعادلات اللازمة.</li><li>رسم بياني بنقاط موصولة بخط متعرّج بدل الخط الأنسب.</li>
-<li>مناقشة عامة: «الخطأ بسبب الأجهزة». حدّد أي جهاز ولماذا وبكم تقريباً.</li><li>نسبة خطأ بلا قيمة مطلقة أو بقسمة على القيمة المقاسة بدل النظرية.</li><li>تقرير منسوخ من زميل: القراءات المتطابقة تماماً تكشف ذلك فوراً.</li></ul></div>
+<li>مناقشة عامة: «الخطأ بسبب الأجهزة». حدّد أي جهاز ولماذا وبكم تقريباً.</li><li>نسبة خطأ بلا قيمة مطلقة أو بقسمة على القيمة المقاسة بدل النظرية.</li><li>تقرير منسوخ من زميل: القراءات المتطابقة تستدعي التحقق ولا تثبت النسخ وحدها.</li></ul></div>
 <div class="tool"><h3 style="margin-top:0">🛠️ حاسبة نسبة الخطأ</h3>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label>القيمة المقاسة</label><input id="e-m" type="number" step="any"></div><div><label>القيمة النظرية</label><input id="e-t" type="number" step="any"></div></div>
 <div class="out" id="e-out"></div></div>
@@ -187,13 +187,13 @@ I النظري = V / R = 6 / 2180 = 0.002752 A = 2.752 mA
 
   // ---------- the tools ----------
   const VAGUE = /\b(a study (?:on|of)|some aspects?|an investigation|towards?|novel|new approach|various|different|etc)\b/i;
-  const tc = s => s.trim().replace(/\s+/g, " ").replace(/(^|\s)([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Of|For|In|On|And|Using|With|Under|To|The|A|An|By|Via)\b/g, (w, x, i) => i ? w.toLowerCase() : w);
+  const tc = s => s.trim().replace(/\s+/g, " ");
   function check(t) {
     const w = t.trim().split(/\s+/).filter(Boolean).length, out = [];
-    out.push(w >= 8 && w <= 20 ? `<li class="ok">✅ الطول ${w} كلمة (المناسب 8–20).</li>` : `<li class="no">⚠️ الطول ${w} كلمة؛ المناسب 8–20.</li>`);
-    out.push(VAGUE.test(t) ? `<li class="no">⚠️ فيه كلمة عامة (${esc(t.match(VAGUE)[0])}): احذفها أو استبدلها بشيء محدد.</li>` : `<li class="ok">✅ لا توجد عبارات فارغة.</li>`);
-    out.push(/\b(using|based|with|via|by)\b/i.test(t) ? `<li class="ok">✅ يذكر الطريقة.</li>` : `<li class="no">⚠️ لا يظهر بأي طريقة عملت (using / based on …).</li>`);
-    out.push(/\b(for|in|of)\b/i.test(t) ? `<li class="ok">✅ يذكر النظام أو التطبيق.</li>` : `<li class="no">⚠️ لا يظهر على أي نظام أو تطبيق.</li>`);
+    out.push(w >= 8 && w <= 20 ? `<li class="ok">✅ الطول ${w} كلمة (النطاق التدريبي 8–20).</li>` : `<li class="no">⚠️ الطول ${w} كلمة؛ راجع نطاق التدريب وتعليمات الناشر.</li>`);
+    out.push(VAGUE.test(t) ? `<li class="no">⚠️ فيه كلمة عامة (${esc(t.match(VAGUE)[0])}): احذفها أو استبدلها بشيء محدد.</li>` : `<li class="ok">✅ لم ترصد الأداة كلمات القائمة التحذيرية.</li>`);
+    out.push(/\b(using|based|with|via|by)\b/i.test(t) ? `<li class="ok">✅ توجد كلمة دالة محتملة على الطريقة؛ راجع المعنى.</li>` : `<li class="no">⚠️ لم تُرصد كلمة الربط؛ قد يوضح العنوان الطريقة دونها.</li>`);
+    out.push(/\b(for|in|of)\b/i.test(t) ? `<li class="ok">✅ توجد كلمة ربط محتملة بالنظام؛ راجع المعنى.</li>` : `<li class="no">⚠️ راجع وضوح النظام أو التطبيق، ولا تشترط كلمة ربط معينة.</li>`);
     out.push(/\b(real[- ]?time|optimal|best|first)\b/i.test(t) ? `<li class="no">⚠️ كلمة تَعِد بشيء يجب أن يثبته البحث (real-time / optimal / best / first).</li>` : "");
     return `<ul>${out.join("")}</ul>`;
   }
@@ -207,7 +207,7 @@ I النظري = V / R = 6 / 2180 = 0.002752 A = 2.752 mA
       $("t-own").oninput = () => { const v = $("t-own").value; $("t-chk").innerHTML = v.trim() ? check(v) : ""; };
     }
     const em = $("e-m"); if (em) { const go = () => { const m = parseFloat($("e-m").value), t = parseFloat($("e-t").value);
-        $("e-out").innerHTML = isFinite(m) && isFinite(t) && t !== 0 ? `<div class="ex">نسبة الخطأ = |${m} − ${t}| / |${t}| × 100 = <b>${(Math.abs(m - t) / Math.abs(t) * 100).toFixed(2)} %</b></div>` : ""; };
+        $("e-out").innerHTML = isFinite(m) && isFinite(t) && t !== 0 ? `<div class="ex">نسبة الخطأ = |${m} − ${t}| / |${t}| × 100 = <b>${(Math.abs(m - t) / Math.abs(t) * 100).toFixed(2)} %</b></div>` : (isFinite(m) && t === 0 ? `<p class="note" role="status">نسبة الخطأ غير معرّفة عندما تكون القيمة المرجعية صفراً. استخدم الفرق المطلق.</p>` : ""); };
       $("e-m").oninput = $("e-t").oninput = go; }
     const rg = $("r-go"); if (rg) rg.onclick = async () => {
       let p = {}; try { p = JSON.parse(localStorage.getItem("mhk-prof") || "{}"); } catch (e) {}

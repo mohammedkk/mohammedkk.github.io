@@ -14,22 +14,28 @@ const LINKS = {
  springer:"https://www.springernature.com/gp/authors/campaigns/latex-author-support",
  acm:"https://www.acm.org/binaries/content/assets/publications/taps/acm_layout_submission_template.pdf",
  acmT:"https://www.overleaf.com/latex/templates/association-for-computing-machinery-acm-sig-proceedings-template/bmvfhcdnxfty",
- iop:"https://publishingsupport.iopscience.iop.org/publishing-support/authors/conference-proceedings/",
+ iop:"https://publishingsupport.iopscience.iop.org/questions/templates-and-guidelines-for-proceedings-papers/",
  asme:"https://www.asme.org/publications-submissions/proceedings/author-guidelines/elements-of-a-paper/author-templates",
- wiley:"https://authorservices.wiley.com/",
+ wiley:"https://authors.wiley.com/help/submitting-your-manuscript.html",
  tf:"https://authorservices.taylorandfrancis.com/publishing-your-research/writing-your-paper/formatting-and-templates/",
  mdpi:"https://www.mdpi.com/authors",
  apa:"https://apastyle.apa.org/style-grammar-guidelines/references/examples/",
- harvard:"https://library.leeds.ac.uk/info/1402/referencing/50/leeds-harvard-introduction",
+ harvard:"https://library.leeds.ac.uk/referencing-examples/9/leeds-harvard/11/journal-article",
  chicago:"https://www.chicagomanualofstyle.org/tools_citationguide.html",
  vancouver:"https://www.ncbi.nlm.nih.gov/books/NBK7256/",
  mla:"https://style.mla.org/works-cited/works-cited-a-quick-guide/",
+ mlaIn:"https://style.mla.org/in-text-citations-overview/",
+ chicago18:"https://uri.libguides.com/cite/chicagoad",
+ doajGuide:"https://doaj.org/apply/guide/",
+ jcrRank:"https://clarivate.com/academia-government/blog/journal-citation-reports-2024-simplifying-journal-evaluation/",
+ pubmedNLM:"https://www.nlm.nih.gov/bsd/difference.html",
+ diamond:"https://blog.doaj.org/ar/2024/12/12/diamond-journal-publishing-gems-from-australia/",
  scopus:"https://www.scopus.com/sources",
- citescore:"https://www.elsevier.com/products/scopus/metrics/citescore",
+ citescore:"https://www.elsevier.support/scopus/answer/what-is-citescore",
  scopusCover:"https://supportcontent.elsevier.com/Support%20Hub/Scopus/Scopus_ContentCoverage_Guide_WEB.pdf",
  wos:"https://mjl.clarivate.com/",
  jcr:"https://jcr.clarivate.com/",
- jcrQ:"https://support.clarivate.com/ScientificandAcademicResearch/s/article/Journal-Citation-Reports-Quartile-rankings-and-other-metrics?language=en_US",
+ jcrQ:"https://supportcenter.clarivate.com/s/article/Journal-Citation-Reports-Quartile-rankings-and-other-metrics?language=en_US",
  sjr:"https://www.scimagojr.com/",
  doaj:"https://doaj.org/",
  compendex:"https://www.elsevier.com/products/engineering-village/databases",
@@ -88,55 +94,71 @@ const formatSection = wrap(
  note('<b>ابدأ من المجلة أو المؤتمر المستهدف.</b> قالب IEEE للأبحاث المؤتمرية ليس بالضرورة قالب IEEE Transactions، وقالب AIP Conference Proceedings ليس قالب Elsevier. التنسيق المعتمد هو آخر تعليمات الجهة التي ستستلم البحث. الروابط أدناه تقود إلى القوالب الأصلية التي يوفرها أصحابها؛ لا نعيد رفع نسخ قديمة أو غير مرخّصة.')+
  '<h3>قارن قبل تنزيل القالب</h3>'+table(["العائلة","نوع المنشور","مجال الاستخدام"],formats.map(f=>['<a href="#formats" data-wa-format="'+f.id+'" dir="ltr">'+esc(f.name)+'</a>',esc(f.type),esc(f.field)]))+
  '<h3>القوالب وتفاصيل كل عائلة</h3><div id="wa-format-list">'+formats.map(f=>'<div id="wa-format-'+f.id+'">'+formatCard(f)+'</div>').join("")+'</div>'+
- '<h3>كيف تبدأ بملف Word أو LaTeX؟</h3><ol><li>حدد المجلة بالاسم وISSN أو المؤتمر والسلسلة التي ستنشر وقائعه.</li><li>افتح Author Guidelines أو Guide for Authors واختَر نوع المقال: Original Research أو Review أو Conference Paper.</li><li>نزّل النسخة الرسمية Word أو حزمة LaTeX، واحتفظ بنسخة أصلية فارغة. لا تغيّر الهوامش أو الخط أو الأعمدة من عندك.</li><li>اكتب المحتوى العلمي أولاً وفق IMRaD، ثم طبّق أساليب عناوين القالب ومعادلاته وترقيم أشكاله وجداوله.</li><li>راجع شروط التحكيم (anonymous manuscript إن طُلب) والملفات المرافقة. اختبر PDF النهائي، وراجع النص والتطابق قبل الإرسال.</li></ol>'+
+ '<h3>كيف تبدأ بملف Word أو LaTeX؟</h3><ol><li>حدد المجلة بالاسم وISSN أو المؤتمر والسلسلة التي ستنشر وقائعه.</li><li>افتح Author Guidelines أو Guide for Authors واختَر نوع المقال: Original Research أو Review أو Conference Paper.</li><li>إذا طلبت الجهة قالباً محدداً، نزّل Word أو LaTeX من موقعها واحتفظ بالأصل. بعض المجلات تقبل الإرسال المرن؛ لا تفترض أن القالب إلزامي في كل مرحلة.</li><li>اكتب المحتوى العلمي أولاً وفق IMRaD، ثم طبّق أساليب عناوين القالب ومعادلاته وترقيم أشكاله وجداوله.</li><li>راجع شروط التحكيم (anonymous manuscript إن طُلب) والملفات المرافقة. اختبر PDF النهائي، وراجع النص والتطابق قبل الإرسال.</li></ol>'+
  '<h3>هيكل عمل عام قابل للنسخ</h3><p>هذا نموذج تحضيري من البوابة وليس قالب ناشر رسمياً. استعمله لتجميع محتوى البحث ثم انقله إلى القالب الرسمي.</p><div class="tool"><textarea id="wa-outline" rows="10" dir="ltr" readonly>Title\nAuthors and affiliations\nAbstract (problem, objective, method, key results, conclusion)\nKeywords\n1. Introduction and literature gap\n2. Materials and methods / System model\n3. Results and validation\n4. Discussion and limitations\n5. Conclusion and future work\nAcknowledgments; funding; conflicts; data availability (as required)\nReferences</textarea><div class="wa-actions"><button type="button" class="tbtn" id="wa-outline-copy">نسخ الهيكل</button><button type="button" class="tbtn" id="wa-outline-download">تنزيل هيكل TXT</button><span id="wa-outline-status" role="status"></span></div></div>'+
- '<div class="box good"><b>مهم للباحث:</b> القالب الصحيح يمنع الرفض الشكلي، لكنه لا يعوض ضعف المنهج، أو غياب المقارنة، أو النتائج غير المثبتة. '+ '<a href="#paper" data-wg-go="paper">ارجع إلى درس كتابة البحث العلمي</a>.</div>');
+ '<div class="box good"><b>مهم للباحث:</b> القالب الصحيح يقلل خطر الرفض الشكلي، لكنه لا يعوض ضعف المنهج، أو غياب المقارنة، أو النتائج غير المثبتة. '+ '<a href="#paper" data-wg-go="paper">ارجع إلى درس كتابة البحث العلمي</a>.</div>');
 const styles = [
  {id:"ieee",n:"IEEE",in:"[1]",kind:"رقمي، بحسب أول ظهور",area:"الهندسة والحوسبة",guide:"ieeeR"},
  {id:"apa",n:"APA (7th)",in:"(Ali & Hassan, 2025)",kind:"المؤلف والسنة؛ ترتيب هجائي",area:"التربية وعلم النفس والعلوم الاجتماعية",guide:"apa"},
  {id:"vancouver",n:"Vancouver / NLM",in:"(1) أو ¹ وفق المجلة",kind:"رقمي، بحسب أول ظهور",area:"الطب والعلوم الصحية",guide:"vancouver"},
  {id:"harvard",n:"Harvard (Leeds example)",in:"(Ali and Hassan, 2025)",kind:"المؤلف والسنة؛ ترتيب هجائي",area:"متعدد (له نسخ مؤسسية مختلفة)",guide:"harvard"},
- {id:"chicago",n:"Chicago (Author–Date)",in:"(Ali and Hassan 2025)",kind:"المؤلف والسنة؛ ترتيب هجائي",area:"العلوم والعلوم الاجتماعية؛ له أيضاً Notes & Bibliography",guide:"chicago"},
- {id:"mla",n:"MLA (9th)",in:"(Ali and Hassan 12)",kind:"المؤلف ورقم الصفحة",area:"الآداب والإنسانيات",guide:"mla"}
+ {id:"chicago",n:"Chicago (18th, Author–Date)",in:"(Ali and Hassan 2025)",kind:"المؤلف والسنة؛ ترتيب هجائي",area:"العلوم والعلوم الاجتماعية؛ له أيضاً Notes & Bibliography",guide:"chicago"},
+ {id:"mla",n:"MLA (9th)",in:"(Ali and Hassan 15)",kind:"المؤلف ورقم الصفحة",area:"الآداب والإنسانيات",guide:"mla"}
 ];
 // Educational two-author article examples: fields entered separately; output plain text intentionally.
 // No fabricated DOI. No sent/stored user input.
-const demo = {family:"Ali",initial:"A",family2:"Hassan",initial2:"M",year:"2025",title:"Evaluation of PID controllers",journal:"Example Engineering Journal",volume:"12",issue:"2",pages:"12–20",doi:""};
+const demo = {family:"Ali",initial:"Ahmad",family2:"Hassan",initial2:"Mariam",year:"2025",title:"Evaluation of PID controllers",journal:"Example Engineering Journal",volume:"12",issue:"2",pages:"12–20",doi:"",locator:"15",number:"1",accessed:"",url:""};
 const clean = s => String(s??"").trim().replace(/\s+/g," ").slice(0,300);
-const initial = s => clean(s).replace(/[^A-Za-z\p{L}]/gu,"").slice(0,1).toUpperCase();
+const initials = s => clean(s).split(/[\s.]+/).filter(Boolean).map(x=>Array.from(x).find(c=>/\p{L}/u.test(c))?.toUpperCase()||"").filter(Boolean);
+const initialsText = s => initials(s).map(c=>c+".").join(" ");
+const titleCase = s => s.split(" ").map((w,i,a)=>i===0||i===a.length-1||!/^(a|an|and|as|at|but|by|for|in|of|on|or|the|to|via|with)$/i.test(w)?w.replace(/^\p{L}/u,c=>c.toUpperCase()):w.toLowerCase()).join(" ");
 function cite(style,input){
  const d=Object.fromEntries(Object.keys(demo).map(k=>[k,clean(input[k])]));
- if(!d.family||!initial(d.initial)||!d.title||!d.journal||!/^\d{4}$/.test(d.year)) throw Error("أدخل اسم المؤلف الأول وحرف اسمه والسنة والعنوان واسم المجلة.");
- if((d.family2&&!initial(d.initial2))||(!d.family2&&d.initial2))throw Error("أدخل اسم المؤلف الثاني وحرف اسمه معاً، أو اتركهما فارغين.");
- for(const k of ["volume","issue","pages"]) if(d[k]&&!/^[\w\p{L}\d .–—-]{1,30}$/u.test(d[k])) throw Error("راجع المجلد والعدد والصفحات.");
- const n1=initial(d.initial),n2=initial(d.initial2), two=!!d.family2;
- let doi=d.doi.replace(/^https?:\/\/(?:dx\.)?doi\.org\//i,"").replace(/^doi:\s*/i,"");
+ if(!d.family||!initials(d.initial).length||!d.title||!d.journal||!/^[1-9]\d{3}$/.test(d.year))throw Error("أدخل اسم المؤلف الأول واسمه المنشور والسنة والعنوان واسم المجلة.");
+ if((d.family2&&!initials(d.initial2).length)||(!d.family2&&d.initial2))throw Error("أدخل اسم المؤلف الثاني واسمه المنشور معاً، أو اتركهما فارغين.");
+ for(const k of ["volume","issue"])if(d[k]&&!/^[\w\p{L}\d .–—-]{1,30}$/u.test(d[k]))throw Error("راجع المجلد والعدد.");
+ if(d.pages&&!/^\d{1,8}(?:\s*[-–—]\s*\d{1,8})?$/.test(d.pages))throw Error("أدخل رقم صفحة أو نطاق صفحات رقمي.");
+ const pageNumbers=d.pages?d.pages.split(/\s*[-–—]\s*/).map(Number):[];
+ if(pageNumbers.some(x=>x<1)||(pageNumbers.length===2&&pageNumbers[0]>pageNumbers[1]))throw Error("راجع ترتيب صفحات المقال.");
+ if(d.locator&&(!/^\d{1,8}$/.test(d.locator)||Number(d.locator)<1))throw Error("أدخل رقم الصفحة المستشهد بها أو اتركه فارغاً.");
+ if(d.locator&&pageNumbers.length&&(Number(d.locator)<pageNumbers[0]||Number(d.locator)>pageNumbers[pageNumbers.length-1]))throw Error("الصفحة المستشهد بها خارج نطاق صفحات المقال.");
+ if(d.number&&!/^[1-9]\d{0,7}$/.test(d.number))throw Error("رقم المرجع يجب أن يكون عدداً صحيحاً موجباً.");
+ const num=d.number||"1",n1=initialsText(d.initial),n2=initialsText(d.initial2),two=!!d.family2;
+ const doi=d.doi.replace(/^https?:\/\/(?:dx\.)?doi\.org\//i,"").replace(/^doi:\s*/i,"");
  if(doi&&(!/^10\.\d{4,9}\/[^\s<>]+$/i.test(doi)||doi.length>200))throw Error("أدخل DOI صحيح الصيغة أو اتركه فارغاً.");
- const doiUrl=doi?"https://doi.org/"+doi:"", endDOI=doi?" "+doiUrl:"";
- const np=d.pages?(d.pages.includes("–")||d.pages.includes("-")?"pp. ":"p. ")+d.pages:"";
+ let url=d.url;
+ if(url){try{const parsed=new URL(url);if(!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password)throw Error();}catch{throw Error("أدخل رابطاً صحيحاً للمقال (HTTP أو HTTPS).");}}
+ const doiUrl=doi?"https://doi.org/"+doi:"",online=doiUrl||url;
+ let access="";
+ if(d.accessed){const date=new Date(d.accessed+"T00:00:00Z");if(!/^\d{4}-\d{2}-\d{2}$/.test(d.accessed)||Number.isNaN(date.getTime())||date.toISOString().slice(0,10)!==d.accessed)throw Error("اكتب تاريخ اطلاع صحيحاً بصيغة YYYY-MM-DD.");access=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(date);}
+ const pg=pageNumbers.join("–"),np=pg?(pageNumbers.length===2?"pp. ":"p. ")+pg:"";
  const vi=d.volume?(d.volume+(d.issue?"("+d.issue+")":"")):(d.issue?"("+d.issue+")":"");
  const vComma=d.volume?", vol. "+d.volume:"",iComma=d.issue?", no. "+d.issue:"",pComma=np?", "+np:"";
  const authorShort=d.family+(two?" and "+d.family2:"");
+ const fullName=x=>x.replace(/\.+$/,"");
+ const prettyTitle=titleCase(d.title.replace(/[.]+$/,"")),plainTitle=d.title.replace(/[.]+$/,"");
  let inline,ref;
  switch(style){
- case "ieee": inline="[1]";ref="[1] "+n1+". "+d.family+(two?" and "+n2+". "+d.family2:"")+', “'+d.title+',” '+d.journal+vComma+iComma+pComma+", "+d.year+(doi?", doi: "+doi:"")+".";break;
- case "apa":inline="("+d.family+(two?" & "+d.family2:"")+", "+d.year+")";ref=d.family+", "+n1+"."+(two?", & "+d.family2+", "+n2+".":"")+" ("+d.year+"). "+d.title+". "+d.journal+(vi?", "+vi:"")+(d.pages?", "+d.pages:"")+"."+endDOI;break;
- case "vancouver":inline="(1)";ref=d.family+" "+n1+(two?", "+d.family2+" "+n2:"")+". "+d.title+". "+d.journal+". "+d.year+(vi?";"+vi:"")+(d.pages?":"+d.pages:"")+"."+(doi?" doi: "+doi+".":"");break;
- case "harvard":inline="("+authorShort+", "+d.year+")";ref=d.family+", "+n1+"."+(two?" and "+d.family2+", "+n2+".":"")+" "+d.year+". "+d.title+". "+d.journal+(vi?", "+vi:"")+(np?", "+np:"")+"."+endDOI;break;
- case "chicago":inline="("+authorShort+" "+d.year+")";ref=d.family+", "+n1+"."+(two?", and "+n2+". "+d.family2+".":"")+" "+d.year+'. “'+d.title+'.” '+d.journal+(d.volume?" "+d.volume:"")+(d.issue?" ("+d.issue+")":"")+(d.pages?": "+d.pages:"")+"."+endDOI;break;
- case "mla":inline="("+authorShort+(d.pages?" "+d.pages.split(/[–—-]/)[0]:"")+")";ref=d.family+", "+n1+"."+(two?", and "+n2+". "+d.family2:"")+'. “'+d.title+'.” '+d.journal+vComma+iComma+", "+d.year+pComma+"."+endDOI;break;
+ case "ieee":inline="["+num+"]";ref=inline+" "+n1+" "+d.family+(two?" and "+n2+" "+d.family2:"")+', “'+plainTitle+',” '+d.journal+vComma+iComma+pComma+", "+d.year+(doi?", doi: "+doi:"")+".";break;
+ case "apa":inline="("+d.family+(two?" & "+d.family2:"")+", "+d.year+(d.locator?", p. "+d.locator:"")+")";ref=d.family+", "+n1+(two?", & "+d.family2+", "+n2:"")+" ("+d.year+"). "+plainTitle+". "+d.journal+(vi?", "+vi:"")+(pg?", "+pg:"")+"."+(doiUrl?" "+doiUrl:"");break;
+ case "vancouver":inline="("+num+")";ref=d.family+" "+initials(d.initial).join("")+(two?", "+d.family2+" "+initials(d.initial2).join(""):"")+". "+plainTitle+". "+d.journal+". "+d.year+(vi?";"+vi:"")+(pg?":"+pg:"")+"."+(doi?" doi: "+doi+".":"");break;
+ case "harvard":
+  if((online&&!access)||(!online&&access))throw Error("Leeds Harvard للمقال الإلكتروني يحتاج DOI أو رابطاً وتاريخ الاطلاع معاً.");
+  inline="("+authorShort+", "+d.year+(d.locator?", p."+d.locator:"")+")";ref=d.family+", "+n1+(two?" and "+d.family2+", "+n2:"")+" "+d.year+". "+plainTitle+". "+d.journal+". "+(online?"[Online]. ":"")+(vi?vi:"")+(np?(vi?", ":"")+np.replace(". ","."):"")+"."+(online?" [Accessed "+access+"]. Available from: "+online:"");break;
+ case "chicago":inline="("+authorShort+" "+d.year+(d.locator?", "+d.locator:"")+")";ref=d.family+", "+fullName(d.initial)+(two?", and "+d.initial2+" "+d.family2:"")+". "+d.year+'. “'+prettyTitle+'.” '+d.journal+(d.volume?" "+d.volume:"")+(d.issue?" ("+d.issue+")":"")+(pg?": "+pg:"")+"."+(online?" "+online+".":"");break;
+ case "mla":inline="("+authorShort+(d.locator?" "+d.locator:"")+")";ref=d.family+", "+fullName(d.initial)+(two?", and "+d.initial2+" "+d.family2:"")+'. “'+prettyTitle+'.” '+d.journal+vComma+iComma+", "+d.year+pComma+(online?", "+online:"")+".";break;
  default:throw Error("نظام توثيق غير معروف.");
  }
  return {inline,ref};
 }
 const styleOptions=styles.map(s=>'<option value="'+s.id+'">'+esc(s.n)+'</option>').join("");
-const fields = [["family","اسم العائلة للمؤلف الأول","Ali"],["initial","الحرف الأول من اسمه","A"],["family2","اسم عائلة المؤلف الثاني (اختياري)","Hassan"],["initial2","الحرف الأول للمؤلف الثاني","M"],["year","سنة النشر","2025"],["title","عنوان المقال","Evaluation of PID controllers"],["journal","اسم المجلة (أو الاختصار المطلوب)","Example Engineering Journal"],["volume","المجلد Volume","12"],["issue","العدد Issue","2"],["pages","نطاق الصفحات (إن وجد)","12–20"],["doi","DOI (إن وجد)","10.xxxx/…"]];
+const fields = [["family","اسم العائلة للمؤلف الأول","Ali"],["initial","الاسم الأول ووسطه كما نُشر","Ahmad"],["family2","اسم عائلة المؤلف الثاني (اختياري)","Hassan"],["initial2","الاسم الأول ووسطه للمؤلف الثاني","Mariam"],["year","سنة النشر","2025"],["title","عنوان المقال (كما نُشر)","Evaluation of PID controllers"],["journal","اسم المجلة الكامل أو الاختصار المعياري للنمط","Example Engineering Journal"],["volume","المجلد Volume","12"],["issue","العدد Issue","2"],["pages","نطاق صفحات المقال (إن وجد)","12–20"],["locator","الصفحة المستشهد بها تحديداً (اختياري)","15"],["number","رقم المرجع في النظام الرقمي (إن لم يكن الأول)","1"],["doi","DOI (إن وجد)","10.xxxx/…"],["url","رابط المقال الإلكتروني (عند غياب DOI)","https://..."],["accessed","تاريخ الاطلاع (Leeds Harvard للمصدر الإلكتروني)","2026-12-23"]];
 const formatExample=styles.map(s=>{let c=cite(s.id,demo);return [esc(s.n),'<span dir="ltr">'+esc(c.inline)+'</span>','<span dir="ltr" class="wa-ref">'+esc(c.ref)+'</span>',link(s.guide,"الدليل")]});
 const refsSection=wrap('<h2>كيفية كتابة المصادر والمراجع <span class="wa-en">Citation &amp; references</span></h2><p>التوثيق داخل النص يبين من أين جاءت الفكرة أو البيانات، وقائمة المراجع في النهاية تعطي البيانات الكافية للوصول إلى المصدر. تحتاج لكل فكرة منقولة توثيقاً حتى لو أعدت صياغتها بكلماتك.</p>'+
  '<div class="wa-grid"><div class="box"><h3>النظام الرقمي</h3><p>ضع رقماً عند أول ظهور للمصدر؛ أعد الرقم نفسه عند الاستشهاد بالمصدر ذاته. رتّب القائمة بالأرقام (IEEE أو Vancouver).</p><div class="wa-example" dir="ltr">The controller was evaluated in [1].</div></div><div class="box"><h3>المؤلف والسنة</h3><p>اذكر اسم العائلة وسنة النشر، ورتّب القائمة هجائياً. أمثلة: APA، Harvard وChicago Author–Date.</p><div class="wa-example" dir="ltr">The controller was evaluated (Ali &amp; Hassan, 2025).</div></div></div>'+
  '<h3>الأنماط الأكثر شيوعاً</h3>'+table(["النمط","داخل النص","ترتيب القائمة","تخصص شائع"],styles.map(s=>[link(s.guide,s.n),'<span dir="ltr">'+esc(s.in)+'</span>',esc(s.kind),esc(s.area)]))+
  note('ليس Harvard نظاماً واحداً موحداً عالمياً؛ توجد نسخ مختلفة. وChicago له نظام الحواشي والببليوغرافيا أيضاً. توجد أيضاً أنماط خاصة مثل AIP وACS وAMA، وتحدد الجهة طريقة الأرقام أو المؤلف والسنة. لا تخلط الأنماط في البحث نفسه، واتبع دليل المجلة أولاً.')+
- '<h3>نفس المقال بست طرق للتوثيق</h3><p class="wa-muted">الأسماء والعنوان والمجلة أدناه مثال افتراضي للتعلّم وليست ورقة منشورة. لم نضف DOI وهمياً؛ يُراجع الخط المائل والاختصارات حسب الدليل الرسمي.</p>'+table(["النمط","داخل النص","قائمة المراجع (نموذج نصي)","المرجع"],formatExample)+
+ '<h3>نفس المقال بست طرق للتوثيق</h3><p class="wa-muted">الأسماء والعنوان والمجلة أدناه مثال افتراضي للتعلّم وليست ورقة منشورة. المثال لمقال مطبوع صفحاته 12–20، والاستشهاد المحدد بالصفحة 15. لا DOI وهمي؛ يُراجع الخط المائل واختصارات المجلات وفق الدليل الرسمي.</p>'+table(["النمط","داخل النص","قائمة المراجع (نموذج نصي)","المرجع"],formatExample)+
  '<h3>ما البيانات التي تجمعها لكل نوع مصدر؟</h3>'+table(["نوع المصدر","البيانات الأساسية","مثال بنية مرجع (IEEE للتعلّم)"],[
  ["بحث مجلة","المؤلفون، العنوان، المجلة، السنة، المجلد، العدد، الصفحات/رقم المقال، DOI عند توفره.",'<span dir="ltr">[1] A. Author, “Article title,” Journal, vol. X, no. Y, pp. X–Y, Year, doi: …</span>'],
  ["بحث مؤتمر","المؤلفون، عنوان البحث، اسم المؤتمر/الوقائع، المكان عند الحاجة، السنة، الصفحات، DOI.",'<span dir="ltr">[2] A. Author, “Paper title,” in Proc. Conference Name, Year, pp. X–Y.</span>'],
@@ -145,8 +167,8 @@ const refsSection=wrap('<h2>كيفية كتابة المصادر والمراج�
  ["مواصفة قياسية","اسم ورقم المواصفة، الجهة المصدرة، السنة أو الإصدار.",'<span dir="ltr">[5] Standard Title, Standard No., Year.</span>'],
  ["صفحة رسمية أو تقرير","المؤلف أو المؤسسة، العنوان، التاريخ، الرابط، تاريخ الاطلاع عند الحاجة.",'<span dir="ltr">[6] Organization, “Page title,” Year. [Online]. Available: URL. [Accessed: date].</span>']
  ])+
- '<div class="tool"><h3 style="margin-top:0">أداة تدريب: تنسيق مقال مجلة</h3><p>أدخل البيانات التي تحققت منها. الأداة محلية ولا تحفظها أو ترسلها، وتقدم مسودة نصية لمقال بمؤلف واحد أو اثنين (صفحات عادية؛ لأرقام المقالات والأسماء المركبة راجع الدليل). للمصادر المعقدة راجع الدليل الرسمي أو مدير المراجع.</p><label for="wa-style">نظام التوثيق</label><select id="wa-style">'+styleOptions+'</select><div class="wa-grid wa-fields">'+fields.map(([k,l,p])=>'<div><label for="wa-r-'+k+'">'+esc(l)+'</label><input id="wa-r-'+k+'" dir="ltr" maxlength="300" placeholder="'+esc(p)+'"></div>').join("")+'</div><div class="wa-actions"><button class="tbtn" type="button" id="wa-demo">تعبئة المثال التعليمي</button><button class="tbtn" type="button" id="wa-make">تنسيق المرجع</button><button class="tbtn" type="button" id="wa-ref-copy" disabled>نسخ المرجع</button></div><div id="wa-ref-status" role="status"></div><label for="wa-intext">داخل النص</label><input id="wa-intext" dir="ltr" readonly><label for="wa-ref-text">قائمة المراجع</label><textarea id="wa-ref-text" dir="ltr" rows="4" readonly></textarea></div>'+
- '<h3>تدقيق المصادر قبل تسليم البحث</h3><ul><li>طابق كل مرجع مع الاستشهاد داخل النص؛ لا تدرج مصدراً لم تقرأه ولم تستعمله.</li><li>تحقق من صحة عنوان المقال والمؤلفين والسنة والمجلة/المؤتمر والـ DOI (لا تخترعه).</li><li>استخرج البيانات من صفحة الناشر الأصلية أو '+link("crossref","Crossref")+'؛ وجود DOI ليس دليلاً على الفهرسة أو جودة التحكيم.</li><li>استخدم '+link("zotero","Zotero")+' أو '+link("mendeley","Mendeley")+' مع نمط المجلة، ثم راجع النتائج يدوياً.</li><li>لا تعتمد على الذكاء الاصطناعي لاختلاق المراجع أو ضمان صحتها؛ افتح المصدر وتحقق بنفسك.</li></ul>'+source([["ieeeR","IEEE Reference Guide"],["apa","APA Reference Examples"],["vancouver","NLM Citing Medicine"],["harvard","Leeds Harvard"],["chicago","Chicago"],["mla","MLA"]]));
+ '<div class="tool"><h3 style="margin-top:0">أداة تدريب: تنسيق مقال مجلة</h3><p>أدخل البيانات الأصلية للمقال. الأداة محلية ولا تحفظها أو ترسلها. تدعم مقالاً بمؤلف واحد أو اثنين وصفحات رقمية، ورقم المرجع حسب أول ظهور والصفحة المستشهد بها مستقلة عن مدى صفحات المقال. في MLA وChicago أدخل الاسم كما نُشر، وفي Leeds Harvard أدخل رابطاً أو DOI مع تاريخ الاطلاع إذا قرأت المقال إلكترونياً. لا تتحقق الأداة من وجود DOI أو صحة البيانات، ولا تنتج الخط المائل أو تعالج أرقام المقالات والحالات المعقدة؛ استخدم الدليل الرسمي أو مدير المراجع.</p><label for="wa-style">نظام التوثيق</label><select id="wa-style">'+styleOptions+'</select><div class="wa-grid wa-fields">'+fields.map(([k,l,p])=>'<div><label for="wa-r-'+k+'">'+esc(l)+'</label><input id="wa-r-'+k+'" dir="ltr" maxlength="300" placeholder="'+esc(p)+'"></div>').join("")+'</div><div class="wa-actions"><button class="tbtn" type="button" id="wa-demo">تعبئة المثال التعليمي</button><button class="tbtn" type="button" id="wa-make">تنسيق المرجع</button><button class="tbtn" type="button" id="wa-ref-copy" disabled>نسخ المرجع</button></div><div id="wa-ref-status" role="status"></div><label for="wa-intext">داخل النص</label><input id="wa-intext" dir="ltr" readonly><label for="wa-ref-text">قائمة المراجع</label><textarea id="wa-ref-text" dir="ltr" rows="4" readonly></textarea></div>'+
+ '<h3>تدقيق المصادر قبل تسليم البحث</h3><ul><li>طابق كل مرجع مع الاستشهاد داخل النص؛ لا تدرج مصدراً لم تقرأه ولم تستعمله.</li><li>تحقق من صحة عنوان المقال والمؤلفين والسنة والمجلة/المؤتمر والـ DOI (لا تخترعه).</li><li>استخرج البيانات من صفحة الناشر الأصلية أو '+link("crossref","Crossref")+'؛ وجود DOI ليس دليلاً على الفهرسة أو جودة التحكيم.</li><li>استخدم '+link("zotero","Zotero")+' أو '+link("mendeley","Mendeley")+' مع نمط المجلة، ثم راجع النتائج يدوياً.</li><li>لا تعتمد على الذكاء الاصطناعي لاختلاق المراجع أو ضمان صحتها؛ افتح المصدر وتحقق بنفسك.</li></ul>'+source([["ieeeR","IEEE Reference Guide"],["apa","APA Reference Examples"],["vancouver","NLM Citing Medicine"],["harvard","Leeds Harvard"],["chicago","Chicago"],["chicago18","Chicago 18 — دليل جامعي"],["mla","MLA"],["mlaIn","MLA — داخل النص"]]));
 const quartileRows=[
  ["Q1","أعلى ربع تقريباً","75–99","1–25 من 100"],
  ["Q2","الربع الثاني","50–74","26–50 من 100"],
@@ -164,7 +186,7 @@ const scopusLesson = '<h3>ما هو Scopus؟</h3><p>قاعدة بيانات لل
  ["Coverage years / status","سنوات التغطية وهل المصدر نشط أم توقف عن التغطية. تحقق من سنة النشر المقصودة؛ وجود سجل قديم لا يضمن فهرسة أعداد جديدة."],
  ["Source type / publisher","هل هي Journal أو Conference Proceedings أو Book Series؟ ومن ينشرها؟"],
  ["Subject area / category","الفئة العلمية التي تصنف فيها. مجلة واحدة قد تملك ترتيباً مختلفاً في أكثر من فئة."],
- ["CiteScore","متوسط أثر الاستشهاد بالمخرجات المحتسبة في نافذة أربع سنوات وفق منهج Scopus."],
+ ["CiteScore","عدد الاستشهادات خلال أربع سنوات للمخرجات المؤهلة المنشورة في السنوات الأربع نفسها، مقسوماً على عدد تلك المخرجات (المقالات والمراجعات وأوراق المؤتمرات وفصول الكتب وأوراق البيانات)."],
  ["Percentile / rank","المئين والترتيب بالنسبة للمصادر في فئة وسنة محددتين؛ المئين الأعلى يدل على ترتيب نسبي أعلى."],
  ["SJR / SNIP","مؤشرات إضافية؛ SJR يأخذ وزن الاستشهادات في الحسبان، وSNIP يساعد في مراعاة اختلاف كثافة الاستشهاد بين المجالات. ليست مقاييس مضمونة لجودة مقال منفرد."]
  ])+
@@ -173,20 +195,20 @@ const scopusLesson = '<h3>ما هو Scopus؟</h3><p>قاعدة بيانات لل
  source([["scopus","Scopus Sources"],["citescore","CiteScore"],["scopusCover","دليل التغطية"],["ieeeAccess","IEEE Access — الفهرسة"],["ijepes","IJEPES — تعليمات المؤلفين"]]);
 const wosLesson = '<h3>ما هو Web of Science؟</h3><p>منصة بحث واستشهادات تديرها Clarivate. تضم قواعد مختلفة، وأهم مجموعة للفهرسة متعددة المجالات هي Web of Science Core Collection. لا تستخدم «Web of Science» و«ISI» و«SCIE» بالمعنى نفسه دون تحديد المجموعة والسنة.</p>'+
  table(["الفهرس","يغطي غالباً"],[["SCIE","العلوم الطبيعية والتطبيقية والهندسة."],["SSCI","العلوم الاجتماعية."],["AHCI","الفنون والعلوم الإنسانية."],["ESCI","دوريات ناشئة ومتنوعة اجتازت معايير اختيار المجموعة."],["CPCI","وقائع مؤتمرات مختارة، وليست كل مؤتمرات العالم."]])+
- '<h3>معامل التأثير JIF وJournal Citation Reports (JCR)</h3><p>JIF مؤشر استشهاد لمجلة في JCR، يعتمد في صورته الأساسية على استشهادات سنة القياس إلى مواد السنتين السابقتين نسبةً إلى مخرجات محتسبة وفق المنهج الرسمي. لا يساوي CiteScore، وJCR Quartile ليس بالضرورة هو Scopus Quartile. لا يفيد JIF وحده في تقييم جودة بحثك.</p>'+
- '<ol><li>ابحث في '+link("wos","Master Journal List")+' بالاسم أو ISSN.</li><li>تأكد من المجموعة والفهرس وحالة التغطية، لا تكتفِ بشعار الناشر.</li><li>افتح '+link("jcr","Journal Citation Reports")+' إن كان متاحاً عبر جامعتك، واطلع على السنة والفئة وJIF والرتبة والربع.</li></ol>'+source([["wos","Master Journal List"],["jcr","JCR"],["jcrQ","طريقة الربع في JCR"]]);
+ '<h3>معامل التأثير JIF وJournal Citation Reports (JCR)</h3><p>JIF مؤشر استشهاد لمجلة في JCR، يعتمد في صورته الأساسية على استشهادات سنة القياس إلى مواد السنتين السابقتين نسبةً إلى مخرجات محتسبة وفق المنهج الرسمي. لا يساوي CiteScore. منذ تحديث JCR لعام 2024 تشمل تصنيفات العلوم والعلوم الاجتماعية مجلات ESCI ذات الصلة؛ ليست كل فئة ذات ربع JIF، ومنها فئات الفنون والإنسانيات المستثناة. تحقق من السنة والمؤشر في JCR؛ لا تستخدم JIF لتقييم جودة بحث منفرد.</p>'+
+ '<ol><li>ابحث في '+link("wos","Master Journal List")+' بالاسم أو ISSN.</li><li>تأكد من المجموعة والفهرس وحالة التغطية، لا تكتفِ بشعار الناشر.</li><li>افتح '+link("jcr","Journal Citation Reports")+' إن كان متاحاً عبر جامعتك، واطلع على السنة والفئة وJIF والرتبة والربع.</li></ol>'+source([["wos","Master Journal List"],["jcr","JCR"],["jcrQ","طريقة الربع في JCR"],["jcrRank","تغييرات تصنيف JCR"]]);
 const indexSection=wrap('<h2>المستوعبات العلمية العالمية <span class="wa-en">Indexing databases</span></h2><p>المستوعب العلمي يجمع المعلومات الببليوغرافية أو الاستشهادات وفق نطاق ومعايير اختيار محددة. معرفة أسماء المستوعبات ووظيفتها تساعدك على اختيار مكان النشر الصحيح، لكنها لا تغني عن أنظمة جامعتك وتعليمات الترقية.</p>'+
  '<div class="wa-grid"><div class="box"><h3>ناشر</h3><p>ينشر المقال وينظم التحكيم وإنتاجه. مثال: IEEE.</p></div><div class="box"><h3>مستوعب</h3><p>يفهرس بيانات المقالات عبر ناشرين مختلفين. مثال: Scopus.</p></div><div class="box"><h3>منصة محتوى</h3><p>تتيح تصفّح النصوص المنشورة. مثال: IEEE Xplore.</p></div><div class="box"><h3>مؤشر / معرّف</h3><p>JIF وCiteScore مؤشرات؛ DOI معرّف دائم وليس شهادة فهرسة.</p></div></div>'+
  '<h3>تعلّم المستوعبات خطوة بخطوة</h3>'+lesson('<span dir="ltr">Scopus</span> — سكوباس، المصادر والتصنيفات',scopusLesson)+lesson('<span dir="ltr">Web of Science</span> — كلاريفيت، الفهارس ومعامل التأثير',wosLesson)+
- lesson('<span dir="ltr">DOAJ</span> — دليل دوريات الوصول المفتوح','<p>دليل مستقل لدوريات الوصول المفتوح التي تفي بمعاييره. يمكنك البحث بالاسم أو ISSN وقراءة تفاصيل الترخيص ورسوم النشر إن وجدت. وجود مجلة في DOAJ لا يعني تلقائياً أنها مفهرسة في Scopus أو JCR، ولا يعني أن النشر مجاني.</p>'+source([["doaj","DOAJ — البحث في المجلات"]]))+
+ lesson('<span dir="ltr">DOAJ</span> — دليل دوريات الوصول المفتوح','<p>دليل مستقل لدوريات الوصول المفتوح التي تفي بمعاييره. يمكنك البحث بالاسم أو ISSN وقراءة تفاصيل الترخيص ورسوم النشر إن وجدت. وجود مجلة في DOAJ لا يعني تلقائياً أنها مفهرسة في Scopus أو JCR، ولا يعني أن النشر مجاني.</p>'+source([["doaj","DOAJ — البحث في المجلات"],["doajGuide","معايير الإدراج"]]))+
  lesson('<span dir="ltr">Ei Compendex &amp; Inspec</span> — مستوعبات هندسية','<p>Compendex متخصص في الأدبيات الهندسية ويتيح البحث في المجلات والوقائع وغيرها. Inspec مفيد بصورة خاصة للكهرباء والإلكترونيك والفيزياء والحاسوب والسيطرة. كلاهما متاح عبر Engineering Village؛ تحقق من توافر المصدر وتغطية سنة النشر. لا تفترض تصنيف Q أو قبول جامعتك لمجرد إدراجه فيهما.</p>'+source([["compendex","Engineering Village — قواعد البيانات"]]))+
- lesson('<span dir="ltr">PubMed / MEDLINE</span> — الطب والهندسة الطبية','<p>PubMed محرك/قاعدة بحث في علوم الطب والحياة، ويشمل سجلات MEDLINE ومصادر أخرى. MEDLINE مجموعة مختارة؛ PubMed Central مستودع للنصوص الكاملة. هي أدوات مهمة للهندسة الطبية، لكن PubMed ليس مرادفاً لـ Scopus ولا يعطي تلقائياً ربعاً.</p>'+source([["pubmed","About PubMed"]]))+
+ lesson('<span dir="ltr">PubMed / MEDLINE</span> — الطب والهندسة الطبية','<p>PubMed محرك/قاعدة بحث في علوم الطب والحياة، ويشمل سجلات MEDLINE ومصادر أخرى. MEDLINE مجموعة مختارة؛ PubMed Central مستودع للنصوص الكاملة. هي أدوات مهمة للهندسة الطبية، لكن PubMed ليس مرادفاً لـ Scopus ولا يعطي تلقائياً ربعاً.</p>'+source([["pubmed","About PubMed"],["pubmedNLM","الفرق بين PubMed وMEDLINE وPMC"]]))+
  lesson('<span dir="ltr">SCImago (SJR)</span> — ترتيب وتحليل المصادر','<p>بوابة تصنيف ومؤشرات تستند إلى بيانات Scopus؛ يمكن تصفحها للمقارنة بين فئات وسنوات. SJR Quartile قد يختلف عن CiteScore Quartile أو JCR Quartile. للتحقق النهائي من تغطية مصدر استخدم Scopus Sources، لا SCImago وحده.</p>'+source([["sjr","SCImago Journal & Country Rank"],["scopus","Scopus Sources"]]))+
  lesson('<span dir="ltr">Google Scholar / Crossref / DOI</span> — أدوات مساعدة وليست دليلاً كافياً للفهرسة','<p>Google Scholar مفيد لاكتشاف الأدبيات والاستشهادات لكن نطاقه أوسع، ولا يثبت فهرسة Scopus أو Web of Science. Crossref يساعد في التحقق من الميتاداتا والـ DOI؛ حصول مجلة أو مقال على DOI لا يثبت التحكيم أو الجودة. ORCID يميز الباحث نفسه، وISSN يميز الدوريات.</p>'+source([["scholar","Google Scholar"],["crossref","Crossref"],["crossrefD","عن DOI"],["orcid","ORCID"],["issn","ISSN Portal"]]))+
  '<h3>ماذا يعني Q1 وQ2 وQ3 وQ4؟</h3><p>الأرباع تقسم ترتيب المصادر في فئة علمية وسنة ومؤشر محدد إلى أربعة أجزاء تقريبية. لا يعد Q1 اعتماداً لبحثك، ولا يعني Q4 أن الورقة غير علمية. قد تختلف الأرباع بين المستوعبات والفئات والسنوات.</p>'+
  '<div class="wa-quartiles" aria-label="أرباع الترتيب"><div class="wa-q wa-q1"><strong>Q1</strong><span>أعلى 25%</span></div><div class="wa-q wa-q2"><strong>Q2</strong><span>الربع الثاني</span></div><div class="wa-q wa-q3"><strong>Q3</strong><span>الربع الثالث</span></div><div class="wa-q wa-q4"><strong>Q4</strong><span>الربع الرابع</span></div></div>'+
  table(["الربع","معناه","CiteScore percentile (نطاق تعليمي)","مثال ترتيب بلا تعادل"],quartileRows)+
- '<div class="tool"><h3 style="margin-top:0">محاكاة مبسطة للربع من الترتيب</h3><p>مثال تعليمي فقط (حساب نسبة الرتبة إلى عدد المصادر؛ لا يعالج تعادل الرتب). النتيجة الرسمية هي المنشورة في المستوعب.</p><div class="wa-grid"><div><label for="wa-rank">ترتيب المجلة (1 = الأعلى)</label><input id="wa-rank" type="number" min="1" step="1" value="28"></div><div><label for="wa-total">عدد المصادر في الفئة</label><input id="wa-total" type="number" min="1" step="1" value="100"></div></div><div class="wa-actions"><button class="tbtn" id="wa-calc" type="button">احسب المثال</button></div><p id="wa-q-result" role="status"></p></div>'+
+ '<div class="tool"><h3 style="margin-top:0">محاكاة مبسطة للربع من الترتيب</h3><p>يحسب نسبة الرتبة إلى عدد الدوريات وفق حدود ترتيب JIF في JCR (مع افتراض رتبة صحيحة). لا يحوّل رتبة Scopus إلى مئين CiteScore ولا يعالج تعادل الرتب؛ النتيجة الرسمية في المستوعب هي المرجع.</p><div class="wa-grid"><div><label for="wa-rank">ترتيب المجلة (1 = الأعلى)</label><input id="wa-rank" type="number" min="1" step="1" value="28"></div><div><label for="wa-total">عدد المصادر في الفئة</label><input id="wa-total" type="number" min="1" step="1" value="100"></div></div><div class="wa-actions"><button class="tbtn" id="wa-calc" type="button">احسب المثال</button></div><p id="wa-q-result" role="status"></p></div>'+
  '<h3>مثال على اختلاف التصنيف</h3><p>في سنة افتراضية، مجلة ما حصلت على مئين 82 ضمن هندسة الكهرباء (Q1)، ومئين 56 ضمن هندسة الطاقة (Q2). في JCR قد يكون لها ربع مختلف لأن الفئات والمصادر والمؤشر مختلفة. سجّل الفئة والسنة واسم المؤشر كما يظهر في القاعدة، ولا تختزل ذلك في كلمة «Q1» فقط.</p>'+
  note('<b>المؤتمرات:</b> حتى إذا كانت سلسلة الوقائع مفهرسة، لا يعني ذلك أن جميع المؤتمرات أو جميع الأوراق ستُفهرس تلقائياً. تحقق من الناشر والسلسلة والعدد والسنة والـ DOI بعد النشر؛ لا تقبل وعد «Scopus مضمون».')+
  '<h3>قائمة تحقق قبل اختيار مجلة أو مؤتمر</h3><div class="wa-checklist" id="wa-index-check">'+[
@@ -200,19 +222,19 @@ const indexSection=wrap('<h2>المستوعبات العلمية العالمي�
 const publishers = [
  ["IEEE","جمعية مهنية وناشر","الكهرباء والإلكترونيك والحاسوب والسيطرة","IEEE Transactions on Smart Grid؛ IEEE Access","xplore"],
  ["Elsevier","ناشر علمي","القدرة والطاقة والذكاء الاصطناعي وتخصصات عديدة","International Journal of Electrical Power & Energy Systems؛ Engineering Applications of Artificial Intelligence","sciencedirect"],
- ["Springer Nature","مجموعة نشر","الهندسة والعلوم والحوسبة والكتب","Electrical Engineering؛ Nature Portfolio؛ Lecture Notes in Computer Science","springerLink"],
- ["Wiley","ناشر علمي","الهندسة والعلوم والطاقة","Wiley Online Library؛ IET journals","wileyOnline"],
+ ["Springer Nature","مجموعة نشر","الهندسة والعلوم والحوسبة والكتب","Electrical Engineering؛ Nature Electronics؛ Lecture Notes in Computer Science (سلسلة وقائع وكتب)","springerLink"],
+ ["Wiley","ناشر علمي","الهندسة والعلوم والطاقة","International Journal of Circuit Theory and Applications؛ IET journals","wileyOnline"],
  ["Taylor & Francis","ناشر علمي","هندسة تطبيقية وإدارة وعلوم اجتماعية وغيرها","International Journal of Electronics؛ Engineering Optimization","tfOnline"],
  ["AIP Publishing","ناشر فيزياء وعلوم تطبيقية","الفيزياء والحوسبة والهندسة التطبيقية","AIP Conference Proceedings؛ Journal of Applied Physics","aipPub"],
- ["IOP Publishing","ناشر فيزياء وهندسة","الفيزياء والمواد والطاقة والهندسة","Journal of Physics؛ IOP Conference Series","iopScience"],
+ ["IOP Publishing","ناشر فيزياء وهندسة","الفيزياء والمواد والطاقة والهندسة","Journal of Physics D: Applied Physics؛ IOP Conference Series","iopScience"],
  ["ACM","جمعية مهنية وناشر","الحوسبة والبرمجيات والذكاء الاصطناعي","ACM Transactions؛ وقائع مؤتمرات ACM","acmDL"],
  ["ASME","جمعية مهنية وناشر","الهندسة الميكانيكية والميكاترونكس والحراريات","Journal of Engineering for Gas Turbines and Power؛ ASME Proceedings","asmeDL"],
  ["IET","جمعية هندسية مهنية","الكهرباء والإلكترونيك والاتصالات والسيطرة","IET Generation, Transmission & Distribution؛ IET Control Theory & Applications","iet"],
  ["MDPI","ناشر وصول مفتوح","تخصصات متعددة منها الطاقة والإلكترونيك","Energies؛ Electronics؛ Sensors","mdpiJ"],
  ["SAGE","ناشر علمي","علوم اجتماعية وهندسة وتخصصات متنوعة","Journal of Vibration and Control","sage"],
- ["Oxford University Press","مطبعة جامعية","علوم متعددة وطب وإنسانيات","Oxford Academic journals (ابحث حسب الاختصاص)","oxford"],
- ["Cambridge University Press","مطبعة جامعية","علوم وهندسة وكتب ومجلات","Cambridge Core (ابحث حسب الاختصاص)","cambridge"],
- ["Emerald Publishing","ناشر علمي","إدارة وتعليم وبعض المجالات الهندسية","Emerald journals (ابحث حسب الاختصاص)","emerald"]
+ ["Oxford University Press","مطبعة جامعية","علوم متعددة وطب وإنسانيات","IMA Journal of Mathematical Control and Information؛ ابحث حسب الاختصاص","oxford"],
+ ["Cambridge University Press","مطبعة جامعية","علوم وهندسة وكتب ومجلات","Robotica؛ ابحث حسب الاختصاص","cambridge"],
+ ["Emerald Publishing","ناشر علمي","إدارة وتعليم وبعض المجالات الهندسية","COMPEL: The International Journal for Computation and Mathematics in Electrical and Electronic Engineering","emerald"]
 ];
 const pubSection=wrap('<h2>دور النشر العلمية العالمية <span class="wa-en">Academic publishers</span></h2><p>الناشر يدير نشر المقالات والكتب والوقائع؛ أما الفهرسة فتقررها الجهة المسؤولة عن المستوعب. القائمة التالية تضم جهات نشر وجمعيات معروفة وأمثلة في الهندسة، <b>وليست اعتماداً شاملاً لجميع مجلاتها أو ضماناً لقبولها لدى أي جامعة</b>.</p>'+
  '<h3>دليل الناشرين حسب التخصص</h3><div class="wa-pub-filter"><label for="wa-pub-search">ابحث بالناشر، المجلة أو الاختصاص</label><input id="wa-pub-search" placeholder="مثلاً: IEEE، طاقة، سيطرة" autocomplete="off"><span id="wa-pub-count" role="status"></span></div><div class="wa-publishers">'+publishers.map(([n,t,f,e,k])=>'<article class="box wa-publisher" data-wa-search="'+esc([n,t,f,e].join(" ").toLowerCase())+'"><div><h3 dir="ltr">'+esc(n)+'</h3><span class="wa-meta">'+esc(t)+'</span><p>'+esc(f)+'</p><p><b>أمثلة للبحث:</b> <span dir="auto">'+esc(e)+'</span></p></div>'+link(k,"الموقع الرسمي / المجلات")+'</article>').join("")+'</div>'+
@@ -220,13 +242,13 @@ const pubSection=wrap('<h2>دور النشر العلمية العالمية <sp
  ["Subscription (اشتراك)","قراءة النص الكامل قد تتطلب اشتراكاً.","قد يكون الإرسال والنشر دون APC، لكن بعض الرسوم الأخرى ممكنة."],
  ["Gold Open Access","النص متاح للقراءة وفق الترخيص.","قد تكون APC مطلوبة، وقد توجد إعفاءات."],
  ["Hybrid","مجلة اشتراك تُتيح خياراً اختيارياً للوصول المفتوح.","تحقق من رسوم الخيار، وهل يمكن النشر التقليدي بدونه."],
- ["Diamond / Platinum OA","قراءة مفتوحة.","لا يدفع المؤلف رسوم نشر عادة؛ تحقق من أن المجلة لا تفرض رسوماً أخرى."],
+ ["Diamond / Platinum OA","قراءة مفتوحة.","لا رسوم نشر على المؤلف ولا اشتراك على القارئ في نموذج Diamond الحقيقي؛ تحقق من سياسة المجلة."],
  ["Green OA","إيداع نسخة مسموحة في مستودع.","يتوقف على حقوق المؤلف ومدة الحظر وسياسة الناشر."]
  ])+
  '<h3>مسار اختيار مجلة مناسبة من البداية إلى النشر</h3><ol><li><b>التوافق العلمي:</b> قارن موضوعك مع Aims &amp; Scope وانظر إلى الأبحاث المنشورة حديثاً، قبل النظر إلى الربع.</li><li><b>نوع المصدر:</b> تحقق هل هو بحث مجلة محكّم أم ورقة مؤتمر أم فصل كتاب.</li><li><b>الفهرسة:</b> تحقق بالـ ISSN من Scopus أو Master Journal List حسب شرط المؤسسة.</li><li><b>التكلفة:</b> اقرأ رسوم النشر وخصوماتها أو إعفاءاتها من الموقع الرسمي. لا تدفع لوسيط مجهول.</li><li><b>التحكيم والأخلاق:</b> اقرأ سياسة التحكيم والتراجع والتصحيح والنشر المكرر، وتأكد من هيئة التحرير. افصح عن التمويل والمصالح وتوفر البيانات وAI وفق السياسة.</li><li><b>القالب:</b> نزّل القالب الموافق للمجلة من <a href="#formats" data-wg-go="formats">قسم القوالب</a>.</li><li><b>الإرسال:</b> جهز Cover Letter والملفات المطلوبة، قدّم عبر موقع الناشر الرسمي، وأجب المحكّمين بنداً بنداً.</li><li><b>بعد القبول:</b> راجع البروفات والترخيص وبيانات المؤلف والـ DOI. بعد النشر تحقّق من سجل البحث بالمستوعب.</li></ol>'+
  '<div class="box bad"><h3>علامات تستدعي التحقق أكثر</h3><ul><li>ضمان القبول أو الفهرسة أو نشر فوري بلا تحكيم.</li><li>طلب الدفع إلى حساب شخصي أو رابط مشبوه.</li><li>موقع يقلّد اسم مجلة أخرى أو ISSN مختلف عن سجلها.</li><li>معامل تأثير غير معروف أو ربع بلا اسم المستوعب والسنة والفئة.</li><li>غياب سياسات التحرير والتحكيم والرسوم وطرق التواصل الرسمية.</li></ul><p>استفد من '+link("think","Think. Check. Submit.")+' و'+link("cope","COPE")+' لفهم سلامة إجراءات النشر؛ عضوية جهة مهنية أو شعارها ليست ضماناً بحد ذاتها.</p></div>'+
  '<div class="box good"><b>مثال هندسي:</b> لبحث عن تشخيص أخطاء PMSM بالذكاء الاصطناعي، قارِن مجلات المكائن والسيطرة والذكاء الاصطناعي التطبيقي، تحقق من التغطية والربع في الفئة والسنة المطلوبتين، ثم اختر القالب ونمط التوثيق بحسب تعليمات المجلة. لا تختَر مجلة من اسم الناشر أو تصنيفها وحده.</div>'+
- source([["think","Think. Check. Submit."],["cope","COPE"],["scopus","Scopus Sources"],["wos","Master Journal List"]]));
+ source([["think","Think. Check. Submit."],["cope","COPE"],["diamond","Diamond OA — DOAJ"],["scopus","Scopus Sources"],["wos","Master Journal List"]]));
 const sections = [
  ["formats","القوالب البحثية العالمية",formatSection],
  ["references","كيفية كتابة المصادر",refsSection],
@@ -264,10 +286,11 @@ function bind(scope,go){
    const d=Object.fromEntries(fields.map(([k])=>[k,$("wa-r-"+k).value]));
    const result=cite($("wa-style").value,d);
    $("wa-intext").value=result.inline;$("wa-ref-text").value=result.ref;$("wa-ref-copy").disabled=false;
-   status.textContent="مسودة نصية؛ تحقّق من الاختصارات والخط المائل وتعليمات المجلة قبل التسليم.";
+   status.textContent="مسودة نصية؛ تحقّق من وجود المصدر وDOI، واختصارات المجلات والخط المائل وتعليمات الجهة قبل التسليم.";
   }catch(e){$("wa-intext").value="";$("wa-ref-text").value="";$("wa-ref-copy").disabled=true;status.textContent=e.message;}
  };
  if($("wa-make")){
+  for(const [k] of fields)$("wa-r-"+k).oninput=()=>{ $("wa-intext").value="";$("wa-ref-text").value="";$("wa-ref-copy").disabled=true;$("wa-ref-status").textContent="عدّلت البيانات؛ أعد تنسيق المرجع."; };
   $("wa-make").onclick=make;
   $("wa-demo").onclick=()=>{for(const [k] of fields)$("wa-r-"+k).value=demo[k];make();};
   $("wa-style").onchange=()=>{if($("wa-ref-text").value)make();};
