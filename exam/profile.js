@@ -52,6 +52,9 @@
 .ch-send{display:flex;gap:8px;padding:10px;border-top:1px solid rgba(127,127,127,.2)}.ch-send textarea{flex:1;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid rgba(127,127,127,.4);resize:none;background:transparent;color:inherit}
 .pf-dlg textarea,.pf-dlg input[type=text]{font:inherit;font-size:16px;padding:9px 11px;border-radius:10px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;width:100%;box-sizing:border-box}`;
   style.textContent += `.pf-tch .me-tch{display:none}.pf-g{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid rgba(127,127,127,.22)}.pf-g>div{flex:1 1 200px;overflow-wrap:anywhere}.lg-btn{font:inherit;font-size:.9em;font-weight:700;cursor:pointer;background:transparent;margin-inline-start:4px}
+.lg-new{padding:0 16px 12px}.lg-new[hidden]{display:none}.lg-new label{display:block;font-size:.9em;margin:6px 0 4px}.lg-new input,.lg-new textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid rgba(127,127,127,.45);background:transparent;color:inherit}
+.lg-sug{display:flex;flex-direction:column;border:1px solid rgba(127,127,127,.3);border-radius:10px;margin-top:4px;max-height:220px;overflow:auto}.lg-sug:empty{display:none}.lg-sug button{display:flex;gap:8px;align-items:center;text-align:start;font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px solid rgba(127,127,127,.2);padding:6px 10px;cursor:pointer}.lg-sug button:hover{background:rgba(127,127,127,.12)}
+.lg-to{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.lg-to span{display:inline-flex;gap:6px;align-items:center;background:#0b4f6c;color:#fff;border-radius:999px;padding:3px 6px 3px 12px;font-size:.9em}.lg-to button{font:inherit;background:transparent;border:0;color:#fff;cursor:pointer;padding:0 4px}
 .lg-dlg{width:min(640px,94vw);max-height:86vh;padding:0;border:1px solid rgba(127,127,127,.35);border-radius:16px;background:var(--card,var(--bg,#fff));color:inherit}.lg-dlg::backdrop{background:rgba(0,0,0,.55)}
 .lg-in{display:flex;flex-direction:column;max-height:86vh}.lg-top{display:flex;gap:10px;align-items:center;padding:14px 16px 8px}.lg-top h2{margin:0;flex:1;border:0;padding:0;font-size:1.15em}
 .lg-x{font:inherit;font-size:20px;line-height:1;background:transparent;border:0;color:inherit;cursor:pointer;padding:8px}.lg-tabs{display:flex;gap:8px;padding:0 16px 10px;flex-wrap:wrap}
@@ -589,14 +592,71 @@
     if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "lg-btn"; b.className = "chip lg-btn"; b.onclick = openLog; v.style.display = "inline"; v.after(" ", b); }
     b.innerHTML = `✉️ ${bi("سجل الرسائل", "Message log")}${n ? ` <span class="ch-n">${n}</span>` : ""}`;
   }
+  // ---------- a new message from the log: pick one or more people (name, @username or email), write, send ----------
+  async function findPeople(q) {
+    q = String(q || "").trim(); const out = new Map(), add = (uid, p) => { if (uid && uid !== ME.uid && !out.has(uid)) out.set(uid, Object.assign({uid}, p)); };
+    if (q.length < 2) return [];
+    const lq = low(q).replace(/^@/, "");
+    // people I already talk to come first
+    for (const c of CHATS) { const o = c.members.find(x => x !== ME.uid), p = PCACHE[o] && await PCACHE[o];
+      if (p && (low(p.name).includes(lq) || low(p.handle).startsWith(lq) || low(p.email) === lq)) add(o, p); }
+    try {
+      if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(lq)) (await db.collection("profiles").where("email", "==", lq).limit(5).get()).forEach(x => add(x.id, x.data()));
+      else {
+        if (HANDLE.test(lq)) { const h = await db.collection("handles").doc(lq).get().catch(() => null); if (h && h.exists) add(h.data().uid, await profOf(h.data().uid)); }
+        const n = q.replace(/^@/, "");
+        (await db.collection("profiles").orderBy("name").startAt(n).endAt(n + "\uf8ff").limit(8).get()).forEach(x => add(x.id, x.data()));
+      }
+    } catch (e) {}
+    return [...out.values()].slice(0, 10);
+  }
+  async function sendTo(other, t) {
+    const id = chatId(ME.uid, other), ref = db.collection("chats").doc(id);
+    let exists = CHATS.some(c => c.id === id);
+    if (!exists) { try { exists = (await ref.get()).exists; } catch (e) { if (e.code !== "permission-denied") throw e; } }   // a chat that does not exist yet cannot be read
+    if (!exists) { const m = [ME.uid, other].sort(); await ref.set({members: m, last: "", at: FV.serverTimestamp(), by: ME.uid, unread: {[m[0]]: 0, [m[1]]: 0}}); }
+    await ref.collection("m").add({from: ME.uid, text: t, at: FV.serverTimestamp()});
+    await ref.update({last: t.slice(0, 120), at: FV.serverTimestamp(), by: ME.uid, ["unread." + other]: FV.increment(1)});
+  }
+  function compose(d) {
+    const box = d.querySelector("#lg-new"), q = d.querySelector("#lg-q"), sug = d.querySelector("#lg-sug"), to = d.querySelector("#lg-to"), st = d.querySelector("#lg-st"), PICK = new Map();
+    const drawTo = () => { to.innerHTML = [...PICK.values()].map(p => `<span>${esc(p.name || p.handle || p.email || "?")}<button type="button" data-x="${esc(p.uid)}" aria-label="remove">✕</button></span>`).join("");
+      to.querySelectorAll("[data-x]").forEach(b => b.onclick = () => { PICK.delete(b.dataset.x); drawTo(); }); };
+    d.querySelector("#lg-newb").onclick = () => { box.hidden = !box.hidden; if (!box.hidden) q.focus(); };
+    d.querySelector("#lg-cancel").onclick = () => { box.hidden = true; };
+    let tmr = 0, seq = 0;
+    q.oninput = () => { clearTimeout(tmr); const v = q.value, my = ++seq; if (v.trim().length < 2) { sug.innerHTML = ""; return; }
+      tmr = setTimeout(async () => { const ps = await findPeople(v); if (my !== seq) return;
+        sug.innerHTML = ps.map(p => `<button type="button" data-u="${esc(p.uid)}">${avatar(p, 30)}<span><b>${esc(p.name || "?")}</b> ${badge(p.role)}<br><small style="opacity:.75" dir="ltr">@${esc(p.handle || "")}</small></span></button>`).join("")
+          || `<p style="margin:0;padding:8px 10px;opacity:.7">${bi("لا توجد نتائج. جرّب الاسم كما هو مسجّل، أو اسم المستخدم كاملاً، أو البريد كاملاً.", "No results. Try the name as registered, the full username or the full email.")}</p>`;
+        sug.querySelectorAll("[data-u]").forEach(b => b.onclick = () => { const p = ps.find(x => x.uid === b.dataset.u); if (p && PICK.size < 30) PICK.set(p.uid, p); drawTo(); q.value = ""; sug.innerHTML = ""; q.focus(); }); }, 300); };
+    d.querySelector("#lg-send").onclick = async () => {
+      const t = d.querySelector("#lg-txt").value.trim().slice(0, 2000), b = d.querySelector("#lg-send");
+      if (!PICK.size) { st.innerHTML = `<span class="msg err">${bi("اختر شخصاً واحداً على الأقل من نتائج البحث.", "Pick at least one person from the results.")}</span>`; return; }
+      if (!t) { st.innerHTML = `<span class="msg err">${bi("اكتب نص الرسالة.", "Write the message.")}</span>`; return; }
+      b.disabled = true; let ok = 0; const bad = [], list = [...PICK.values()];
+      for (const p of list) { st.textContent = `⏳ ${ok + bad.length + 1}/${list.length}`;
+        try { await sendTo(p.uid, t); ok++; PICK.delete(p.uid); } catch (e) { bad.push(p.name || p.handle || "?"); } }
+      drawTo(); b.disabled = false;
+      st.innerHTML = (ok ? `✅ ${bi(`أُرسلت إلى ${ok}`, `Sent to ${ok}`)}` : "") + (bad.length ? ` <span class="msg err">${bi("لم تُرسل إلى: ", "Not sent to: ")}${bad.map(esc).join("، ")}</span>` : "");
+      if (ok && !bad.length) { d.querySelector("#lg-txt").value = "";
+        if (ok === 1 && list.length === 1) setTimeout(() => { d.close(); openChatWith(list[0].uid, list[0]); chat.scrollIntoView({behavior: "smooth"}); }, 900); }
+    };
+  }
   async function openLog() {
     let d = $("lg-dlg"); if (d) d.remove();
     d = document.createElement("dialog"); d.id = "lg-dlg"; d.className = "lg-dlg";
-    d.innerHTML = `<div class="lg-in"><div class="lg-top"><h2>✉️ ${bi("سجل الرسائل", "Message log")}</h2><button class="lg-x" type="button" aria-label="Close">✕</button></div>
+    d.innerHTML = `<div class="lg-in"><div class="lg-top"><h2>✉️ ${bi("سجل الرسائل", "Message log")}</h2>${canStart() ? `<button class="btn" type="button" id="lg-newb" style="margin-inline-start:auto;min-height:36px">✏️ ${bi("رسالة جديدة", "New message")}</button>` : ""}<button class="lg-x" type="button" aria-label="Close">✕</button></div>
+      ${canStart() ? `<div class="lg-new" id="lg-new" hidden>
+        <label for="lg-q">${bi("إلى: اكتب الاسم أو اسم المستخدم (@يوزر) أو البريد الإلكتروني، ويمكن اختيار أكثر من شخص", "To: type a name, @username or email; you can pick more than one person")}</label>
+        <input type="text" id="lg-q" autocomplete="off" maxlength="80"><div class="lg-sug" id="lg-sug"></div><div class="lg-to" id="lg-to"></div>
+        <label for="lg-txt">${bi("نص الرسالة", "Message")}</label><textarea id="lg-txt" rows="4" maxlength="2000"></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn" type="button" id="lg-send">📤 ${bi("إرسال", "Send")}</button><button class="btn ghost" type="button" id="lg-cancel">${bi("إلغاء", "Cancel")}</button><span id="lg-st" style="font-size:.9em"></span></div></div>` : ""}
       <div class="lg-tabs"><button type="button" data-k="all" class="on">${bi("الكل", "All")}</button><button type="button" data-k="in">${bi("الواردة", "Received")}</button><button type="button" data-k="out">${bi("الصادرة", "Sent")}</button></div>
       <div class="lg-list" id="lg-list"><p style="padding:16px;margin:0;opacity:.7">…</p></div></div>`;
     document.body.appendChild(d); d.showModal();
     d.querySelector(".lg-x").onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); }; d.onclose = () => d.remove();
+    if (canStart()) compose(d);
     const me = ME.uid; let failed = 0;
     const rows = (await Promise.all(CHATS.slice(0, LOG_CHATS).map(async c => { const other = c.members.find(x => x !== me), p = await profOf(other);
       try { const q = await db.collection("chats").doc(c.id).collection("m").orderBy("at", "desc").limit(LOG_EACH).get();
