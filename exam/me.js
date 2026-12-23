@@ -340,14 +340,14 @@
     };
     btn.onclick = go;
     const box = document.createElement("div"); box.style.marginTop = "10px";
-    box.innerHTML = `<button class="btn blue" type="button">📷 ${bi("مسح باركود الشعبة", "Scan the section's QR")}</button> <video muted playsinline hidden style="display:block;width:100%;max-width:420px;border-radius:12px;background:#000;margin-top:8px"></video>`;
+    box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="btn blue" type="button">📷 ${bi("مسح باركود الشعبة", "Scan the section's QR")}</button></div><video muted playsinline hidden style="display:block;width:100%;max-width:420px;border-radius:12px;background:#000;margin-top:8px"></video>`;
     btn.closest(".row").after(box);
     const b = box.querySelector("button"), v = box.querySelector("video"), lbl = b.innerHTML; let stop = null; v.style.display = "none";
     const end = () => { if (stop) stop(); stop = null; v.style.display = "none"; b.innerHTML = lbl; };
     const got = t => { const c = clsOf(t); if (!c) return say(bi("هذا ليس باركود شعبة دراسية.", "This is not a class section QR.")); end(); inp.value = c; go(); };
     b.onclick = async () => { if (stop) return end(); m.hidden = true; v.hidden = false; v.style.display = "block"; b.innerHTML = `⏹ ${bi("إيقاف الكاميرا", "Stop camera")}`;
       try { stop = await X.scanner(v, got); } catch (e) { end(); say(bi("تعذّر فتح الكاميرا. اسمح للموقع باستخدامها، أو اكتب رمز الانضمام.", "Could not open the camera. Allow it, or type the join code.")); } };
-    b.after(" ", X.picBtn(got, () => say(bi("لم أجد باركوداً في الصورة. جرّب صورة أوضح.", "No QR found in the picture."))));
+    const pb = X.picBtn(got, () => say(bi("لم أجد باركوداً في الصورة. جرّب صورة أوضح.", "No QR found in the picture."))); pb.style.cssText += ";display:inline-flex;flex-direction:row;width:auto;margin:0"; b.after(pb);
     const w = clsPend.get(); if (w) { clsPend.set(""); inp.value = w; say(bi("قرأنا باركود الشعبة. اضغط «طلب الانضمام» للتأكيد.", "Section QR read. Press “Ask to join” to confirm."), true); setTimeout(() => btn.scrollIntoView({block: "center"}), 600); }
   }
 

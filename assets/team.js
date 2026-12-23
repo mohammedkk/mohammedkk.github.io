@@ -2,6 +2,7 @@
    invite classmates with a link or QR, chat, and see who is online now or when each member was last seen.
    Firestore (site project ee-hub-59690): groups/{gid} {name, by, byName, code, at}
      groups/{gid}/members/{uid} {name, email, code, lastSeen, at}   groups/{gid}/msgs/{id} {uid, name, text, at}
+     groups/{gid}/sched/{c1|c2} the lecture timetable, and halls/{id} (assets/schedule.js)
    Each member's users/{uid} keeps "groups" (ids) so the app updates the online dot in every group they are in. */
 (() => {
   const $ = id => document.getElementById(id), root = $("team-root"); if (!root || !window.firebase) return;
@@ -119,7 +120,7 @@
       ${ROLE === "own" ? `<div class="card" style="margin-top:14px" id="all"><h2 style="margin-top:0">🗂️ ${bi("كل المجاميع", "All groups")} <small id="ag-n"></small></h2><div id="t-all">⏳</div></div>` : ""}
       ${groups.length ? `<div class="card" style="margin-top:14px"><h2 style="margin-top:0">${bi("مجموعاتي", "My groups")} (${groups.length})</h2>
       ${groups.map(g => `<div class="tg-p"><div><b>👥 ${esc(g.name)}</b><br><small>${g.by === U.uid ? bi("أنت منشئها", "You made it") : bi("أنشأها", "by") + " " + esc(g.byName || "")} · 🧪 ${(g.sims || []).length}</small></div>
-        <button class="tbtn" type="button" data-open="${esc(g.id)}">${bi("دخول", "Open")}</button>${g.by === U.uid ? `<button class="tbtn ghost" type="button" data-open="${esc(g.id)}" data-tab="stu">🎓 ${bi("إضافة طلاب", "Add students")}</button><button class="tbtn ghost" type="button" data-open="${esc(g.id)}" data-tab="sim">🧪 ${bi("إضافة محاكيات", "Add simulators")}</button>` : ""}</div>`).join("")}</div>` : ""}
+        <button class="tbtn" type="button" data-open="${esc(g.id)}">${bi("دخول", "Open")}</button><button class="tbtn ghost" type="button" data-open="${esc(g.id)}" data-tab="sched">🗓️ ${bi("جدول المحاضرات", "Timetable")}</button>${g.by === U.uid ? `<button class="tbtn ghost" type="button" data-open="${esc(g.id)}" data-tab="stu">🎓 ${bi("إضافة طلاب", "Add students")}</button><button class="tbtn ghost" type="button" data-open="${esc(g.id)}" data-tab="sim">🧪 ${bi("إضافة محاكيات", "Add simulators")}</button>` : ""}</div>`).join("")}</div>` : ""}
       <div class="card" style="margin-top:14px"><h2 id="new" style="margin-top:0">➕ ${bi("إنشاء مجموعة جديدة", "Create a new group")}</h2>
       ${canCreate() ? `<form id="t-new">
         <div class="tg-step"><h3><span class="tg-n">1</span>${bi("اسم المجموعة", "Group name")}</h3><input class="tg-in" id="t-name" required maxlength="60" aria-label="${ar() ? "اسم المجموعة" : "Group name"}" placeholder="${ar() ? "مثال: مشروع منظومة الإنارة الذكية" : "e.g. Smart lighting project"}"></div>
@@ -335,7 +336,7 @@
     root.innerHTML = `<div class="card tg"><div class="row" style="align-items:center;justify-content:space-between;flex-wrap:wrap">
         <h1 style="margin:0">👥 ${esc(g.name)}</h1><a href="#" id="t-back" class="tbtn ghost">→ ${bi("مجموعاتي", "My groups")}</a></div>
       <div role="status">${note || ""}</div>${mine ? `<div id="t-reqs"></div>` : ""}
-      <div class="tg-tabs" role="tablist"><button type="button" role="tab" data-t="chat">💬 ${bi("المحادثة", "Chat")}</button><button type="button" role="tab" data-t="stu">🎓 ${bi("الطلاب", "Students")} <small id="t-on"></small></button><button type="button" role="tab" data-t="sim">🧪 ${bi("المحاكيات", "Simulators")} <small id="t-sc"></small></button>${exams ? `<button type="button" role="tab" data-t="exam">📝 ${bi("الامتحانات", "Exams")}</button>` : ""}</div>
+      <div class="tg-tabs" role="tablist"><button type="button" role="tab" data-t="chat">💬 ${bi("المحادثة", "Chat")}</button><button type="button" role="tab" data-t="stu">🎓 ${bi("الطلاب", "Students")} <small id="t-on"></small></button><button type="button" role="tab" data-t="sim">🧪 ${bi("المحاكيات", "Simulators")} <small id="t-sc"></small></button><button type="button" role="tab" data-t="sched">🗓️ ${bi("جدول المحاضرات", "Lecture timetable")}</button>${exams ? `<button type="button" role="tab" data-t="exam">📝 ${bi("الامتحانات", "Exams")}</button>` : ""}</div>
       <section data-p="chat"><div id="t-msgs" style="height:min(60vh,520px);overflow:auto;border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px">…</div>
         <form id="t-send" class="tg-row" style="margin-top:8px"><input class="tg-in" id="t-text" maxlength="1000" autocomplete="off" placeholder="${ar() ? "اكتب رسالة…" : "Write a message…"}"><button class="tbtn" type="submit">${bi("إرسال", "Send")}</button></form><p class="note" style="margin:8px 0 0;font-size:.85em">🛡️ ${bi("للعلم: يستطيع أعضاء المجموعة ومطور التطبيق قراءة هذه المحادثة.", "Please note: the group's members and the app's developer can read this chat.")}</p></section>
       <section data-p="stu"><div class="tg-step"${looking ? " hidden" : ""}><h3>➕ ${maker ? bi("إضافة طلاب جدد", "Add new students") : bi("دعوة زميل", "Invite a classmate")}</h3>
@@ -346,9 +347,12 @@
         <h3 style="margin:14px 0 6px">${bi("الأعضاء", "Members")}</h3><div id="t-mem">…</div><div id="t-wait"></div>
         <div style="margin-top:18px">${mine ? `<button class="tbtn ghost" type="button" id="t-del">🗑️ ${bi("حذف المجموعة", "Delete group")}</button>` : `<button class="tbtn ghost" type="button" id="t-leave">${bi("مغادرة المجموعة", "Leave group")}</button>`}</div></section>
       <section data-p="sim"><div id="t-sims">…</div></section>
+      <section data-p="sched"><div id="t-sched"></div></section>
       ${exams ? `<section data-p="exam"><div class="tg-row" style="margin-bottom:8px"><span style="flex:1 1 240px">${bi("أنشئ امتحاناً للمجموعة، وأرسل باركوده إلى المحادثة، ثم دقّق الأجوبة واعتمد الدرجات.", "Make an exam for the group, send its code to the chat, then check the answers and approve the marks.")}</span><button class="tbtn ghost" type="button" id="t-exfs">⛶ ${bi("ملء الشاشة", "Full screen")}</button></div><div id="t-exam"></div></section>` : ""}</div>`;
+    let sched = null;   // the lecture timetable (assets/schedule.js), read when its tab is first opened
     const show = t => { root.querySelectorAll("[data-t]").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t)); root.querySelectorAll("[data-p]").forEach(x => x.hidden = x.dataset.p !== t);
       if (t === "exam") examFrame();
+      if (t === "sched" && !sched && window.MHKSched) { sched = MHKSched.mount($("t-sched"), {db, FV, gid: g.id, uid: U.uid, name: myName(), dev: isDev(), edit: isDev() || (maker && STAFF)}); unsub.push(sched.off); }
       window.MHKChatOpen = t === "chat" ? g.id : ""; if (t === "chat") { const b = $("t-msgs"); b.scrollTop = b.scrollHeight; } };
     // the exam dashboard (/exam/teacher.html) inside the group; it reads window.MHKGroup for the students and the chat
     const examFrame = (sid, uid) => { const el = $("t-exam"); if (!el) return; let fr = el.querySelector("iframe");
@@ -362,7 +366,7 @@
     root.querySelectorAll("[data-t]").forEach(b => b.onclick = () => show(b.dataset.t)); show(tab || "chat");
     if (looking) { $("t-send").hidden = true; $("t-send").insertAdjacentHTML("afterend", `<p class="note">🛡️ ${bi("تتصفح هذه المجموعة بصفتك المطور ولست عضواً فيها، لذلك لا تستطيع الكتابة أو الدعوة. للانضمام امسح باركود المجموعة أو افتح رابطها.", "You are viewing this group as the developer, not as a member, so you cannot write or invite. To join, open the group's link.")}</p>`); }
     if (mine) drawReqs(g);
-    $("t-back").onclick = e => { e.preventDefault(); home(); };
+    $("t-back").onclick = e => { e.preventDefault(); if (sched && sched.dirty() && !confirm(ar() ? "في جدول المحاضرات تعديلات غير محفوظة. هل تريد تركها؟" : "The timetable has unsaved changes. Leave them?")) return; home(); };
     // people on their way in: added or invited, not a member yet
     const drawWait = () => { const el = $("t-wait"); if (!el) return; const inn = new Set(members.map(m => low(m.email))), w = S.waiting(g.id, l => members.length ? l.filter(x => !inn.has(x.email)) : l);
       el.innerHTML = w.length ? `<h3 style="margin:14px 0 6px">⏳ ${bi("بانتظار الدخول", "On their way")} (${w.length})</h3>${w.map(x => `<div class="tg-p"><div>${esc(x.name)}<br><small>${x.add ? bi("أُضيف، ويظهر عضواً أول ما يفتح التطبيق", "Added; becomes a member when they next open the app") : bi("أُرسلت له دعوة", "Invited")}</small></div></div>`).join("")}` : ""; };
@@ -417,7 +421,7 @@
     const leaveIds = async () => { await db.collection("users").doc(U.uid).set({groups: FV.arrayRemove(g.id)}, {merge: true}).catch(() => {}); me.groups = (me.groups || []).filter(x => x !== g.id); await loadGroups(); home(); };
     if ($("t-leave")) $("t-leave").onclick = async () => { if (!confirm(ar() ? "مغادرة المجموعة؟" : "Leave the group?")) return; await G.collection("members").doc(U.uid).delete().catch(() => {}); leaveIds(); };
     if ($("t-del")) $("t-del").onclick = async () => { if (!confirm(ar() ? "حذف المجموعة ومحادثتها نهائياً؟" : "Delete the group and its chat for good?")) return;
-      try { const ms = await G.collection("msgs").get(); for (const d of ms.docs) await d.ref.delete(); const fs = await G.collection("files").get().catch(() => ({docs: []})); for (const d of fs.docs) await d.ref.delete().catch(() => {}); const mm = await G.collection("members").get(); for (const d of mm.docs) if (d.id !== U.uid) await d.ref.delete();
+      try { const ms = await G.collection("msgs").get(); for (const d of ms.docs) await d.ref.delete(); const fs = await G.collection("files").get().catch(() => ({docs: []})); for (const d of fs.docs) await d.ref.delete().catch(() => {}); for (const k of ["c1", "c2"]) await G.collection("sched").doc(k).delete().catch(() => {}); const mm = await G.collection("members").get(); for (const d of mm.docs) if (d.id !== U.uid) await d.ref.delete();
         await G.collection("members").doc(U.uid).delete(); await G.delete(); } catch (e) {} leaveIds(); };
   }
   // the group's simulators: open for every member; the maker asks the developer for more, or takes one off
