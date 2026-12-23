@@ -576,6 +576,7 @@ def team_page():
 <script defer src="/exam/lib/qrcode.min.js"></script>
 <script defer src="/assets/scan.js?v={ver('assets/scan.js')}"></script>
 <script defer src="/assets/chatmedia.js?v={ver('assets/chatmedia.js')}"></script>
+<script defer src="/assets/schedule.js?v={ver('assets/schedule.js')}"></script>
 <script defer src="/assets/team.js?v={ver('assets/team.js')}"></script>"""
     return page("team/", "مجاميع العمل المشتركة | Work groups – بوابة الهندسة الكهربائية", "Work groups for students: chat and see who is online.", body, None,
                 [("الرئيسية", "Home", "/"), ("مجاميع العمل المشتركة", "Work groups", None)], '<meta name="robots" content="noindex">\n')

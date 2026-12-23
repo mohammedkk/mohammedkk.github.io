@@ -122,11 +122,40 @@ service cloud.firestore {
           && request.resource.data.at == request.time;
         allow delete: if active() && (resource.data.uid == request.auth.uid || groupOf(g).by == request.auth.uid) || admin();
       }
+      // The lecture timetable, one document per semester: members read it; the group's verified teacher or the developer writes it.
+      match /sched/{k} {
+        function boss() { return admin() || (verified() && groupOf(g).by == request.auth.uid && staffMe()); }
+        allow read: if member(g) || admin();
+        allow create, update: if boss() && k in ['c1', 'c2']
+          && request.resource.data.keys().hasOnly(['rows', 'by', 'at'])
+          && request.resource.data.rows is list && request.resource.data.rows.size() == 15
+          && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time;
+        allow delete: if boss();
+      }
       match /files/{f} {
         allow read: if member(g) || admin();
         allow create: if notBlocked() && member(g) && partOk(request.resource.data);
         allow delete: if active() && (resource.data.u == request.auth.uid || groupOf(g).by == request.auth.uid) || admin();
       }
+    }
+
+    // Lecture halls, shared by all teachers: number or name, position, and the range in metres that counts as "in the hall".
+    // Added by a verified teacher; changed or removed by that teacher or the developer.
+    function staffMe() { return exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())); }
+    function hallOk(d) {
+      return d.keys().hasOnly(['name', 'place', 'lat', 'lng', 'acc', 'r', 'by', 'byName', 'at'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 60 && d.place is string && d.place.size() <= 80
+        && d.byName is string && d.byName.size() <= 60 && d.r in [5, 10, 15, 20, 30, 50] && d.at == request.time
+        && (!d.keys().hasAny(['lat', 'lng', 'acc']) || (d.keys().hasAll(['lat', 'lng', 'acc'])
+          && d.lat is number && d.lat >= -90 && d.lat <= 90 && d.lng is number && d.lng >= -180 && d.lng <= 180
+          && d.acc is number && d.acc >= 0 && d.acc <= 100));
+    }
+    match /halls/{h} {
+      allow read: if verified();
+      allow create: if verified() && (admin() || staffMe()) && request.resource.data.by == request.auth.uid && hallOk(request.resource.data);
+      allow update: if verified() && (admin() || (staffMe() && resource.data.by == request.auth.uid))
+        && request.resource.data.by == resource.data.by && hallOk(request.resource.data);
+      allow delete: if verified() && (admin() || (staffMe() && resource.data.by == request.auth.uid));
     }
 
     // A student asks to join a teacher's group (after the teacher's announcement); the group's maker accepts or refuses.
