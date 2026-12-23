@@ -52,18 +52,23 @@
 .ch-send{display:flex;gap:8px;padding:10px;border-top:1px solid rgba(127,127,127,.2)}.ch-send textarea{flex:1;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid rgba(127,127,127,.4);resize:none;background:transparent;color:inherit}
 .pf-dlg textarea,.pf-dlg input[type=text]{font:inherit;font-size:16px;padding:9px 11px;border-radius:10px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;width:100%;box-sizing:border-box}`;
   style.textContent += `.pf-tch .me-tch{display:none}.pf-g{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid rgba(127,127,127,.22)}.pf-g>div{flex:1 1 200px;overflow-wrap:anywhere}.lg-btn{font:inherit;font-size:.9em;font-weight:700;cursor:pointer;background:transparent;margin-inline-start:4px}
+#me-chat{display:none}.lg-conv{padding:0 16px 16px;overflow:auto}.lg-conv[hidden],.lg-list[hidden]{display:none}.lg-conv .ch-wrap{min-height:min(520px,70vh)}
+.ch-back{display:none;font:inherit;font-size:20px;background:transparent;border:0;color:inherit;cursor:pointer;padding:4px 8px}
+@media(max-width:700px){.lg-conv .ch-wrap.conv .ch-list{display:none}.lg-conv .ch-wrap:not(.conv) .ch-pane{display:none}.lg-conv .ch-back{display:inline-block}}
+.lg-all{border:1px solid rgba(127,127,127,.3);border-radius:10px;margin-top:8px}.lg-all[hidden]{display:none}.lg-rows{max-height:260px;overflow:auto;border-top:1px solid rgba(127,127,127,.25)}
+.lg-row{display:flex!important;gap:8px;align-items:center;padding:6px 10px;margin:0!important;border-bottom:1px solid rgba(127,127,127,.15);cursor:pointer}.lg-row input{width:auto!important}.lg-chk{display:inline-flex!important;gap:6px;align-items:center;margin:0!important}.lg-chk input{width:auto!important}
 .lg-new{padding:0 16px 12px}.lg-new[hidden]{display:none}.lg-new label{display:block;font-size:.9em;margin:6px 0 4px}.lg-new input,.lg-new textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid rgba(127,127,127,.45);background:transparent;color:inherit}
 .lg-sug{display:flex;flex-direction:column;border:1px solid rgba(127,127,127,.3);border-radius:10px;margin-top:4px;max-height:220px;overflow:auto}.lg-sug:empty{display:none}.lg-sug button{display:flex;gap:8px;align-items:center;text-align:start;font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px solid rgba(127,127,127,.2);padding:6px 10px;cursor:pointer}.lg-sug button:hover{background:rgba(127,127,127,.12)}
 .lg-to{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.lg-to span{display:inline-flex;gap:6px;align-items:center;background:#0b4f6c;color:#fff;border-radius:999px;padding:3px 6px 3px 12px;font-size:.9em}.lg-to button{font:inherit;background:transparent;border:0;color:#fff;cursor:pointer;padding:0 4px}
-.lg-dlg{width:min(640px,94vw);max-height:86vh;padding:0;border:1px solid rgba(127,127,127,.35);border-radius:16px;background:var(--card,var(--bg,#fff));color:inherit}.lg-dlg::backdrop{background:rgba(0,0,0,.55)}
-.lg-in{display:flex;flex-direction:column;max-height:86vh}.lg-top{display:flex;gap:10px;align-items:center;padding:14px 16px 8px}.lg-top h2{margin:0;flex:1;border:0;padding:0;font-size:1.15em}
+.lg-dlg{width:min(1000px,96vw);max-height:92vh;padding:0;border:1px solid rgba(127,127,127,.35);border-radius:16px;background:var(--card,var(--bg,#fff));color:inherit}.lg-dlg::backdrop{background:rgba(0,0,0,.55)}
+.lg-in{display:flex;flex-direction:column;max-height:92vh}.lg-top{display:flex;gap:10px;align-items:center;padding:14px 16px 8px}.lg-top h2{margin:0;flex:1;border:0;padding:0;font-size:1.15em}
 .lg-x{font:inherit;font-size:20px;line-height:1;background:transparent;border:0;color:inherit;cursor:pointer;padding:8px}.lg-tabs{display:flex;gap:8px;padding:0 16px 10px;flex-wrap:wrap}
 .lg-tabs button{font:inherit;font-size:.92em;padding:6px 14px;border-radius:999px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;cursor:pointer}.lg-tabs button.on{background:#0b4f6c;border-color:#0b4f6c;color:#fff}
 .lg-list{overflow:auto;border-top:1px solid rgba(127,127,127,.25);min-height:120px}.lg-it{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:start;font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px solid rgba(127,127,127,.18);padding:11px 16px;cursor:pointer}
 .lg-it:hover{background:rgba(127,127,127,.12)}.lg-it .t{flex:1;min-width:0}.lg-it .x{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:3px}.lg-d{font-size:.8em;font-weight:700;border-radius:999px;padding:1px 8px;color:#fff;white-space:nowrap}.lg-d.in{background:#1f7a5a}.lg-d.out{background:#1f57c8}`;
   document.head.appendChild(style);
 
-  let CHATS = [], ME = null, MYP = null, unsubChats = null, unsubMsgs = null, seenT = null, openId = "";
+  let TOT = 0, CHATS = [], ME = null, MYP = null, unsubChats = null, unsubMsgs = null, seenT = null, openId = "";
 
   // ---------- my role, worked out from the lists the rules check ----------
   async function myRole(u) {
@@ -286,7 +291,7 @@
   }
   // ---------- scanning someone's QR ----------
   const mayChat = async uid => canStart() || await db.collection("chats").doc(chatId(ME.uid, uid)).get().then(d => d.exists).catch(() => false);
-  const toChat = p => { openChatWith(p.uid, p); chat.scrollIntoView({behavior: "smooth"}); };
+  const toChat = p => showChat(p.uid, p);
   const gone = ui => ui.say(bi("لا يوجد حساب بهذا الباركود.", "No account for this QR."));
   // any code of the hub: a person → message, add to a group or open the page; a group → join; a sign-up code → sign up
   function scanAny() {
@@ -468,7 +473,7 @@
       const list = $("ch-list"); if (!list) return;
       if (items.length) list.innerHTML = items.join("");
       list.querySelectorAll(".ch-it").forEach(it => it.onclick = () => openChatWith(it.dataset.u));
-      logBtn(tot);
+      TOT = tot; logBtn(tot);
       $("ch-tot").innerHTML = tot ? `<span class="ch-n">${tot}</span>` : "";
       try { document.title = (tot ? `(${tot}) ` : "") + document.title.replace(/^\(\d+\) /, ""); } catch (e) {}
     }, e => console.warn("chats", e.code || e));
@@ -497,6 +502,8 @@
       <div class="ch-msgs" id="ch-msgs">${exists ? "" : `<p style="opacity:.6;text-align:center;margin:auto">${canStart() ? bi("اكتب أول رسالة.", "Write the first message.") : bi("لا تستطيع بدء محادثة قبل توثيق حسابك.", "You can't start a chat before your account is approved.")}</p>`}</div>
       <div class="ch-send"><textarea id="ch-txt" rows="2" maxlength="2000" placeholder="${document.documentElement.dataset.lang === "en" ? "Message…" : "اكتب رسالتك…"}"${!exists && !canStart() ? " disabled" : ""}></textarea>
         <button class="btn" type="button" id="ch-snd"${!exists && !canStart() ? " disabled" : ""}>${bi("إرسال", "Send")}</button></div>`;
+    const wrap = pane.closest(".ch-wrap"); if (wrap) wrap.classList.add("conv");
+    const top = pane.querySelector(".ch-top"); if (top) { top.insertAdjacentHTML("afterbegin", `<button type="button" class="ch-back" aria-label="back">→</button>`); top.querySelector(".ch-back").onclick = () => wrap && wrap.classList.remove("conv"); }
     if (unsubMsgs) unsubMsgs(); if (unsubChat) { unsubChat(); unsubChat = null; }
     if (exists) { listenMsgs(ref); ref.update({["unread." + ME.uid]: 0}).catch(() => {}); }
     const send = async () => {
@@ -590,15 +597,16 @@
     const v = $("a-ver"); if (!v) return;
     let b = $("lg-btn");
     if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "lg-btn"; b.className = "chip lg-btn"; b.onclick = openLog; v.style.display = "inline"; v.after(" ", b); }
-    b.innerHTML = `✉️ ${bi("سجل الرسائل", "Message log")}${n ? ` <span class="ch-n">${n}</span>` : ""}`;
+    b.innerHTML = `✉️ ${bi("الرسائل", "Messages")}${n ? ` <span class="ch-n">${n}</span>` : ""}`;
+    const t = $("lg-tot"); if (t) t.innerHTML = n ? `<span class="ch-n">${n}</span>` : "";
   }
-  // ---------- a new message from the log: pick one or more people (name, @username or email), write, send ----------
+  // ---------- «الرسائل»: one window for conversations, the received / sent log and a new message ----------
+  // The conversation box of the page (#me-chat) is kept hidden; its list and pane are moved into this window while it is open.
   async function findPeople(q) {
-    q = String(q || "").trim(); const out = new Map(), add = (uid, p) => { if (uid && uid !== ME.uid && !out.has(uid)) out.set(uid, Object.assign({uid}, p)); };
+    q = String(q || "").trim(); const out = new Map(), add = (uid, p) => { if (uid && uid !== ME.uid && !out.has(uid)) out.set(uid, Object.assign({}, p, {uid})); };
     if (q.length < 2) return [];
     const lq = low(q).replace(/^@/, "");
-    // people I already talk to come first
-    for (const c of CHATS) { const o = c.members.find(x => x !== ME.uid), p = PCACHE[o] && await PCACHE[o];
+    for (const c of CHATS) { const o = c.members.find(x => x !== ME.uid), p = PCACHE[o] && await PCACHE[o];   // people I already talk to come first
       if (p && (low(p.name).includes(lq) || low(p.handle).startsWith(lq) || low(p.email) === lq)) add(o, p); }
     try {
       if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(lq)) (await db.collection("profiles").where("email", "==", lq).limit(5).get()).forEach(x => add(x.id, x.data()));
@@ -610,6 +618,17 @@
     } catch (e) {}
     return [...out.values()].slice(0, 10);
   }
+  // everyone, for the developer and teachers (the rules let staff list profiles); others get the people they already talk to
+  let ALLP = null;
+  async function allPeople() {
+    if (ALLP) return ALLP;
+    if (MYP && (MYP.role === "own" || MYP.role === "tch")) {
+      try { const q = await db.collection("profiles").limit(2000).get(); return ALLP = {all: true, list: q.docs.filter(d => d.id !== ME.uid).map(d => Object.assign({}, d.data(), {uid: d.id}))}; } catch (e) {}
+    }
+    const list = await Promise.all(CHATS.map(c => c.members.find(x => x !== ME.uid)).map(async o => Object.assign({}, await profOf(o), {uid: o})));
+    return ALLP = {all: false, list};
+  }
+  const ONLINE_MS = 5 * 60e3, isOn = p => Date.now() - ((toD(p.lastSeen) || new Date(0)).getTime()) < ONLINE_MS;
   async function sendTo(other, t) {
     const id = chatId(ME.uid, other), ref = db.collection("chats").doc(id);
     let exists = CHATS.some(c => c.id === id);
@@ -620,57 +639,107 @@
   }
   function compose(d) {
     const box = d.querySelector("#lg-new"), q = d.querySelector("#lg-q"), sug = d.querySelector("#lg-sug"), to = d.querySelector("#lg-to"), st = d.querySelector("#lg-st"), PICK = new Map();
-    const drawTo = () => { to.innerHTML = [...PICK.values()].map(p => `<span>${esc(p.name || p.handle || p.email || "?")}<button type="button" data-x="${esc(p.uid)}" aria-label="remove">✕</button></span>`).join("");
-      to.querySelectorAll("[data-x]").forEach(b => b.onclick = () => { PICK.delete(b.dataset.x); drawTo(); }); };
+    const lst = d.querySelector("#lg-all"), rowsEl = d.querySelector("#lg-rows"), flt = d.querySelector("#lg-flt"), onl = d.querySelector("#lg-onl"), cnt = d.querySelector("#lg-cnt");
+    let PEOPLE = [], shown = [];
+    const nm = p => p.name || (p.handle ? "@" + p.handle : "") || p.email || "?";
+    const drawTo = () => { const a = [...PICK.values()];
+      to.innerHTML = a.length ? `<b style="width:100%">${bi(`المستلمون (${a.length}):`, `Recipients (${a.length}):`)}</b>` + a.slice(0, 14).map(p => `<span>${esc(nm(p))}<button type="button" data-x="${esc(p.uid)}" aria-label="remove">✕</button></span>`).join("")
+        + (a.length > 14 ? `<span style="background:#64748b">${bi(`و${a.length - 14} آخرين`, `and ${a.length - 14} more`)}</span>` : "") + `<button type="button" class="btn ghost" id="lg-clr" style="min-height:28px;padding:0 10px">${bi("مسح الكل", "Clear all")}</button>` : "";
+      to.querySelectorAll("[data-x]").forEach(b => b.onclick = () => { PICK.delete(b.dataset.x); drawTo(); drawRows(); });
+      const c = to.querySelector("#lg-clr"); if (c) c.onclick = () => { PICK.clear(); drawTo(); drawRows(); }; };
+    const add = p => { if (p && p.uid && p.uid !== ME.uid && PICK.size < 1000) PICK.set(p.uid, p); };
+    // the list of users: filter by text, online only, select all shown
+    const drawRows = () => { if (lst.hidden) return; const f = low(flt.value);
+      shown = PEOPLE.filter(p => (!onl.checked || isOn(p)) && (!f || low(p.name).includes(f) || low(p.handle).includes(f) || low(p.email).includes(f)))
+        .sort((a, b) => (isOn(b) - isOn(a)) || String(a.name || "").localeCompare(String(b.name || ""), "ar"));
+      cnt.textContent = (document.documentElement.dataset.lang === "en" ? `${shown.length} shown · ${PEOPLE.filter(isOn).length} online now` : `${shown.length} معروض · ${PEOPLE.filter(isOn).length} متصل الآن`);
+      rowsEl.innerHTML = shown.slice(0, 400).map(p => `<label class="lg-row"><input type="checkbox" data-u="${esc(p.uid)}"${PICK.has(p.uid) ? " checked" : ""}>${avatar(p, 28)}<span style="flex:1;min-width:0"><b>${esc(nm(p))}</b> ${badge(p.role)}<br><small style="opacity:.75" dir="ltr">@${esc(p.handle || "")}</small></span><small style="white-space:nowrap">${isOn(p) ? "🟢 " + bi("متصل", "online") : ""}</small></label>`).join("")
+        || `<p style="margin:0;padding:10px;opacity:.7">${bi("لا يوجد أحد بهذا الشرط.", "Nobody matches.")}</p>`;
+      rowsEl.querySelectorAll("[data-u]").forEach(c => c.onchange = () => { const p = PEOPLE.find(x => x.uid === c.dataset.u); if (c.checked) add(p); else PICK.delete(c.dataset.u); drawTo(); }); };
     d.querySelector("#lg-newb").onclick = () => { box.hidden = !box.hidden; if (!box.hidden) q.focus(); };
     d.querySelector("#lg-cancel").onclick = () => { box.hidden = true; };
+    d.querySelector("#lg-list-b").onclick = async () => { lst.hidden = !lst.hidden; if (lst.hidden) return; rowsEl.innerHTML = "<p style='padding:10px;margin:0'>⏳</p>";
+      const r = await allPeople(); PEOPLE = r.list; d.querySelector("#lg-scope").innerHTML = r.all ? bi("كل مستخدمي البوابة", "All users of the hub") : bi("الأشخاص الذين في محادثاتك (قائمة كل المستخدمين للمطور والأساتذة)", "People in your chats (the full list is for the developer and teachers)"); drawRows(); };
+    flt.oninput = drawRows; onl.onchange = drawRows;
+    d.querySelector("#lg-selall").onclick = () => { shown.forEach(add); drawTo(); drawRows(); };
+    d.querySelector("#lg-selnone").onclick = () => { shown.forEach(p => PICK.delete(p.uid)); drawTo(); drawRows(); };
+    d.querySelector("#lg-qr").onclick = () => { const S = window.MHKScan; if (!S) return;
+      S.open({title: `📷 ${bi("إضافة مستلمين بالباركود", "Add recipients by QR")}`, hint: bi("امسح باركود كل شخص تريد مراسلته، ثم أغلق النافذة.", "Scan the QR of each person you want to message, then close."), many: true, onHit: async (hit, ui) => {
+        if (hit.k !== "person") return ui.say(bi("هذا ليس باركود شخص.", "This is not a person's QR."));
+        const p = await S.person(db, hit); if (!p) return gone(ui);
+        if (p.uid === ME.uid) return ui.say(bi("هذا باركودك أنت 🙂", "This is your own QR 🙂"));
+        add(p); drawTo(); drawRows(); ui.log(`✅ ${esc(nm(p))}`); }}); };
     let tmr = 0, seq = 0;
     q.oninput = () => { clearTimeout(tmr); const v = q.value, my = ++seq; if (v.trim().length < 2) { sug.innerHTML = ""; return; }
       tmr = setTimeout(async () => { const ps = await findPeople(v); if (my !== seq) return;
-        sug.innerHTML = ps.map(p => `<button type="button" data-u="${esc(p.uid)}">${avatar(p, 30)}<span><b>${esc(p.name || "?")}</b> ${badge(p.role)}<br><small style="opacity:.75" dir="ltr">@${esc(p.handle || "")}</small></span></button>`).join("")
+        sug.innerHTML = ps.map(p => `<button type="button" data-u="${esc(p.uid)}">${avatar(p, 30)}<span><b>${esc(nm(p))}</b> ${badge(p.role)}<br><small style="opacity:.75" dir="ltr">@${esc(p.handle || "")}</small></span></button>`).join("")
           || `<p style="margin:0;padding:8px 10px;opacity:.7">${bi("لا توجد نتائج. جرّب الاسم كما هو مسجّل، أو اسم المستخدم كاملاً، أو البريد كاملاً.", "No results. Try the name as registered, the full username or the full email.")}</p>`;
-        sug.querySelectorAll("[data-u]").forEach(b => b.onclick = () => { const p = ps.find(x => x.uid === b.dataset.u); if (p && PICK.size < 30) PICK.set(p.uid, p); drawTo(); q.value = ""; sug.innerHTML = ""; q.focus(); }); }, 300); };
+        sug.querySelectorAll("[data-u]").forEach(b => b.onclick = () => { add(ps.find(x => x.uid === b.dataset.u)); drawTo(); drawRows(); q.value = ""; sug.innerHTML = ""; q.focus(); }); }, 300); };
     d.querySelector("#lg-send").onclick = async () => {
-      const t = d.querySelector("#lg-txt").value.trim().slice(0, 2000), b = d.querySelector("#lg-send");
-      if (!PICK.size) { st.innerHTML = `<span class="msg err">${bi("اختر شخصاً واحداً على الأقل من نتائج البحث.", "Pick at least one person from the results.")}</span>`; return; }
+      const t = d.querySelector("#lg-txt").value.trim().slice(0, 2000), b = d.querySelector("#lg-send"), list = [...PICK.values()];
+      if (!list.length) { st.innerHTML = `<span class="msg err">${bi("اختر شخصاً واحداً على الأقل.", "Pick at least one person.")}</span>`; return; }
       if (!t) { st.innerHTML = `<span class="msg err">${bi("اكتب نص الرسالة.", "Write the message.")}</span>`; return; }
-      b.disabled = true; let ok = 0; const bad = [], list = [...PICK.values()];
+      if (list.length > 5 && !confirm(document.documentElement.dataset.lang === "en" ? `Send this message to ${list.length} people, each in a private chat?` : `ستُرسل الرسالة إلى ${list.length} شخصاً، كلٌّ في محادثة خاصة. متابعة؟`)) return;
+      b.disabled = true; let ok = 0; const bad = [];
       for (const p of list) { st.textContent = `⏳ ${ok + bad.length + 1}/${list.length}`;
-        try { await sendTo(p.uid, t); ok++; PICK.delete(p.uid); } catch (e) { bad.push(p.name || p.handle || "?"); } }
-      drawTo(); b.disabled = false;
+        try { await sendTo(p.uid, t); ok++; PICK.delete(p.uid); } catch (e) { bad.push(nm(p)); } }
+      drawTo(); drawRows(); b.disabled = false;
       st.innerHTML = (ok ? `✅ ${bi(`أُرسلت إلى ${ok}`, `Sent to ${ok}`)}` : "") + (bad.length ? ` <span class="msg err">${bi("لم تُرسل إلى: ", "Not sent to: ")}${bad.map(esc).join("، ")}</span>` : "");
-      if (ok && !bad.length) { d.querySelector("#lg-txt").value = "";
-        if (ok === 1 && list.length === 1) setTimeout(() => { d.close(); openChatWith(list[0].uid, list[0]); chat.scrollIntoView({behavior: "smooth"}); }, 900); }
+      if (ok && !bad.length) { d.querySelector("#lg-txt").value = ""; ROWS = null;
+        if (list.length === 1) setTimeout(() => { box.hidden = true; st.innerHTML = ""; setView(d, "conv"); openChatWith(list[0].uid, list[0]); }, 700); }
     };
   }
-  async function openLog() {
-    let d = $("lg-dlg"); if (d) d.remove();
-    d = document.createElement("dialog"); d.id = "lg-dlg"; d.className = "lg-dlg";
-    d.innerHTML = `<div class="lg-in"><div class="lg-top"><h2>✉️ ${bi("سجل الرسائل", "Message log")}</h2>${canStart() ? `<button class="btn" type="button" id="lg-newb" style="margin-inline-start:auto;min-height:36px">✏️ ${bi("رسالة جديدة", "New message")}</button>` : ""}<button class="lg-x" type="button" aria-label="Close">✕</button></div>
-      ${canStart() ? `<div class="lg-new" id="lg-new" hidden>
-        <label for="lg-q">${bi("إلى: اكتب الاسم أو اسم المستخدم (@يوزر) أو البريد الإلكتروني، ويمكن اختيار أكثر من شخص", "To: type a name, @username or email; you can pick more than one person")}</label>
-        <input type="text" id="lg-q" autocomplete="off" maxlength="80"><div class="lg-sug" id="lg-sug"></div><div class="lg-to" id="lg-to"></div>
-        <label for="lg-txt">${bi("نص الرسالة", "Message")}</label><textarea id="lg-txt" rows="4" maxlength="2000"></textarea>
-        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn" type="button" id="lg-send">📤 ${bi("إرسال", "Send")}</button><button class="btn ghost" type="button" id="lg-cancel">${bi("إلغاء", "Cancel")}</button><span id="lg-st" style="font-size:.9em"></span></div></div>` : ""}
-      <div class="lg-tabs"><button type="button" data-k="all" class="on">${bi("الكل", "All")}</button><button type="button" data-k="in">${bi("الواردة", "Received")}</button><button type="button" data-k="out">${bi("الصادرة", "Sent")}</button></div>
-      <div class="lg-list" id="lg-list"><p style="padding:16px;margin:0;opacity:.7">…</p></div></div>`;
-    document.body.appendChild(d); d.showModal();
-    d.querySelector(".lg-x").onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); }; d.onclose = () => d.remove();
-    if (canStart()) compose(d);
-    const me = ME.uid; let failed = 0;
-    const rows = (await Promise.all(CHATS.slice(0, LOG_CHATS).map(async c => { const other = c.members.find(x => x !== me), p = await profOf(other);
+  let ROWS = null, ROWS_FAILED = 0;
+  async function loadRows() {
+    if (ROWS) return ROWS; const me = ME.uid; ROWS_FAILED = 0;
+    ROWS = (await Promise.all(CHATS.slice(0, LOG_CHATS).map(async c => { const other = c.members.find(x => x !== me), p = await profOf(other);
       try { const q = await db.collection("chats").doc(c.id).collection("m").orderBy("at", "desc").limit(LOG_EACH).get();
-        return q.docs.map(x => Object.assign({other, p, out: x.data().from === me}, x.data())); } catch (e) { failed++; return []; } }))).flat().sort((a, b) => (toD(b.at) || 0) - (toD(a.at) || 0));
-    const draw = k => { const list = d.querySelector("#lg-list"), rs = rows.filter(r => k === "all" || (k === "out") === r.out);
-      list.innerHTML = (failed ? `<p class="msg err" style="margin:10px 16px">${bi("تعذّر تحميل بعض المحادثات. تحقق من الاتصال ثم أعد الفتح.", "Some chats could not be loaded. Check your connection and open this again.")}</p>` : "")
-        + (rs.map(r => `<button class="lg-it" type="button" data-u="${esc(r.other)}">${avatar(r.p, 38)}<span class="t"><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="lg-d ${r.out ? "out" : "in"}">${r.out ? bi("صادرة", "Sent") : bi("واردة", "Received")}</span>
-          <b>${r.out ? bi("إلى", "To") : bi("من", "From")} ${esc(r.p.name || "")}</b><small style="opacity:.65;margin-inline-start:auto">${fmtTime(r.at)}</small></span><span class="x" style="display:block">${esc((r.text || "").slice(0, 400))}</span></span></button>`).join("")
-        || (failed ? "" : `<p style="padding:22px 16px;margin:0;opacity:.7;text-align:center">${bi("لا توجد رسائل بعد.", "No messages yet.")}</p>`));
-      list.querySelectorAll(".lg-it").forEach(b => b.onclick = () => { d.close(); openChatWith(b.dataset.u); chat.scrollIntoView({behavior: "smooth"}); }); };
-    d.querySelectorAll(".lg-tabs button").forEach(b => b.onclick = () => { d.querySelectorAll(".lg-tabs button").forEach(x => x.classList.toggle("on", x === b)); draw(b.dataset.k); });
-    draw((d.querySelector(".lg-tabs .on") || {dataset: {k: "all"}}).dataset.k);
+        return q.docs.map(x => Object.assign({other, p, out: x.data().from === me}, x.data())); } catch (e) { ROWS_FAILED++; return []; } }))).flat().sort((a, b) => (toD(b.at) || 0) - (toD(a.at) || 0));
+    return ROWS;
   }
-
+  async function setView(d, k) {
+    d.querySelectorAll(".lg-tabs button").forEach(x => x.classList.toggle("on", x.dataset.k === k));
+    const conv = d.querySelector("#lg-conv"), list = d.querySelector("#lg-list"); conv.hidden = k !== "conv"; list.hidden = k === "conv";
+    if (k === "conv") return;
+    list.innerHTML = `<p style="padding:16px;margin:0;opacity:.7">…</p>`;
+    const rows = await loadRows(); if (d.querySelector(".lg-tabs .on").dataset.k !== k) return;
+    const rs = rows.filter(r => k === "all" || (k === "out") === r.out);
+    list.innerHTML = (ROWS_FAILED ? `<p class="msg err" style="margin:10px 16px">${bi("تعذّر تحميل بعض المحادثات. تحقق من الاتصال ثم أعد الفتح.", "Some chats could not be loaded. Check your connection and open this again.")}</p>` : "")
+      + (rs.map(r => `<button class="lg-it" type="button" data-u="${esc(r.other)}">${avatar(r.p, 38)}<span class="t"><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="lg-d ${r.out ? "out" : "in"}">${r.out ? bi("صادرة", "Sent") : bi("واردة", "Received")}</span>
+        <b>${r.out ? bi("إلى", "To") : bi("من", "From")} ${esc(r.p.name || "")}</b><small style="opacity:.65;margin-inline-start:auto">${fmtTime(r.at)}</small></span><span class="x" style="display:block">${esc((r.text || "").slice(0, 400))}</span></span></button>`).join("")
+      || (ROWS_FAILED ? "" : `<p style="padding:22px 16px;margin:0;opacity:.7;text-align:center">${bi("لا توجد رسائل بعد.", "No messages yet.")}</p>`));
+    list.querySelectorAll(".lg-it").forEach(b => b.onclick = () => { setView(d, "conv"); openChatWith(b.dataset.u); });
+  }
+  function openLog(view) {
+    view = typeof view === "string" ? view : "conv";
+    let d = $("lg-dlg"); if (d && d.open) { setView(d, view); return d; } if (d) d.remove();
+    d = document.createElement("dialog"); d.id = "lg-dlg"; d.className = "lg-dlg"; ROWS = null;
+    d.innerHTML = `<div class="lg-in"><div class="lg-top"><h2>✉️ ${bi("الرسائل", "Messages")}</h2>${canStart() ? `<button class="btn" type="button" id="lg-newb" style="min-height:36px">✏️ ${bi("رسالة جديدة", "New message")}</button>` : ""}<button class="lg-x" type="button" aria-label="Close">✕</button></div>
+      ${canStart() ? `<div class="lg-new" id="lg-new" hidden>
+        <label for="lg-q">${bi("إلى: ابحث بالاسم أو اسم المستخدم (@يوزر) أو البريد الإلكتروني، أو اختر من القائمة أو بالباركود. يمكن اختيار أكثر من شخص.", "To: search by name, @username or email, or pick from the list or by QR. You can pick more than one person.")}</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><input type="text" id="lg-q" autocomplete="off" maxlength="80" style="flex:1 1 220px"><button class="btn ghost" type="button" id="lg-list-b" style="min-height:38px">📋 ${bi("قائمة المستخدمين", "Users list")}</button><button class="btn ghost" type="button" id="lg-qr" style="min-height:38px">📷 ${bi("بالباركود", "By QR")}</button></div>
+        <div class="lg-sug" id="lg-sug"></div>
+        <div class="lg-all" id="lg-all" hidden><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px"><small id="lg-scope" style="width:100%;opacity:.8"></small>
+          <input type="text" id="lg-flt" placeholder="${document.documentElement.dataset.lang === "en" ? "Filter…" : "تصفية بالاسم أو اليوزر…"}" style="flex:1 1 160px">
+          <label class="lg-chk"><input type="checkbox" id="lg-onl"> 🟢 ${bi("المتصلون الآن فقط", "Online now only")}</label>
+          <button class="btn ghost" type="button" id="lg-selall" style="min-height:32px;padding:0 10px">☑️ ${bi("تحديد كل المعروضين", "Select all shown")}</button><button class="btn ghost" type="button" id="lg-selnone" style="min-height:32px;padding:0 10px">${bi("إلغاء تحديد المعروضين", "Unselect shown")}</button>
+          <small id="lg-cnt" style="width:100%;opacity:.75"></small></div><div id="lg-rows" class="lg-rows"></div></div>
+        <div class="lg-to" id="lg-to"></div>
+        <label for="lg-txt">${bi("نص الرسالة", "Message")}</label><textarea id="lg-txt" rows="4" maxlength="2000"></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn" type="button" id="lg-send">📤 ${bi("إرسال", "Send")}</button><button class="btn ghost" type="button" id="lg-cancel">${bi("إغلاق", "Close")}</button><span id="lg-st" style="font-size:.9em"></span></div></div>` : ""}
+      <div class="lg-tabs"><button type="button" data-k="conv" class="on">💬 ${bi("المحادثات", "Chats")} <span id="lg-tot"></span></button><button type="button" data-k="in">📥 ${bi("الواردة", "Received")}</button><button type="button" data-k="out">📤 ${bi("الصادرة", "Sent")}</button><button type="button" data-k="all">🗂️ ${bi("الكل", "All")}</button></div>
+      <div class="lg-conv" id="lg-conv"></div><div class="lg-list" id="lg-list" hidden></div></div>`;
+    document.body.appendChild(d); d.showModal();
+    const w = chat.querySelector(".ch-wrap"); if (w) d.querySelector("#lg-conv").append(w);
+    d.querySelector(".lg-x").onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); };
+    d.onclose = () => { const c = chat.querySelector(".card"), x = d.querySelector(".ch-wrap"); if (c && x) { x.classList.remove("conv"); c.append(x); } d.remove(); };
+    d.querySelectorAll(".lg-tabs button").forEach(b => b.onclick = () => setView(d, b.dataset.k));
+    if (canStart()) compose(d);
+    logBtn(TOT);
+    setView(d, view);
+    return d;
+  }
+  const showChat = (uid, p) => { openLog("conv"); return openChatWith(uid, p); };
   // ---------- my work groups, opened from here; creating another one is below them ----------
   async function drawTeam() {
     const mk = `<a class="btn" href="/team/#new">➕ ${bi("إنشاء مجموعة جديدة", "Create a new group")}</a>`, me = ME;
@@ -706,9 +775,11 @@
     drawCard(prof, MYP, true); drawTeam();
     if (location.hash === "#scan") { history.replaceState(null, "", location.pathname + location.search); scanAny(); }
     if (location.hash === "#edit") { editDlg(MYP); setTimeout(() => $("pf-dlg").scrollIntoView({block: "start", behavior: "smooth"}), 150); }   // from the reminder (assets/bell.js)
-    const w = qp.get("chat"); if (w) { const d = await db.collection("handles").doc(low(w)).get().catch(() => null); if (d && d.exists) openChatWith(d.data().uid); }
+    const w = qp.get("chat"); if (w) { const d = await db.collection("handles").doc(low(w)).get().catch(() => null); if (d && d.exists) showChat(d.data().uid); else openLog("conv"); }
+    else if (location.hash === "#me-chat") openLog("conv");
   }
-  addEventListener("hashchange", () => { if (location.hash === "#scan" && ME && MYP) { history.replaceState(null, "", location.pathname + location.search); scanAny(); } });
+  addEventListener("hashchange", () => { if (location.hash === "#me-chat" && ME && MYP) { history.replaceState(null, "", location.pathname + location.search); openLog("conv"); return; }
+    if (location.hash === "#scan" && ME && MYP) { history.replaceState(null, "", location.pathname + location.search); scanAny(); } });
   auth.onAuthStateChanged(async u => {
     if (unsubChats) unsubChats(); if (unsubMsgs) unsubMsgs(); if (unsubChat) unsubChat(); unsubChat = null; clearInterval(seenT); unsubChats = unsubMsgs = null;
     prof.innerHTML = chat.innerHTML = team.innerHTML = ""; ME = MYP = null; CHATS = []; if ($("lg-btn")) $("lg-btn").remove(); if ($("lg-dlg")) $("lg-dlg").close();
