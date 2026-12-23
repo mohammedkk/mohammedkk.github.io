@@ -411,7 +411,9 @@ service cloud.firestore {
       // The key that unlocks the question pack: readable only once the teacher has pressed Start.
       match /key/{k} {
         allow read: if mine() || (classOk() && ex().status == 'running' &&
-          exists(/databases/$(database)/documents/exams/$(sid)/att/$(request.auth.uid)));
+          exists(/databases/$(database)/documents/exams/$(sid)/att/$(request.auth.uid)) &&
+          // lk 2: the teacher approves each phone (att.lk) before its paper opens
+          (ex().get('lk', 0) != 2 || get(/databases/$(database)/documents/exams/$(sid)/att/$(request.auth.uid)).data.get('lk', '') != ''));
         allow write: if mine();
       }
 
@@ -440,7 +442,11 @@ service cloud.firestore {
           && ex().status in ['running', 'ended']
           // with a clock per question each student's paper runs from their own start: qtx extra seconds on top
           && request.time < ex().startAt + duration.value((int(ex().dur) + int(resource.data.get('extra', 0))) * 60 + 600 + int(ex().get('qtx', 0)), 's')
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ans', 'exits', 'done', 'doneAt', 'ids', 'started', 'lastExit', 'forced', 'photo', 'cur', 'qAt'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ans', 'exits', 'done', 'doneAt', 'ids', 'started', 'lastExit', 'forced', 'photo', 'cur', 'qAt', 'ev'])
+          // the device's log is only ever added to
+          && (!('ev' in request.resource.data) || (request.resource.data.ev is list && request.resource.data.ev.size() <= 150))
+          && (!('ev' in resource.data) || ('ev' in request.resource.data && request.resource.data.ev.size() >= resource.data.ev.size()
+            && request.resource.data.ev[0:resource.data.ev.size()] == resource.data.ev))
           // the paper is fixed once drawn; the current question only moves forward, stamped with the server's time
           && (!('ids' in resource.data) || request.resource.data.ids == resource.data.ids)
           && (!('cur' in resource.data) || 'cur' in request.resource.data)
