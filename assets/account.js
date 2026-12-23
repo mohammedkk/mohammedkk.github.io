@@ -720,7 +720,7 @@ function accountPage() {
       $("a-prog").innerHTML = withX.map((l, i) => { const n = Math.min(P[l.id] || 0, l.n), pc = Math.round(100 * n / l.n);
         const qz = QZ[l.id] ? ` <span class="chip" style="font-size:12px">${bi("الاختبار", "Quiz")} ${QZ[l.id].best}/${QZ[l.id].n}</span>` : "";
         return `<a class="pr" href="/labs/${l.id}.html"${i >= SHOW ? " hidden" : ""}><span>${bi(esc(l.ar), esc(l.en))}${qz}</span><span class="prb"><i style="width:${pc}%"></i></span><b>${n}/${l.n}</b></a>`; }).join("");
-      const notes = []; ns.forEach(d => { const t = (d.data().text || "").trim(); if (t) notes.push([d.id, t]); });
+      const notes = []; ns.forEach(d => { if (d.data().kind === "library" || /^bk-[a-f0-9]{16}$/.test(d.id)) return; const t = (d.data().text || "").trim(); if (t) notes.push([d.id, t]); });
       $("a-notes").innerHTML = notes.length ? notes.map(([id, t]) => { const l = LABS.find(x => x.id === id) || {ar: id, en: id};
         return `<div class="card" style="margin-bottom:10px"><a href="/labs/${id}.html#mynotes" style="font-weight:700;color:var(--cu);text-decoration:none">${bi(esc(l.ar), esc(l.en))}</a><p style="margin:6px 0 0;white-space:pre-wrap">${esc(t.slice(0, 600))}${t.length > 600 ? "…" : ""}</p></div>`; }).join("")
         : `<p class="note">${bi("لم تكتب ملاحظات بعد. افتح أي مختبر واكتب ملاحظاتك في قسم «ملاحظاتي».", "No notes yet. Open any lab and write in “My notes”.")}</p>`;
