@@ -291,7 +291,17 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     const own = OWN.includes(low(SU.email)), h = `📥<b>${n > 99 ? "99+" : n}</b>`; rqb.href = own ? "/exam/teacher.html?admin#tab=req" : "/exam/teacher.html#requests";
     rqb.title = en() ? `${n} request(s) waiting for you` : `طلبات بانتظارك: ${n}`; rqb.setAttribute("aria-label", rqb.title); if (rqb.dataset.h !== h) { rqb.dataset.h = h; rqb.innerHTML = h; }
     if (bell.nextSibling !== rqb) bell.after(rqb); }
-  function placeBell() { placeBell0(); placeRq(); }
+  function placeBell() { placeBell0(); placeRq(); placeMsg(); }
+  // «الرسائل» beside the bell on every page: the number of chats with unread messages, plus those waiting for my reply
+  let msb = null;
+  function placeMsg() {
+    if (!SU || !bell) { if (msb) msb.remove(); msb = null; return; }
+    if (!msb) { msb = document.createElement("a"); msb.className = "mhk-bell mhk-msg"; msb.style.textDecoration = "none"; msb.href = "/account.html#me-chat"; }
+    const un = SRC.chat.filter(i => !/^w:/.test(i.key)).length, wt = SRC.chat.filter(i => /^w:/.test(i.key)).length, n = un + wt;
+    const h = "✉️" + (n ? `<b${wt && !un ? ' style="background:#b45309"' : ""}>${n > 99 ? "99+" : n}</b>` : "");
+    msb.title = en() ? `Messages${un ? ` · ${un} unread` : ""}${wt ? ` · ${wt} awaiting your reply` : ""}` : `الرسائل${un ? ` · غير مقروءة: ${un}` : ""}${wt ? ` · بانتظار ردك: ${wt}` : ""}`;
+    msb.setAttribute("aria-label", msb.title); if (msb.dataset.h !== h) { msb.dataset.h = h; msb.innerHTML = h; }
+    const after = rqb && rqb.parentNode ? rqb : bell; if (after.nextSibling !== msb) after.after(msb); }
   function placeBell0() {
     if (!SU) { if (bell) bell.remove(); bell = null; return; }
     const acc = $("acc"), acct = $("acct"), host = acc || acct; if (!host) return;

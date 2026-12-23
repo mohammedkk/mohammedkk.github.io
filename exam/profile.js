@@ -535,6 +535,7 @@
     };
     chips(); CHIPS = chips;
     // 📎 picture or file, 🎤 voice note (the chat is made first if it is new)
+    if (window.MHKMedia && window.MHKMedia.emoji && (exists || canStart())) $("ch-txt").before(MHKMedia.emoji($("ch-txt")));
     if (window.MHKMedia && (exists || canStart())) $("ch-snd").before(MHKMedia.tools({files: ref.collection("f"), uid: ME.uid, send: async att => {
       if (!exists) { const m = [ME.uid, other].sort(); await ref.set({members: m, last: "", at: FV.serverTimestamp(), by: ME.uid, unread: {[m[0]]: 0, [m[1]]: 0}}); exists = true; listenMsgs(ref); }
       await ref.collection("m").add({from: ME.uid, text: "", att, at: FV.serverTimestamp()});
@@ -580,9 +581,10 @@
     unsubChat = ref.onSnapshot(s => { CHAT = s.data() || {}; stampChat(ref); markSeen(ref); }, () => {});
     unsubMsgs = ref.collection("m").orderBy("at", "asc").limitToLast(200).onSnapshot(q => {
       const box = $("ch-msgs"); if (!box) return;
-      MSGS = q.docs.map(d => d.data({serverTimestamps: "none"}));
-      box.innerHTML = MSGS.map((m, i) => { const me = m.from === ME.uid;
-        return `<div class="ch-b ${me ? "me" : "them"}" data-i="${i}">${m.att && window.MHKMedia ? MHKMedia.view(m.att) : ""}${esc(m.text || "")}<small>${fmtTime(m.at)}</small></div>`; }).join("");
+      MSGS = q.docs.map(d => d.data({serverTimestamps: "none"})); const MH = window.MHKMedia;
+      box.innerHTML = MSGS.map((m, i) => { const me = m.from === ME.uid, my = (m.r || {})[ME.uid] || "";
+        return `<div class="ch-b ${me ? "me" : "them"}" data-i="${i}" data-mid="${esc(q.docs[i].id)}" data-myrx="${esc(my)}">${m.att && MH ? MH.view(m.att) : ""}${esc(m.text || "")}<small>${fmtTime(m.at)}</small>${MH && MH.rxHTML ? MH.rxHTML(m.r, ME.uid) : ""}</div>`; }).join("");
+      if (MH && MH.rxWire) MH.rxWire(box, mid => ref.collection("m").doc(mid), ME.uid);
       stampChat(ref); markSeen(ref);
       if (window.MHKMedia) MHKMedia.hydrate(box, ref.collection("f"));
       box.scrollTop = box.scrollHeight;

@@ -116,5 +116,41 @@
   }
   // a short line for chat lists and notifications
   const label = att => !att ? "" : att.k === "img" ? (ar() ? "📷 صورة" : "📷 Photo") : att.k === "aud" ? (ar() ? "🎤 مقطع صوتي" : "🎤 Voice note") : "📄 " + (att.name || (ar() ? "ملف" : "File"));
-  window.MHKMedia = {tools, view, hydrate, label};
+  // ---------- reactions: each member puts one emoji on a message (tap again to take it off) ----------
+  // stored on the message as r.<uid> = emoji; the rules accept only these emoji and only the member's own key
+  const RX = ["👍", "❤️", "😂", "😮", "😢", "🙏", "✅", "👏"];
+  const rxCss = () => { if (document.getElementById("mm-rx-css")) return; const s = document.createElement("style"); s.id = "mm-rx-css";
+    s.textContent = `.mm-rx{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:4px}.mm-rx button{font:inherit;font-size:13px;line-height:1.2;border:1px solid rgba(127,127,127,.4);background:rgba(255,255,255,.12);color:inherit;border-radius:999px;padding:1px 7px;cursor:pointer}
+.mm-rx button.on{border-color:#38bdf8;background:rgba(56,189,248,.25)}.mm-rx .add{opacity:.55;padding:1px 6px}.mm-rx .add:hover{opacity:1}
+.mm-pop{display:flex;gap:2px;flex-wrap:wrap;background:var(--card,#1e293b);border:1px solid rgba(127,127,127,.45);border-radius:14px;padding:4px;margin-top:4px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.mm-pop button{font-size:20px;line-height:1;border:0;background:transparent;cursor:pointer;padding:5px;border-radius:8px}.mm-pop button:hover{background:rgba(127,127,127,.2)}
+.mm-emo{font:inherit;font-size:20px;border:0;background:transparent;cursor:pointer;padding:0 6px;color:inherit}`;
+    document.head.appendChild(s); };
+  function rxHTML(r, me) {
+    r = r || {}; const c = {}; Object.keys(r).forEach(u => { const e = r[u]; if (RX.includes(e)) c[e] = (c[e] || 0) + 1; });
+    return `<span class="mm-rx">${Object.keys(c).map(e => `<button type="button" data-rxe="${e}" class="${r[me] === e ? "on" : ""}" title="${ar() ? "تفاعل" : "Reaction"}">${e}${c[e] > 1 ? " " + c[e] : ""}</button>`).join("")}<button type="button" class="add" data-rxadd title="${ar() ? "أضف تفاعلاً" : "Add a reaction"}">☺+</button></span>`;
+  }
+  // root: the message list; each message element carries data-mid; refOf(mid) gives its document; me: my uid
+  function rxWire(root, refOf, me) {
+    rxCss(); const FV = firebase.firestore.FieldValue;
+    const put = (mid, e, cur) => refOf(mid).update({["r." + me]: cur === e ? FV.delete() : e}).catch(er => alert(er.code || er));
+    root.querySelectorAll("[data-mid]").forEach(b => { const mid = b.dataset.mid, cur = b.dataset.myrx || "";
+      b.querySelectorAll("[data-rxe]").forEach(x => x.onclick = ev => { ev.stopPropagation(); put(mid, x.dataset.rxe, cur); });
+      const add = b.querySelector("[data-rxadd]"); if (add) add.onclick = ev => { ev.stopPropagation(); let p = b.querySelector(".mm-pop"); if (p) { p.remove(); return; }
+        p = document.createElement("div"); p.className = "mm-pop"; p.innerHTML = RX.map(e => `<button type="button" data-e="${e}">${e}</button>`).join("");
+        p.querySelectorAll("[data-e]").forEach(x => x.onclick = e2 => { e2.stopPropagation(); p.remove(); put(mid, x.dataset.e, cur); }); add.parentElement.after(p); }; });
+  }
+  // a 😊 button beside the text box: a row of emoji to put in the message (one emoji alone is a quick reply)
+  const EMO = ["👍", "❤️", "😂", "😊", "😮", "😢", "🙏", "✅", "👏", "🔥", "🌹", "💯", "🤝", "👌", "🎉", "⚡"];
+  function emoji(input) {
+    rxCss(); const b = document.createElement("button"); b.type = "button"; b.className = "mm-emo"; b.textContent = "😊"; b.title = ar() ? "رموز تعبيرية" : "Emoji";
+    b.onclick = () => { let p = document.getElementById("mm-emo-pop"); if (p) { p.remove(); return; }
+      p = document.createElement("div"); p.id = "mm-emo-pop"; p.className = "mm-pop"; p.style.cssText = "position:absolute;bottom:100%;inset-inline-start:0;z-index:5;width:min(300px,80vw)";
+      p.innerHTML = EMO.map(e => `<button type="button">${e}</button>`).join("");
+      p.querySelectorAll("button").forEach(x => x.onclick = () => { const s = input.selectionStart == null ? input.value.length : input.selectionStart;
+        input.value = input.value.slice(0, s) + x.textContent + input.value.slice(input.selectionEnd == null ? s : input.selectionEnd); input.focus(); input.selectionStart = input.selectionEnd = s + x.textContent.length; p.remove(); });
+      const host = b.parentElement; if (getComputedStyle(host).position === "static") host.style.position = "relative"; host.appendChild(p); };
+    return b;
+  }
+  window.MHKMedia = {tools, view, hydrate, label, rxHTML, rxWire, emoji};
 })();

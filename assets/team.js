@@ -435,8 +435,8 @@
         if (x) return `<div data-exam="${x[1]}">${head}${qr(location.origin + "/exam/#j=" + x[1] + "&g=" + g.id)}<div class="tg-row">${m.uid === U.uid && exams ? `<button class="tbtn" type="button" data-grade="${x[1]}">📊 ${bi("متابعة وتصحيح", "Follow and mark")}</button>` : `<a class="tbtn" href="/exam/#j=${x[1]}&g=${g.id}">▶️ ${bi("دخول الامتحان", "Enter the exam")}</a>`}</div></div>`;
         return `<button type="button" data-goto="${r[1]}" style="display:block;width:100%;text-align:start;font:inherit;font-size:.85em;border:0;border-inline-start:3px solid var(--cu);background:rgba(127,127,127,.14);color:inherit;border-radius:6px;padding:6px 8px;margin-bottom:6px;cursor:pointer">↩️ ${bi("رد على:", "Reply to:")} ${esc(TT[r[1]] || (ar() ? "الامتحان" : "the exam"))}</button>${head}${exams || m.uid === U.uid ? qr(location.origin + "/exam/teacher.html#s=" + r[1] + "&u=" + r[2]) : ""}${exams ? `<button class="tbtn" type="button" data-grade="${r[1]}" data-u="${r[2]}">📊 ${bi("تدقيق الأجوبة والدرجة", "Check answers and mark")}</button>` : ""}`; };
       box.innerHTML = q.docs.slice().reverse().map(d => { const m = d.data(), mineM = m.uid === U.uid, ts = tms(m.at);
-        return `<div data-gat="${ts}" data-gu="${esc(m.uid)}" style="align-self:${mineM ? "flex-start" : "flex-end"};max-width:85%;background:${mineM ? "rgba(11,79,108,.16)" : "rgba(184,87,31,.14)"};border-radius:12px;padding:6px 10px">
-          ${mineM ? "" : `<b style="font-size:.85em">${esc(m.name)}</b><br>`}${body(m)}
+        return `<div data-gat="${ts}" data-gu="${esc(m.uid)}" data-mid="${esc(d.id)}" data-myrx="${esc((m.r || {})[U.uid] || "")}" style="align-self:${mineM ? "flex-start" : "flex-end"};max-width:85%;background:${mineM ? "rgba(11,79,108,.16)" : "rgba(184,87,31,.14)"};border-radius:12px;padding:6px 10px">
+          ${mineM ? "" : `<b style="font-size:.85em">${esc(m.name)}</b><br>`}${body(m)}${window.MHKMedia && MHKMedia.rxHTML ? MHKMedia.rxHTML(m.r, U.uid) : ""}
           <div style="font-size:.72em;opacity:.65;text-align:end">${ts ? new Date(ts).toLocaleString(ar() ? "ar-IQ" : "en-GB", {dateStyle: "short", timeStyle: "short"}) : "…"} <span class="gst" style="cursor:pointer;font-weight:700"></span></div></div>`; }).join("")
         || `<p class="note" style="margin:auto">${bi("ابدأ النقاش بأول رسالة.", "Start with the first message.")}</p>`;
       if (window.MHKMedia) MHKMedia.hydrate(box, G.collection("files"));
@@ -444,9 +444,10 @@
       box.querySelectorAll("[data-grade]").forEach(b => b.onclick = () => { examFrame(b.dataset.grade, b.dataset.u); show("exam"); });
       box.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { const e = box.querySelector(`[data-exam="${b.dataset.goto}"]`); if (e) e.scrollIntoView({block: "center", behavior: "smooth"}); });
       if (atEnd || box.dataset.first !== "1") { box.scrollTop = box.scrollHeight; box.dataset.first = "1"; }
-      stampG(); markG(q);
+      stampG(); markG(q); if (window.MHKMedia && MHKMedia.rxWire) MHKMedia.rxWire(box, mid => G.collection("msgs").doc(mid), U.uid);
     }, () => { $("t-msgs").innerHTML = `<p class="msg err">${bi("تعذّرت قراءة المحادثة.", "Could not read the chat.")}</p>`; }));
     // 📎 picture or file, 🎤 voice note
+    if (window.MHKMedia && MHKMedia.emoji && !$("t-send").querySelector(".mm-emo")) $("t-text").before(MHKMedia.emoji($("t-text")));
     if (window.MHKMedia && !$("t-send").querySelector(".mm-t")) $("t-send").prepend(MHKMedia.tools({files: G.collection("files"), uid: U.uid,
       send: att => G.collection("msgs").add({uid: U.uid, name: (me.name || U.displayName || U.email || "").slice(0, 60), text: "", att, at: FV.serverTimestamp()})}));
     $("t-send").onsubmit = async e => { e.preventDefault(); const i = $("t-text"), text = i.value.trim().slice(0, 1000); if (!text) return; i.value = "";
