@@ -639,6 +639,11 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
       SU = u; if (stop) { stop(); stop = null; } SRC.sys = []; SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; SRC.grp = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.feed = []; SRC.creq = []; SRC.vreq = []; SRC.preq = []; SRC.alr = []; SRC.add = []; SRC.gm = []; SRC.det = []; SRC.flt = []; SRC.prp = []; clearInterval(detT); detT = null; detR = ""; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
       if (!u) { placeBell(); return; }
       const em = low(u.email);
+      // the sign-up and verification video, once per account on this device: for an account made in the last 7 days,
+      // or one that is not yet a verified student or teacher (no role card kept on this device)
+      try { const gk = "mhk-guide:" + u.uid, made = u.metadata && u.metadata.creationTime ? Date.parse(u.metadata.creationTime) : 0;
+        if (!localStorage.getItem(gk) && window.SiteNav && SiteNav.guide && !/\/exam\/(index\.html)?$/.test(location.pathname)
+          && (Date.now() - made < 7 * 864e5 || !ls.get("mhk-rank:" + em, null))) { localStorage.setItem(gk, String(Date.now())); setTimeout(() => SiteNav.guide(), 1500); } } catch (e) {}
       const c = ls.get("mhk-me:" + em, null);
       setMe(c && c.label || shortName(u.displayName || em.split("@")[0]), (c && c.photo) || gPhoto(u));
       if (!firebase.firestore) return;
