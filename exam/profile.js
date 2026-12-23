@@ -542,8 +542,9 @@
     const dl = CHAT.dlv || {}, sn = CHAT.seen || {}, oldRead = CHAT.unread && CHAT.unread[other] === 0;
     box.querySelectorAll(".ch-b[data-i]").forEach(b => { const m = MSGS[+b.dataset.i]; if (!m) return; const at = ms(m.at), mine = m.from === ME.uid;
       const who = mine ? other : ME.uid, d = ms(dl[who]), s = ms(sn[who]);
-      // older messages from before this feature: an unread count of 0 means they were read, but the time is unknown
-      const st = !at ? "wait" : s >= at || (mine && oldRead && !s && !d) ? "seen" : d >= at ? "dlv" : "sent";
+      // the sender raises the other's unread count with every message and only the reader sets it back to 0,
+      // so 0 means every message I sent was read (for older ones the time of reading was not recorded)
+      const st = !at ? "wait" : s >= at || (mine && oldRead) ? "seen" : d >= at ? "dlv" : "sent";
       let e = b.querySelector(".mst"); if (!e) { e = document.createElement("span"); e.className = "mst"; b.querySelector("small").append(e); }
       e.className = "mst" + (st === "seen" ? " seen" : "");
       e.textContent = mine ? (st === "wait" ? "🕓" : st === "sent" ? "✓" : "✓✓") : "ⓘ";
