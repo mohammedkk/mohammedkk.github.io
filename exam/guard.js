@@ -67,7 +67,7 @@ function student(C) {
     if (!h) { if (area() > base) base = area(); if (since && cover) { ev("full", Math.round((Date.now() - since) / 1000)); cover.remove(); cover = null; } since = 0; return; }
     if (!since) { since = Date.now(); return; }
     const s = Date.now() - since; if (s < 1400) return;
-    if (!cover) { ev("split"); cover = document.createElement("div"); cover.className = "warn"; cover.setAttribute("role", "alert"); cover.innerHTML = `<h2>⚠️ ${bi("الشاشة مقسومة", "The screen is split")}</h2><p>${bi("أغلق التطبيق الآخر وأعد الامتحان إلى ملء الشاشة. الأسئلة محجوبة حتى ذلك، والوقت مستمر.", "Close the other app and let the exam fill the screen. The questions stay covered until then; the clock is running.")}</p><button class="btn big" type="button" hidden>${bi("شاشتي غير مقسومة، متابعة", "My screen is not split, continue")}</button>`;
+    if (!cover) { ev("split"); cover = document.createElement("div"); cover.className = "warn solid"; cover.setAttribute("role", "alert"); cover.innerHTML = `<h2>⚠️ ${bi("الشاشة مقسومة", "The screen is split")}</h2><p>${bi("أغلق التطبيق الآخر وأعد الامتحان إلى ملء الشاشة. الأسئلة محجوبة حتى ذلك، والوقت مستمر.", "Close the other app and let the exam fill the screen. The questions stay covered until then; the clock is running.")}</p><button class="btn big" type="button" hidden>${bi("شاشتي غير مقسومة، متابعة", "My screen is not split, continue")}</button>`;
       document.body.appendChild(cover); cover.querySelector("button").onclick = () => { ev("splitno"); base = area(); since = 0; cover.remove(); cover = null; }; }
     if (s > 4000 && !cover.dataset.n) { cover.dataset.n = 1; C.exit(); } if (s > 12000) cover.querySelector("button").hidden = false;
   }
