@@ -543,7 +543,7 @@ def account_page(teach):
 <button class="tbtn ghost aout" type="button" id="a-signout">{bi('تسجيل الخروج', 'Sign out')}</button></div>
 <div class="ex" id="me-wrap"><div id="me-qrjoin"></div><div id="me-auth"></div><div id="me-body"></div><div id="me-sub"></div></div>
 <div class="card own-only" style="margin-top:14px"><h2 style="margin-top:0">{bi('تقدّمي في المختبرات', 'My lab progress')}</h2><p id="a-sum" style="font-weight:700;margin:0 0 6px"></p><div class="prb" style="height:12px;margin-bottom:14px"><i id="a-sumbar" style="width:0"></i></div><div id="a-prog" class="prl"></div><button class="tbtn ghost" type="button" id="a-more" hidden style="margin-top:10px"></button></div>
-<div class="card own-only" style="margin-top:14px"><h2 style="margin-top:0">{bi('ملاحظاتي', 'My notes')}</h2><div id="a-notes"></div></div>
+<div class="card own-only" style="margin-top:14px"><h2 style="margin-top:0">{bi('ملاحظاتي', 'My notes')}</h2><a class="tbtn ghost" href="/library.html#notebook">📝 {bi('سجل ملاحظاتك في المكتبة', 'My reading notebook')}</a><div id="a-notes"></div></div>
 </div></div>
 <script>window.LABS={json.dumps(labs, ensure_ascii=False)};</script>
 <script defer src="/exam/exam-core.js?v={ver('exam/exam-core.js')}"></script>
@@ -739,12 +739,12 @@ def course_refs():
     O, S, V = L["open"], L["std"], L.get("videos", {})
     def ob(k):
         t, a, lic, u = O[k]; pdf = u.lower().endswith(".pdf")
-        return (f'<li class="lb-o"><a href="{esc(u)}" target="_blank" rel="noopener">{"📄" if pdf else "📘"} <b dir="ltr">{esc(t)}</b></a>'
+        return (f'<li class="lb-o"><button type="button" class="lib-read" data-title="{esc(t)}">📖 <b dir="ltr">{esc(t)}</b></button>'
                 f' <span dir="ltr" style="opacity:.8">— {esc(a)}</span> <span class="tag" dir="ltr">{esc(lic)}</span></li>')
     def sb(k):
         t, a, pub = S[k]; q = urllib.parse.quote_plus(f"{t} {a.split(',')[0]}")
         return (f'<li><b dir="ltr">{esc(t)}</b> <span dir="ltr" style="opacity:.8">— {esc(a)} · {esc(pub)}</span>'
-                f' <a href="https://search.worldcat.org/search?q={q}" target="_blank" rel="noopener" style="font-size:.85em" dir="auto">{bi("أين أجده في مكتبة؟", "Find in a library")}</a></li>')
+                f' <span class="lib-status" dir="auto">{bi("نسخة PDF مرخّصة مطلوبة", "Licensed PDF required")}</span></li>')
     cards = ""
     for codes, ar, en, op, st in L["courses"]:
         vid = "".join(f"""<details class="lb-v" open><summary>🎬 {bi(esc(v["ar"]), esc(v["en"]))}</summary>
@@ -752,10 +752,16 @@ def course_refs():
 <p style="margin:6px 0 0"><a href="https://www.youtube.com/playlist?list={esc(v["list"])}" target="_blank" rel="noopener">▶️ {bi("افتح القائمة في يوتيوب", "Open the playlist on YouTube")}</a></p></details>""" for c in codes for v in ([V[c]] if c in V else []))
         cards += f"""<section class="lb-c" id="c-{esc(codes[0].replace(' ', ''))}" data-k="{esc((ar + ' ' + en + ' ' + ' '.join(codes) + ' ' + ' '.join(O[k][0] + ' ' + O[k][1] for k in op) + ' ' + ' '.join(S[k][0] + ' ' + S[k][1] for k in st)).lower())}">
 <h3 style="margin:0 0 4px">{bi(esc(ar), esc(en))}</h3><div style="font-size:.85em;opacity:.7" dir="ltr">{' · '.join(esc(c) for c in codes)}</div>
-{vid}<h4 style="margin:10px 0 4px">📥 {bi('مراجع مجانية كاملة (PDF أو قراءة مباشرة)', 'Free full-text references (PDF or online)')}</h4><ul dir="ltr" style="text-align:left">{''.join(ob(k) for k in op)}</ul>
+{vid}<h4 style="margin:10px 0 4px">📖 {bi('مراجع مفتوحة – القراءة داخل المكتبة', 'Open references – in-library reading')}</h4><ul dir="ltr" style="text-align:left">{''.join(ob(k) for k in op)}</ul>
 <h4 style="margin:10px 0 4px">📚 {bi('المراجع العالمية الأكثر اعتماداً في المقرر', 'Most widely adopted textbooks')}</h4><ul dir="ltr" style="text-align:left">{''.join(sb(k) for k in st)}</ul></section>"""
     return f"""<h2 id="refs">{bi('مراجع المقررات الدراسية', 'Course references')}</h2>
-<p class="sub">{bi('لكل مقرر في منهج القسم: كتب كاملة مجانية بترخيص مفتوح أو بإذن مؤلفيها تُفتح من مصدرها الرسمي، ثم المراجع العالمية الأكثر اعتماداً في جامعات العالم. المراجع العالمية محمية بحقوق النشر فلا تُرفع نسخها هنا، ويدلّك الرابط بجانبها على أقرب مكتبة تملكها.', 'For each course of the department curriculum: complete free books (open licence or author permission) opened at their official source, then the textbooks most universities adopt. Those are copyrighted, so no copies are hosted here; the link beside each finds a library that holds it.')}</p>
+<p class="sub">{bi('افتح المرجع داخل قارئ المكتبة، واكتب أو ظلّل أو سطّر ملاحظاتك الخاصة بعد تسجيل الدخول. النسخ غير المتاحة أو التي تحتاج ترخيصاً لا تُفتح خارج الموقع. المصادر المفتوحة تخضع لترخيصها الأصلي.', 'Open references in the library reader and sign in to write, highlight and underline privately. Unavailable or unlicensed copies do not redirect elsewhere. Open references retain their original licenses.')}</p>
+<div class="ta"><button id="lib-notes" class="tbtn" type="button">📝 {bi("سجل ملاحظاتك", "My reading notebook")}</button></div>
+<h3>{bi("مراجع محمية حسب الصلاحيات الحالية", "Protected references — existing permissions")}</h3><div id="lib-protected" class="ta"></div>
+<link rel="stylesheet" href="/assets/library-reader.css?v={ver('assets/library-reader.css')}">
+<script defer src="/exam/exam-core.js?v={ver('exam/exam-core.js')}"></script>
+<script defer src="/exam/exam-fb.js?v={ver('exam/exam-fb.js')}"></script>
+<script defer src="/assets/library-reader.js?v={ver('assets/library-reader.js')}"></script>
 <input id="lb-q" type="search" placeholder="🔎 ابحث باسم المقرر أو الكتاب أو المؤلف أو الرمز · Search course, book, author or code" style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;margin:6px 0 10px">
 <p id="lb-n" class="note" style="margin:0 0 8px"></p>
 <style>.lb-c{{border:1px solid rgba(127,127,127,.3);border-radius:14px;padding:14px;margin:12px 0}}.lb-c ul{{margin:0;padding-inline-start:20px}}.lb-c li{{margin:5px 0;line-height:1.6}}.lb-c .tag{{white-space:nowrap;font-size:.75em;padding:1px 7px;border-radius:8px;background:rgba(46,160,90,.18)}}.lb-v summary{{cursor:pointer;font-weight:700;margin-top:8px}}@media print{{#lb-q,#lb-n,.lb-v{{display:none}}}}</style>

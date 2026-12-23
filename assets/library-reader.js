@@ -5,13 +5,14 @@ const books=[{"id":"b001","title":"Lessons in Electric Circuits, Vol. IV – Dig
 
 const byId=new Map(books.map(b=>[b.id,b])), root=document.documentElement, L=(ar,en)=>root.dataset.lang==="en"?en:ar;
 const D=document.createElement("dialog");D.id="lib-dialog";D.setAttribute("aria-labelledby","lib-title");
-D.innerHTML='<div class="lib-header"><h2 id="lib-title"></h2><button id="lr-mode" type="button">📝</button><button id="lr-close" type="button">✕</button></div><div class="lib-body" id="lr-body"><section class="lib-pane" id="lr-reader"><div class="lib-tools" id="lr-tools"><button id="lr-prev" type="button" aria-label="Previous page">◀</button><input id="lr-page" class="lib-page" type="number" min="1" value="1" aria-label="PDF page"><span id="lr-count"></span><button id="lr-next" type="button" aria-label="Next page">▶</button><button id="lr-minus" type="button" aria-label="Zoom out">−</button><button id="lr-plus" type="button" aria-label="Zoom in">+</button><button id="lr-retry" type="button"></button></div><div class="lib-msg" id="lr-state" role="status" aria-live="polite"></div><div class="lib-view" id="lr-view"><canvas id="lr-canvas" hidden></canvas></div><p class="note" id="lr-caption"></p></section><section class="lib-pane" id="lr-notes"><h3 id="ln-head"></h3><p class="note" id="ln-account"></p><div id="ln-login"></div><form id="ln-form" hidden><label class="lib-field"><span id="ln-book-label"></span><select id="ln-book" required></select></label><div class="lib-tools"><label class="lib-field"><span id="ln-page-label"></span><input id="ln-page" type="number" class="lib-page" min="1" max="99999" required value="1"></label><button type="button" id="ln-current"></button></div><label class="lib-field"><span id="ln-text-label"></span><textarea id="ln-text" maxlength="5000" required></textarea></label><div class="lib-tools"><button class="lib-primary" id="ln-save" type="submit"></button><button id="ln-new" type="button"></button></div></form><div id="ln-status" class="lib-msg" role="status" aria-live="polite"></div><div id="ln-list-wrap" hidden><div class="lib-note-list-head"><input id="ln-search" type="search"><button id="ln-filter" type="button" aria-pressed="false"></button></div><div class="lib-nlist" id="ln-list"></div></div></section></div>';
+D.innerHTML='<div class="lib-header"><h2 id="lib-title"></h2><button id="lr-mode" type="button">📝</button><button id="lr-close" type="button">✕</button></div><div class="lib-body" id="lr-body"><section class="lib-pane" id="lr-reader"><div class="lib-tools" id="lr-tools"><button id="lr-prev" type="button" aria-label="Previous page">◀</button><input id="lr-page" class="lib-page" type="number" min="1" value="1" aria-label="PDF page"><span id="lr-count"></span><button id="lr-next" type="button" aria-label="Next page">▶</button><button id="lr-minus" type="button" aria-label="Zoom out">−</button><button id="lr-plus" type="button" aria-label="Zoom in">+</button><button id="lr-retry" type="button"></button></div><div id="lr-inktools" class="lib-inktools" hidden><button id="ink-hand" type="button" aria-pressed="true">✋</button><button id="ink-pen" type="button" aria-pressed="false">✎</button><button id="ink-highlight" type="button" aria-pressed="false">▰</button><button id="ink-underline" type="button" aria-pressed="false">_</button><button id="ink-eraser" type="button" aria-pressed="false">⌫</button><input id="lr-ink-color" aria-label="Ink color" type="color" value="#1976d2"><input id="lr-width" aria-label="Pen thickness" type="range" min="1" max="12" value="3"><button id="ink-undo" type="button">↶</button><button id="ink-redo" type="button">↷</button><button id="ink-bookmark" type="button" aria-pressed="false">☆</button></div><div id="lr-ink-status" role="status" aria-live="polite"></div><div class="lib-msg" id="lr-state" role="status" aria-live="polite"></div><div class="lib-view" id="lr-view"><div class="lib-sheet" id="lr-sheet"><canvas id="lr-canvas" hidden></canvas><canvas id="lr-ink" hidden aria-label="Annotation layer"></canvas></div></div><p class="note" id="lr-caption"></p></section><section class="lib-pane" id="lr-notes"><h3 id="ln-head"></h3><p class="note" id="ln-account"></p><div id="ln-login"></div><form id="ln-form" hidden><label class="lib-field"><span id="ln-book-label"></span><select id="ln-book" required></select></label><div class="lib-tools"><label class="lib-field"><span id="ln-page-label"></span><input id="ln-page" type="number" class="lib-page" min="1" max="99999" required value="1"></label><button type="button" id="ln-current"></button></div><label class="lib-field"><span id="ln-text-label"></span><textarea id="ln-text" maxlength="5000" required></textarea></label><div class="lib-tools"><button class="lib-primary" id="ln-save" type="submit"></button><button id="ln-new" type="button"></button></div></form><div id="ln-status" class="lib-msg" role="status" aria-live="polite"></div><div id="ln-list-wrap" hidden><div class="lib-note-list-head"><input id="ln-search" type="search"><button id="ln-filter" type="button" aria-pressed="false"></button></div><div class="lib-nlist" id="ln-list"></div></div></section></div>';
 document.body.append(D);
 const $=id=>document.getElementById(id), set=(id,t)=>{$(id).textContent=t}, btn=(label,fn)=>{let b=document.createElement("button");b.type="button";b.textContent=label;b.addEventListener("click",fn);return b};
 for(const b of books){let o=document.createElement("option");o.value=b.id;o.textContent=b.title;$("ln-book").append(o)}
 let mode="notes",book=null,pdf=null,loading=null,renderTask=null,token=0,renderSerial=0,page=1,zoom=1,readerState="",uid=null,user=null,authGeneration=0,unsubscribe=null,records=[],editing=null,dirty=false,filterBook=false,busy=false,loaded=false,listFailed=false,authStarted=false;
 const ui=(id,ar,en)=>set(id,L(ar,en));
 function labels(){
+  inkLabels();
   ui("lib-title",mode==="reader"?(book?.title||"قارئ الكتب"):"سجل ملاحظاتك",mode==="reader"?(book?.title||"Book reader"):"My reading notebook");
   ui("lr-mode",mode==="reader"?"📝 كل ملاحظاتي":"📖 العودة إلى الكتاب",mode==="reader"?"📝 All my notes":"📖 Back to book");
   $("lr-mode").hidden=mode==="notes"&&!book;
@@ -25,48 +26,56 @@ function labels(){
   $("ln-text").placeholder=L("اكتب شرحك أو الفكرة التي تريد تذكرها…","Write the idea you want to remember…");
 }
 function setMode(m){mode=m;$("lr-body").classList.toggle("notes-only",m==="notes");$("lr-reader").hidden=m==="notes";labels();drawNotes()}
-function openDialog(){if(!D.open){D.showModal()}if(!authStarted)startAuth();accountView();subscribeNotes();labels();drawNotes()}
+function openDialog(){if(!D.open){D.showModal()}if(!authStarted)startAuth();accountView();subscribeNotes();bookmarkStart();labels();drawNotes()}
 function safeChange(){return !dirty||confirm(L("لديك ملاحظة غير محفوظة. هل تريد تركها؟","You have an unsaved note. Discard it?"))}
 function resetForm(b=book?.id||$("ln-book").value,p=1){editing=null;dirty=false;$("ln-book").value=byId.has(b)?b:books[0].id;$("ln-page").value=p;$("ln-text").value="";labels()}
 function readerControls(){let ok=!!pdf;$("lr-prev").disabled=!ok||page<=1;$("lr-next").disabled=!ok||page>=pdf.numPages;$("lr-page").disabled=!ok;$("lr-minus").disabled=!ok||zoom<=.65;$("lr-plus").disabled=!ok||zoom>=2.4;$("lr-page").value=page;set("lr-count",ok?"/ "+pdf.numPages:"");$("lr-retry").hidden=readerState!=="error"}
-function clearPdf(){token++;renderSerial++;if(renderTask){try{renderTask.cancel()}catch(_){}renderTask=null}if(loading){try{Promise.resolve(loading.destroy()).catch(()=>{})}catch(_){}loading=null}pdf=null;let c=$("lr-canvas");c.hidden=true;c.width=c.height=1;readerControls()}
+function clearPdf(){inkReset();token++;renderSerial++;if(renderTask){try{renderTask.cancel()}catch(_){}renderTask=null}if(loading){try{Promise.resolve(loading.destroy()).catch(()=>{})}catch(_){}loading=null}pdf=null;let c=$("lr-canvas");c.hidden=true;c.width=c.height=1;readerControls()}
 let pdfLib=null;
 async function startReader(){
-  if(!book?.pdf)return;clearPdf();let t=token;page=Math.max(1,page);readerState="loading";ui("lr-state","جارٍ فتح PDF من المصدر الرسمي…","Opening PDF from the official source…");readerControls();
+  if(inkPending||(!book?.pdf&&!book?.protected))return;clearPdf();let t=token;page=Math.max(1,page);readerState="loading";ui("lr-state","جارٍ فتح PDF من المصدر الرسمي…","Opening PDF from the official source…");readerControls();
   try{
+    if(book.protected){await loadProtected(t);return}
     pdfLib=pdfLib||import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.mjs");
     const lib=await pdfLib;if(t!==token)return;
     lib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.worker.mjs";
     loading=lib.getDocument({url:book.pdf,withCredentials:false,isEvalSupported:false,enableXfa:false,stopAtErrors:true});
     const doc=await loading.promise;if(t!==token)return;pdf=doc;page=Math.min(page,doc.numPages);readerState="ready";await drawPage();
     document.querySelectorAll('[data-book-status="'+book.id+'"]').forEach(e=>{e.dataset.ready="yes";e.textContent=L("تم فتح PDF","PDF opened")});
-  }catch(e){if(t!==token)return;pdf=null;readerState="error";ui("lr-state","تعذر عرض PDF داخل البوابة الآن. قد يكون الرابط متوقفاً أو يمنع خادم الناشر القراءة داخل الموقع. لم يتم تحويلك إلى موقع آخر.","The PDF could not be displayed in the portal. The publisher may block cross-origin reading, or the link may be unavailable. You were not redirected.");readerControls()}
+  }catch(e){if(t!==token)return;pdf=null;readerState="error";document.querySelectorAll('[data-book-status="'+book.id+'"]').forEach(e=>{e.dataset.ready="no";e.textContent=L("تعذّر الفتح داخل المكتبة","In-library opening failed")});if(book?.protected){ui("lr-state","المرجع المحمي يحتاج حساباً معتمداً ومفتاحاً مفعّلاً. سجّل الدخول إلى حساب الامتحانات بنفس البريد من صفحتي ثم أعد المحاولة.","Protected reference requires an approved account and activated key. Sign into the exam account from My page with the same email, then retry.");readerControls();return}ui("lr-state","تعذر عرض PDF داخل البوابة الآن. قد يكون الرابط متوقفاً أو يمنع خادم الناشر القراءة داخل الموقع. لم يتم تحويلك إلى موقع آخر.","The PDF could not be displayed in the portal. The publisher may block cross-origin reading, or the link may be unavailable. You were not redirected.");readerControls()}
 }
 async function drawPage(){
-  if(!pdf)return;const t=token,serial=++renderSerial;const doc=pdf,p=page;
+  if(!pdf)return;inkReset();const t=token,serial=++renderSerial;const doc=pdf,p=page;
   if(renderTask){try{renderTask.cancel();await renderTask.promise.catch(()=>{})}catch(_){}renderTask=null}
   if(t!==token||serial!==renderSerial)return;
   try{
+    if(doc.protected){await renderProtected(t,serial,doc,p);return}
     const pg=await doc.getPage(p);if(t!==token||serial!==renderSerial)return;
     const c=$("lr-canvas"),base=pg.getViewport({scale:1}),width=Math.max(220,$("lr-view").clientWidth-18),scale=Math.min(2.5,width/base.width)*zoom;
     const v=pg.getViewport({scale:scale*Math.min(devicePixelRatio||1,2)});c.width=Math.round(v.width);c.height=Math.round(v.height);c.style.width=Math.round(v.width/Math.min(devicePixelRatio||1,2))+"px";c.style.height="auto";c.hidden=false;
     renderTask=pg.render({canvasContext:c.getContext("2d",{alpha:false}),viewport:v});await renderTask.promise;if(t!==token||serial!==renderSerial)return;
-    ui("lr-state","الصفحة "+p+" من "+doc.numPages,"Page "+p+" of "+doc.numPages);readerControls();
+    ui("lr-state","الصفحة "+p+" من "+doc.numPages,"Page "+p+" of "+doc.numPages);readerControls();inkOpen();
   }catch(e){if(t!==token||serial!==renderSerial||e.name==="RenderingCancelledException")return;readerState="error";ui("lr-state","تعذر رسم الصفحة. أعد المحاولة.","Unable to render the page. Retry.");readerControls()}
 }
 function openBook(id,p=1){
-  let b=byId.get(id);if(!b||!b.pdf)return;if(!safeChange())return;book=b;page=Math.max(1,Number(p)||1);zoom=1;resetForm(id,page);filterBook=true;setMode("reader");openDialog();startReader()
+  let b=byId.get(id);if(!b||(!b.pdf&&!b.protected))return;if(inkPending||!safeChange())return;book=b;page=Math.max(1,Number(p)||1);zoom=1;resetForm(id,page);filterBook=true;setMode("reader");openDialog();startReader()
 }
 function openNotes(){if(!safeChange())return;filterBook=false;setMode("notes");openDialog()}
-function close(){if(busy){noteStatus("انتظر تأكيد الحفظ أولاً.","Wait for save confirmation.");return}if(!safeChange())return;D.close()}
+function close(){if(inkPending){inkMessage("انتظر تأكيد حفظ التأشيرات.","Wait for annotations to sync.");return}if(busy){noteStatus("انتظر تأكيد الحفظ أولاً.","Wait for save confirmation.");return}if(!safeChange())return;D.close()}
 D.addEventListener("cancel",e=>{e.preventDefault();close()});D.addEventListener("close",()=>{clearPdf();resetForm();records=[];loaded=false;drawNotes();if(unsubscribe){unsubscribe();unsubscribe=null}if(location.hash==="#notebook")history.replaceState(null,"",location.pathname+location.search)});
 $("lr-close").onclick=close;$("lr-mode").onclick=()=>{if(mode==="reader"){filterBook=false;setMode("notes")}else{setMode("reader");if(!pdf)startReader();else drawPage()}};
-$("lr-prev").onclick=()=>{if(page>1){page--;drawPage();readerControls()}};$("lr-next").onclick=()=>{if(pdf&&page<pdf.numPages){page++;drawPage();readerControls()}};
-$("lr-page").onchange=()=>{if(pdf){page=Math.min(pdf.numPages,Math.max(1,parseInt($("lr-page").value)||1));drawPage();readerControls()}};
-$("lr-minus").onclick=()=>{zoom=Math.max(.65,zoom-.15);drawPage();readerControls()};$("lr-plus").onclick=()=>{zoom=Math.min(2.4,zoom+.15);drawPage();readerControls()};$("lr-retry").onclick=startReader;
+$("lr-prev").onclick=()=>{if(!inkPending&&page>1){page--;drawPage();readerControls()}};$("lr-next").onclick=()=>{if(!inkPending&&pdf&&page<pdf.numPages){page++;drawPage();readerControls()}};
+$("lr-page").onchange=()=>{if(pdf&&!inkPending){page=Math.min(pdf.numPages,Math.max(1,parseInt($("lr-page").value)||1));drawPage();readerControls()}};
+$("lr-minus").onclick=()=>{if(inkPending)return;zoom=Math.max(.65,zoom-.15);drawPage();readerControls()};$("lr-plus").onclick=()=>{if(inkPending)return;zoom=Math.min(2.4,zoom+.15);drawPage();readerControls()};$("lr-retry").onclick=startReader;
 $("lr-view").addEventListener("contextmenu",e=>e.preventDefault());
 D.addEventListener("keydown",e=>{if(mode==="reader"&&(e.ctrlKey||e.metaKey)&&["s","p"].includes(e.key.toLowerCase()))e.preventDefault()});
-$("lib-notes").onclick=openNotes;document.querySelectorAll("button.lib-read[data-book]").forEach(b=>b.onclick=()=>openBook(b.dataset.book));
+$("lib-notes").onclick=openNotes;document.querySelectorAll("button.lib-read[data-title]").forEach(el=>{
+  const b=books.find(x=>x.title===el.dataset.title);
+  const status=document.createElement("span");status.className="lib-status";status.setAttribute("role","status");el.after(status);
+  if(!b||!b.pdf){el.disabled=true;el.title=L("نسخة PDF غير متاحة بعد داخل المكتبة","In-portal PDF not available yet");status.textContent=el.title;return}
+  el.dataset.book=b.id;status.dataset.bookStatus=b.id;status.textContent=L("فتح داخل المكتبة","Read inside library");el.onclick=()=>openBook(b.id);
+});
+
 function eligible(u){return !!u&&!window.MHKV&&!!u.email&&(u.emailVerified||u.providerData.some(p=>p.providerId==="google.com"))}
 function noteCollection(){if(!uid||!user||firebase.auth().currentUser?.uid!==uid||window.MHKV)throw Error("account changed");return firebase.firestore().collection("users").doc(uid).collection("notes")}
 function noteStatus(ar,en){ui("ln-status",ar,en)}
@@ -86,7 +95,8 @@ function subscribeNotes(){
   },()=>{if(g!==authGeneration)return;records=[];loaded=false;listFailed=true;drawNotes();noteStatus("تعذر جلب الملاحظات؛ تحقق من الاتصال وصلاحية الحساب.","Could not load notes; check connection and account permission.")})}catch(_){noteStatus("تعذر ربط سجل الملاحظات.","Could not connect the notebook.")}
 }
 function clearAccount(u){
-  authGeneration++;if(unsubscribe){unsubscribe();unsubscribe=null}user=u;uid=eligible(u)?u.uid:null;records=[];loaded=false;listFailed=false;busy=false;$("ln-search").value="";resetForm(book?.id||books[0].id,page);$("ln-save").disabled=false;accountView();drawNotes();noteStatus("","");subscribeNotes()
+  bookmarkStop();inkReset();if(book?.protected&&pdf&&user?.uid!==u?.uid)clearPdf();
+  authGeneration++;if(unsubscribe){unsubscribe();unsubscribe=null}user=u;uid=eligible(u)?u.uid:null;records=[];loaded=false;listFailed=false;busy=false;$("ln-search").value="";resetForm(book?.id||books[0].id,page);$("ln-save").disabled=false;accountView();drawNotes();noteStatus("","");subscribeNotes();bookmarkStart();if(pdf&&D.open)inkOpen()
 }
 function startAuth(){authStarted=true;if(!window.firebase||!firebase.auth||!firebase.firestore){accountView();noteStatus("خدمة الحساب غير متاحة.","Account service is unavailable.");return}
   firebase.auth().onAuthStateChanged(u=>clearAccount(u),()=>clearAccount(null));}
@@ -95,7 +105,7 @@ function drawNotes(){
   const q=$("ln-search").value.trim().toLowerCase();let items=records.filter(n=>(!filterBook||!book||n.book===book.id)&&(!q||((byId.get(n.book)?.title||"")+" "+n.page+" "+n.text).toLowerCase().includes(q)));
   if(!items.length){let p=document.createElement("p");p.className="note";p.textContent=L("لا توجد ملاحظات مطابقة.","No matching notes.");el.append(p);return}
   items.forEach(n=>{const row=document.createElement("article");row.className="lib-note";let h=document.createElement("b");h.textContent=byId.get(n.book).title+" — "+L("صفحة ","Page ")+n.page;let p=document.createElement("p");p.textContent=n.text;row.append(h,p);
-    if(byId.get(n.book).pdf)row.append(btn(L("افتح الصفحة","Open page"),()=>openBook(n.book,n.page)));
+    if(byId.get(n.book).pdf||byId.get(n.book).protected)row.append(btn(L("افتح الصفحة","Open page"),()=>openBook(n.book,n.page)));
     row.append(btn(L("تعديل","Edit"),()=>{if(!safeChange())return;editing=n.id;dirty=false;$("ln-book").value=n.book;$("ln-page").value=n.page;$("ln-text").value=n.text;labels();$("ln-text").focus()}),btn(L("حذف","Delete"),async()=>{if(!confirm(L("حذف هذه الملاحظة؟","Delete this note?")))return;let g=authGeneration;try{await noteCollection().doc(n.id).delete();if(g===authGeneration){if(editing===n.id)resetForm();noteStatus("حذفت الملاحظة.","Note deleted.")}}catch(_){if(g===authGeneration)noteStatus("لم تُحذف. تحقق من الاتصال.","Not deleted. Check connection.")}}));el.append(row)
   })
 }
@@ -112,6 +122,129 @@ $("ln-form").onsubmit=async e=>{
   finally{if(g===authGeneration){busy=false;$("ln-save").disabled=false}}
 };
 new MutationObserver(()=>{if(D.open){labels();accountView();drawNotes()}}).observe(root,{attributes:true,attributeFilter:["data-lang"]});
+// Per-account, per-page layer. The original document is never modified.
+// Each stroke is its own bounded document; a second device can add strokes without overwriting a page.
+let inkMode="hand",inkOff=null,inkReady=false,inkState=new Map(),inkStroke=null,inkEpoch=0,inkPending=0,inkUndo=[],inkRedo=[],inkBookmark=null,bookmarkOff=null;
+const inkCanvas=$("lr-ink"), inkCtx=inkCanvas.getContext("2d"), inkTools=$("lr-inktools");
+const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>x.toString(16).padStart(2,"0")).join("");
+const inkMessage=(ar,en)=>ui("lr-ink-status",ar,en);
+function inkLabels(){
+ const labels={hand:["✋ تمرير","✋ Pan"],pen:["✎ قلم","✎ Pen"],highlight:["▰ تظليل","▰ Highlight"],underline:["＿ تسطير","＿ Underline"],eraser:["⌫ ممحاة","⌫ Eraser"],undo:["↶ تراجع","↶ Undo"],redo:["↷ إعادة","↷ Redo"],bookmark:[inkBookmark?"★ محفوظة":"☆ علامة",inkBookmark?"★ Bookmarked":"☆ Bookmark"]};
+ for(const [k,v] of Object.entries(labels)){const e=$("ink-"+k);if(!e)continue;e.textContent=L(...v);if(["hand","pen","highlight","underline","eraser"].includes(k))e.setAttribute("aria-pressed",String(inkMode===k));}
+ $("ink-bookmark").setAttribute("aria-pressed",String(!!inkBookmark));
+}
+function inkControls(){
+ inkTools.hidden=!pdf||$("lr-canvas").hidden;
+ const writable=!!uid&&inkReady&&!inkPending&&!!pdf;
+ for(const k of ["pen","highlight","underline","eraser","bookmark"])$("ink-"+k).disabled=!writable;
+ $("ink-undo").disabled=!writable||!inkUndo.length;$("ink-redo").disabled=!writable||!inkRedo.length;
+ inkCanvas.classList.toggle("drawing",!!uid&&inkReady&&!inkPending&&inkMode!=="hand");inkLabels();
+}
+function inkReset(){
+ inkEpoch++;if(inkOff){inkOff();inkOff=null}inkReady=false;inkState.clear();inkStroke=null;inkUndo=[];inkRedo=[];inkBookmark=null;inkMode="hand";inkCanvas.hidden=true;inkCanvas.width=inkCanvas.height=1;inkTools.hidden=true;inkMessage("","");
+}
+function inkOpen(){
+ inkReset();if(!pdf||!D.open||$("lr-canvas").hidden)return;
+ const c=$("lr-canvas");inkCanvas.width=c.width;inkCanvas.height=c.height;inkCanvas.hidden=false;inkTools.hidden=false;inkControls();
+ if(!uid){inkMessage("سجّل دخولك ببريد مؤكد لاستخدام أدوات التأشير الخاصة وحفظها.","Sign in with a verified email for private annotations.");return}
+ const g=inkEpoch, key=book.id+":"+page;
+ inkMessage("جارٍ جلب تأشيراتك الخاصة…","Loading your private annotations…");
+ try{inkOff=noteCollection().where("inkPage","==",key).onSnapshot({includeMetadataChanges:true},snap=>{
+   if(g!==inkEpoch)return;if(snap.metadata.fromCache&&!inkReady){inkMessage("بانتظار اتصال آمن بالحساب…","Waiting for account connection…");return}
+   inkState=new Map();inkBookmark=null;
+   for(const d of snap.docs){const n=d.data();if(n.book!==book.id||n.page!==page)continue;
+    if(n.kind==="libraryBookmark"&&/^bm-[a-f0-9]{16}$/.test(d.id)){inkBookmark=d.id;continue}
+    if(n.kind!=="libraryInk"||!/^bi-[a-f0-9]{16}$/.test(d.id))continue;
+    try{const s=JSON.parse(n.text);if(validInk(s))inkState.set(d.id,{s,n})}catch(_){}
+   }
+   inkReady=true;inkPaint();inkControls();
+   if(!inkPending)inkMessage(snap.metadata.fromCache?"عرض مؤقت من الذاكرة.":"✓ تأشيراتك محفوظة في حسابك.",snap.metadata.fromCache?"Temporary in-memory view.":"✓ Your annotations are saved to your account.");
+ },()=>{if(g!==inkEpoch)return;inkReady=false;inkState.clear();inkPaint();inkControls();inkMessage("تعذّر جلب التأشيرات. أعد فتح الصفحة.","Annotations unavailable. Reopen the page.")});}
+ catch(_){inkMessage("تعذّر الاتصال بالحساب.","Account connection unavailable.")}
+}
+function validInk(s){return s&&["pen","highlight","underline"].includes(s.m)&&/^#[0-9a-f]{6}$/i.test(s.c)&&Number.isFinite(s.w)&&s.w>=1&&s.w<=12&&Array.isArray(s.p)&&s.p.length>0&&s.p.length<=220&&s.p.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isInteger(v)&&v>=0&&v<=10000))}
+function paintStroke(s){
+ const w=inkCanvas.width,h=inkCanvas.height,pts=s.p,ctx=inkCtx;
+ if(!pts.length)return;
+ ctx.save();ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle=s.c;ctx.fillStyle=s.c;ctx.globalAlpha=s.m==="highlight"?.28:1;ctx.lineWidth=Math.max(1,w*(s.m==="highlight"?.005:.0015)*s.w);
+ const px=p=>p[0]*w/10000,py=p=>p[1]*h/10000;
+ ctx.beginPath();ctx.moveTo(px(pts[0]),py(pts[0]));
+ if(s.m==="underline"){const last=pts[pts.length-1];ctx.lineTo(px(last),py(pts[0]))}
+ else for(const p of pts.slice(1))ctx.lineTo(px(p),py(p));
+ if(pts.length===1){ctx.arc(px(pts[0]),py(pts[0]),ctx.lineWidth/2,0,Math.PI*2);ctx.fill()}else ctx.stroke();ctx.restore();
+}
+function inkPaint(){inkCtx.clearRect(0,0,inkCanvas.width,inkCanvas.height);for(const v of inkState.values())paintStroke(v.s);if(inkStroke&&inkStroke.s)paintStroke(inkStroke.s)}
+function pt(e){const r=inkCanvas.getBoundingClientRect();return [Math.round(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*10000),Math.round(Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))*10000)]}
+function nearSegment(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],v=dx*dx+dy*dy;const t=v?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/v)):0;return Math.hypot(p[0]-a[0]-dx*t,p[1]-a[1]-dy*t)}
+function eraseNear(p){let hit=null,min=Infinity;for(const [id,v] of inkState){const ps=v.s.p;const points=v.s.m==="underline"?[ps[0],[ps.at(-1)[0],ps[0][1]]]:ps;for(let i=0;i<points.length;i++){const d=nearSegment(p,points[i],points[Math.max(0,i-1)]);if(d<min){min=d;hit={id,...v}}}}return min<300?hit:null}
+async function inkWrite(op,history=true){
+ if(!uid||!inkReady||inkPending||!navigator.onLine){inkMessage("لا يوجد اتصال مؤكد؛ لم تُحفظ التأشيرة.","No confirmed connection; annotation not saved.");return false}
+ const g=inkEpoch, ag=authGeneration;inkPending++;inkControls();inkMessage("جارٍ مزامنة التأشيرة…","Syncing annotation…");
+ try{
+   const ref=noteCollection().doc(op.id);
+   if(op.action==="add")await ref.set({...op.n,updated:firebase.firestore.FieldValue.serverTimestamp()});else await ref.delete();
+   if(g===inkEpoch&&ag===authGeneration){if(history){inkUndo.push(op);inkRedo=[]}inkMessage("✓ تم تأكيد الحفظ في حسابك.","✓ Save confirmed in your account.")}
+   return g===inkEpoch&&ag===authGeneration;
+ }catch(_){if(g===inkEpoch)inkMessage("لم يُؤكد الحفظ. أعد المحاولة.","Save not confirmed. Retry.");return false}
+ finally{inkPending--;if(g===inkEpoch)inkControls()}
+}
+for(const k of ["hand","pen","highlight","underline","eraser"])$("ink-"+k).onclick=()=>{inkMode=k;inkControls()};
+inkCanvas.addEventListener("pointerdown",e=>{
+ if(!uid||!inkReady||inkPending||inkMode==="hand"||!e.isPrimary||e.button!==0)return;e.preventDefault();
+ const p=pt(e);if(inkMode==="eraser"){const hit=eraseNear(p);if(hit)inkWrite({id:hit.id,n:hit.n,action:"remove"});return}
+ const color=inkMode==="highlight"&&$("lr-ink-color").value==="#1976d2"?"#ffda27":$("lr-ink-color").value;
+ inkStroke={pointer:e.pointerId,s:{m:inkMode,c:color,w:Number($("lr-width").value),p:[p]}};inkCanvas.setPointerCapture(e.pointerId);inkPaint()
+});
+inkCanvas.addEventListener("pointermove",e=>{if(!inkStroke||e.pointerId!==inkStroke.pointer)return;e.preventDefault();const p=pt(e),ps=inkStroke.s.p,last=ps.at(-1);if(Math.hypot(p[0]-last[0],p[1]-last[1])<12)return;if(ps.length<220)ps.push(p);else ps[ps.length-1]=p;inkPaint()});
+inkCanvas.addEventListener("pointerup",e=>{if(!inkStroke||e.pointerId!==inkStroke.pointer)return;const s=inkStroke.s;inkStroke=null;inkPaint();const n={kind:"libraryInk",book:book.id,page,inkPage:book.id+":"+page,text:JSON.stringify(s)};if(validInk(s)&&n.text.length<=5000)inkWrite({id:"bi-"+rid(),n,action:"add"})});
+inkCanvas.addEventListener("pointercancel",()=>{inkStroke=null;inkPaint()});
+const inverse=op=>({...op,action:op.action==="add"?"remove":"add"});
+$("ink-undo").onclick=async()=>{const op=inkUndo.at(-1);if(op&&await inkWrite(inverse(op),false)){inkUndo.pop();inkRedo.push(op);inkControls()}};
+$("ink-redo").onclick=async()=>{const op=inkRedo.at(-1);if(op&&await inkWrite(op,false)){inkRedo.pop();inkUndo.push(op);inkControls()}};
+$("ink-bookmark").onclick=async()=>{const n={kind:"libraryBookmark",book:book.id,page,inkPage:book.id+":"+page,text:"Bookmark"};await inkWrite({id:inkBookmark||"bm-"+rid(),n,action:inkBookmark?"remove":"add"},false)};
+const bookmarkList=document.createElement("div");bookmarkList.id="ln-bookmarks";$("ln-list-wrap").prepend(bookmarkList);
+function bookmarkStop(){if(bookmarkOff){bookmarkOff();bookmarkOff=null}bookmarkList.replaceChildren()}
+function bookmarkStart(){
+ bookmarkStop();if(!uid||!D.open)return;const g=authGeneration;
+ try{bookmarkOff=noteCollection().where("kind","==","libraryBookmark").onSnapshot({includeMetadataChanges:true},snap=>{
+  if(g!==authGeneration||snap.metadata.fromCache)return;bookmarkList.replaceChildren();if(snap.empty)return;
+  const h=document.createElement("h4");h.textContent=L("صفحات المراجعة المحفوظة","Bookmarked review pages");bookmarkList.append(h);
+  for(const d of snap.docs){const n=d.data(),b=byId.get(n.book);if(b&&Number.isInteger(n.page))bookmarkList.append(btn(b.title+" · "+n.page,()=>openBook(n.book,n.page)))}
+ },()=>bookmarkList.replaceChildren())}catch(_){}
+}
+D.addEventListener("close",bookmarkStop);
+// Encrypted manuals: existing exam-project keys and existing authorization rules are reused.
+const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+async function loadProtected(t){
+ const mid=book.manual, ea=window.EXA, u=ea?.auth().currentUser, su=firebase.auth().currentUser;
+ if(!u||!su||!eligible(su)||u.email.toLowerCase()!==su.email.toLowerCase()||window.MHKV)throw Error("Sign in to the approved account");
+ const gate=await window.EXAM.examGate(u);if(!gate.ok&&gate.why!=="notapproved")throw Error("Access denied");
+ const [meta,kd]=await Promise.all([fetch("/manuals/"+encodeURIComponent(mid)+"/meta.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("not found");return r.json()}),ea.firestore().collection("manualKeys").doc(mid).get({source:"server"})]);
+ if(t!==token)return;const k=kd.data();if(!k||k.v!==meta.v||!Array.isArray(meta.pages))throw Error("Not activated");
+ const key=await crypto.subtle.importKey("raw",ub64(k.k),"AES-GCM",false,["decrypt"]);
+ if(t!==token)return;pdf={protected:true,numPages:meta.pages.length,meta,key,mid,examUid:u.uid,siteUid:su.uid};page=Math.min(page,pdf.numPages);readerState="ready";await drawPage()
+}
+async function renderProtected(t,serial,doc,p){
+ if(window.EXA?.auth().currentUser?.uid!==doc.examUid||firebase.auth().currentUser?.uid!==doc.siteUid){clearPdf();throw Error("Account changed")}
+ const url="/manuals/"+encodeURIComponent(doc.mid)+"/p"+String(p).padStart(3,"0")+".bin?v="+encodeURIComponent(doc.meta.v);
+ const enc=await fetch(url,{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("Page unavailable");return r.arrayBuffer()});
+ const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:ub64(doc.meta.pages[p-1].iv),additionalData:new TextEncoder().encode(doc.mid)},doc.key,enc);
+ const blob=new Blob([plain],{type:"image/webp"});let bmp;try{bmp=await createImageBitmap(blob)}catch(_){const obj=URL.createObjectURL(blob);try{bmp=await new Promise((ok,fail)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=fail;i.src=obj})}finally{URL.revokeObjectURL(obj)}}
+ if(t!==token||serial!==renderSerial){bmp.close?.();return}
+ const c=$("lr-canvas"),w=Math.max(220,$("lr-view").clientWidth-18)*zoom, h=w*(bmp.height/bmp.width),dpr=Math.min(devicePixelRatio||1,2);c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.width=Math.round(w)+"px";c.style.height="auto";c.hidden=false;
+ const x=c.getContext("2d",{alpha:false});x.drawImage(bmp,0,0,c.width,c.height);bmp.close?.();
+ const mark=firebase.auth().currentUser.email+" · "+new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeZone:"Asia/Baghdad"}).format(new Date());
+ x.save();x.globalAlpha=.16;x.fillStyle="#164d70";x.font="600 "+Math.max(13,Math.round(c.width/38))+"px sans-serif";x.translate(c.width/2,c.height/2);x.rotate(-Math.PI/6);for(let y=-c.height;y<c.height;y+=c.width/4)for(let a=-c.width*2;a<c.width*2;a+=x.measureText(mark).width+c.width/7)x.fillText(mark,a,y);x.restore();
+ ui("lr-state","صفحة محمية "+p+" من "+doc.numPages,"Protected page "+p+" of "+doc.numPages);readerControls();inkOpen()
+}
+async function protectedCatalog(){
+ const host=$("lib-protected");if(!host)return;
+ try{const list=await fetch("/manuals/index.json",{cache:"no-cache"}).then(r=>r.json());for(const m of list){if(!/^[a-zA-Z0-9-]+$/.test(m.id))continue;const b={id:"m-"+m.id,title:L(m.title.ar,m.title.en),protected:true,manual:m.id};byId.set(b.id,b);books.push(b);const o=document.createElement("option");o.value=b.id;o.textContent=b.title;$("ln-book").append(o);let e=btn("🔒 "+b.title,()=>openBook(b.id));e.className="lib-read";host.append(e)}if(D.open){drawNotes();bookmarkStart()}}
+ catch(_){host.append(document.createTextNode(L("تعذر تحميل قائمة المراجع المحمية.","Protected catalog unavailable.")))}
+}
+protectedCatalog();
+if(window.EXA)window.EXA.auth().onAuthStateChanged(u=>{if(pdf?.protected&&u?.uid!==pdf.examUid){clearPdf();ui("lr-state","انتهت جلسة القراءة المحمية.","Protected reading session ended.")}});
+
 const hash=()=>{if(location.hash==="#notebook"){openNotes()}else if(/^#book-b[0-9]{3}$/.test(location.hash)){openBook(location.hash.slice(6))}};
 window.addEventListener("hashchange",hash);hash();
 })();
