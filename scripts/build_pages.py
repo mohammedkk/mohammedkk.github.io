@@ -737,10 +737,17 @@ def course_refs():
     """Library section: references for every course of the curriculum, with a search box."""
     L = json.loads((ROOT / "scripts" / "library_refs.json").read_text(encoding="utf-8"))
     O, S, V = L["open"], L["std"], L.get("videos", {})
+    # a fifth item in an open book's entry is its file in library/books/: the PDF is kept on this site and read offline
+    def hosted(k):
+        if len(O[k]) < 5: return None
+        f = ROOT / "library" / "books" / (O[k][4] + ".pdf")
+        return {"id": "h-" + O[k][4], "title": O[k][0], "pdf": "/library/books/" + f.name, "bytes": f.stat().st_size} if f.exists() else None
+    HOSTED = [h for h in map(hosted, O) if h]
     def ob(k):
-        t, a, lic, u = O[k]; pdf = u.lower().endswith(".pdf")
+        t, a, lic, u = O[k][:4]; h = hosted(k)
+        dl = (f' <a class="lib-lic" href="{h["pdf"]}" download>⬇ PDF</a> <a class="lib-lic" href="{esc(u)}" target="_blank" rel="noopener">{bi("المصدر والترخيص", "Source and licence")}</a>') if h else ""
         return (f'<li class="lb-o"><button type="button" class="lib-read" data-title="{esc(t)}">📖 <b dir="ltr">{esc(t)}</b></button>'
-                f' <span dir="ltr" style="opacity:.8">— {esc(a)}</span> <span class="tag" dir="ltr">{esc(lic)}</span></li>')
+                f' <span dir="ltr" style="opacity:.8">— {esc(a)}</span> <span class="tag" dir="ltr">{esc(lic)}</span>{dl}</li>')
     def sb(k):
         t, a, pub = S[k]; q = urllib.parse.quote_plus(f"{t} {a.split(',')[0]}")
         return (f'<li><b dir="ltr">{esc(t)}</b> <span dir="ltr" style="opacity:.8">— {esc(a)} · {esc(pub)}</span>'
@@ -755,12 +762,14 @@ def course_refs():
 {vid}<h4 style="margin:10px 0 4px">📖 {bi('مراجع مفتوحة – القراءة داخل المكتبة', 'Open references – in-library reading')}</h4><ul dir="ltr" style="text-align:left">{''.join(ob(k) for k in op)}</ul>
 <h4 style="margin:10px 0 4px">📚 {bi('المراجع العالمية الأكثر اعتماداً في المقرر', 'Most widely adopted textbooks')}</h4><ul dir="ltr" style="text-align:left">{''.join(sb(k) for k in st)}</ul></section>"""
     return f"""<h2 id="refs">{bi('مراجع المقررات الدراسية', 'Course references')}</h2>
-<p class="sub">{bi('افتح المرجع داخل قارئ المكتبة، واكتب أو ظلّل أو سطّر ملاحظاتك الخاصة بعد تسجيل الدخول. النسخ غير المتاحة أو التي تحتاج ترخيصاً لا تُفتح خارج الموقع. المصادر المفتوحة تخضع لترخيصها الأصلي.', 'Open references in the library reader and sign in to write, highlight and underline privately. Unavailable or unlicensed copies do not redirect elsewhere. Open references retain their original licenses.')}</p>
+<p class="sub">{bi('افتح المرجع داخل قارئ المكتبة، واكتب أو ظلّل أو سطّر ملاحظاتك الخاصة بعد تسجيل الدخول. النسخ غير المتاحة أو التي تحتاج ترخيصاً لا تُفتح خارج الموقع. المصادر المفتوحة تخضع لترخيصها الأصلي. الكتب المؤشَّرة بعبارة «PDF داخل الموقع» يمكن حفظها على جهازك لقراءتها والكتابة عليها بلا إنترنت، وتُرسل كتابتك إلى حسابك عند عودة الاتصال.', 'Open references in the library reader and sign in to write, highlight and underline privately. Unavailable or unlicensed copies do not redirect elsewhere. Open references retain their original licenses. Books marked “PDF on this site” can be saved on your device to read and annotate offline; your notes reach your account when the connection returns.')}</p>
 <div class="ta"><button id="lib-notes" class="tbtn" type="button">📝 {bi("سجل ملاحظاتك", "My reading notebook")}</button></div>
 <h3>{bi("مراجع محمية حسب الصلاحيات الحالية", "Protected references — existing permissions")}</h3><div id="lib-protected" class="ta"></div>
 <link rel="stylesheet" href="/assets/library-reader.css?v={ver('assets/library-reader.css')}">
 <script defer src="/exam/exam-core.js?v={ver('exam/exam-core.js')}"></script>
 <script defer src="/exam/exam-fb.js?v={ver('exam/exam-fb.js')}"></script>
+<script>window.LIB_HOSTED={json.dumps(HOSTED, ensure_ascii=False)};</script>
+<script defer src="/assets/library-store.js?v={ver('assets/library-store.js')}"></script>
 <script defer src="/assets/library-reader.js?v={ver('assets/library-reader.js')}"></script>
 <input id="lb-q" type="search" placeholder="🔎 ابحث باسم المقرر أو الكتاب أو المؤلف أو الرمز · Search course, book, author or code" style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;margin:6px 0 10px">
 <p id="lb-n" class="note" style="margin:0 0 8px"></p>
@@ -958,6 +967,8 @@ def write_sw(teach):
     assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/bell.js?v={ver('assets/bell.js')}", f"/assets/alerts.js?v={ver('assets/alerts.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", f"/assets/sitenav.js?v={ver('assets/sitenav.js')}", f"/assets/challenges.js?v={ver('assets/challenges.js')}", "/assets/challenges.json", f"/assets/writing-academic.js?v={ver('assets/writing-academic.js')}", f"/assets/writing-guide.js?v={ver('assets/writing-guide.js')}", f"/assets/vlab-engine.js?v={ver('assets/vlab-engine.js')}", f"/assets/vlab-logic.js?v={ver('assets/vlab-logic.js')}", f"/assets/mlab.js?v={ver('assets/mlab.js')}", f"/assets/clab.js?v={ver('assets/clab.js')}", f"/assets/dlab.js?v={ver('assets/dlab.js')}", f"/assets/flab.js?v={ver('assets/flab.js')}", f"/assets/nlab.js?v={ver('assets/nlab.js')}", f"/assets/xlab-core.js?v={ver('assets/xlab-core.js')}", f"/assets/xlab-report.js?v={ver('assets/xlab-report.js')}", f"/assets/schem.js?v={ver('assets/schem.js')}"] + [f"/assets/{x[1]}.js?v={ver('assets/' + x[1] + '.js')}" for x in XLABS if x[1]] + [
               f"/assets/search-index.json?v={ver('assets/search-index.json')}", "/manifest.webmanifest",
               "/icons/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/icons/qr-android.svg", "/icons/qr-ios.svg", FONT_CSS] + FB_SDK
+    # the library's PDF engine (the books themselves are saved one by one, by the reader's choice: assets/library-store.js)
+    assets += ["/assets/pdfjs/pdf.min.mjs", "/assets/pdfjs/pdf.worker.min.mjs"] + sorted("/" + str(q.relative_to(ROOT)).replace("\\", "/") for q in (ROOT / "assets" / "pdfjs" / "standard_fonts").glob("*") if q.suffix in (".pfb", ".ttf"))
     # pictures the simulators and their cards draw, so the simulators look the same with no connection
     imgs = sorted("/" + str(q.relative_to(ROOT)).replace("\\", "/") for d in ("vlab/img", "images/sims", "exam/img") for q in (ROOT / d).rglob("*") if q.suffix.lower() in (".webp", ".png", ".jpg", ".svg"))
     imgs += [u for u in ("/icons/favicon-48.png",) if (ROOT / u.lstrip("/")).exists()]
@@ -1019,6 +1030,7 @@ self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);
   if(u.pathname==='/assets/version.json')return;   // always the server's copy: it tells whether an update exists
+  if(u.pathname.startsWith('/library/books/'))return;   // books: the library page keeps its own saved copies
   if(r.headers.has('range')||/\\.(mp4|webm|vtt)$/.test(u.pathname))return;   // videos stream from the network (range requests cannot be cached)
   if(r.mode==='navigate'&&u.origin===location.origin){
     const key=(u.pathname==='/index.html')?'/':u.pathname;
