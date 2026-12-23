@@ -8,7 +8,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]; OUT = ROOT / "library" / "books"
 M = "https://www2.mvcc.edu/users/faculty/jfiore/"; IB = "https://www.ibiblio.org/kuphaldt/"
 HOSTS = {"www2.mvcc.edu", "www.jimfiore.org", "www.ibiblio.org", "openstax.org", "assets.openstax.org", "vtechworks.lib.vt.edu", "ocw.mit.edu",
-         "hefferon.net", "joshua.smcvt.edu", "repository.lib.ncsu.edu", "kucukdemiral.github.io", "pressbooks.library.torontomu.ca", "rdw.rowan.edu"}
+         "hefferon.net", "joshua.smcvt.edu", "pressbooks.library.torontomu.ca"}
+# Not here: Steer (NC State) and Bergmann (Rowan), whose sites refuse automatic downloads.
 BOOKS = {   # file name: address, or (page to look in, pattern of the PDF link), or ("openstax", slug)
     "fiore-dc-circuits": M + "books/DCElectricalCircuitAnalysis.pdf", "fiore-ac-circuits": M + "books/ACElectricalCircuitAnalysis.pdf",
     "fiore-dc-lab": M + "books/LaboratoryManualForDCElectricalCircuits.pdf", "fiore-ac-lab": M + "books/LaboratoryManualForACElectricalCircuits.pdf",
@@ -25,10 +26,7 @@ BOOKS = {   # file name: address, or (page to look in, pattern of the PDF link),
     "ellingson-em-2": "https://vtechworks.lib.vt.edu/server/api/core/bitstreams/0a2690e9-be2c-4b50-802d-c74d6e77560f/content",
     "kirtley-power-systems": "https://ocw.mit.edu/courses/6-061-introduction-to-electric-power-systems-spring-2011/6_061_s11_textbook.pdf",
     "hefferon-linear-algebra": ("https://hefferon.net/linearalgebra/", r'href="([^"]*book\.pdf)"'),
-    "steer-microwave": "https://repository.lib.ncsu.edu/server/api/core/bitstreams/a20b497c-5449-44ad-a010-80b1becbe5ec/content",
-    "feedback-control": "https://kucukdemiral.github.io/cs-notes/CS_Lecture_Notes.pdf",
     "zywno-control": "https://pressbooks.library.torontomu.ca/controlsystems/open/download?type=pdf",
-    "bergmann-mips": ("https://rdw.rowan.edu/oer/9", r'href="([^"]*viewcontent\.cgi[^"]*)"'),
 }
 
 def get(url, limit=400_000_000):
@@ -42,10 +40,11 @@ def get(url, limit=400_000_000):
 def address(v):
     if isinstance(v, str): return v
     if v[0] == "openstax":
-        j = json.loads(get("https://openstax.org/apps/cms/api/v2/pages/?type=books.Book&fields=title,license_name,high_resolution_pdf_url,low_resolution_pdf_url&slug=" + v[1]))["items"][0]
+        i = json.loads(get("https://openstax.org/apps/cms/api/v2/pages/?type=books.Book&slug=" + v[1]))["items"][0]["id"]
+        j = json.loads(get(f"https://openstax.org/apps/cms/api/v2/pages/{i}/"))
         print("   openstax licence:", j.get("license_name")); return j.get("low_resolution_pdf_url") or j["high_resolution_pdf_url"]
     m = re.search(v[1], get(v[0]).decode("utf-8", "replace"))
-    if not m: raise ValueError("no PDF link on " + v[0])
+    if not m: raise ValueError("no PDF link on " + v[0] + ": " + " ".join(re.findall(r'href="([^"]*(?:pdf|book|git)[^"]*)"', get(v[0]).decode("utf-8", "replace"))[:12]))
     return urllib.parse.urljoin(v[0], m.group(1).replace("&amp;", "&"))
 
 rep, want = {}, set(sys.argv[1:]) or set(BOOKS)
@@ -58,7 +57,7 @@ for name, v in BOOKS.items():
         if b[:1024].find(b"%PDF-") < 0: raise ValueError("not a PDF: " + repr(b[:60]))
         f.write_bytes(b); size = len(b)
         if size > 25_000_000:
-            t = f.with_suffix(".tmp")
+            t = f.with_suffix(".small.pdf")   # Ubuntu lets Ghostscript write only .pdf-like names
             subprocess.run(["gs", "-q", "-dNOPAUSE", "-dBATCH", "-dSAFER", "-sDEVICE=pdfwrite", "-dCompatibilityLevel=1.6", "-dPDFSETTINGS=/ebook", "-dColorImageResolution=110", "-dGrayImageResolution=110", f"-sOutputFile={t}", str(f)], check=True, timeout=1500)
             if t.stat().st_size < size: t.replace(f)
             else: t.unlink()
@@ -70,6 +69,6 @@ for name, v in BOOKS.items():
         rep[name] = {"url": u, "bytes": f.stat().st_size, "original": size, "pages": pages, "licence": lic}
         print("  ", pages, "pages", f.stat().st_size, "bytes"); print("\n".join("   | " + x for x in lic), flush=True)
     except Exception as e:
-        f.unlink(missing_ok=True); f.with_suffix(".tmp").unlink(missing_ok=True); rep[name] = {"error": repr(e)[:300]}; print("   FAILED", repr(e)[:300], flush=True)
+        f.unlink(missing_ok=True); f.with_suffix(".small.pdf").unlink(missing_ok=True); rep[name] = {"error": repr(e)[:300]}; print("   FAILED", repr(e)[:300], flush=True)
 (ROOT / "library-fetch-report.json").write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding="utf-8")
 print("fetched", sum("pages" in r for r in rep.values()), "of", len(rep))
