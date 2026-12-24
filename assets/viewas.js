@@ -11,19 +11,37 @@
   if (window.MHKVIEWAS) { if (window.MHKVIEWAS.patch) window.MHKVIEWAS.patch(); return; }   // already here (sitenav.js): only the SDK is new
   const OWN = ["mhmdhmazahkut@gmail.com"], KEY = "mhk-viewas";
   const ROLES = {sub: ["👤", "مستخدم", "User"], stu: ["🎓", "طالب", "Student"], tch: ["👨‍🏫", "أستاذ", "Teacher"]};
+  // every page each kind of person reaches, grouped as in the site menu; the first one of each role opens first
+  const GROUPS = {
+    acc: ["👤 الحساب والرسائل", "👤 Account and messages"], course: ["🏫 المقررات والشُّعب والمختبر", "🏫 Courses, sections and the lab"],
+    exam: ["📝 الامتحانات", "📝 Exams"], learn: ["📚 التعلّم والمحاكيات", "📚 Learning and simulators"], more: ["🧭 بقية الصفحات والقوائم", "🧭 Other pages and menus"]
+  };
+  const COMMON_LEARN = [["/vlab/", "المختبرات الافتراضية", "Virtual labs"], ["/vlab/fund/", "داخل محاكاة", "Inside a simulator"], ["/hub/#labs", "كل المختبرات", "All labs"],
+    ["/library.html", "المكتبة ومكتبتي", "Library"], ["/curriculum.html", "المناهج", "Curriculum"], ["/quiz.html", "الاختبارات القصيرة", "Quizzes"], ["/course/guide.html", "دليل التوصيل العملي", "Wiring guide"], ["/writing/", "كتابة البحث والتقرير", "Writing papers and reports"]];
+  const COMMON_MORE = [["/", "الرئيسية", "Home"], ["/hub/", "مركز البوابة", "Hub"], ["/challenges/", "التحديات والجوائز", "Challenges and prizes"], ["/articles/", "المقالات", "Articles"], ["/timetable/", "الجدول", "Timetable"], ["/app.html", "تطبيق البوابة", "The app"]];
   const PAGES = {
-    sub: [["/account.html", "صفحة المستخدم", "User's page"], ["/", "الرئيسية", "Home"], ["/vlab/", "المختبرات الافتراضية", "Virtual labs"], ["/vlab/fund/", "داخل محاكاة", "Inside a simulator"], ["/team/", "مجاميع العمل", "Work groups"]],
-    stu: [["/account.html", "صفحة الطالب", "Student's page"], ["/exam/", "دخول الامتحان", "Exam entry"], ["/vlab/", "المختبرات الافتراضية", "Virtual labs"], ["/vlab/fund/", "داخل محاكاة", "Inside a simulator"], ["/team/", "مجاميع العمل", "Work groups"], ["/", "الرئيسية", "Home"]],
-    tch: [["/account.html", "صفحة الأستاذ", "Teacher's page"], ["/exam/teacher.html", "لوحة الأستاذ للامتحانات", "Teacher's exam dashboard"], ["/vlab/", "المختبرات الافتراضية", "Virtual labs"], ["/team/", "مجاميع العمل", "Work groups"], ["/", "الرئيسية", "Home"]]
+    sub: [["acc", [["/account.html", "صفحة المستخدم", "User's page"], ["/account.html#me-chat", "الرسائل", "Messages"], ["/team/", "مجاميع العمل", "Work groups"]]],
+      ["learn", COMMON_LEARN], ["more", COMMON_MORE]],
+    stu: [["acc", [["/account.html", "صفحة الطالب", "Student's page"], ["/account.html#me-chat", "الرسائل", "Messages"], ["/team/", "مجاميع العمل", "Work groups"]]],
+      ["course", [["/exam/attendance.html", "سجل حضور المختبر والمهام التحضيرية", "Lab attendance and preparation tasks"], ["/exam/booking.html", "حجز لوحات المختبر", "Lab board booking"],
+        ["/exam/safety.html", "اختبار السلامة المختبرية", "Lab safety test"], ["/exam/manual.html", "الملازم", "Lab manuals"], ["/exam/devices.html", "سجل أجهزة المختبر", "Lab equipment register"]]],
+      ["exam", [["/exam/me.html", "امتحانات المختبر (صفحتي)", "Lab exams (my page)"], ["/exam/", "دخول الامتحان", "Exam entry"]]],
+      ["learn", COMMON_LEARN], ["more", COMMON_MORE]],
+    tch: [["acc", [["/account.html", "صفحة الأستاذ", "Teacher's page"], ["/account.html#me-chat", "الرسائل", "Messages"], ["/team/", "مجاميع العمل", "Work groups"]]],
+      ["course", [["/exam/teacher.html#tab=mine", "المقررات الدراسية والشُّعب (ومنها لوحة كل شعبة)", "Courses and sections (each section's dashboard)"], ["/exam/attendance.html", "سجل حضور المختبر والمهام التحضيرية", "Lab attendance and preparation tasks"],
+        ["/exam/booking.html", "حجز لوحات المختبر", "Lab board booking"], ["/exam/boards.html", "باركودات لوحات المختبر", "Lab board codes"], ["/exam/devices.html", "سجل أجهزة المختبر", "Lab equipment register"], ["/exam/safety.html", "اختبار السلامة المختبرية", "Lab safety test"], ["/exam/manual.html", "الملازم", "Lab manuals"]]],
+      ["exam", [["/exam/teacher.html#tab=new", "امتحان جديد", "New exam"], ["/exam/teacher.html#tab=past", "الامتحانات السابقة", "Past exams"], ["/exam/teacher.html#tab=banks", "بنوك الأسئلة", "Question banks"], ["/exam/teacher.html#tab=qr", "باركود التسجيل", "Sign-up QR"], ["/exam/teacher.html#tab=req", "طلبات الطلاب", "Student requests"]]],
+      ["learn", COMMON_LEARN], ["more", COMMON_MORE]]
   };
   const bi = (a, e) => `<span lang="ar">${a}</span><span lang="en">${e}</span>`;
   const low = s => String(s || "").trim().toLowerCase();
-  const link = (r, p) => p + "?viewas=" + r;
+  const link = (r, p) => { const h = p.indexOf("#"); return h < 0 ? p + "?viewas=" + r : p.slice(0, h) + "?viewas=" + r + p.slice(h); };
   // the card shown in the owner dashboard and on the owner's page
   const card = () => `<p class="lead" style="margin:0 0 10px">${bi("افتح أي صفحة كما يراها غيرك، لتتأكد من التحديثات. يبقى حسابك كما هو، ولا يُحفظ أي شيء تفعله أثناء المعاينة. للعودة اضغط «رجوع إلى لوحة المطور» في الشريط أسفل الشاشة.", "Open any page as others see it, to check updates. Your account stays as it is and nothing you do in the preview is saved. To return, press “Back to developer” in the bar at the bottom.")}</p>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">${Object.keys(ROLES).map(r => `<div style="border:1px solid rgba(127,127,127,.35);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px">${Object.keys(ROLES).map(r => `<div style="border:1px solid rgba(127,127,127,.35);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px">
       <b style="font-size:1.1em">${ROLES[r][0]} ${bi("كما يراها " + {sub: "المستخدم", stu: "الطالب", tch: "الأستاذ"}[r], "As a " + ROLES[r][2].toLowerCase())}</b>
-      ${PAGES[r].map(([p, a, e], i) => `<a class="btn${i ? " ghost" : ""}" href="${link(r, p)}" style="justify-content:flex-start;text-align:start">${i ? "" : "👁️ "}${bi(a, e)}</a>`).join("")}</div>`).join("")}</div>`;
+      ${PAGES[r].map(([g, L], gi) => `<details${gi ? "" : " open"} style="border-top:1px solid rgba(127,127,127,.25);padding-top:6px"><summary style="cursor:pointer;font-weight:700;padding:4px 0">${bi(...GROUPS[g])} (${L.length})</summary>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${L.map(([p, a, e], i) => `<a class="btn${gi || i ? " ghost" : ""}" href="${link(r, p)}" style="justify-content:flex-start;text-align:start">${gi || i ? "" : "👁️ "}${bi(a, e)}</a>`).join("")}</div></details>`).join("")}</div>`).join("")}</div>`;
   window.MHKVIEWAS = {card, ROLES};
 
   // ---------- is a preview on? ----------
