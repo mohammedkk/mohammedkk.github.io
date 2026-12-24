@@ -221,6 +221,14 @@ service cloud.firestore {
           && request.resource.data.asst is bool && resource.data.status == 'approved';
         allow delete: if verified() && ((request.auth.uid == uid && resource.data.status != 'rejected') || owner() || (teacher() && cl().ownerEmail == email()));
       }
+      // Report grades of one student in this section (the section dashboard): {exps: {"fund:3": {s, m, w}}, at}.
+      // The class teacher and the developer write; the student reads their own.
+      match /reports/{uid} {
+        allow read: if owner() || (teacher() && cl().ownerEmail == email()) || (verified() && request.auth.uid == uid);
+        allow create, update: if (owner() || (teacher() && cl().ownerEmail == email()))
+          && request.resource.data.keys().hasOnly(['exps', 'at']) && request.resource.data.exps is map && request.resource.data.exps.size() <= 60;
+        allow delete: if owner() || (teacher() && cl().ownerEmail == email());
+      }
       // Lab attendance: one lecture of the class with the experiments done in it. The class members see the lecture;
       // each student sees only their own record, made by scanning the changing code on the lab screen.
       match /lectures/{lid} {
@@ -647,6 +655,11 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['from', 'text', 'at', 'att']) && request.resource.data.text is string
           && request.resource.data.text.size() <= 2000 && (request.resource.data.text.size() > 0 || 'att' in request.resource.data)
           && (!('att' in request.resource.data) || attOk(request.resource.data.att));
+        // a reaction: each member sets or removes only their own emoji, from the fixed set
+        allow update: if verified() && request.auth.uid in mem()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['r'])
+          && request.resource.data.get('r', {}).diff(resource.data.get('r', {})).affectedKeys().hasOnly([request.auth.uid])
+          && (!(request.auth.uid in request.resource.data.get('r', {})) || request.resource.data.r[request.auth.uid] in ['👍', '❤️', '😂', '😮', '😢', '🙏', '✅', '👏']);
         allow delete: if owner();
       }
       match /f/{fid} {

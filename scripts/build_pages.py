@@ -550,6 +550,7 @@ def account_page(teach):
 <script defer src="/exam/lib/jsQR.min.js"></script>
 <script defer src="/exam/exam-fb.js?v={ver('exam/exam-fb.js')}"></script>
 <script defer src="/exam/owner-live.js?v={ver('exam/owner-live.js')}"></script>
+<script defer src="/exam/labexps.js?v={ver('exam/labexps.js')}"></script>
 <script defer src="/exam/me.js?v={ver('exam/me.js')}"></script>
 <script defer src="/exam/profile-lists.js?v={ver('exam/profile-lists.js')}"></script>
 <script defer src="/assets/scan.js?v={ver('assets/scan.js')}"></script>
@@ -963,7 +964,7 @@ def del003_page():
 
 def write_sw(teach):
     arts = load_articles()
-    pages = ["/", "/team/", "/challenges/", "/writing/", "/exam/", "/exam/teacher.html", "/exam/me.html", "/exam/attendance.html", "/exam/devices.html", "/exam/safety.html", "/exam/booking.html", "/vlab/", "/vlab/machines/", "/vlab/comm/", "/vlab/del003/", "/vlab/net/", "/vlab/fund/"] + [f"/vlab/{x[0]}/" for x in XLABS if x[1]] + ["/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
+    pages = ["/", "/team/", "/timetable/", "/challenges/", "/writing/", "/exam/", "/exam/teacher.html", "/exam/me.html", "/exam/attendance.html", "/exam/devices.html", "/exam/safety.html", "/exam/booking.html", "/vlab/", "/vlab/machines/", "/vlab/comm/", "/vlab/del003/", "/vlab/net/", "/vlab/fund/"] + [f"/vlab/{x[0]}/" for x in XLABS if x[1]] + ["/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
     assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/bell.js?v={ver('assets/bell.js')}", f"/assets/alerts.js?v={ver('assets/alerts.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", f"/assets/sitenav.js?v={ver('assets/sitenav.js')}", f"/assets/challenges.js?v={ver('assets/challenges.js')}", "/assets/challenges.json", f"/assets/writing-academic.js?v={ver('assets/writing-academic.js')}", f"/assets/writing-guide.js?v={ver('assets/writing-guide.js')}", f"/assets/vlab-engine.js?v={ver('assets/vlab-engine.js')}", f"/assets/vlab-logic.js?v={ver('assets/vlab-logic.js')}", f"/assets/mlab.js?v={ver('assets/mlab.js')}", f"/assets/clab.js?v={ver('assets/clab.js')}", f"/assets/dlab.js?v={ver('assets/dlab.js')}", f"/assets/flab.js?v={ver('assets/flab.js')}", f"/assets/nlab.js?v={ver('assets/nlab.js')}", f"/assets/xlab-core.js?v={ver('assets/xlab-core.js')}", f"/assets/xlab-report.js?v={ver('assets/xlab-report.js')}", f"/assets/schem.js?v={ver('assets/schem.js')}"] + [f"/assets/{x[1]}.js?v={ver('assets/' + x[1] + '.js')}" for x in XLABS if x[1]] + [
               f"/assets/search-index.json?v={ver('assets/search-index.json')}", "/manifest.webmanifest",
               "/icons/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/icons/qr-android.svg", "/icons/qr-ios.svg", FONT_CSS] + FB_SDK
@@ -1008,6 +1009,11 @@ def write_sw(teach):
     vf = ROOT / "assets" / "version.json"
     try: vd = json.loads(vf.read_text(encoding="utf-8"))
     except Exception: vd = {"n": 0, "cache": ""}
+    # devices update only to a higher number, so it never goes back (an unreadable file after a merge once restarted it at 1)
+    for x in subprocess.run(["git", "log", "-15", "--format=%H", "--", "assets/version.json"], cwd=ROOT, capture_output=True, text=True).stdout.split():
+        try: old = json.loads(subprocess.run(["git", "show", x + ":assets/version.json"], cwd=ROOT, capture_output=True, text=True).stdout)
+        except Exception: continue
+        if int(old.get("n", 0)) > int(vd.get("n", 0)): vd = {"n": int(old["n"]), "cache": ""}
     if vd.get("cache") != cache:
         import datetime
         vd = {"n": int(vd.get("n", 0)) + 1, "cache": cache, "date": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3))).strftime("%Y-%m-%d %H:%M")}

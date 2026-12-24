@@ -3,7 +3,7 @@
 import {readFileSync} from 'node:fs';
 import {test,before,beforeEach,after} from 'node:test';
 import {initializeTestEnvironment,assertSucceeds as yes,assertFails as no} from '@firebase/rules-unit-testing';
-import {doc,setDoc,updateDoc,getDoc,serverTimestamp as now,increment} from 'firebase/firestore';
+import {doc,setDoc,updateDoc,getDoc,serverTimestamp as now,increment,deleteField} from 'firebase/firestore';
 let exam,site; const mail=u=>u+'@example.test';
 const who=u=>({email:mail(u),email_verified:true,firebase:{sign_in_provider:'password'}});
 const xdb=u=>exam.authenticatedContext(u,who(u)).firestore(), sdb=u=>site.authenticatedContext(u,who(u)).firestore();
@@ -45,4 +45,24 @@ test('Group: a member records their own delivered and seen times only',async()=>
   await no(updateDoc(doc(sdb('sara'),GM+'sara'),{seen:'now'}));
   await yes(getDoc(doc(sdb('ali'),GM+'sara')));
   await no(getDoc(doc(sdb('zed'),GM+'sara')));
+});
+// Reactions: one emoji per member on a message, from the fixed set; only the member's own key; nothing else on the message changes.
+test('Reactions: private chat message',async()=>{
+  const M=CH+'/m/m1'; await exam.withSecurityRulesDisabled(async x=>{await setDoc(doc(x.firestore(),M),{from:'ali',text:'hi',at:now()});});
+  await yes(updateDoc(doc(xdb('sara'),M),{'r.sara':'👍'}));
+  await yes(updateDoc(doc(xdb('ali'),M),{'r.ali':'❤️'}));
+  await yes(updateDoc(doc(xdb('sara'),M),{'r.sara':deleteField()}));
+  await no(updateDoc(doc(xdb('sara'),M),{'r.ali':'😂'}));
+  await no(updateDoc(doc(xdb('sara'),M),{'r.sara':'💩'}));
+  await no(updateDoc(doc(xdb('sara'),M),{text:'changed'}));
+  await no(updateDoc(doc(xdb('zed'),M),{'r.zed':'👍'}));
+});
+test('Reactions: group message',async()=>{
+  const M='groups/g1/msgs/m1'; await site.withSecurityRulesDisabled(async x=>{await setDoc(doc(x.firestore(),M),{uid:'ali',name:'ali',text:'hi',at:now()});});
+  await yes(updateDoc(doc(sdb('sara'),M),{'r.sara':'✅'}));
+  await yes(updateDoc(doc(sdb('sara'),M),{'r.sara':deleteField()}));
+  await no(updateDoc(doc(sdb('sara'),M),{'r.ali':'👍'}));
+  await no(updateDoc(doc(sdb('sara'),M),{'r.sara':'hello'}));
+  await no(updateDoc(doc(sdb('sara'),M),{text:'changed'}));
+  await no(updateDoc(doc(sdb('zed'),M),{'r.zed':'👍'}));
 });

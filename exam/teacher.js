@@ -578,7 +578,7 @@ function mineUI() {
         const hint = d => { const r = RP && RP.info[d.id]; return !r ? "" : `<br><small style="color:var(--cu,#b3541e)">${r.dup ? bi(`⚠️ أكثر من حساب بالاسم «${esc(r.dup)}»: تحقّق قبل القبول`, `⚠️ More than one account as “${esc(r.dup)}”: check first`) : r.near ? bi(`قريب من الاسم «${esc(r.near)}» في القائمة`, `Close to “${esc(r.near)}” in the list`) : r.hit == null ? bi("الاسم غير موجود في قائمة هذه الشعبة", "Not in this section's list") : ""}</small>`; };
         const out = m.docs.filter(d => d.data().status === "rejected"), outs = RP ? ok.filter(d => { const r = RP.info[d.id]; return !r || r.hit == null; }) : [];
         const mn = d => PN.id[d.id] || d.data().name || "";
-        box.innerHTML = `<button class="btn" type="button" data-clqr>📷 ${bi("باركود الانضمام", "Join QR")}</button> <button class="btn ghost" type="button" data-roster="${esc(c.id)}">${bi("تصدير قائمة الشعبة", "Export class roster")}</button> <a class="btn ghost" href="/exam/attendance.html#class=${esc(c.id)}">📋 ${bi("سجل حضور المختبر", "Lab attendance register")}</a> <small>${bi(`${ok.length} طالباً في الشعبة`, `${ok.length} students`)}${pend.length ? bi(` · ${pend.length} طلب انضمام:`, ` · ${pend.length} requests:`) : ""}</small>`
+        box.innerHTML = `<a class="btn" href="/exam/section.html#c=${encodeURIComponent(c.id)}">📊 ${bi("لوحة الشعبة الدراسية", "Section dashboard")}</a> <button class="btn" type="button" data-clqr>📷 ${bi("باركود الانضمام", "Join QR")}</button> <button class="btn ghost" type="button" data-roster="${esc(c.id)}">${bi("تصدير قائمة الشعبة", "Export class roster")}</button> <a class="btn ghost" href="/exam/attendance.html#class=${esc(c.id)}">📋 ${bi("سجل حضور المختبر", "Lab attendance register")}</a> <small>${bi(`${ok.length} طالباً في الشعبة`, `${ok.length} students`)}${pend.length ? bi(` · ${pend.length} طلب انضمام:`, ` · ${pend.length} requests:`) : ""}</small>`
           + pend.map(d => `<div><a href="#" data-mprof="${esc(d.id)}" style="color:inherit;font-weight:600">${esc(mn(d))}</a> <span dir="ltr">${esc(d.data().email || "")}</span> <button class="btn" type="button" data-macc="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("قبول", "Accept")}</button> <button class="btn ghost" type="button" data-mrej="${esc(c.id)}|${esc(d.id)}" style="min-height:28px;padding:2px 8px">${bi("رفض", "Reject")}</button>${hint(d)}</div>`).join("")
           + (RS ? `<details data-rs="${esc(c.id)}"><summary>${bi(`قائمة أسماء الشعبة والقبول التلقائي${list.length ? ` (${list.length} اسماً)` : ""}`, `Name list and automatic acceptance${list.length ? ` (${list.length})` : ""}`)}</summary>
             <p style="margin:6px 0"><small>${bi("اكتب كل اسم في سطر. كل طلب انضمام يطابق أحد الأسماء (الاسم الثلاثي على الأقل) يُقبل تلقائياً ما دام حسابك مفتوحاً في الموقع أو التطبيق، وما يصل أثناء غيابك يُقبل عند أول فتح. القائمة لا يراها الطلاب.", "One name per line. A request matching a name (three names at least) is accepted automatically while your account is open in the site or app; requests that came while you were away are accepted when you next open it. Students can't see the list.")}</small></p>
@@ -1519,12 +1519,11 @@ const remN = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n >= 3 
 const remHM = sec => { const m = Math.max(1, Math.round((sec || 0) / 60)), h = Math.floor(m / 60), r = m % 60, M = x => remN(x, "دقيقة واحدة", "دقيقتان", "دقائق", "دقيقة");
   return h ? remN(h, "ساعة واحدة", "ساعتان", "ساعات", "ساعة") + (r ? " و" + M(r) : "") : M(m); };
 // a message written for this one student: role and level, time in the app and in each lab, experiments done, and only the missing items
-function remText(p, miss, inf) {
+function remParts(p, miss, inf) {
   inf = inf || {};
-  const nm0 = String(p.name || "").trim(), first = miss.some(x => /الاسم/.test(x)) ? "" : (nm0.split(/\s+/)[0] || ""), SNv = window.SiteNav, use = inf.use || 0, lv = SNv && SNv.level ? SNv.level(p.role, inf.pts || 0) : null;   // the level counts app + labs + experiments
+  const SNv = window.SiteNav, use = inf.use || 0, lv = SNv && SNv.level ? SNv.level(p.role, inf.pts || 0) : null;   // the level counts app + labs + experiments
   const ago = inf.seen ? (Date.now() - inf.seen) / 864e5 : 99, labs = (inf.labs || []).filter(l => l.total >= 60).sort((x, y) => y.total - x.total);
   const L = [];
-  L.push(`السلام عليكم${first ? " " + first : ""}،`, `المطوّر يهديك تحياته، ويرحّب بك في بوابة الهندسة الكهربائية.`, "");
   L.push(`صفتك الحالية في التطبيق: ${({tch: "أستاذ موثّق", stu: "طالب موثّق"})[p.role] || "مستخدم"}${lv ? `، ومستواك: ${lv.icon} ${lv.ar}` : ""}.`);
   if (use > 0) L.push(`مجموع وقتك في التطبيق حتى الآن: ${remHM(use * 60)}${ago < 1 ? "، وآخر نشاط لك اليوم" : ago < 2 ? "، وآخر نشاط لك أمس" : ""}.`);
   if (labs.length) { L.push(`وقتك في المختبرات:`);
@@ -1534,18 +1533,18 @@ function remText(p, miss, inf) {
   L.push(use >= 60 && ago < 3 ? "استمرارك في استعمال التطبيق ملحوظ ومقدَّر، فواصل على هذا النحو."
     : use >= 60 ? "لديك استعمال جيد للتطبيق، ونتطلع إلى عودتك ومتابعة تجاربك."
     : "نتطلع إلى أن نراك أكثر في المختبرات الافتراضية والتجارب.");
+  const use0 = L.splice(0).join("\n");
   if (miss.length) {
-    L.push("", `ولإكمال ملفك الشخصي ${miss.length === 1 ? "بقي نقص واحد" : miss.length === 2 ? "بقي نقصان" : `بقيت ${miss.length} نواقص`}:`);
+    L.push(`ولإكمال ملفك الشخصي ${miss.length === 1 ? "بقي نقص واحد" : miss.length === 2 ? "بقي نقصان" : `بقيت ${miss.length} نواقص`}:`);
     miss.forEach((x, i) => L.push(`${i + 1}. ${x}`));
     L.push("", `يُرجى إكمالها من «صفحتي» ثم «تعديل الملف»:`, `${X.BASE}/account.html`, `الملف المكتمل يُظهر اسمك صحيحاً في الامتحانات والتقارير وكشوف الدرجات.`);
-  } else L.push("", "نشكرك على إكمال جميع متطلبات ملفك الشخصي، فهو مكتمل ويُظهر بياناتك صحيحة في الامتحانات والتقارير وكشوف الدرجات.");
-  L.push("", "مع التحية،", "نظام معلومات بوابة الهندسة الكهربائية");
-  return L.join("\n");
+  } else L.push("نشكرك على إكمال جميع متطلبات ملفك الشخصي، فهو مكتمل ويُظهر بياناتك صحيحة في الامتحانات والتقارير وكشوف الدرجات.");
+  return {"بيان الاستعمال": use0, "حالة الملف": L.join("\n")};
 }
 // the kinds of message: who it is for (can), who should get it now (need), its title, its text, and how an earlier one is recognised
 const MSG = [
   {k: "complete", ic: "📋", t: ["إكمال الملف الشخصي", "Profile completion"], d: ["لمن ملفه ناقص: قائمة بما ينقصه، ومن اكتمل ملفه يصله شكر.", "What is missing from the profile; a thank-you to those who completed it."],
-    can: () => true, need: r => r.miss.length > 0, title: r => r.miss.length ? "إكمال الملف الشخصي" : "تحية وشكر", text: r => remText(r, r.miss, r.inf), is: (t, r) => t === "إكمال الملف الشخصي" || t === "تحية وشكر"},
+    can: () => true, need: r => r.miss.length > 0, old: ["إكمال الملف الشخصي", "تحية وشكر"]},
   {k: "welcome", ic: "👋", t: ["الترحيب بالمستخدمين الجدد", "Welcome new users"], d: ["ترحيب بمن انضم حديثاً، وما يجده في البوابة، وكيف يوثّق حسابه.", "A welcome, what the portal offers and how to get verified."],
     can: () => true, need: r => r.joined > Date.now() - 7 * 864e5, lv: 0},
   {k: "promo", ic: "🎓", t: ["تهنئة بالتوثيق (تغيّر الصفة)", "Verification congratulations"], d: ["لمن تحوّل من مستخدم إلى طالب موثّق أو إلى أستاذ موثّق: تأكيد وتهنئة وما صار متاحاً له.", "For a user who became a verified student or teacher: confirmation and what is now open to them."],
@@ -1555,8 +1554,15 @@ const MSG = [
   {k: "level", ic: "📈", t: ["بيان المستوى ومتطلبات المستوى التالي", "Level and next-level requirements"], d: ["يشرح لكل شخص مستواه ورصيده، والمتبقي له، وكيف ينتقل إلى المستوى الأعلى.", "Each person's level, total, what is left and how to reach the next level."],
     can: r => r.lv > 0, need: r => r.lv > 0}
 ];
-MSG.slice(1).forEach(m => { const P = r => ({name: r.miss.some(x => /الاسم/.test(x)) ? "" : r.name, role: r.role, app: r.inf.use, lab: r.inf.lab, done: r.inf.done});
-  m.title = r => SiteNav.letterTitle(m.k, P(r)); m.text = (r, lv) => SiteNav.letter(m.k, P(r), {lv}); m.is = (t, r) => t === m.title(r); });
+// texts: the developer's saved one (site config/letters) or the original; fields: what may be written between { } in this kind
+let TPL = {};
+const msgFields = m => ({...SiteNav.LETTER_FIELDS, ...(m.k === "complete" ? {"بيان الاستعمال": "صفته ووقته في التطبيق والمختبرات", "حالة الملف": "النواقص مرقّمة، أو الشكر لمن اكتمل ملفه"} : {})});
+MSG.forEach(m => { const P = r => ({name: r.miss.some(x => /الاسم/.test(x)) ? "" : r.name, role: r.role, app: r.inf.use, lab: r.inf.lab, done: r.inf.done});
+  m.base = () => TPL[m.k] && TPL[m.k].b ? TPL[m.k] : SiteNav.LETTER_TPL[m.k];
+  m.tag = r => "sys:" + m.k + (m.k === "levelup" ? ":" + r.lv : "");
+  m.title = (r, tpl) => SiteNav.letterTitle(m.k, P(r), false, tpl || m.base());
+  m.text = (r, lv, tpl) => SiteNav.letter(m.k, P(r), {lv, tpl: tpl || m.base(), extra: m.k === "complete" ? remParts(r, r.miss, r.inf) : null});
+  m.is = (n, r) => n.from === m.tag(r) || (n.from === "sys" && ((m.old || []).includes(n.title) || n.title === SiteNav.letterTitle(m.k, P(r)))); });
 async function remindUI() {
   const ea = firebase.app("exam"), me = ea.auth().currentUser, db = ea.firestore(), FV = firebase.firestore.FieldValue;
   const ov = document.createElement("div");
@@ -1566,6 +1572,7 @@ async function remindUI() {
   document.body.appendChild(ov); ov.querySelector("[data-x]").onclick = () => ov.remove();
   const box = ov.querySelector("#rm-b");
   if (!me) { box.innerHTML = `<p class="msg err">${bi("سجّل الدخول في قسم الامتحانات بحساب المطوّر أولاً.", "Sign in to the exam section with the developer account first.")}</p>`; return; }
+  try { const d = await firebase.firestore().collection("config").doc("letters").get(); TPL = d.exists ? d.data() : {}; } catch (e) {}
   let rows = [], noprof = 0; const ms = x => x && x.toMillis ? x.toMillis() : 0;
   try {
     const sdb = firebase.firestore();
@@ -1581,21 +1588,31 @@ async function remindUI() {
         db.collection("notices").doc(r.uid).collection("n").orderBy("at", "desc").limit(30).get().then(q => { r.old = q.docs.map(d => d.data()); }).catch(() => { r.old = []; })]);
       r.inf.lab = Math.round(r.inf.labs.reduce((t, l) => t + (l.total || 0), 0) / 60); r.inf.pts = SiteNav.letterPts({app: r.inf.use, lab: r.inf.lab, done: r.inf.done});
       const L = SiteNav.level(r.role, r.inf.pts); r.L = L; r.lv = L ? L.n : 0;
-      MSG.forEach(m => { const o = m.can(r) && r.old.find(x => m.is(x.title, r)); if (o) r.sent[m.k] = {at: ms(o.at), read: !!o.read}; });
+      MSG.forEach(m => { const o = m.can(r) && r.old.find(x => m.is(x, r)); if (o) r.sent[m.k] = {at: ms(o.at), read: !!o.read}; });
       const was = LS.get("rem-sent:" + r.uid); if (was && !r.sent.complete) r.sent.complete = {at: was}; }));
     rows.sort((x, y) => y.joined - x.joined);
   } catch (e) { box.innerHTML = `<p class="msg err">${esc(e.code || String(e))}</p>`; return; }
   const RN = {sub: ["مستخدم", "User"], stu: ["طالب موثّق", "Verified student"], tch: ["أستاذ موثّق", "Verified teacher"]};
   let M = MSG[0], F = {role: "", lv: "", join: "", sent: "", q: ""}, withLv = true, pv = null;
+  const ED = {}, cur = () => ED[M.k] || M.base(), same = (a, b) => a.t === b.t && a.b === b.b;   // ED: texts changed in this window, kept while it is open
+  const wrong = () => { const f = msgFields(M), c = cur(); return [...new Set(SiteNav.fieldsIn(c.t + "\n" + c.b).filter(x => !(x in f)))]; };
   const due = (m, r) => m.can(r) && m.need(r) && !r.sent[m.k], opt = (v, a, e, c) => `<option value="${v}"${v === c ? " selected" : ""}>${ar() ? a : e}</option>`;
   const shown = () => rows.filter(r => M.can(r) && (!F.role || r.role === F.role) && (!F.lv || r.lv === +F.lv) && (!F.join || r.joined > Date.now() - F.join * 864e5)
     && (!F.sent || (F.sent === "no") === !r.sent[M.k]) && (!F.q || (r.name + " " + r.em).toLowerCase().includes(F.q.toLowerCase())));
   const pick = m => { M = m; withLv = m.lv !== 0; pv = null; rows.forEach(r => r.on = due(m, r)); F = {role: "", lv: "", join: "", sent: "", q: ""}; draw(); };
-  const text = r => M.text(r, withLv).slice(0, 4000);
+  const text = r => M.text(r, withLv, cur()).slice(0, 4000);
   const draw = msg => {
     box.innerHTML = `<p style="margin:0 0 6px">${bi("اختر نوع الرسالة. الرقم هو عدد من يستحقونها ولم تصلهم بعد.", "Choose the message. The number is how many are due it and have not had it.")}</p>
       <div id="rm-k" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin-bottom:10px">${MSG.map(m => `<button type="button" class="btn${m === M ? "" : " ghost"}" data-k="${m.k}" aria-pressed="${m === M}" style="justify-content:flex-start;text-align:start;white-space:normal;height:auto;padding:9px 12px">${m.ic} ${bi(...m.t)} <b style="margin-inline-start:auto">${rows.filter(r => due(m, r)).length}</b></button>`).join("")}</div>
       <p class="msg" style="margin:0 0 8px">${M.ic} ${bi(...M.d)}</p>
+      <div style="border:2px solid var(--cu,#d9692e);border-radius:12px;padding:12px;margin:0 0 10px">
+        <b>✏️ ${bi("نص الرسالة (قابل للتعديل، ويُرسَل إلى كل المحددين)", "Message text (editable, sent to everyone selected)")}</b> <span id="rm-st" style="font-size:.88em"></span>
+        <label style="display:block;margin:8px 0 3px">${bi("العنوان", "Title")}</label><input id="rm-t" class="rs-q" type="text" dir="rtl" maxlength="110" style="width:100%;box-sizing:border-box">
+        <label for="rm-x" style="display:block;margin:8px 0 3px">${bi("النص", "Text")}</label><textarea id="rm-x" dir="rtl" maxlength="3000" rows="12" style="width:100%;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.8;padding:10px 12px;border:1px solid var(--line,#c5d0d8);border-radius:10px;background:var(--bg,#fff);color:inherit;resize:vertical"></textarea>
+        <p style="margin:6px 0;font-size:.9em;opacity:.85">${bi("ما بين القوسين { } يُملأ تلقائياً ببيانات كل شخص. اضغط على حقل لإضافته في موضع المؤشر:", "What is between { } is filled in for each person. Press a field to insert it at the cursor:")}</p>
+        <div class="row" style="gap:6px;flex-wrap:wrap">${Object.entries(msgFields(M)).map(([f, d]) => `<button type="button" class="btn ghost" data-f="${f}" title="${d}" style="min-height:32px;padding:2px 10px;font-size:.88em">{${f}}</button>`).join("")}</div>
+        <p class="msg err" id="rm-w" role="alert" hidden style="margin:8px 0 0"></p>
+        <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn" id="rm-sv">💾 ${bi("حفظ النص واعتماده", "Save as the standard text")}</button><button type="button" class="btn ghost" id="rm-rs">↩️ ${bi("استرجاع النص الأصلي", "Restore the original")}</button></div></div>
       ${M.lv != null ? `<label style="display:flex;gap:8px;align-items:center;margin:0 0 8px;cursor:pointer"><input type="checkbox" id="rm-lv"${withLv ? " checked" : ""}> ${bi("إضافة بيان المستوى ومتطلبات المستوى التالي إلى الرسالة نفسها", "Add the level and next-level requirements to the same message")}</label>` : ""}
       <div id="rm-f" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:8px">
         <label>${bi("الصفة", "Status")}<select id="rf-role">${opt("", "الكل", "All", F.role)}${Object.keys(RN).map(k => opt(k, ...RN[k], F.role)).join("")}</select></label>
@@ -1611,8 +1628,8 @@ async function remindUI() {
       <div class="row" style="gap:8px;align-items:center;position:sticky;bottom:-16px;background:${getComputedStyle(ov.firstElementChild).backgroundColor};border-top:1px solid rgba(127,127,127,.3);padding:10px 0"><button class="btn" type="button" id="rm-go">📨 ${bi("إرسال إلى المحددين", "Send to selected")} (<span id="rm-n"></span>)</button><span id="rm-m" role="status">${msg || ""}</span></div>`;
     box.querySelectorAll("#rm-f label").forEach(l => { l.style.cssText = "display:flex;flex-direction:column;gap:3px;min-width:0"; const c = l.querySelector("select,input"); c.style.width = "100%"; c.style.boxSizing = "border-box"; });
     const q = s => box.querySelector(s), chosen = () => rows.filter(r => r.on && M.can(r));
-    const count = () => { q("#rm-n").textContent = chosen().length; q("#rm-go").disabled = !chosen().length; };
-    const prev = r => { pv = r || null; q("#rm-pn").textContent = r ? r.name || r.em : ""; q("#rm-pv").textContent = r ? M.title(r) + "\n\n" + text(r) : ar() ? "لا أحد في هذه القائمة." : "Nobody in this list."; };
+    const count = () => { q("#rm-n").textContent = chosen().length; q("#rm-go").disabled = !chosen().length || !!wrong().length || !cur().t.trim() || !cur().b.trim(); };
+    const prev = r => { pv = r || null; q("#rm-pn").textContent = r ? r.name || r.em : ""; q("#rm-pv").textContent = r ? M.title(r, cur()) + "\n\n" + text(r) : ar() ? "لا أحد في هذه القائمة." : "Nobody in this list."; };
     const list = () => { const S = shown();
       q("#rm-l").innerHTML = S.map(r => { const s = r.sent[M.k]; return `<label style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-bottom:1px solid rgba(127,127,127,.18);cursor:pointer">
         <input type="checkbox" data-u="${esc(r.uid)}"${r.on ? " checked" : ""} style="margin-top:4px"><span style="flex:1;min-width:0"><b>${esc(r.name || r.em)}</b> <small dir="ltr" style="opacity:.7">${esc(r.em)}</small>
@@ -1624,7 +1641,22 @@ async function remindUI() {
       q("#rm-l").querySelectorAll("[data-u]").forEach(c => c.onchange = () => { by(c.dataset.u).on = c.checked; count(); });
       q("#rm-l").querySelectorAll("[data-pv]").forEach(b => b.onclick = e => { e.preventDefault(); prev(by(b.dataset.pv)); q("#rm-pv").scrollIntoView({block: "nearest", behavior: "smooth"}); });
       if (!pv || !S.includes(pv)) prev(S.find(r => r.on) || S[0]); count(); };
-    list();
+    // the text box
+    const tt = q("#rm-t"), tx = q("#rm-x"), orig = SiteNav.LETTER_TPL[M.k];
+    const state = m => { const c = cur(), w = wrong(), e = q("#rm-w"); e.hidden = !w.length;
+      if (w.length) e.innerHTML = bi(`حقل غير معروف: ${w.map(x => esc("{" + x + "}")).join("، ")}. صحّحه أو احذفه لتتمكن من الإرسال.`, `Unknown field: ${w.map(x => esc("{" + x + "}")).join(", ")}. Correct or remove it to send.`);
+      q("#rm-st").innerHTML = m || (!same(c, M.base()) ? `<span style="color:#d97706">● ${bi("تعديل غير محفوظ: يُستعمل في الإرسال الآن فقط", "Unsaved change: used for this sending only")}</span>` : !same(c, orig) ? `✔ ${bi("نصّك المعتمد", "Your saved text")}` : bi("النص الأصلي", "Original text"));
+      q("#rm-sv").disabled = !!w.length || same(c, M.base()) || !c.t.trim() || !c.b.trim(); q("#rm-rs").disabled = same(c, orig); count(); };
+    const show = () => { tt.value = cur().t; tx.value = cur().b; };
+    const typed = () => { ED[M.k] = {t: tt.value, b: tx.value}; state(); prev(pv); };
+    tt.oninput = tx.oninput = typed; let last = tx; tt.onfocus = () => last = tt; tx.onfocus = () => last = tx;
+    box.querySelectorAll("[data-f]").forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => { last.focus(); last.setRangeText("{" + b.dataset.f + "}", last.selectionStart, last.selectionEnd, "end"); typed(); }; });
+    const store = async v => { const FD = firebase.firestore.FieldValue; await firebase.firestore().collection("config").doc("letters").set({[M.k]: v || FD.delete()}, {merge: true}); if (v) TPL[M.k] = v; else delete TPL[M.k]; };
+    const fail = e => state(`<span style="color:#d32f2f">${bi("تعذّر الحفظ: ", "Could not save: ")}${esc(e.code || String(e))}</span>`);
+    q("#rm-sv").onclick = async () => { const v = {t: tt.value.trim(), b: tx.value.trim()}; try { await store(same(v, orig) ? null : v); delete ED[M.k]; show(); state(`<b style="color:#16a34a">✅ ${bi("حُفظ النص واعتُمد", "Saved")}</b>`); prev(pv); } catch (e) { fail(e); } };
+    q("#rm-rs").onclick = async () => { if (!confirm(ar() ? "استرجاع النص الأصلي وحذف تعديلك؟" : "Restore the original and drop your changes?")) return;
+      try { if (TPL[M.k]) await store(null); delete ED[M.k]; show(); state(`<b style="color:#16a34a">✅ ${bi("عاد النص الأصلي", "Original restored")}</b>`); prev(pv); } catch (e) { fail(e); } };
+    show(); list(); state();
     box.querySelectorAll("[data-k]").forEach(b => b.onclick = () => pick(MSG.find(m => m.k === b.dataset.k)));
     if (q("#rm-lv")) q("#rm-lv").onchange = e => { withLv = e.target.checked; prev(pv); };
     // changing the filter never leaves somebody ticked out of sight
@@ -1633,9 +1665,9 @@ async function remindUI() {
     q("#rm-go").onclick = async () => {
       const L = chosen(); if (!L.length) return; const again = L.filter(r => r.sent[M.k]).length;
       if (!confirm(ar() ? `سترسل رسالة «${M.t[0]}» باسم نظام معلومات البوابة إلى ${SiteNav.arN(L.length, "شخص واحد", "شخصين", "أشخاص", "شخصاً")}.${again ? ` عدد من وصلتهم هذه الرسالة من قبل: ${again}.` : ""} متابعة؟` : `Send “${M.t[1]}” to ${L.length} people?${again ? ` ${again} already had it.` : ""}`)) return;
-      box.querySelectorAll("button,input,select").forEach(x => x.disabled = true); let ok = 0, bad = 0;
+      box.querySelectorAll("button,input,select,textarea").forEach(x => x.disabled = true); let ok = 0, bad = 0;
       for (const r of L) { q("#rm-m").textContent = `⏳ ${ok + bad + 1} / ${L.length}`;
-        try { await db.collection("notices").doc(r.uid).collection("n").add({title: M.title(r).slice(0, 120), text: text(r), from: "sys", read: false, at: FV.serverTimestamp()});
+        try { await db.collection("notices").doc(r.uid).collection("n").add({title: M.title(r, cur()).slice(0, 120), text: text(r), from: M.tag(r), read: false, at: FV.serverTimestamp()});
           r.sent[M.k] = {at: Date.now(), read: false}; r.on = false; ok++; } catch (e) { bad++; } }
       draw(`<b style="color:#16a34a">✅ ${bi(`أُرسلت ${ok}`, `${ok} sent`)}</b>${bad ? ` · <b style="color:#d32f2f">${bi(`تعذّر ${bad}`, `${bad} failed`)}</b>` : ""}`);
     };

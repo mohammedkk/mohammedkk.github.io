@@ -1,0 +1,29 @@
+# Run by hand only: fetch the library's openly licensed books from their publishers into the branch library-import,
+# where they are checked before they join the site (scripts/library_fetch.py).
+name: Library books
+on:
+  workflow_dispatch:
+    inputs:
+      names:
+        description: File names from scripts/library_fetch.py, separated by spaces (empty = all that are missing)
+        default: ""
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ghostscript poppler-utils
+      - run: python3 scripts/library_fetch.py $NAMES
+        env:
+          NAMES: ${{ inputs.names }}
+      - name: Save to the import branch
+        run: |
+          git config user.name "library-books"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout -B library-import
+          git add library/books library-fetch-report.json
+          git commit -m "Books fetched from their publishers, to be checked"
+          git push -f origin library-import

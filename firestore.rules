@@ -132,6 +132,11 @@ service cloud.firestore {
           && (request.resource.data.text.size() > 0 || 'att' in request.resource.data)
           && (!('att' in request.resource.data) || attOk(request.resource.data.att))
           && request.resource.data.at == request.time;
+        // a reaction: each member sets or removes only their own emoji, from the fixed set
+        allow update: if notBlocked() && member(g)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['r'])
+          && request.resource.data.get('r', {}).diff(resource.data.get('r', {})).affectedKeys().hasOnly([request.auth.uid])
+          && (!(request.auth.uid in request.resource.data.get('r', {})) || request.resource.data.r[request.auth.uid] in ['👍', '❤️', '😂', '😮', '😢', '🙏', '✅', '👏']);
         allow delete: if active() && (resource.data.uid == request.auth.uid || groupOf(g).by == request.auth.uid) || admin();
       }
       // The lecture timetable, one document per semester: members read it; the group's verified teacher or the developer writes it.

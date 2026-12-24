@@ -1,6 +1,6 @@
 # Openly licensed books hosted in the library
 
-Each PDF was made from, or copied out of, its author's own public repository on 23 December 2026. The licence of each book is the author's; it is also printed inside the book. Use is non-commercial and free of charge.
+Each PDF was copied from its publisher's own site (scripts/library_fetch.py), or made from its author's public repository, on 23 December 2026. The licence of each book is the author's; it is also printed inside the book. Use is non-commercial and free of charge.
 
 | File | Work | Authors | Licence | Source | What was changed |
 |---|---|---|---|---|---|
@@ -21,3 +21,30 @@ Each PDF was made from, or copied out of, its author's own public repository on 
 | networks-systems-approach.pdf | Computer Networks: A Systems Approach | Larry Peterson, Bruce Davie | CC BY 4.0 | https://github.com/SystemsApproach/book | PDF produced from the author's source; text unchanged; pictures compressed |
 | diffyqs.pdf | Notes on Diffy Qs: Differential Equations for Engineers | Jiří Lebl | CC BY-SA 4.0 | https://github.com/jirilebl/diffyqs | PDF produced from the author's source; text unchanged |
 | thinkpython2.pdf | Think Python (2nd ed.) | Allen B. Downey | CC BY-NC 3.0 | https://github.com/AllenDowney/ThinkPython2 | PDF produced from the author's source; text unchanged |
+| fiore-semiconductors-lab.pdf | Laboratory Manual for Semiconductor Devices | James M. Fiore | CC BY-NC-SA | https://www2.mvcc.edu/users/faculty/jfiore/books/LaboratoryManualForSemiconductorDevices.pdf | Nothing |
+| fiore-embedded-lab.pdf | Laboratory Manual for Embedded Controllers Using C and Arduino | James M. Fiore | CC BY-NC-SA | https://www2.mvcc.edu/users/faculty/jfiore/books/LaboratoryManualForEmbeddedControllers.pdf | Nothing |
+| zywno-control.pdf | Introduction to Control Systems | Malgorzata Zywno (Toronto Metropolitan University) | CC BY-NC 4.0 | https://pressbooks.library.torontomu.ca/controlsystems/open/download?type=pdf | Text unchanged; pictures compressed |
+| digital-design-chisel.pdf | Digital Design with Chisel (includes the design of a processor) | Martin Schoeberl (Technical University of Denmark) | CC BY-SA 4.0 | https://github.com/schoeberl/chisel-book | PDF produced from the author's source; text unchanged |
+| kuphaldt-dc.pdf | Lessons in Electric Circuits, Vol. I – DC | Tony R. Kuphaldt | CC BY | https://www.ibiblio.org/kuphaldt/electricCircuits/DC/DC.pdf | Nothing |
+| kuphaldt-ac.pdf | Lessons in Electric Circuits, Vol. II – AC | Tony R. Kuphaldt | CC BY | https://www.ibiblio.org/kuphaldt/electricCircuits/AC/AC.pdf | Nothing |
+| kuphaldt-semiconductors.pdf | Lessons in Electric Circuits, Vol. III – Semiconductors | Tony R. Kuphaldt | CC BY | https://www.ibiblio.org/kuphaldt/electricCircuits/Semi/SEMI.pdf | Nothing |
+| kuphaldt-digital.pdf | Lessons in Electric Circuits, Vol. IV – Digital | Tony R. Kuphaldt | CC BY | https://www.ibiblio.org/kuphaldt/electricCircuits/Digital/DIGI.pdf | Nothing |
+| hunt-digital-lab.pdf | Digital Electronics 1 – Laboratory Manual | William Hunt | CC BY-NC-SA 4.0 | https://www2.mvcc.edu/users/faculty/jfiore/Resources/DigitalElectronics1LaboratoryManual.pdf | Nothing |
+| fiore-dc-circuits.pdf | DC Electrical Circuit Analysis: A Practical Approach | James M. Fiore | CC BY-NC-SA | https://www2.mvcc.edu/users/faculty/jfiore/books/DCElectricalCircuitAnalysis.pdf | Nothing |
+| fiore-ac-circuits.pdf | AC Electrical Circuit Analysis: A Practical Approach | James M. Fiore | CC BY-NC-SA | https://www2.mvcc.edu/users/faculty/jfiore/books/ACElectricalCircuitAnalysis.pdf | Nothing |
+| fiore-dc-lab.pdf | Laboratory Manual for DC Electrical Circuit Analysis | James M. Fiore | CC BY-NC-SA | https://www2.mvcc.edu/users/faculty/jfiore/books/LaboratoryManualForDCElectricalCircuits.pdf | Nothing |
+| fiore-ac-lab.pdf | Laboratory Manual for AC Electrical Circuit Analysis | James M. Fiore | CC BY-NC-SA | https://www2.mvcc.edu/users/faculty/jfiore/books/LaboratoryManualForACElectricalCircuits.pdf | Nothing |
+| fiore-semiconductors.pdf | Semiconductor Devices: Theory and Application | James M. Fiore | CC BY-NC-SA | https://www2.mvcc.edu/users/faculty/jfiore/books/SemiconductorDevices.pdf | Nothing |
+| fiore-opamps.pdf | Operational Amplifiers & Linear Integrated Circuits (3rd ed.) | James M. Fiore | CC BY-NC-SA | https://www2.mvcc.edu/users/faculty/jfiore/books/OperationalAmplifiersAndLinearICs_3E.pdf | Nothing |
+| fiore-embedded.pdf | Embedded Controllers Using C and Arduino (2nd ed.) | James M. Fiore | CC BY-NC-SA | https://www2.mvcc.edu/users/faculty/jfiore/books/EmbeddedControllers.pdf | Nothing |
+| fiore-programming-lab.pdf | Laboratory Manual for Computer Programming with Python, Multisim & TINA | James M. Fiore | CC BY-NC-SA | https://www2.mvcc.edu/users/faculty/jfiore/books/LaboratoryManualForComputerProgramming.pdf | Nothing |
+| ellingson-em-1.pdf | Electromagnetics, Vol. 1 | Steven W. Ellingson (Virginia Tech) | CC BY-SA | https://vtechworks.lib.vt.edu/server/api/core/bitstreams/d275ff31-6bf9-48a8-8145-14cd9197f853/content | Nothing |
+| ellingson-em-2.pdf | Electromagnetics, Vol. 2 | Steven W. Ellingson (Virginia Tech) | CC BY-SA | https://vtechworks.lib.vt.edu/server/api/core/bitstreams/0a2690e9-be2c-4b50-802d-c74d6e77560f/content | Nothing |
+| kirtley-power-systems.pdf | Introduction to Electric Power Systems (power systems and electric machines) | James L. Kirtley, MIT OpenCourseWare | CC BY-NC-SA | https://ocw.mit.edu/courses/6-061-introduction-to-electric-power-systems-spring-2011/6_061_s11_textbook.pdf | Nothing |
+| openstax-calculus-1.pdf | Calculus, Volume 1 | OpenStax, Rice University · Access for free at openstax.org | CC BY-NC-SA 4.0 | https://assets.openstax.org/oscms-prodcms/media/documents/calculus-volume-1_-_WEB.pdf | Text unchanged; pictures compressed |
+| openstax-calculus-2.pdf | Calculus, Volume 2 | OpenStax, Rice University · Access for free at openstax.org | CC BY-NC-SA 4.0 | https://assets.openstax.org/oscms-prodcms/media/documents/calculus-volume-2_-_WEB.pdf | Nothing |
+| openstax-calculus-3.pdf | Calculus, Volume 3 (multivariable and vector calculus) | OpenStax, Rice University · Access for free at openstax.org | CC BY-NC-SA 4.0 | https://assets.openstax.org/oscms-prodcms/media/documents/calculus-volume-3_-_WEB.pdf | Text unchanged; pictures compressed |
+| openstax-physics-2.pdf | University Physics, Volume 2 (electricity and magnetism) | OpenStax, Rice University · Access for free at openstax.org | CC BY-NC-SA 4.0 | https://assets.openstax.org/oscms-prodcms/media/documents/university-physics-volume-2_-_WEB.pdf | Text unchanged; pictures compressed |
+| openstax-physics-3.pdf | University Physics, Volume 3 (modern physics, solids and semiconductors) | OpenStax, Rice University · Access for free at openstax.org | CC BY-NC-SA 4.0 | https://assets.openstax.org/oscms-prodcms/media/documents/university-physics-volume-3_-_WEB.pdf | Text unchanged; pictures compressed |
+| hefferon-linear-algebra.pdf | Linear Algebra | Jim Hefferon | free (GFDL / CC BY-SA) | https://jheffero.w3.uvm.edu/linearalgebra/book.pdf | Nothing |
+| kuphaldt-instrumentation.pdf | Lessons in Industrial Instrumentation (includes PLC programming) | Tony R. Kuphaldt | CC BY | https://www.ibiblio.org/kuphaldt/socratic/sinst/book/liii.pdf | Text unchanged; pictures compressed |

@@ -337,7 +337,7 @@
     stopAll(); const g = groups.find(x => x.id === gid) || (isDev() && ALL.find(x => x.id === gid)); if (!g) return home(); cur = g;
     const mine = g.by === U.uid || isDev(), maker = g.by === U.uid, S = window.MHKScan, exams = maker && (ROLE === "tch" || ROLE === "own"), looking = isDev() && !(me.groups || []).includes(g.id);   // looking: the developer in a group he is not a member of
     const link = `${location.origin}/team/?g=${g.id}&c=${g.code}`;
-    root.innerHTML = `<div class="card tg"><div class="row" style="align-items:center;justify-content:space-between;flex-wrap:wrap">
+    root.innerHTML = `<div class="card tg"><button type="button" id="t-x" title="${ar() ? "إغلاق المجموعة" : "Close the group"}" aria-label="${ar() ? "إغلاق المجموعة" : "Close the group"}" style="position:sticky;top:8px;float:inline-end;z-index:30;width:42px;height:42px;padding:0;margin-inline-start:8px;border-radius:50%;border:2px solid #fff;background:#b3261e;color:#fff;font:700 20px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.35)">✕</button><div class="row" style="align-items:center;justify-content:space-between;flex-wrap:wrap">
         <h1 style="margin:0">👥 ${esc(g.name)}</h1><a href="#" id="t-back" class="tbtn ghost">→ ${bi("مجموعاتي", "My groups")}</a></div>
       <div role="status">${note || ""}</div>${mine ? `<div id="t-reqs"></div>` : ""}
       <div class="tg-tabs" role="tablist"><button type="button" role="tab" data-t="chat">💬 ${bi("المحادثة", "Chat")}</button><button type="button" role="tab" data-t="stu">🎓 ${bi("الطلاب", "Students")} <small id="t-on"></small></button><button type="button" role="tab" data-t="sim">🧪 ${bi("المحاكيات", "Simulators")} <small id="t-sc"></small></button><button type="button" role="tab" data-t="sched">🗓️ ${bi("جدول المحاضرات", "Lecture timetable")}</button>${exams ? `<button type="button" role="tab" data-t="exam">📝 ${bi("الامتحانات", "Exams")}</button>` : ""}</div>
@@ -370,6 +370,7 @@
     root.querySelectorAll("[data-t]").forEach(b => b.onclick = () => show(b.dataset.t)); show(tab || "chat");
     if (looking) { $("t-send").hidden = true; $("t-send").insertAdjacentHTML("afterend", `<p class="note">🛡️ ${bi("تتصفح هذه المجموعة بصفتك المطور ولست عضواً فيها، لذلك لا تستطيع الكتابة أو الدعوة. للانضمام امسح باركود المجموعة أو افتح رابطها.", "You are viewing this group as the developer, not as a member, so you cannot write or invite. To join, open the group's link.")}</p>`); }
     if (mine) drawReqs(g);
+    $("t-x").onclick = () => $("t-back").click();
     $("t-back").onclick = e => { e.preventDefault(); if (sched && sched.dirty() && !confirm(ar() ? "في جدول المحاضرات تعديلات غير محفوظة. هل تريد تركها؟" : "The timetable has unsaved changes. Leave them?")) return; home(); };
     // people on their way in: added or invited, not a member yet
     const drawWait = () => { const el = $("t-wait"); if (!el) return; const inn = new Set(members.map(m => low(m.email))), w = S.waiting(g.id, l => members.length ? l.filter(x => !inn.has(x.email)) : l);
@@ -434,8 +435,8 @@
         if (x) return `<div data-exam="${x[1]}">${head}${qr(location.origin + "/exam/#j=" + x[1] + "&g=" + g.id)}<div class="tg-row">${m.uid === U.uid && exams ? `<button class="tbtn" type="button" data-grade="${x[1]}">📊 ${bi("متابعة وتصحيح", "Follow and mark")}</button>` : `<a class="tbtn" href="/exam/#j=${x[1]}&g=${g.id}">▶️ ${bi("دخول الامتحان", "Enter the exam")}</a>`}</div></div>`;
         return `<button type="button" data-goto="${r[1]}" style="display:block;width:100%;text-align:start;font:inherit;font-size:.85em;border:0;border-inline-start:3px solid var(--cu);background:rgba(127,127,127,.14);color:inherit;border-radius:6px;padding:6px 8px;margin-bottom:6px;cursor:pointer">↩️ ${bi("رد على:", "Reply to:")} ${esc(TT[r[1]] || (ar() ? "الامتحان" : "the exam"))}</button>${head}${exams || m.uid === U.uid ? qr(location.origin + "/exam/teacher.html#s=" + r[1] + "&u=" + r[2]) : ""}${exams ? `<button class="tbtn" type="button" data-grade="${r[1]}" data-u="${r[2]}">📊 ${bi("تدقيق الأجوبة والدرجة", "Check answers and mark")}</button>` : ""}`; };
       box.innerHTML = q.docs.slice().reverse().map(d => { const m = d.data(), mineM = m.uid === U.uid, ts = tms(m.at);
-        return `<div data-gat="${ts}" data-gu="${esc(m.uid)}" style="align-self:${mineM ? "flex-start" : "flex-end"};max-width:85%;background:${mineM ? "rgba(11,79,108,.16)" : "rgba(184,87,31,.14)"};border-radius:12px;padding:6px 10px">
-          ${mineM ? "" : `<b style="font-size:.85em">${esc(m.name)}</b><br>`}${body(m)}
+        return `<div data-gat="${ts}" data-gu="${esc(m.uid)}" data-mid="${esc(d.id)}" data-myrx="${esc((m.r || {})[U.uid] || "")}" style="align-self:${mineM ? "flex-start" : "flex-end"};max-width:85%;background:${mineM ? "rgba(11,79,108,.16)" : "rgba(184,87,31,.14)"};border-radius:12px;padding:6px 10px">
+          ${mineM ? "" : `<b style="font-size:.85em">${esc(m.name)}</b><br>`}${body(m)}${window.MHKMedia && MHKMedia.rxHTML ? MHKMedia.rxHTML(m.r, U.uid) : ""}
           <div style="font-size:.72em;opacity:.65;text-align:end">${ts ? new Date(ts).toLocaleString(ar() ? "ar-IQ" : "en-GB", {dateStyle: "short", timeStyle: "short"}) : "…"} <span class="gst" style="cursor:pointer;font-weight:700"></span></div></div>`; }).join("")
         || `<p class="note" style="margin:auto">${bi("ابدأ النقاش بأول رسالة.", "Start with the first message.")}</p>`;
       if (window.MHKMedia) MHKMedia.hydrate(box, G.collection("files"));
@@ -443,9 +444,10 @@
       box.querySelectorAll("[data-grade]").forEach(b => b.onclick = () => { examFrame(b.dataset.grade, b.dataset.u); show("exam"); });
       box.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { const e = box.querySelector(`[data-exam="${b.dataset.goto}"]`); if (e) e.scrollIntoView({block: "center", behavior: "smooth"}); });
       if (atEnd || box.dataset.first !== "1") { box.scrollTop = box.scrollHeight; box.dataset.first = "1"; }
-      stampG(); markG(q);
+      stampG(); markG(q); if (window.MHKMedia && MHKMedia.rxWire) MHKMedia.rxWire(box, mid => G.collection("msgs").doc(mid), U.uid);
     }, () => { $("t-msgs").innerHTML = `<p class="msg err">${bi("تعذّرت قراءة المحادثة.", "Could not read the chat.")}</p>`; }));
     // 📎 picture or file, 🎤 voice note
+    if (window.MHKMedia && MHKMedia.emoji && !$("t-send").querySelector(".mm-emo")) $("t-text").before(MHKMedia.emoji($("t-text")));
     if (window.MHKMedia && !$("t-send").querySelector(".mm-t")) $("t-send").prepend(MHKMedia.tools({files: G.collection("files"), uid: U.uid,
       send: att => G.collection("msgs").add({uid: U.uid, name: (me.name || U.displayName || U.email || "").slice(0, 60), text: "", att, at: FV.serverTimestamp()})}));
     $("t-send").onsubmit = async e => { e.preventDefault(); const i = $("t-text"), text = i.value.trim().slice(0, 1000); if (!text) return; i.value = "";

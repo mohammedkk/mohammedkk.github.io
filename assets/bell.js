@@ -291,7 +291,17 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     const own = OWN.includes(low(SU.email)), h = `📥<b>${n > 99 ? "99+" : n}</b>`; rqb.href = own ? "/exam/teacher.html?admin#tab=req" : "/exam/teacher.html#requests";
     rqb.title = en() ? `${n} request(s) waiting for you` : `طلبات بانتظارك: ${n}`; rqb.setAttribute("aria-label", rqb.title); if (rqb.dataset.h !== h) { rqb.dataset.h = h; rqb.innerHTML = h; }
     if (bell.nextSibling !== rqb) bell.after(rqb); }
-  function placeBell() { placeBell0(); placeRq(); }
+  function placeBell() { placeBell0(); placeRq(); placeMsg(); }
+  // «الرسائل» beside the bell on every page: the number of chats with unread messages, plus those waiting for my reply
+  let msb = null;
+  function placeMsg() {
+    if (!SU || !bell) { if (msb) msb.remove(); msb = null; return; }
+    if (!msb) { msb = document.createElement("a"); msb.className = "mhk-bell mhk-msg"; msb.style.textDecoration = "none"; msb.href = "/account.html#me-chat"; }
+    const un = SRC.chat.filter(i => !/^w:/.test(i.key)).length, wt = SRC.chat.filter(i => /^w:/.test(i.key)).length, n = un + wt;
+    const h = "✉️" + (n ? `<b${wt && !un ? ' style="background:#b45309"' : ""}>${n > 99 ? "99+" : n}</b>` : "");
+    msb.title = en() ? `Messages${un ? ` · ${un} unread` : ""}${wt ? ` · ${wt} awaiting your reply` : ""}` : `الرسائل${un ? ` · غير مقروءة: ${un}` : ""}${wt ? ` · بانتظار ردك: ${wt}` : ""}`;
+    msb.setAttribute("aria-label", msb.title); if (msb.dataset.h !== h) { msb.dataset.h = h; msb.innerHTML = h; }
+    const after = rqb && rqb.parentNode ? rqb : bell; if (after.nextSibling !== msb) after.after(msb); }
   function placeBell0() {
     if (!SU) { if (bell) bell.remove(); bell = null; return; }
     const acc = $("acc"), acct = $("acct"), host = acc || acct; if (!host) return;
@@ -677,8 +687,9 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     if (!/^(sub|stu|tch)$/.test(LET.role) || (LET.role === "sub" && m[1] !== "welcome")) return;
     let sc = {}; try { sc = await window.MHKLab.score(SU.uid, SU.email); } catch (e) {}
     const pr = EXDB && EXU ? await profOf(EXDB, EXU.uid) : {}, p = {name: pr.name || SU.displayName || "", role: LET.role, app: sc.app || 0, lab: sc.lab || 0, done: sc.done || 0};
+    let tpl = null; if (!en()) try { const d = await firebase.firestore().collection("config").doc("letters").get(); tpl = d.exists ? d.data()[m[1]] : null; } catch (e) {}   // the developer's own text, if he saved one
     if (document.getElementById("mhk-ntc") || !location.hash.startsWith("#letter=")) return;
-    showNotice(SN.letterTitle(m[1], p, en()), SN.letter(m[1], p, {en: en(), lv: true}));
+    showNotice(SN.letterTitle(m[1], p, en(), tpl), SN.letter(m[1], p, {en: en(), lv: true, tpl}));
   }
   function showNotice(title, text) {
     const ov = document.createElement("div"); ov.id = "mhk-ntc";
@@ -686,7 +697,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     ov.innerHTML = `<div role="dialog" aria-modal="true" style="background:#fff;color:#10202a;max-width:520px;width:100%;max-height:88vh;overflow:auto;border-radius:16px;padding:18px 18px 14px;box-shadow:0 12px 40px rgba(0,0,0,.35)">
       <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><span style="font-size:26px">📢</span><div><b>${bi("نظام معلومات البوابة", "Portal information system")}</b><br><small style="opacity:.7">${esc(title || "")}</small></div></div>
       <div style="white-space:pre-wrap;line-height:1.85;word-break:break-word">${esc(text || "").replace(/(https:\/\/mohammedkk\.github\.io\/[^\s<]*)/g, '<a href="$1" style="color:#0b4f6c">$1</a>')}</div>
-      <div style="text-align:end;margin-top:12px"><button type="button" style="font:inherit;font-weight:700;border:0;border-radius:10px;padding:9px 18px;background:#0b4f6c;color:#fff;cursor:pointer">${bi("تم", "OK")}</button></div></div>`;
+      <div style="text-align:end;margin-top:12px"><button type="button" data-x style="font:inherit;font-weight:700;border:0;border-radius:10px;padding:9px 18px;background:#0b4f6c;color:#fff;cursor:pointer">${bi("تم", "OK")}</button></div></div>`;
     const close = () => { ov.remove(); try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} };
     ov.onclick = e => { if (e.target === ov || e.target.closest("button")) close(); };
     document.body.appendChild(ov);
