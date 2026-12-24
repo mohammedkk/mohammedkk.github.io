@@ -113,7 +113,7 @@
 .sch-f{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:10px}.sch input,.sch textarea{font:inherit;font-size:16px;padding:9px 11px;border-radius:10px;border:1px solid var(--line,#c5d0d8);background:transparent;color:inherit;width:100%;box-sizing:border-box}.sch label{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:.93em}.sch-x{font:inherit;font-size:.85em;background:transparent;border:1px solid var(--line,#c5d0d8);border-radius:999px;color:inherit;cursor:pointer;padding:3px 10px;margin-top:5px;min-height:30px}.sch .n{color:var(--mute);font-size:.9em;margin:4px 0}.sch-ed{border-top:1px solid var(--line,#d5dde3);margin-top:14px;padding-top:4px}`;
   document.head.appendChild(css);
   const row = (p, act = "") => { const u = p.d ? "https://doi.org/" + encodeURI(p.d) : web(p.u), t = esc(p.t);
-    return `<div class="sch-w">${u ? `<a class="tt" href="${esc(u)}" target="_blank" rel="noopener nofollow">${t}</a>` : `<span class="tt">${t}</span>`}<small>${[bi(...(KIND[p.k] || KIND.oth)), p.y ? `<bdi>${+p.y}</bdi>` : "", p.j ? `<bdi>${esc(p.j)}</bdi>` : "", p.c ? bi(`${+p.c} استشهاد`, `${+p.c} citations`) : "", p.n ? esc(p.n) : ""].filter(Boolean).join(" · ")}</small>${act}</div>`; };
+    return `<div class="sch-w">${u ? `<a class="tt" href="${esc(u)}" target="_blank" rel="noopener nofollow">${t}</a>` : `<span class="tt">${t}</span>`}<small>${[bi(...(KIND[p.k] || KIND.oth)), p.y ? `<bdi>${+p.y}</bdi>` : "", p.j ? `<bdi>${esc(p.j)}</bdi>` : "", p.c ? bi(`الاستشهادات: ${+p.c}`, `${+p.c} citations`) : "", p.n ? esc(p.n) : ""].filter(Boolean).join(" · ")}</small>${act}</div>`; };
   const day = t => new Intl.DateTimeFormat(en() ? "en-GB" : "ar-IQ", {dateStyle: "medium", timeZone: "Asia/Baghdad"}).format(new Date(ms(t)));
   function draw(el, d, p, mine, o = {}) {
     const c = d.card, w = d.works, L = clean(c.links), hide = new Set(w.hide || []), all = S.merge(w.pubs || [], w.man || []), vis = all.filter(x => !hide.has(S.key(x)));
@@ -171,7 +171,7 @@
     q("[data-ba]").onclick = addBook;
     q("[data-bib]").onchange = async e => { const f = e.target.files[0]; if (!f) return; const got = S.bib(await f.text().catch(() => "")), n0 = man.length; e.target.value = "";
       if (!got.length) return say(bi("لم أجد أعمالاً في الملف. تأكد أنه بصيغة BibTeX (.bib).", "No works found in the file. Check that it is BibTeX (.bib)."));
-      man = S.merge(man, got).slice(0, 150); q("[data-bn]").innerHTML = bi(`قُرئ ${got.length} عملاً، الجديد منها ${man.length - n0}. اضغط «حفظ وتحديث».`, `${got.length} works read, ${man.length - n0} new. Press “Save and update”.`); drawH(); };
+      man = S.merge(man, got).slice(0, 150); q("[data-bn]").innerHTML = bi(`الأعمال المقروءة: ${got.length}، الجديد منها: ${man.length - n0}. اضغط «حفظ وتحديث».`, `${got.length} works read, ${man.length - n0} new. Press “Save and update”.`); drawH(); };
     q("[data-cx]").onclick = () => { h.innerHTML = ""; };
     q("[data-sv]").onclick = async () => { if (!addBook()) return; const nl = {}, b = q("[data-sv]");
       for (const i of h.querySelectorAll("[data-l]")) { const k = i.dataset.l, t = i.value.trim(), v = t ? S.parse(k, t) : ""; if (t && !v) { i.focus(); return say(bi(`رابط أو رقم ${S.PLAT[k][0]} غير صحيح.`, `The ${S.PLAT[k][0]} link or number is not valid.`)); } if (v) nl[k] = v; else if (L[k] !== undefined) nl[k] = ""; }
@@ -180,7 +180,7 @@
       try { const r = auto(nl) ? await S.fetch(nl) : {bad: [], ok: [], links: {}, pubs: []};
         const gone = r.bad.find(x => x[1] === 404); if (gone) { b.disabled = false; return say(bi(`لا يوجد سجل بهذا الرقم في ${gone[0]}.`, `${gone[0]} has no record with this number.`)); }
         // a new ORCID: show whose record it is before anything is published under this teacher's name
-        if (nl.orcid && nl.orcid !== had && r.ok.includes("ORCID") && !confirm(en() ? `This ORCID record belongs to “${r.name || "?"}” with ${r.pubs.length} works. Is it yours?` : `سجل ORCID هذا باسم «${r.name || "؟"}» وفيه ${r.pubs.length} عملاً. هل هو سجلك؟`)) { b.disabled = false; return say(bi("لم يُحفظ شيء. صحّح رقم ORCID.", "Nothing saved. Correct the ORCID iD.")); }
+        if (nl.orcid && nl.orcid !== had && r.ok.includes("ORCID") && !confirm(en() ? `This ORCID record belongs to “${r.name || "?"}” with ${r.pubs.length} works. Is it yours?` : `سجل ORCID هذا باسم «${r.name || "؟"}» وعدد الأعمال فيه ${r.pubs.length}. هل هو سجلك؟`)) { b.disabled = false; return say(bi("لم يُحفظ شيء. صحّح رقم ORCID.", "Nothing saved. Correct the ORCID iD.")); }
         const swapped = nl.orcid !== had || (nl.openalex || "") !== (L.openalex || ""), base = {card: {...d.card, links: nl}, works: {...w, books, man, hide: [...hide]}, exists: d.exists};
         if (swapped) { base.works.pubs = []; delete base.card.st; if (nl.orcid !== had) Object.assign(base.works, {name: "", about: "", kw: [], emp: [], edu: []}); if (!auto(nl)) { delete base.card.sync; } }
         const n = S.apply(base, r); await S.save(p.uid, p.email, p.name, n); draw(el, n, p, true, {msg: badText(r.bad) || "✅ " + bi("حُفظ ملفك الأكاديمي.", "Your academic profile is saved.")}); }
