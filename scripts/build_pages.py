@@ -1056,7 +1056,7 @@ def write_sw(teach):
     imgs += [u for u in ("/icons/favicon-48.png",) if (ROOT / u.lstrip("/")).exists()]
     assets += imgs
     # exam system: scripts, QR libraries and the encrypted question packs (questions only, no answers)
-    assets += ["/assets/merit.js", "/assets/library-titles.json", "/assets/alerts.js", "/exam/exam.css", "/exam/exam-core.js", "/exam/simtasks.js", "/exam/sim.js", "/exam/exam-fb.js", "/exam/me.js", "/exam/profile-lists.js", "/exam/scholar.js", "/exam/teachers.js", "/exam/profile.js", "/exam/teacher-ui.js", "/exam/crd.css", "/exam/crd-core.js", "/exam/coordinator.js", "/exam/dept.js", "/exam/invigilator.js", "/exam/role-perms.js", "/exam/match-admin.js", "/exam/roles-admin.js", "/exam/owner-live.js", "/exam/student.js", "/exam/teacher.js", "/exam/lib/qrcode.min.js", "/exam/lib/jsQR.min.js"]
+    assets += ["/assets/tables.js", "/assets/merit.js", "/assets/library-titles.json", "/assets/alerts.js", "/exam/exam.css", "/exam/exam-core.js", "/exam/simtasks.js", "/exam/sim.js", "/exam/exam-fb.js", "/exam/me.js", "/exam/profile-lists.js", "/exam/scholar.js", "/exam/teachers.js", "/exam/profile.js", "/exam/teacher-ui.js", "/exam/crd.css", "/exam/crd-core.js", "/exam/coordinator.js", "/exam/dept.js", "/exam/invigilator.js", "/exam/role-perms.js", "/exam/match-admin.js", "/exam/roles-admin.js", "/exam/owner-live.js", "/exam/student.js", "/exam/teacher.js", "/exam/lib/qrcode.min.js", "/exam/lib/jsQR.min.js"]
     assets += sorted("/" + str(q.relative_to(ROOT)).replace("\\", "/") for q in (ROOT / "exam" / "banks").glob("*.pack.json"))
     if (ROOT / "hub" / "index.html").exists():
         pages.append("/hub/")
@@ -1137,7 +1137,7 @@ self.addEventListener('fetch',e=>{
 
 
 def main():
-    p = ROOT / "assets" / "sitenav.js"; p.write_text(re.sub(r"/assets/viewas\.js\?v=\w+", "/assets/viewas.js?v=" + ver("assets/viewas.js"), p.read_text(encoding="utf-8")), encoding="utf-8")
+    p = ROOT / "assets" / "sitenav.js"; p.write_text(re.sub(r"/assets/viewas\.js\?v=\w+", "/assets/viewas.js?v=" + ver("assets/viewas.js"), p.read_text(encoding="utf-8")), encoding="utf-8"); p.write_text(re.sub(r"/assets/tables\.js\?v=\w+", "/assets/tables.js?v=" + ver("assets/tables.js"), p.read_text(encoding="utf-8")), encoding="utf-8")
     exam_courses()
     lab_exps(load_teach())
     stamp_alerts()

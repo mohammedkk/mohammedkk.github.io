@@ -166,7 +166,7 @@ async function apRegister() {
       <label style="flex:1 1 120px"><span>${bi("السنة الدراسية", "Academic year")}</span>${sel("rb-ay", AYS, tx("— بلا تغيير —", "— no change —"))}</label>
       <button class="btn" type="button" id="rb-go" style="flex:none">${bi("تطبيق", "Apply")}</button></div>` : ""}
     <p class="msg" id="rg-m" hidden></p>
-    <div class="tblw" style="margin-top:8px;max-height:460px;overflow:auto"><table class="tbl"><thead><tr>${own ? `<th><input type="checkbox" id="rg-all" style="width:auto" aria-label="all"></th>` : ""}<th>${bi("الاسم", "Name")}</th><th>${bi("المرحلة", "Year")}</th><th>${bi("الشعبة", "Section")}</th><th>${bi("الدراسة", "Study")}</th><th>${bi("السنة الدراسية", "Academic year")}</th></tr></thead><tbody id="rg-rows"></tbody></table></div>`;
+    <div class="tblw" style="margin-top:8px;max-height:460px;overflow:auto"><table class="tbl own-f"><thead><tr>${own ? `<th><input type="checkbox" id="rg-all" style="width:auto" aria-label="all"></th>` : ""}<th>${bi("الاسم", "Name")}</th><th>${bi("المرحلة", "Year")}</th><th>${bi("الشعبة", "Section")}</th><th>${bi("الدراسة", "Study")}</th><th>${bi("السنة الدراسية", "Academic year")}</th></tr></thead><tbody id="rg-rows"></tbody></table></div>`;
   const shown = () => rows.filter(r => (!F.q || (r.name + " " + r.em + " @" + r.handle).toLowerCase().includes(F.q)) && (!F.stage || r.stage === F.stage)
     && (!F.section || r.section === F.section) && (!F.shift || r.shift === F.shift) && (!F.ay || r.ay === F.ay) && (!F.gap || gap(r)));
   const cell = (r, k) => r[k] ? `${esc(r[k])}${r.own[k] === false ? ` <small title="${tx("من سجل الاعتماد، لا من صفحة الطالب", "From the approval record, not the student's page")}" style="opacity:.55">•</small>` : ""}` : `<span style="color:#d32f2f">—</span>`;
@@ -577,6 +577,7 @@ function usersUI() {
   // loads when its tab is opened, then every 5 minutes while it is on screen; the Refresh button loads it at once.
   let at = 0;
   const load5 = () => { at = Date.now(); PNP = null; return load(); };
+  window.MHKQR = r => r && r.uid && bigQR(personLink(r.uid), r.name || r.em, r.em);
   window.MHKUsersDraw = () => { PNP = null; draw(); };
   $("us-load").onclick = load5;
   setInterval(() => { const c = $("c-users"); if (Date.now() - at >= 10 * 60e3 && document.visibilityState === "visible" && c && c.offsetParent && !(at && c.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName))) load5(); }, 1000);

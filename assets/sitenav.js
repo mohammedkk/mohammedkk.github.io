@@ -527,6 +527,8 @@ if (typeof document !== "undefined" && typeof location !== "undefined") {
   addEventListener("hashchange", g); addEventListener("DOMContentLoaded", g); if (document.readyState !== "loading") setTimeout(g, 0);
   document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href="#guide"]'); if (a) { e.preventDefault(); closeAll && closeAll(); guide(); } });
 }
+// numbers and filters on every table of the dashboards and account pages (assets/tables.js); not on exam papers or simulators
+if (typeof document !== "undefined" && /^\/(admin\.html|account\.html|team\/|teachers\/|exam\/(teacher|coordinator|section|attendance|dept|invigilator|devices|booking|me|roster)\.html)/.test(location.pathname)) { const s = document.createElement("script"); s.src = "/assets/tables.js?v=c08cf56f"; s.defer = true; document.head.append(s); }
 window.SiteNav = {CREDIT, PAY_QI, simNames, PLUS_MIN, PHONE_FROM, perkN, phoneDue, phoneOk, LETTER_TPL, LETTER_FIELDS, fieldsIn, arN, hmText, letter, letterTitle, letterPts, LETTER_KINDS, MENU, html, wire, mount, closeAll, LEVELS, LEVEL_MIN, levelMins, topLevel: r => LEVELS[r] ? LEVELS[r].length : 0, level, levelBadge, usageText, SIMS, guide, PERKS, perksUpTo, myLevel, aiCap, groupCap, nameHTML, beta: () => { const m = myLevel(); return !!LEVELS[m.role] && m.n >= LEVELS[m.role].length; }};
 // new features under trial carry data-beta: the top level (students 5, teachers 4) sees them first
 if (typeof document !== "undefined") addEventListener("DOMContentLoaded", () => { const ml = myLevel(); if (!LEVELS[ml.role] || ml.n < LEVELS[ml.role].length) document.querySelectorAll("[data-beta]").forEach(e => { e.hidden = true; }); });
