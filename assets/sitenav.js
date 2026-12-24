@@ -67,6 +67,8 @@ const isCur = h => { if (h === "#about-app") return false; const u = new URL(h, 
 function html(home) {
   return MENU.filter(m => !(home && (m.ar === "الرئيسية" || m.laws || m.about))).map(m => m.items ? dd(m) : `<a href="${m.href}">${bi(m.ar, m.en)}</a>`).join("");
 }
+// the person's remaining units beside «my credit», as last read on this device (0 until the first top-up)
+const creditTag = () => { try { if (localStorage.getItem("mhk-signed") !== "1") return ""; const c = JSON.parse(localStorage.getItem("mhk-cleft") || "null"), n = c ? c.n : 0; return ` <b data-cleft>${bi(`(${n} وحدة)`, `(${n} units)`)}</b>`; } catch (e) { return ""; } };
 // one menu with its items; "#about-app" opens the version window (data-about)
 const dd = m => `<div class="nsub"${m.about ? " data-aboutmenu" : ""}><button class="ddb" type="button" aria-expanded="false">${bi(m.ar, m.en)} <span aria-hidden="true">▾</span></button><div class="ddm" hidden>${m.items.map(([h, a, e]) => `<a href="${h}"${h === "#about-app" ? " data-about" : ""}>${bi(a, e)}</a>`).join("")}</div></div>`;
 // $1 buys this many units; a unit is one minute of actual work in a simulator that needs credit (assets/account.js, /credit/)
@@ -97,7 +99,7 @@ function wire(root) {
     if (document.documentElement.dir === "rtl") { m.style.right = Math.max(8, Math.min(innerWidth - r.right, innerWidth - w - 8)) + "px"; m.style.left = "auto"; }
     else { m.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px"; m.style.right = "auto"; } };
   all().filter(x => root.contains(x.w) && !x.b.dataset.w).forEach(x => { x.b.dataset.w = 1;
-    x.b.addEventListener("click", e => { e.stopPropagation(); const was = x.m.hidden; closeAll(); if (was) { x.m.hidden = false; place(x); x.b.setAttribute("aria-expanded", "true"); } });
+    x.b.addEventListener("click", e => { e.stopPropagation(); const was = x.m.hidden; closeAll(); const ca = was && x.m.querySelector('a[href="/credit/#balance"]'); if (ca) { const o = ca.querySelector("[data-cleft]"); if (o) o.remove(); ca.insertAdjacentHTML("beforeend", creditTag()); } if (was) { x.m.hidden = false; place(x); x.b.setAttribute("aria-expanded", "true"); } });
     x.m.addEventListener("click", e => { if (e.target.closest("a")) close(x); });
   });
   root.addEventListener("scroll", closeAll, {passive: true});

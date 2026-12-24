@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=214f4529"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=3bf5dea5"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=2f5472e8"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
@@ -211,6 +211,7 @@ async function credit(u) {
   const [d, req, pay] = await Promise.all([g("credits", em), g("creditReqs", em), g("config", "pay").catch(() => ({}))]);
   const bought = d.bought || 0, used = Math.min(bought, (d.used || 0) + pending(u));
   const at = x => x && x.toMillis ? x.toMillis() : 0;
+  lsSet("mhk-cleft", {u: u.uid, n: bought - used});     // shown in the «About» menu
   lsSet("mhk-creq:" + em, req.status === "new" ? 1 : 0);   // the bell listens for the answer only while a request waits
   const st = lsGet(K(u, "st")); if (st) lsSet(K(u, "st"), {...st, left: bought - used, bought, sims: d.sims || [], open: pay.open === true, wait: req.status === "new" ? req.sims : []});
   return {bought, used, left: bought - used, sims: d.sims || [], open: pay.open === true, req: req.status ? {...req, at: at(req.at), done: at(req.done)} : null, topAt: d.topAt ? d.topAt.toMillis() : 0};
@@ -239,7 +240,7 @@ function startMeter(u, c, panel) {
   M.timer = setInterval(() => {
     const paused = document.hidden || Date.now() - M.act > IDLE; if (paused) return meterPaint(true);
     let sec = (lsGet(K(u, "sec")) || 0) + TICK;
-    if (sec >= 60) { sec -= 60; lsSet(K(u, "pend"), pending(u) + 1); M.left--; const st = lsGet(K(u, "st")); if (st) lsSet(K(u, "st"), {...st, left: M.left}); if (pending(u) >= 5) flushCredit(u); }
+    if (sec >= 60) { sec -= 60; lsSet(K(u, "pend"), pending(u) + 1); M.left--; lsSet("mhk-cleft", {u: u.uid, n: M.left}); const st = lsGet(K(u, "st")); if (st) lsSet(K(u, "st"), {...st, left: M.left}); if (pending(u) >= 5) flushCredit(u); }
     lsSet(K(u, "sec"), sec); meterPaint();
     if (M.left <= 0) { stopMeter(); lockPaid(u, {spent: true}); }
   }, TICK * 1000);
@@ -280,9 +281,9 @@ async function creditBar(u) {
   const bar = document.createElement("div"); bar.id = "mhk-cbar"; bar.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px";
   const btn = (h, t, bg) => `<a href="${h}" style="display:inline-block;padding:8px 16px;border-radius:20px;font-weight:700;text-decoration:none;color:#fff;background:${bg}">${t}</a>`;
   bar.innerHTML = own ? btn("/exam/teacher.html?admin#tab=credit", bi("🛡️ حساب المطور: كل المحاكيات مفتوحة · طلبات الرصيد", "🛡️ Developer: everything is open · credit requests"), "#7a2fb8")
-    : s.left > 0 ? btn("/credit/#balance", bi(`🔋 عندك رصيد: ${s.left} وحدة`, `🔋 You have ${s.left} units`), "#1f7a5a")
+    : s.left > 0 ? btn("/credit/#balance", bi(`🔋 رصيدك: ${s.left} وحدة`, `🔋 You have ${s.left} units`), "#1f7a5a")
     : s.wait.length ? btn("/credit/#balance", bi("⏳ طلبك بانتظار موافقة المطور", "⏳ Your request awaits approval"), "#8a6d1f")
-    : btn("/credit/#pay", s.bought ? bi("🪫 انتهى رصيدك · اشحن حسابك", "🪫 Credit used up · top up") : bi("🪫 لا رصيد عندك · اشحن حسابك", "🪫 No credit · top up"), "#5f6b73");
+    : btn("/credit/#pay", bi("🪫 رصيدك: 0 وحدة · اشحن رصيدك", "🪫 Your credit: 0 units · top up"), "#5f6b73");
   const h = document.querySelector("main h1"); if (h) h.after(bar); else document.querySelector("main").prepend(bar);
   if (own || !list) return;
   for (let i = 0; i < 40 && !(window.SiteNav && window.SiteNav.SIMS); i++) await new Promise(r => setTimeout(r, 250));   // the menu file loads on its own
@@ -312,6 +313,7 @@ window.mhkRedeem = async code => {
       tx.set(sref, {until: firebase.firestore.Timestamp.fromMillis(out.until), code, by: "code", at: now}); }
     tx.update(vref, {usedBy: em, usedAt: now});
   });
+  if (out.units) out.left = (await credit(u)).left;
   return out;
 };
 const redeemErr = e => ({signin: bi("سجّل الدخول أولاً.", "Sign in first."), bad: bi("الكود غير صحيح.", "Wrong code."), used: bi("هذا الكود مستعمل من قبل.", "This code was already used.")}[e && e.message] || bi("تعذّر التفعيل: ", "Could not activate: ") + esc((e && (e.code || e.message)) || ""));
@@ -388,6 +390,7 @@ html.mhk-snap .mhk-sm{opacity:.45}@media print{.mhk-sm{opacity:.3!important}}`;
 if (document.body) siteMark(); else document.addEventListener("DOMContentLoaded", siteMark);
 
 function gate(u) {
+  const cl = lsGet("mhk-cleft"); if (cl && (!u || cl.u !== u.uid)) try { localStorage.removeItem("mhk-cleft"); } catch (e) {}
   try { if (u) localStorage.setItem(SEEN, "1"); else if (navigator.onLine) localStorage.removeItem(SEEN); } catch (e) {}
   if (SIM) { if (!u) { lockSim("out"); return; }
     creditBar(u).catch(() => {});

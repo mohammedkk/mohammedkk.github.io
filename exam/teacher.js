@@ -393,8 +393,9 @@ function creditReqsUI() {
     if (ok) { if (!confirm(ar() ? (usd ? `هل تأكدت في كي كارد من وصول ${usd}$؟\nستُضاف ${units} وحدة إلى ${id} وتُفتح له المحاكاة المطلوبة.` : `الموافقة لـ ${id} على المحاكاة المطلوبة دون إضافة وحدات؟`) : (usd ? `Did $${usd} arrive in Qi Card?\n${units} units go to ${id} and the simulator opens.` : `Approve the simulator for ${id} without adding units?`))) return; }
     else { note = prompt(ar() ? "سبب الرفض (يظهر لصاحب الطلب):" : "Reason (shown to the person):", ar() ? "لم يصل المبلغ." : "The payment has not arrived."); if (note === null) return; }
     try { await fs.runTransaction(async tx => { const r = await tx.get(ref); if (!r.exists || r.data().status !== "new") throw {code: ar() ? "تغيّر هذا الطلب أو أُجيب عنه." : "This request has changed or was answered."};
+        const c = ok ? (await tx.get(cr)).data() || {} : {}, left = Math.max(0, (c.bought || 0) - (c.used || 0)) + units;   // told to the person with the answer
         if (ok) tx.set(cr, {bought: FV.increment(units), used: FV.increment(0), sims: FV.arrayUnion(...r.data().sims), by: lowE(T.user.email), at: FV.serverTimestamp(), ...(units ? {topAt: FV.serverTimestamp()} : {})}, {merge: true});
-        tx.update(ref, ok ? {status: "ok", units, done: FV.serverTimestamp()} : {status: "no", note: note.slice(0, 200), done: FV.serverTimestamp()}); });
+        tx.update(ref, ok ? {status: "ok", units, paid: usd, left, done: FV.serverTimestamp()} : {status: "no", note: note.slice(0, 200), done: FV.serverTimestamp()}); });
       say(ok ? bi(`تمت الموافقة: ${units} وحدة إلى ${esc(id)}، ووصله إشعار.`, `Approved: ${units} units to ${esc(id)}.`) : bi(`رُفض طلب ${esc(id)}.`, `Declined ${esc(id)}.`), true); old(); } catch (e) { say(esc(e.code || String(e))); } };
   fs.collection("creditReqs").where("status", "==", "new").onSnapshot(async q => {
     const C = {}; await Promise.all(q.docs.map(d => fs.collection("credits").doc(d.id).get().then(x => { C[d.id] = x.data() || {}; }).catch(() => { C[d.id] = {}; })));
