@@ -451,9 +451,9 @@ def search_index(teach):
         seen = set()
         for k, v in O.items():
             if v[0] in seen: continue
-            seen.add(v[0]); f = (ROOT / "library" / "books" / (v[4] + ".pdf")) if len(v) > 4 else None
+            seen.add(v[0]); f = (len(v) > 4 and v[4] in HOSTED_BOOKS)
             grp = next((c for c in L["courses"] if k in c[3]), None)
-            url = ("/library.html#book-h-" + v[4]) if f and f.exists() else ("/library.html#c-" + grp[0][0].replace(" ", "") if grp else "/library.html#refs")
+            url = ("/library.html#book-h-" + v[4]) if f else ("/library.html#c-" + grp[0][0].replace(" ", "") if grp else "/library.html#refs")
             out.append(["book", v[0], v[0], v[1] + (" · " + grp[1] if grp else ""), v[1] + (" · " + grp[2] if grp else ""), url])
     except Exception as e:
         print("library search entries skipped:", e)
@@ -771,6 +771,9 @@ def article_pages(teach):
     return arts
 
 
+HOSTED_BOOKS = json.loads((ROOT / "scripts" / "library_hosted.json").read_text(encoding="utf-8"))["books"] if (ROOT / "scripts" / "library_hosted.json").exists() else {}
+
+
 def course_refs():
     """Library section: references for every course of the curriculum, with a search box."""
     L = json.loads((ROOT / "scripts" / "library_refs.json").read_text(encoding="utf-8"))
@@ -778,8 +781,8 @@ def course_refs():
     # a fifth item in an open book's entry is its file in library/books/: the PDF is kept on this site and read offline
     def hosted(k):
         if len(O[k]) < 5: return None
-        f = ROOT / "library" / "books" / (O[k][4] + ".pdf")
-        return {"id": "h-" + O[k][4], "title": O[k][0], "pdf": "/library/books/" + f.name, "bytes": f.stat().st_size} if f.exists() else None
+        n = O[k][4]; sz = HOSTED_BOOKS.get(n)   # books live encrypted in the "books" repository (mohammedkk.github.io/books/)
+        return {"id": "h-" + n, "title": O[k][0], "pdf": "/books/" + n + ".bin", "aad": "library/" + n, "bytes": sz} if sz else None
     HOSTED = [h for h in map(hosted, O) if h]
     def ob(k):
         t, a, lic, u = O[k][:4]; h = hosted(k)
@@ -1099,7 +1102,7 @@ self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);
   if(u.pathname==='/assets/version.json')return;   // always the server's copy: it tells whether an update exists
-  if(u.pathname.startsWith('/library/books/'))return;   // books: the library page keeps its own saved copies
+  if(u.pathname.startsWith('/library/books/')||u.pathname.startsWith('/books/'))return;   // books: the library page keeps its own saved copies
   if(r.headers.has('range')||/\\.(mp4|webm|vtt)$/.test(u.pathname))return;   // videos stream from the network (range requests cannot be cached)
   if(r.mode==='navigate'&&u.origin===location.origin){
     const key=(u.pathname==='/index.html')?'/':u.pathname;
