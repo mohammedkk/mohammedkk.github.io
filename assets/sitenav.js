@@ -343,8 +343,14 @@ const PERKS = [[],
   [["شارة «مساعد مختبر» في مجموعتك", "A “lab assistant” badge in your group"], ["تقرير التجربة بصيغة رسمية PDF باسمك ومستواك", "An official PDF experiment report with your name and level"], ["المساعد الذكي: 120 سؤالاً يومياً", "Smart assistant: 120 questions a day"]],
   [["شهادة تميّز PDF باسمك", "A certificate of distinction (PDF) in your name"], ["اسمك في لوحة المتميّزين (بموافقتك)", "Your name on the distinguished board (if you agree)"], ["يستطيع أستاذك ترشيحك «طالباً مساعداً» في شعبته", "Your teacher may name you a student assistant in the section"], ["تجربة الميزات الجديدة قبل الجميع", "Try new features before everyone"]]];
 const perksUpTo = n => PERKS.slice(0, n).flat();
+// Levels 1 and 2 ask for nothing but a confirmed email. The wider permissions of level 3 and above open once the phone number
+// is confirmed (assets/account.js phoneRec sets mhk-ph); until then the level itself is kept and shown, with level 2's permissions.
+const PHONE_FROM = 3;
+const phoneOk = () => { try { return localStorage.getItem("mhk-ph") === "1"; } catch (e) { return false; } };
+const perkN = n => (n >= PHONE_FROM && !phoneOk() ? PHONE_FROM - 1 : n);
+const phoneDue = () => { try { const x = JSON.parse(localStorage.getItem("mhk-lvl") || "null"); return !!x && x.n >= PHONE_FROM; } catch (e) { return false; } };
 // the signed-in person's level as the bell last worked it out ({role, n}); 0 when unknown
-const myLevel = () => { try { const x = JSON.parse(localStorage.getItem("mhk-lvl") || "null"); return x && x.n ? x : {role: "", n: 0}; } catch (e) { return {role: "", n: 0}; } };
+const myLevel = () => { try { const x = JSON.parse(localStorage.getItem("mhk-lvl") || "null"); if (!x || !x.n) return {role: "", n: 0}; return {...x, raw: x.n, n: x.role === "stu" ? perkN(x.n) : x.n}; } catch (e) { return {role: "", n: 0}; } };
 const aiCap = n => (n >= 4 ? 120 : n >= 3 ? 80 : 40);
 const groupCap = n => (n >= 3 ? 3 : n >= 2 ? 1 : 0);
 // a name in its level's colour with the level's sign (level 1 stays plain); level 5 shines gold
@@ -436,6 +442,7 @@ function levelLines(p, en) {
       T("2. اعمل في صفحات المختبرات: يُحتسب وقتها إضافةً إلى وقت التطبيق.", "2. Work on the lab pages: their time counts on top of the app time."),
       T(`3. أشّر «أنجزت» على كل تجربة تُكملها فعلاً: كل تجربة تضيف نصف ساعة${ex <= 20 ? ` (أي أن ${arN(ex, "تجربة واحدة تكفي", "تجربتين تكفيان", "تجارب تكفي", "تجربة تكفي")} لبلوغ المستوى التالي)` : ""}.`,
         `3. Tick “Done” on each experiment you really finish: each adds half an hour${ex <= 20 ? ` (${ex} would be enough for the next level)` : ""}.`));
+    if (lv.n + 1 === PHONE_FROM) L.push("", T("عند بلوغ المستوى 3 توثّق رقم هاتفك من «صفحتي» لتُفتح لك صلاحياته.", "At level 3 you confirm your phone number on “My page” to open its permissions."));
     const pk = perk(lv.n + 1); if (pk.length) L.push("", T("ما يضيفه لك المستوى التالي:", "What the next level adds:"), ...pk);
   } else L.push("", T("بلغت أعلى مستوى في التطبيق.", "You have reached the top level."));
   if (p.role === "tch") L.push("", T("صلاحياتك أستاذاً ثابتة ولا تتغير بتغيّر المستوى.", "Your permissions as a teacher stay the same at every level."));
@@ -503,7 +510,7 @@ if (typeof document !== "undefined" && typeof location !== "undefined") {
   addEventListener("hashchange", g); addEventListener("DOMContentLoaded", g); if (document.readyState !== "loading") setTimeout(g, 0);
   document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href="#guide"]'); if (a) { e.preventDefault(); closeAll && closeAll(); guide(); } });
 }
-window.SiteNav = {LETTER_TPL, LETTER_FIELDS, fieldsIn, arN, hmText, letter, letterTitle, letterPts, LETTER_KINDS, MENU, html, wire, mount, closeAll, LEVELS, LEVEL_MIN, level, levelBadge, usageText, SIMS, guide, PERKS, perksUpTo, myLevel, aiCap, groupCap, nameHTML, beta: () => myLevel().n >= 5};
+window.SiteNav = {PHONE_FROM, perkN, phoneDue, phoneOk, LETTER_TPL, LETTER_FIELDS, fieldsIn, arN, hmText, letter, letterTitle, letterPts, LETTER_KINDS, MENU, html, wire, mount, closeAll, LEVELS, LEVEL_MIN, level, levelBadge, usageText, SIMS, guide, PERKS, perksUpTo, myLevel, aiCap, groupCap, nameHTML, beta: () => myLevel().n >= 5};
 // new features under trial carry data-beta: level-5 students see them first
 if (typeof document !== "undefined") addEventListener("DOMContentLoaded", () => { if (myLevel().n < 5) document.querySelectorAll("[data-beta]").forEach(e => { e.hidden = true; }); });
 if (typeof document !== "undefined") {

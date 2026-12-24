@@ -193,6 +193,7 @@
   const acad = p => [p.title, p.univ, p.college, p.dept, p.spec, p.stage && ((L() === "en-GB" ? "Year " : "المرحلة ") + p.stage), p.section && ((L() === "en-GB" ? "Group " : "شعبة ") + p.section), p.shift && ((L() === "en-GB" ? "Study " : "الدراسة ") + p.shift)].filter(Boolean).join(" · ").replace(/<[^>]+>/g, "");
   const autoH = em => low(em).split("@")[0].replace(/[^a-z0-9_.]/g, "").slice(0, 16).padEnd(3, "0");
   let PHONE_OK = null;
+  const phDue = () => !!(window.SiteNav && SiteNav.phoneDue && SiteNav.phoneDue());   // asked for from level 3 only
   function missing(p) {
     const m = [], need = (ok, ar, en) => { if (!ok) m.push([ar, en]); };
     need(String(p.name || "").trim().split(/\s+/).length >= 3, "الاسم الثلاثي", "Full name (three parts)");
@@ -201,7 +202,7 @@
     need(p.dept, "القسم", "Department"); need(p.spec, "التخصص", "Specialisation");
     if (p.role === "stu") { need(p.stage, "المرحلة", "Year"); need(p.section, "الشعبة", "Group"); need(p.shift, "الدراسة (صباحي/مسائي)", "Study (morning/evening)"); }
     if (p.role === "tch") need(p.title, "اللقب العلمي", "Academic title");
-    if (PHONE_OK === false) m.push(["رقم الهاتف (توثيق)", "Phone number (verify)"]);
+    if (PHONE_OK === false && phDue()) m.push(["رقم الهاتف (توثيق)", "Phone number (verify)"]);
     return m;
   }
   // one box: how complete the profile is, the level by score, and what is left to reach the next one
@@ -209,7 +210,7 @@
     const SN = window.SiteNav, lv = SN && (p.role === "stu" || p.role === "tch"), m = mine ? missing(p) : [];
     if (mine) try { localStorage.setItem("mhk-miss:" + low(p.email), String(m.length)); } catch (e) {}
     if (!lv && !mine) return "";
-    const total = 6 + (p.role === "stu" ? 3 : p.role === "tch" ? 1 : 0) - (PHONE_OK === null ? 1 : 0), pct = Math.round((total - m.length) / total * 100);
+    const total = 6 + (p.role === "stu" ? 3 : p.role === "tch" ? 1 : 0) - (PHONE_OK === null || !phDue() ? 1 : 0), pct = Math.round((total - m.length) / total * 100);
     let h = "", col = "#0b4f6c", bdg = "";
     if (lv) {
       const L = SN.LEVELS[p.role], min = mine && p.min != null ? p.min : (p.hrs || 0) * 60, cur = mine ? SN.level(p.role, min) : Object.assign({}, SN.level(p.role, min), p.lv ? {n: Math.min(p.lv, L.length)} : {});

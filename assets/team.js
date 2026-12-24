@@ -57,7 +57,7 @@
   }
   // teachers and the owner from the start; students from level 2 (5 hours): one group at level 2, three from level 3
   const myMin = () => (me.score != null ? me.score : me.usageMin || 0), myLv = () => (SN() ? SN().level("stu", myMin()).n : 1);
-  const madeByMe = () => groups.filter(g => g.by === U.uid).length, cap = () => (SN() ? SN().groupCap(myLv()) : 1);
+  const madeByMe = () => groups.filter(g => g.by === U.uid).length, cap = () => (SN() ? SN().groupCap(SN().perkN(myLv())) : 1);
   const staffLike = () => ROLE === "own" || ROLE === "tch" || STAFF;
   const canCreate = () => staffLike() || (myMin() >= 300 && (ROLE === "stu" || !EX) && madeByMe() < cap());
   const invitesRef = () => db.collection("invites").doc(low(U.email)).collection("g");
@@ -413,11 +413,11 @@
             x.innerHTML = `📤 ${bi("أُرسلت", "Sent")}: ${fmtG(at)}<br>📥 ${bi("استلمتها", "You received it")}: ${tms(me.dlv) >= at ? fmtG(tms(me.dlv)) : tms(me.seen) >= at ? fmtG(tms(me.seen)) : "…"}<br>👁️ ${bi("شاهدتها", "You saw it")}: ${tms(me.seen) >= at ? fmtG(tms(me.seen)) : "…"}`; }
           b.append(x); }; }); };
     // the chat is on my screen: record delivered and seen for the newest message from someone else
-    let lastQ = null, seenG = 0;
+    let lastQ = null, seenG = 0, nextG = 0;   // nextG: never more than one write in 3 s, and a refused one waits a minute
     const markG = q => { if (q) lastQ = q; if (!lastQ || window.MHKChatOpen !== g.id || document.hidden) return;
       const top = lastQ.docs.find(d => d.data().uid !== U.uid), at = top && tms(top.data().at);
-      const me = members.find(x => x.id === U.uid); if (!at || at <= seenG || (me && tms(me.seen) >= at)) return;
-      seenG = at; G.collection("members").doc(U.uid).update({seen: FV.serverTimestamp(), dlv: FV.serverTimestamp()}).catch(() => { seenG = 0; }); };
+      const me = members.find(x => x.id === U.uid); if (!at || at <= seenG || Date.now() < nextG || (me && tms(me.seen) >= at)) return;
+      seenG = at; nextG = Date.now() + 3000; G.collection("members").doc(U.uid).update({seen: FV.serverTimestamp(), dlv: FV.serverTimestamp()}).catch(() => { seenG = 0; nextG = Date.now() + 60000; }); };
     const vis = () => markG(); document.addEventListener("visibilitychange", vis); unsub.push(() => document.removeEventListener("visibilitychange", vis));
     const tick = setInterval(() => markG(), 4000); unsub.push(() => clearInterval(tick));
     unsub.push(G.collection("members").onSnapshot(q => { members = q.docs.map(d => ({id: d.id, ...d.data()})); drawMem(); stampG(); }, () => {}));

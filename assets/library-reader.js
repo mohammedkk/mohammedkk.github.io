@@ -62,7 +62,7 @@ async function drawPage(){
     const c=$("lr-canvas"),base=pg.getViewport({scale:1}),width=Math.max(220,$("lr-view").clientWidth-18),scale=Math.min(2.5,width/base.width)*zoom;
     const v=pg.getViewport({scale:scale*Math.min(devicePixelRatio||1,2)});c.width=Math.round(v.width);c.height=Math.round(v.height);c.style.width=Math.round(v.width/Math.min(devicePixelRatio||1,2))+"px";c.style.height="auto";c.hidden=false;
     renderTask=pg.render({canvasContext:c.getContext("2d",{alpha:false}),viewport:v});await renderTask.promise;if(t!==token||serial!==renderSerial)return;
-    ui("lr-state","الصفحة "+p+" من "+doc.numPages,"Page "+p+" of "+doc.numPages);readerControls();inkOpen();lastPage.set(book.id,p);if(!editing&&!dirty&&!$("ln-text").value){$("ln-book").value=book.id;$("ln-page").value=p}
+    ui("lr-state","الصفحة "+p+" من "+doc.numPages,"Page "+p+" of "+doc.numPages);readerControls();inkOpen();lastPage.set(book.id,p);dispatchEvent(new CustomEvent("mhk-reading",{detail:{book:book.id,title:book.title,page:p,pages:doc.numPages}}));if(!editing&&!dirty&&!$("ln-text").value){$("ln-book").value=book.id;$("ln-page").value=p}
   }catch(e){if(t!==token||serial!==renderSerial||e.name==="RenderingCancelledException")return;readerState="error";ui("lr-state","تعذر رسم الصفحة. أعد المحاولة.","Unable to render the page. Retry.");readerControls()}
 }
 function openBook(id,p=0){p=p||lastPage.get(id);
@@ -272,7 +272,7 @@ async function renderProtected(t,serial,doc,p){
  const x=c.getContext("2d",{alpha:false});x.drawImage(bmp,0,0,c.width,c.height);bmp.close?.();
  const mark=firebase.auth().currentUser.email+" · "+new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeZone:"Asia/Baghdad"}).format(new Date());
  x.save();x.globalAlpha=.16;x.fillStyle="#164d70";x.font="600 "+Math.max(13,Math.round(c.width/38))+"px sans-serif";x.translate(c.width/2,c.height/2);x.rotate(-Math.PI/6);for(let y=-c.height;y<c.height;y+=c.width/4)for(let a=-c.width*2;a<c.width*2;a+=x.measureText(mark).width+c.width/7)x.fillText(mark,a,y);x.restore();
- ui("lr-state","صفحة محمية "+p+" من "+doc.numPages,"Protected page "+p+" of "+doc.numPages);readerControls();inkOpen()
+ ui("lr-state","صفحة محمية "+p+" من "+doc.numPages,"Protected page "+p+" of "+doc.numPages);readerControls();inkOpen();dispatchEvent(new CustomEvent("mhk-reading",{detail:{book:book.id,title:book.title,page:p,pages:doc.numPages}}))
 }
 async function protectedCatalog(){
  const host=$("lib-protected");if(!host)return;
@@ -282,6 +282,6 @@ async function protectedCatalog(){
 protectedCatalog();
 if(window.EXA)window.EXA.auth().onAuthStateChanged(u=>{if(pdf?.protected&&u?.uid!==pdf.examUid){clearPdf();ui("lr-state","انتهت جلسة القراءة المحمية.","Protected reading session ended.")}});
 
-const hash=()=>{if(location.hash==="#notebook"){openNotes()}else if(/^#book-(b[0-9]{3}|h-[a-z0-9-]+)$/.test(location.hash)){openBook(location.hash.slice(6))}};
+const hash=()=>{if(location.hash==="#notebook"){openNotes()}else{const m=/^#book-(b[0-9]{3}|h-[a-z0-9-]+)(?:@([0-9]{1,5}))?$/.exec(location.hash);if(m)openBook(m[1],+m[2]||0)}};
 window.addEventListener("hashchange",hash);hash();
 })();

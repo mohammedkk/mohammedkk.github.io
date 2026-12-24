@@ -31,7 +31,7 @@ EXA.auth().onAuthStateChanged(async u => {
   const em = low(u.email), owner = X.isAdmin(u);
   const teach = owner || await db.collection("teachers").doc(em).get().then(d => d.exists).catch(() => false);
   if (!teach) { const stu = await db.collection("approved").doc(em).get().then(d => d.exists).catch(() => false);
-    try { window.MHKA && MHKA("intrude", "/exam/section.html"); } catch (e) {}
+    try { window.MHKA && MHKA.send("intrude", "/exam/section.html"); } catch (e) {}
     root.innerHTML = deny(stu ? ["طالب موثّق", "a verified student"] : ["مستخدم غير موثّق", "an unverified user"]); return; }
   if (!cid) return pickClass(em, owner);
   let C; try { const d = await db.collection("classes").doc(cid).get(); if (!d.exists) throw {code: "not-found"}; C = {id: d.id, ...d.data()}; }
