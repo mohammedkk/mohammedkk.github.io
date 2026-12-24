@@ -7,7 +7,7 @@ const books=[{"id":"b001","title":"Lessons in Electric Circuits, Vol. IV – Dig
 for(const h of window.LIB_HOSTED||[]){const b=books.find(x=>x.title===h.title);if(b)Object.assign(b,{pdf:h.pdf,bytes:h.bytes,hosted:true});else books.push({id:h.id,title:h.title,pdf:h.pdf,bytes:h.bytes,hosted:true})}
 books.unshift({id:"general",title:document.documentElement.dataset.lang==="en"?"General notebook (no book)":"دفتر عام (بلا مرجع)",pdf:""});
 const TYPES={note:["📝 ملاحظة","📝 Note"],summary:["📋 ملخص","📋 Summary"],formula:["∑ قانون","∑ Formula"],question:["❓ سؤال للمراجعة","❓ Question to review"],todo:["✅ واجب","✅ To do"]};
-const byId=new Map(books.map(b=>[b.id,b])), root=document.documentElement, L=(ar,en)=>root.dataset.lang==="en"?en:ar;
+const byId=new Map(books.map(b=>[b.id,b]));for(const h of window.LIB_HOSTED||[]){const b=books.find(x=>x.pdf===h.pdf);if(b&&!byId.has(h.id))byId.set(h.id,b)}const root=document.documentElement, L=(ar,en)=>root.dataset.lang==="en"?en:ar;
 const D=document.createElement("dialog");D.id="lib-dialog";D.setAttribute("aria-labelledby","lib-title");
 D.innerHTML='<div class="lib-header"><h2 id="lib-title"></h2><button id="lr-mode" type="button">📝</button><button id="lr-close" type="button">✕</button></div><div class="lib-body" id="lr-body"><section class="lib-pane" id="lr-reader"><div class="lib-tools" id="lr-tools"><button id="lr-prev" type="button" aria-label="Previous page">◀</button><input id="lr-page" class="lib-page" type="number" min="1" value="1" aria-label="PDF page"><span id="lr-count"></span><button id="lr-next" type="button" aria-label="Next page">▶</button><button id="lr-minus" type="button" aria-label="Zoom out">−</button><button id="lr-plus" type="button" aria-label="Zoom in">+</button><select id="lr-toc" hidden></select><button id="lr-save" type="button" hidden></button><button id="lr-retry" type="button"></button></div><div id="lr-inktools" class="lib-inktools" hidden><button id="ink-hand" type="button" aria-pressed="true">✋</button><button id="ink-pen" type="button" aria-pressed="false">✎</button><button id="ink-highlight" type="button" aria-pressed="false">▰</button><button id="ink-underline" type="button" aria-pressed="false">_</button><button id="ink-eraser" type="button" aria-pressed="false">⌫</button><input id="lr-ink-color" aria-label="Ink color" type="color" value="#1976d2"><input id="lr-width" aria-label="Pen thickness" type="range" min="1" max="12" value="3"><button id="ink-undo" type="button">↶</button><button id="ink-redo" type="button">↷</button><button id="ink-bookmark" type="button" aria-pressed="false">☆</button></div><div id="lr-ink-status" role="status" aria-live="polite"></div><div class="lib-msg" id="lr-state" role="status" aria-live="polite"></div><div class="lib-view" id="lr-view"><div class="lib-sheet" id="lr-sheet"><canvas id="lr-canvas" hidden></canvas><canvas id="lr-ink" hidden aria-label="Annotation layer"></canvas></div></div><p class="note" id="lr-caption"></p></section><section class="lib-pane" id="lr-notes"><h3 id="ln-head"></h3><p class="note" id="ln-account"></p><div id="ln-login"></div><form id="ln-form" hidden><label class="lib-field"><span id="ln-book-label"></span><select id="ln-book" required></select></label><div class="lib-tools"><label class="lib-field"><span id="ln-page-label"></span><input id="ln-page" type="number" class="lib-page" min="1" max="99999" required value="1"></label><button type="button" id="ln-current"></button><label class="lib-field"><span id="ln-type-label"></span><select id="ln-type"></select></label></div><label class="lib-field"><span id="ln-text-label"></span><textarea id="ln-text" maxlength="5000" required></textarea></label><div class="lib-tools"><button class="lib-primary" id="ln-save" type="submit"></button><button id="ln-new" type="button"></button></div></form><div id="ln-sync" class="lib-msg" role="status" aria-live="polite"></div><div id="ln-status" class="lib-msg" role="status" aria-live="polite"></div><div id="ln-list-wrap" hidden><div class="lib-note-list-head"><input id="ln-search" type="search"><select id="ln-tfilter"></select><button id="ln-filter" type="button" aria-pressed="false"></button><button id="ln-export" type="button"></button></div><div class="lib-nlist" id="ln-list"></div></div></section></div>';
 document.body.append(D);
@@ -36,7 +36,7 @@ function setMode(m){mode=m;$("lr-body").classList.toggle("notes-only",m==="notes
 function openDialog(){if(!D.open){D.showModal()}if(!authStarted)startAuth();accountView();subscribeNotes();bookmarkStart();labels();drawNotes()}
 function safeChange(){return !dirty||confirm(L("لديك ملاحظة غير محفوظة. هل تريد تركها؟","You have an unsaved note. Discard it?"))}
 function resetForm(b=book?.id||$("ln-book").value,p=1){editing=null;dirty=false;$("ln-book").value=byId.has(b)?b:"general";$("ln-page").value=p;$("ln-text").value="";$("ln-type").value="note";labels()}
-function readerControls(){let ok=!!pdf;$("lr-prev").disabled=!ok||page<=1;$("lr-next").disabled=!ok||page>=pdf.numPages;$("lr-page").disabled=!ok;$("lr-minus").disabled=!ok||zoom<=.65;$("lr-plus").disabled=!ok||zoom>=2.4;$("lr-page").value=page;set("lr-count",ok?"/ "+pdf.numPages:"");$("lr-retry").hidden=readerState!=="error"}
+function readerControls(){let ok=!!pdf;$("lr-prev").disabled=!ok||page<=1;$("lr-next").disabled=!ok||page>=pdf.numPages;$("lr-page").disabled=!ok;$("lr-minus").disabled=!ok||zoom<=.65;$("lr-plus").disabled=!ok||zoom>=3.5;$("lr-page").value=page;set("lr-count",ok?"/ "+pdf.numPages:"");$("lr-retry").hidden=readerState!=="error"}
 function clearPdf(){inkReset();token++;renderSerial++;if(renderTask){try{renderTask.cancel()}catch(_){}renderTask=null}if(loading){try{Promise.resolve(loading.destroy()).catch(()=>{})}catch(_){}loading=null}pdf=null;$("lr-toc").hidden=true;$("lr-toc").replaceChildren();let c=$("lr-canvas");c.hidden=true;c.width=c.height=1;readerControls()}
 let pdfLib=null;
 async function startReader(){
@@ -59,7 +59,7 @@ async function drawPage(){
   try{
     if(doc.protected){await renderProtected(t,serial,doc,p);return}
     const pg=await doc.getPage(p);if(t!==token||serial!==renderSerial)return;
-    const c=$("lr-canvas"),base=pg.getViewport({scale:1}),width=Math.max(220,$("lr-view").clientWidth-18),scale=Math.min(2.5,width/base.width)*zoom;
+    const c=$("lr-canvas"),base=pg.getViewport({scale:1}),vw=$("lr-view").clientWidth,width=D.classList.contains("lr-full")?Math.max(220,Math.min(vw-(vw<700?8:76),($("lr-view").clientHeight-6)*base.width/base.height,1100)):Math.max(220,vw-18),scale=Math.min(2.5,width/base.width)*zoom;
     const v=pg.getViewport({scale:scale*Math.min(devicePixelRatio||1,2)});c.width=Math.round(v.width);c.height=Math.round(v.height);c.style.width=Math.round(v.width/Math.min(devicePixelRatio||1,2))+"px";c.style.height="auto";c.hidden=false;
     renderTask=pg.render({canvasContext:c.getContext("2d",{alpha:false}),viewport:v});await renderTask.promise;if(t!==token||serial!==renderSerial)return;
     ui("lr-state","الصفحة "+p+" من "+doc.numPages,"Page "+p+" of "+doc.numPages);readerControls();inkOpen();lastPage.set(book.id,p);dispatchEvent(new CustomEvent("mhk-reading",{detail:{book:book.id,title:book.title,page:p,pages:doc.numPages}}));if(!editing&&!dirty&&!$("ln-text").value){$("ln-book").value=book.id;$("ln-page").value=p}
@@ -74,7 +74,7 @@ D.addEventListener("cancel",e=>{e.preventDefault();close()});D.addEventListener(
 $("lr-close").onclick=close;$("lr-mode").onclick=()=>{if(mode==="reader"){filterBook=false;setMode("notes")}else{setMode("reader");if(!pdf)startReader();else drawPage()}};
 $("lr-prev").onclick=()=>{if(!inkPending&&page>1){page--;drawPage();readerControls()}};$("lr-next").onclick=()=>{if(!inkPending&&pdf&&page<pdf.numPages){page++;drawPage();readerControls()}};
 $("lr-page").onchange=()=>{if(pdf&&!inkPending){page=Math.min(pdf.numPages,Math.max(1,parseInt($("lr-page").value)||1));drawPage();readerControls()}};
-$("lr-minus").onclick=()=>{if(inkPending)return;zoom=Math.max(.65,zoom-.15);drawPage();readerControls()};$("lr-plus").onclick=()=>{if(inkPending)return;zoom=Math.min(2.4,zoom+.15);drawPage();readerControls()};$("lr-retry").onclick=startReader;
+$("lr-minus").onclick=()=>{if(inkPending)return;zoom=Math.max(.65,zoom-.15);drawPage();readerControls()};$("lr-plus").onclick=()=>{if(inkPending)return;zoom=Math.min(3.5,zoom+.25);drawPage();readerControls()};$("lr-retry").onclick=startReader;
 $("lr-view").addEventListener("contextmenu",e=>e.preventDefault());
 D.addEventListener("keydown",e=>{if(mode==="reader"&&(e.ctrlKey||e.metaKey)&&["s","p"].includes(e.key.toLowerCase()))e.preventDefault()});
 $("lib-notes").onclick=openNotes;document.querySelectorAll("button.lib-read[data-title]").forEach(el=>{
@@ -268,7 +268,7 @@ async function renderProtected(t,serial,doc,p){
  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:ub64(doc.meta.pages[p-1].iv),additionalData:new TextEncoder().encode(doc.mid)},doc.key,enc);
  const blob=new Blob([plain],{type:"image/webp"});let bmp;try{bmp=await createImageBitmap(blob)}catch(_){const obj=URL.createObjectURL(blob);try{bmp=await new Promise((ok,fail)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=fail;i.src=obj})}finally{URL.revokeObjectURL(obj)}}
  if(t!==token||serial!==renderSerial){bmp.close?.();return}
- const c=$("lr-canvas"),w=Math.max(220,$("lr-view").clientWidth-18)*zoom, h=w*(bmp.height/bmp.width),dpr=Math.min(devicePixelRatio||1,2);c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.width=Math.round(w)+"px";c.style.height="auto";c.hidden=false;
+ const vw=$("lr-view").clientWidth,c=$("lr-canvas"),w=(D.classList.contains("lr-full")?Math.max(220,Math.min(vw-(vw<700?8:76),($("lr-view").clientHeight-6)*bmp.width/bmp.height,1100)):Math.max(220,vw-18))*zoom, h=w*(bmp.height/bmp.width),dpr=Math.min(devicePixelRatio||1,2);c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.width=Math.round(w)+"px";c.style.height="auto";c.hidden=false;
  const x=c.getContext("2d",{alpha:false});x.drawImage(bmp,0,0,c.width,c.height);bmp.close?.();
  const mark=firebase.auth().currentUser.email+" · "+new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeZone:"Asia/Baghdad"}).format(new Date());
  x.save();x.globalAlpha=.16;x.fillStyle="#164d70";x.font="600 "+Math.max(13,Math.round(c.width/38))+"px sans-serif";x.translate(c.width/2,c.height/2);x.rotate(-Math.PI/6);for(let y=-c.height;y<c.height;y+=c.width/4)for(let a=-c.width*2;a<c.width*2;a+=x.measureText(mark).width+c.width/7)x.fillText(mark,a,y);x.restore();
@@ -282,6 +282,53 @@ async function protectedCatalog(){
 protectedCatalog();
 if(window.EXA)window.EXA.auth().onAuthStateChanged(u=>{if(pdf?.protected&&u?.uid!==pdf.examUid){clearPdf();ui("lr-state","انتهت جلسة القراءة المحمية.","Protected reading session ended.")}});
 
+
+// ===== Full-screen reading: the page fills the screen, the tools sit in a thin rail that can be dragged to either side,
+// folded to a small tab, pinch or ctrl+wheel zooms, a swipe turns the page, and another source opens from the rail.
+const RAIL=document.createElement("div");RAIL.id="lr-rail";RAIL.hidden=true;
+RAIL.innerHTML='<div class="rl-grip" id="rl-grip" title="⇄"><span></span></div><button id="rl-fold" type="button">⟨</button><div class="rl-body" id="rl-body"><select id="rl-src" aria-label="Source"></select><div class="rl-pg"><button id="rl-prev" type="button">▲</button><b id="rl-num">1</b><button id="rl-next" type="button">▼</button></div><button id="rl-zin" type="button">＋</button><button id="rl-zfit" type="button">⤢</button><button id="rl-zout" type="button">－</button><span class="rl-sep"></span><div id="rl-ink"></div><span class="rl-sep"></span><button id="rl-exit" type="button">⛶</button></div>';
+D.append(RAIL);
+const FSB=document.createElement("button");FSB.type="button";FSB.id="lr-fs";FSB.textContent="⛶";$("lr-tools").prepend(FSB);
+let fs=false,inkHome=null,railSide="right";
+const tip=()=>{FSB.title=L("ملء الشاشة","Full screen");$("rl-exit").title=L("الخروج من ملء الشاشة","Exit full screen");$("rl-fold").title=L("طيّ الشريط","Fold the bar");$("rl-prev").title=L("الصفحة السابقة","Previous page");$("rl-next").title=L("الصفحة التالية","Next page");$("rl-zin").title=L("تكبير","Zoom in");$("rl-zout").title=L("تصغير","Zoom out");$("rl-zfit").title=L("على عرض الشاشة","Fit width");$("rl-grip").title=L("اسحب الشريط إلى الجهة الأخرى","Drag the bar to the other side")};
+function railSync(){if(!fs)return;$("rl-num").textContent=pdf?page+"/"+pdf.numPages:"…";$("rl-prev").disabled=!pdf||page<=1;$("rl-next").disabled=!pdf||page>=pdf.numPages;
+ const sel=$("rl-src");if(sel.options.length!==books.length-1){sel.replaceChildren();for(const b of books){if(!b.pdf&&!b.protected)continue;sel.append(new Option((b.protected?"🔒 ":"")+b.title,b.id))}}sel.value=book?.id||""}
+function railPlace(){RAIL.classList.toggle("rl-left",railSide==="left");try{localStorage.setItem("eelib-rail",railSide)}catch(_){}}
+try{railSide=localStorage.getItem("eelib-rail")==="left"?"left":"right"}catch(_){}
+function fsEnter(){if(fs||mode!=="reader")return;fs=true;D.classList.add("lr-full");RAIL.hidden=false;inkHome=inkTools.parentNode;$("rl-ink").append(inkTools);
+ RAIL.classList.toggle("rl-folded",matchMedia("(max-width:600px)").matches&&false);railPlace();tip();railSync();
+ try{if(D.requestFullscreen&&!document.fullscreenElement)D.requestFullscreen({navigationUI:"hide"}).catch(()=>{})}catch(_){}
+ zoom=1;drawPage()}
+function fsExit(){if(!fs)return;fs=false;D.classList.remove("lr-full");RAIL.hidden=true;if(inkHome)inkHome.insertBefore(inkTools,$("lr-ink-status"));
+ try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(_){}zoom=1;if(pdf)drawPage()}
+FSB.onclick=fsEnter;$("rl-exit").onclick=fsExit;
+document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&fs)fsExit()});
+$("rl-fold").onclick=()=>{RAIL.classList.toggle("rl-folded");$("rl-fold").textContent=RAIL.classList.contains("rl-folded")?"⟩":"⟨"};
+$("rl-prev").onclick=()=>$("lr-prev").click();$("rl-next").onclick=()=>$("lr-next").click();
+$("rl-zin").onclick=()=>$("lr-plus").click();$("rl-zout").onclick=()=>$("lr-minus").click();$("rl-zfit").onclick=()=>{if(!inkPending&&pdf){zoom=1;drawPage();readerControls()}};
+$("rl-src").onchange=e=>{const id=e.target.value;if(id&&id!==book?.id){openBook(id);setTimeout(railSync,50)}};
+addEventListener("mhk-reading",railSync);
+// drag the rail by its grip: it follows the finger, then settles on the nearer side; its height stays where it was left
+(()=>{const g=$("rl-grip");let sx=0,sy=0,top0=0,drag=false;
+ g.addEventListener("pointerdown",e=>{drag=true;sx=e.clientX;sy=e.clientY;top0=RAIL.offsetTop;g.setPointerCapture(e.pointerId);RAIL.classList.add("rl-drag")});
+ g.addEventListener("pointermove",e=>{if(!drag)return;RAIL.style.left=Math.max(0,Math.min(innerWidth-RAIL.offsetWidth,e.clientX-RAIL.offsetWidth/2))+"px";RAIL.style.right="auto";RAIL.style.top=Math.max(4,Math.min(innerHeight-60,top0+e.clientY-sy))+"px"});
+ const end=e=>{if(!drag)return;drag=false;RAIL.classList.remove("rl-drag");RAIL.style.left="";RAIL.style.right="";const moved=Math.abs(e.clientX-sx)>8||Math.abs(e.clientY-sy)>8;if(!moved){RAIL.classList.toggle("rl-folded");return}railSide=e.clientX<innerWidth/2?"left":"right";railPlace()};
+ g.addEventListener("pointerup",end);g.addEventListener("pointercancel",end)})();
+// pinch to zoom (two fingers), ctrl + wheel on a computer, and a sideways swipe to turn the page when the page fits the screen
+(()=>{const v=$("lr-view"),sh=$("lr-sheet"),P=new Map();let d0=0,z0=1,sw=null;
+ const handOn=()=>!$("ink-hand")||$("ink-hand").getAttribute("aria-pressed")!=="false";
+ v.addEventListener("pointerdown",e=>{if(e.pointerType!=="touch")return;P.set(e.pointerId,e);if(P.size===2){const[a,b]=[...P.values()];d0=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);z0=zoom;sw=null}else if(P.size===1&&handOn())sw={x:e.clientX,y:e.clientY,t:Date.now(),sx:v.scrollLeft}});
+ v.addEventListener("pointermove",e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,e);if(P.size===2&&d0){const[a,b]=[...P.values()];const f=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/d0;sh.style.transformOrigin="center top";sh.style.transform="scale("+Math.max(.65/z0,Math.min(3.5/z0,f))+")"}});
+ const up=e=>{if(!P.has(e.pointerId))return;const was=P.size;P.delete(e.pointerId);
+  if(was===2&&d0){const m=/scale\(([\d.]+)\)/.exec(sh.style.transform);sh.style.transform="";d0=0;if(m&&!inkPending&&pdf){zoom=Math.max(.65,Math.min(3.5,z0*+m[1]));drawPage();readerControls()}return}
+  if(sw&&P.size===0&&pdf&&!inkPending){const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Date.now()-sw.t<600&&Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)&&v.scrollWidth<=v.clientWidth+4){(dx<0?$("lr-next"):$("lr-prev")).click()}}sw=null};
+ v.addEventListener("pointerup",up);v.addEventListener("pointercancel",up);
+ v.addEventListener("wheel",e=>{if(!(e.ctrlKey||e.metaKey)||!pdf||inkPending)return;e.preventDefault();zoom=Math.max(.65,Math.min(3.5,zoom*(e.deltaY<0?1.12:1/1.12)));clearTimeout(v._wz);v._wz=setTimeout(()=>{drawPage();readerControls()},120)},{passive:false});
+ D.addEventListener("keydown",e=>{if(mode!=="reader"||!pdf||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key==="ArrowRight"||e.key==="PageDown"){e.preventDefault();$(root.dir==="rtl"&&e.key==="ArrowRight"?"lr-prev":"lr-next").click()}
+  else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();$(root.dir==="rtl"&&e.key==="ArrowLeft"?"lr-next":"lr-prev").click()}
+  else if(e.key==="f"&&!e.ctrlKey&&!e.metaKey){fs?fsExit():fsEnter()}})})();
+D.addEventListener("close",fsExit);
 const hash=()=>{if(location.hash==="#notebook"){openNotes()}else{const m=/^#book-(b[0-9]{3}|h-[a-z0-9-]+)(?:@([0-9]{1,5}))?$/.exec(location.hash);if(m)openBook(m[1],+m[2]||0)}};
 window.addEventListener("hashchange",hash);hash();
 })();
