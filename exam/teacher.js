@@ -108,8 +108,8 @@ async function closeReqs(em, role) {
 const mergeBank = data => { try { const b = JSON.parse(data.json); if (!T.banks[b.id] || (T.banks[b.id].questions || []).length !== b.questions.length || T.banks[b.id].key !== b.key) T.banks[b.id] = b; } catch (e) {} };
 const lowE = s => (s || "").trim().toLowerCase();
 // the name each person keeps on their profile is the one every list shows (email -> name, uid -> name), read once per load
-let PNP = null;
-const profNames = () => PNP || (PNP = T.db.collection("profiles").get().then(q => { const em = {}, id = {}, uid = {};
+let PNP = null, PNT = 0;   // kept for a minute, so a name changed by its owner shows here without reopening the page
+const profNames = () => PNP && Date.now() - PNT < 60e3 ? PNP : (PNT = Date.now(), PNP = T.db.collection("profiles").get().then(q => { const em = {}, id = {}, uid = {};
   const lv = {}; q.forEach(d => { const x = d.data(); if (x.lv) lv[d.id] = x.lv; if (x.email) uid[lowE(x.email)] = d.id; if (x.name) { id[d.id] = x.name; if (x.email) em[lowE(x.email)] = x.name; } }); return {em, id, uid, lv}; }).catch(() => ({em: {}, id: {}, uid: {}, lv: {}})));
 // a person's own QR (the same one on their profile page): /account.html?id=<profile uid>
 const personLink = uid => location.origin + "/account.html?id=" + encodeURIComponent(uid);
@@ -449,9 +449,9 @@ async function openProfile(uid, em) {
   const w = window.open("about:blank", "_blank");
   try {
     let p = null;
-    if (uid) { const d = await T.db.collection("profiles").doc(uid).get(); p = d.exists ? d.data() : null; }
-    if (!p && em) { const q = await T.db.collection("profiles").where("email", "==", lowE(em)).limit(1).get(); p = q.empty ? null : q.docs[0].data(); }
-    if (p && p.handle) { if (w) w.location.href = "/account.html?u=" + encodeURIComponent(p.handle); else location.href = "/account.html?u=" + encodeURIComponent(p.handle); return; }
+    if (uid) { const d = await T.db.collection("profiles").doc(uid).get(); p = d.exists ? {uid, ...d.data()} : null; }
+    if (!p && em) { const q = await T.db.collection("profiles").where("email", "==", lowE(em)).limit(1).get(); p = q.empty ? null : {uid: q.docs[0].id, ...q.docs[0].data()}; }
+    if (p) { const h = personLink(p.uid); if (w) w.location.href = h; else location.href = h; return; }   // by the account, not the @username: some have none
     if (w) w.close(); basicCard(em);
   } catch (e) { if (w) w.close(); alert(e.code || String(e)); }
 }
@@ -497,13 +497,17 @@ function usersUI() {
       const fix = (q, col) => q.docs.forEach(d => { const n = PN.em[d.id]; if (n && d.data().name !== n) T.db.collection(col).doc(d.id).update({name: n}).catch(() => {}); });
       fix(ap, "approved"); fix(tc, "teachers");
       try { const td = await T.db.collection("teacherDir").get(); fix(td, "teacherDir"); } catch (e) {}
-      const SC = {}; try { (await firebase.firestore().collection("labtime").get()).forEach(d => SC[d.id] = d.data().points); } catch (e) {}
-      rows = us.docs.map(d => { const x = d.data(), em = lowE(x.email); return {em, name: PN.em[em] || x.name || "", uid: (PN.uid || {})[em] || "", seen: x.lastSeen ? x.lastSeen.toMillis() : 0, use: x.usageMin || 0, score: SC[em] != null ? SC[em] : x.usageMin || 0,
+      const SC = {}; try { (await firebase.firestore().collection("labtime").get()).forEach(d => SC[d.id] = d.data()); } catch (e) {}
+      // the total the person sees on their page: the score card, with the app time brought up to this minute
+      const tot = (c, use) => c ? Math.max(c.points || 0, (c.points || 0) - (c.app || 0) + use) : use;
+      rows = us.docs.map(d => { const x = d.data(), em = lowE(x.email); return {em, name: PN.em[em] || x.name || "", uid: (PN.uid || {})[em] || "", seen: x.lastSeen ? x.lastSeen.toMillis() : 0, use: x.usageMin || 0, score: tot(SC[em], x.usageMin || 0), card: SC[em] || null,
         role: X.ADMINS.includes(em) ? "own" : Bl.has(em) ? "ban" : Co.has(em) ? "crd" : Hd.has(em) ? "head" : Tc.has(em) ? "tch" : A.has(em) ? "stu" : "sub"}; }).filter(r => r.em).sort((a, b) => b.seen - a.seen); T.urows = rows; window.MHKUsers = rows; dispatchEvent(new Event("mhk-users"));
       $("us-n").textContent = rows.length; const on = rows.filter(r => Date.now() - r.seen < ONLINE_MS).length;
       $("us-on").innerHTML = `🟢 ${bi("متصل الآن", "online now")}: <b>${on}</b>`; draw();
     } catch (e) { $("us-rows").innerHTML = `<tr><td colspan="4">${esc(e.code || String(e))}</td></tr>`; }
   };
+  // what the total is made of, as on the person's own page
+  const partsOf = r => { const c = r.card || {}, h = m => `${Math.floor(m / 60)}:${String(Math.round(m % 60)).padStart(2, "0")}`; return [[tx("التطبيق", "App"), r.use], [tx("المختبرات", "Labs"), c.lab], [tx("المكتبة", "Library"), c.read], [tx("التجارب المنجزة", "Experiments done"), (c.done || 0) * 30], [tx("نقاط التقييم والترقية", "Points and promotion"), (c.plus || 0) * 60 + (c.boost || 0)], [tx("الأسئلة والإجابات", "Questions and answers"), c.talk]].filter(x => x[1]).map(x => `${x[0]} ${h(x[1])}`).join(" + "); };
   const draw = () => {
     const q = lowE($("us-q").value), f = $("us-f").value, now = Date.now(), v = id => ($(id) || {}).value || "";
     const fn = lowE(v("uf-name")), fe = lowE(v("uf-em")), fs = v("uf-seen"), fr = v("uf-role"), fu = v("uf-use"), fb = v("uf-sub");
@@ -514,7 +518,7 @@ function usersUI() {
     let list = rows.filter(r => (!f || r.role === f || (f === "on" && now - r.seen < ONLINE_MS) || (f === "lv" && r.role === "stu" && r.use >= 60))
       && (!q || r.em.includes(q) || r.name.toLowerCase().includes(q)) && (!fn || r.name.toLowerCase().includes(fn)) && (!fe || r.em.includes(fe))
       && seenOk(r) && (!fr || r.role === fr) && useOk(r) && (!fb || subOf(r) === fb));
-    const S = fu === "most" ? {k: "use", d: -1} : (usersUI.sort || {k: "seen", d: -1}), key = {name: r => r.name.toLowerCase(), em: r => r.em, seen: r => r.seen, role: r => r.role, use: r => r.use, sub: r => ((T.subs || {})[r.em] || {left: -1}).left}[S.k];
+    const S = fu === "most" ? {k: "use", d: -1} : (usersUI.sort || {k: "seen", d: -1}), key = {name: r => r.name.toLowerCase(), em: r => r.em, seen: r => r.seen, role: r => r.role, use: r => r.score, sub: r => ((T.subs || {})[r.em] || {left: -1}).left}[S.k];
     list.sort((a, b) => { const x = key(a), y = key(b); return (x > y ? 1 : x < y ? -1 : 0) * S.d; });
     document.querySelectorAll("#c-users th[data-sort] .srt").forEach(e => e.textContent = e.parentElement.dataset.sort === S.k ? (S.d > 0 ? "▲" : "▼") : "");
     $("us-shown").textContent = (ar() ? "المعروض: " : "Shown: ") + list.length;
@@ -522,7 +526,7 @@ function usersUI() {
     $("us-rows").innerHTML = list.map(r => `<tr><td class="nm" title="${esc(r.name)}"><a href="#" data-prof="${esc(r.em)}" style="color:inherit">${esc(r.name || r.em.split("@")[0])}</a></td>
       <td class="qr">${r.uid ? `<button type="button" data-qr="${esc(r.em)}" title="${ar() ? "باركود الملف الشخصي: اضغط للتكبير والتنزيل" : "Profile QR: tap to enlarge and download"}">${X.qr(personLink(r.uid), 1)}</button>` : `<span title="${ar() ? "لا توجد صفحة شخصية بعد" : "No profile yet"}" style="opacity:.45">—</span>`}</td><td class="em" title="${esc(r.em)}">${esc(r.em)}</td><td>${seenCell(r.seen)}</td><td>${r.role === "own" ? bi("المطور", "Developer")
       : `<select data-em="${esc(r.em)}">${Object.keys(ROLE).map(k => `<option value="${k}"${k === r.role ? " selected" : ""}>${ROLE[k][ar() ? 0 : 1]}</option>`).join("")}</select>`}</td>
-      <td style="white-space:nowrap">${SN() ? SN().usageText(r.use) : r.use + " min"} <button type="button" class="btn ghost" data-ltime="${esc(r.em)}" title="${ar() ? "الوقت في كل مختبر وكل تجربة" : "Time per lab and experiment"}" style="min-height:24px;padding:0 6px">⏱️</button>${(r.role === "stu" || r.role === "tch" || r.role === "crd" || r.role === "head") && SN() ? "<br>" + SN().levelBadge(r.role === "crd" || r.role === "head" ? "tch" : r.role, r.score) : ""}</td>
+      <td style="white-space:nowrap" title="${partsOf(r)}"><b>${SN() ? SN().usageText(r.score) : r.score + " min"}</b> <button type="button" class="btn ghost" data-ltime="${esc(r.em)}" title="${ar() ? "الوقت في كل مختبر وكل تجربة" : "Time per lab and experiment"}" style="min-height:24px;padding:0 6px">⏱️</button>${(r.role === "stu" || r.role === "tch" || r.role === "crd" || r.role === "head") && SN() ? "<br>" + SN().levelBadge(r.role === "crd" || r.role === "head" ? "tch" : r.role, r.score) : ""}</td>
       <td>${subOf(r) === "none" ? "—" : `${subOf(r) === "act" ? "🔋" : "🪫"} <b>${T.subs[r.em].left}</b> / ${T.subs[r.em].bought} ${bi("وحدة", "units")}`}
         <button class="btn ghost" type="button" data-sub="${esc(r.em)}|1" title="${ar() ? "إضافة ما يقابل 1$ بعد وصول المبلغ" : "Add $1 worth once the payment has arrived"}" style="min-height:26px;padding:0 8px">+${perUsd()}</button>${subOf(r) === "act" ? ` <button class="btn ghost" type="button" data-sub="${esc(r.em)}|0" style="min-height:26px;padding:0 8px">${bi("تصفير", "Clear")}</button>` : ""}</td></tr>`).join("")
       || `<tr><td colspan="7">${bi("لا نتائج.", "No results.")}</td></tr>`;
@@ -571,7 +575,8 @@ function usersUI() {
   // Each load reads every user, approval and teacher record, and the free database plan has a daily limit of reads. So the list
   // loads when its tab is opened, then every 5 minutes while it is on screen; the Refresh button loads it at once.
   let at = 0;
-  const load5 = () => { at = Date.now(); return load(); };
+  const load5 = () => { at = Date.now(); PNP = null; return load(); };
+  window.MHKUsersDraw = () => { PNP = null; draw(); };
   $("us-load").onclick = load5;
   setInterval(() => { const c = $("c-users"); if (Date.now() - at >= 5 * 60e3 && document.visibilityState === "visible" && c && c.offsetParent && !(at && c.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName))) load5(); }, 1000);
 }

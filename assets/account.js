@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=214f4529"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=a89170a9"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=3bf5dea5"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
@@ -194,7 +194,7 @@ function lockPaid(u, o = {}) {
     return;
   }
   const ask = o.left > 0;                                // has credit, but this simulator is not approved yet
-  overlay(`<div class="mhk-ic">${stop ? "🔐" : "🔋"}</div><h2>${stop ? bi("تعذّر فتح المحاكاة", "The simulator cannot be opened") : ask ? bi(`رصيدك ${o.left} وحدة، وهذه المحاكاة تحتاج موافقة`, `You have ${o.left} units; this simulator needs approval`) : o.spent ? bi("انتهى رصيدك", "Your credit is used up") : bi("هذه المحاكاة تحتاج رصيداً", "This simulator needs credit")}</h2>
+  overlay(`<div class="mhk-ic">${stop ? "🔐" : "🔋"}</div><h2>${stop ? bi("تعذّر فتح المحاكاة", "The simulator cannot be opened") : ask ? bi(`رصيدك ${o.left} وحدة، وهذه المحاكاة تحتاج موافقة`, `You have ${o.left} units; this simulator needs approval`) : o.spent ? bi("انتهى رصيدك", "Your credit is used up") : bi("هذه المحاكاة غير مجانية", "This simulator is not free")}</h2>
     ${o.no ? `<p style="color:#b3261e">${bi("لم يوافق المطور على طلبك السابق.", "Your last request was declined.")} ${esc(o.no)}</p>` : ""}${stop ? "" : ask ? `<p>${bi("أرسل طلب استخدام هذه المحاكاة برصيدك الحالي دون دفع جديد.", "Send a request to use this simulator with your current credit, without paying again.")}</p>` : `<p>${bi(`اشحن حسابك لتكمل: <b>1$ = ${n} وحدة</b>، تكفي نحو ساعة من العمل المستمر، ولا تنتهي بتاريخ.`, `Top up to continue: <b>$1 = ${n} units</b>, enough for about an hour of continuous work, with no end date.`)}</p>`}
     <p style="font-size:14px">${need}</p>
     <div class="mhk-bt">${stop ? "" : `<a class="mhk-go" id="mhk-pay" href="${esc(payHref())}">${ask ? bi("📨 اطلب استخدام المحاكاة", "📨 Request this simulator") : bi("💳 اشحن رصيدك", "💳 Top up")}</a>`}
@@ -286,12 +286,12 @@ async function creditBar(u) {
   const h = document.querySelector("main h1"); if (h) h.after(bar); else document.querySelector("main").prepend(bar);
   if (own || !list) return;
   for (let i = 0; i < 40 && !(window.SiteNav && window.SiteNav.SIMS); i++) await new Promise(r => setTimeout(r, 250));   // the menu file loads on its own
-  const stu = /^stu$/.test(lsGet("mhk-role:" + u.email.toLowerCase()) || localStorage.getItem("mhk-role:" + u.email.toLowerCase()) || ""), c = s.cfg || {};
+  const role = localStorage.getItem("mhk-role:" + u.email.toLowerCase()) || "", stu = /^"?stu"?$/.test(role), tch = /^"?tch"?$/.test(role), c = s.cfg || {};
   ((window.SiteNav && window.SiteNav.SIMS) || []).forEach(([id, href]) => document.querySelectorAll(`main a[href="${href}"]`).forEach(a => {
     if (a.querySelector(".mhk-cst")) return;
     const key = id.startsWith("s-") ? "sim/" + id.slice(2) : "vlab/" + id, lock = c.all ? !(c.open || []).includes(id) : (c.locked || []).includes(id);
     const t = s.gs.includes(id) || (stu && !lock && !(c.paid || []).includes(key)) ? bi("✅ مفتوح لك", "✅ Open") : s.left > 0 && (s.open || s.sims.includes(id)) ? bi("🔋 مفتوح برصيدك", "🔋 Open with credit")
-      : s.wait.includes(id) ? bi("⏳ بانتظار الموافقة", "⏳ Awaiting approval") : !stu && !lock ? bi("🔒 يحتاج توثيقاً أو رصيداً", "🔒 Needs approval or credit") : s.left > 0 ? bi("📨 يحتاج موافقة", "📨 Needs approval") : bi("🔒 يحتاج رصيداً", "🔒 Needs credit");
+      : s.wait.includes(id) ? bi("⏳ بانتظار الموافقة", "⏳ Awaiting approval") : !stu && !tch && !lock ? bi("🔒 مجاني للطالب الموثّق فقط", "🔒 Free for verified students only") : s.left > 0 ? bi("🔒 غير مجاني · اطلب الموافقة", "🔒 Not free · ask for approval") : bi("🔒 غير مجاني", "🔒 Not free");
     a.insertAdjacentHTML("beforeend", ` <small class="mhk-cst" style="font-weight:700;white-space:nowrap">· ${t}</small>`);
   }));
 }
