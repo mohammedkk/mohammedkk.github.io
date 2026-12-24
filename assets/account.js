@@ -1103,15 +1103,18 @@ if (LAB_KEY && firebase.auth) firebase.auth().onAuthStateChanged(u => { if (u) l
 // the level score: app time + time in the labs + 30 min for each experiment marked done (hours: 5 / 15 / 30 / 50)
 async function labScore(uid, email) {
   const d = firebase.firestore(), em = (email || "").toLowerCase();
-  const [us, lt, pg] = await Promise.all([d.collection("users").doc(uid).get().then(x => x.data() || {}).catch(() => ({})),
-    d.collection("labtime").doc(em).collection("labs").get().catch(() => null), d.collection("users").doc(uid).collection("progress").get().catch(() => null)]);
+  const [us, lt, pg, rd] = await Promise.all([d.collection("users").doc(uid).get().then(x => x.data() || {}).catch(() => ({})),
+    d.collection("labtime").doc(em).collection("labs").get().catch(() => null), d.collection("users").doc(uid).collection("progress").get().catch(() => null),
+    d.collection("labtime").doc(em).collection("read").get().catch(() => null)]);
   const app = us.usageMin || 0, lab = lt ? lt.docs.reduce((a, x) => a + (x.data().total || 0), 0) / 60 : 0;
   const done = pg ? pg.docs.reduce((a, x) => a + Object.values((x.data() || {}).done || {}).filter(Boolean).length, 0) : 0;
-  const labM = Math.round(lab), r = {app, lab: labM, done, points: app + labM + done * 30};   // the rule checks points = app + lab + 30 × done exactly
+  // reading time in the library (labtime/{email}/read), in minutes, kept within the time in the app like the lab time
+  const read = Math.min(rd ? Math.round(rd.docs.reduce((a, x) => a + (x.data().total || 0), 0) / 60) : 0, app + 10);
+  const labM = Math.min(Math.round(lab), app + 10), r = {app, lab: labM, read, done, points: app + labM + read + done * 30};   // the rule checks points = app + lab + read + 30 × done exactly
   // the level score card for lists (developer, teachers): labtime/{email} = {uid, app, lab, done, points}
   const me = firebase.auth().currentUser;
   // written only when the score changed, and at most once in 10 minutes (the free plan counts every write)
-  if (me && me.uid === uid) { const k = "mhk-score:" + uid, sig = [r.app, r.lab, r.done].join("|"); let was = {}; try { was = JSON.parse(localStorage.getItem(k) || "{}"); } catch (e) {}
+  if (me && me.uid === uid) { const k = "mhk-score:" + uid, sig = [r.app, r.lab, r.read, r.done].join("|"); let was = {}; try { was = JSON.parse(localStorage.getItem(k) || "{}"); } catch (e) {}
     if (was.s !== sig && Date.now() - (was.t || 0) > 600000) { const keep = v => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }; keep({s: sig, t: Date.now()});
       d.collection("labtime").doc(em).set(Object.assign({uid}, r, {at: firebase.firestore.FieldValue.serverTimestamp()})).catch(() => keep({s: "", t: Date.now()})); } }
   return r;

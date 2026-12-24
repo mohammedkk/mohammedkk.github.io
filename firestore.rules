@@ -273,13 +273,32 @@ service cloud.firestore {
       allow read: if verified() && request.auth.token.email != null && (request.auth.token.email.lower() == em || admin()
         || exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())));
       allow create, update: if verified() && request.auth.token.email.lower() == em
-        && request.resource.data.keys().hasOnly(['uid', 'app', 'lab', 'done', 'points', 'at'])
+        && request.resource.data.keys().hasOnly(['uid', 'app', 'lab', 'read', 'done', 'points', 'at'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.app == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('usageMin', 0)
         && request.resource.data.lab is int && request.resource.data.lab >= 0 && request.resource.data.lab <= request.resource.data.app + 10
         && request.resource.data.done is int && request.resource.data.done >= 0 && request.resource.data.done <= 400
-        && request.resource.data.points == request.resource.data.app + request.resource.data.lab + request.resource.data.done * 30
+        && request.resource.data.get('read', 0) is int && request.resource.data.get('read', 0) >= 0 && request.resource.data.get('read', 0) <= request.resource.data.app + 10
+        && request.resource.data.points == request.resource.data.app + request.resource.data.lab + request.resource.data.get('read', 0) + request.resource.data.done * 30
         && request.resource.data.at == request.time;
+      allow delete: if admin();
+    }
+    // time spent reading one source of the library: {book, title, start, total (seconds), at}; same pace as the lab time
+    match /labtime/{em}/read/{b} {
+      allow read: if verified() && request.auth.token.email != null && (request.auth.token.email.lower() == em || admin()
+        || exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())));
+      allow create: if verified() && request.auth.token.email.lower() == em && b.size() <= 40
+        && request.resource.data.keys().hasOnly(['book', 'title', 'start', 'total', 'at'])
+        && request.resource.data.book is string && request.resource.data.book.size() <= 60
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.total is number && request.resource.data.total >= 0 && request.resource.data.total <= 75
+        && request.resource.data.start == request.time && request.resource.data.at == request.time;
+      allow update: if verified() && request.auth.token.email.lower() == em
+        && request.resource.data.keys().hasOnly(['book', 'title', 'start', 'total', 'at'])
+        && request.resource.data.book == resource.data.book && request.resource.data.start == resource.data.start
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.total >= resource.data.total && request.resource.data.total <= resource.data.total + 75
+        && request.resource.data.at == request.time && request.time > resource.data.at + duration.value(50, 's');
       allow delete: if admin();
     }
     match /labtime/{em}/labs/{lab} {

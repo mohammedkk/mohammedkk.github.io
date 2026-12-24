@@ -40,6 +40,28 @@ addEventListener("mhk-reading", e => { const {book, title, page, pages} = e.deta
     const st = end ? "read" : o.st === "read" ? "read" : "now"; if (o.st === st && o.page === page) return;
     put(book, title, {st, page, pages}); }, 4000); });   // four seconds on a page, so leafing through does not write each page
 
+/* ---- time spent reading each source: labtime/{email}/read/<bs-hash> = {book, title, start, total (seconds), at} ----
+   Counted every 15 s while the reader is open on a book, the page is visible and in focus, and a page was turned or opened in
+   the last 10 minutes. Like the lab time, the rules take one write per 50 s with at most 75 s in it, so it is sent once a minute.
+   The minutes count toward the level (assets/account.js labScore). */
+let CUR = null, rSent = 0, READ = null; const RACC = {};
+addEventListener("mhk-reading", e => { const {book, title} = e.detail || {}; if (book && book !== "general") CUR = {book, title: String(title || "").slice(0, 120), t: Date.now()}; });
+setInterval(() => { const d = document.getElementById("lib-dialog"); if (!CUR || !uid || !d || !d.open || document.hidden || !document.hasFocus() || Date.now() - CUR.t > 600000) return;
+  const x = RACC[CUR.book] = RACC[CUR.book] || {title: CUR.title, s: 0}; x.s += 15; x.title = CUR.title || x.title; }, 15000);
+async function rflush() {
+  const u = auth() && auth().currentUser; if (!uid || !u || !u.email || Date.now() - rSent < 52000) return;
+  const k = Object.keys(RACC).find(b => RACC[b].s > 0); if (!k) return; rSent = Date.now();
+  const x = RACC[k], s = Math.min(70, x.s), FV = firebase.firestore.FieldValue; x.s -= s;
+  const r = firebase.firestore().collection("labtime").doc(u.email.toLowerCase()).collection("read").doc(await idOf(k));
+  try { await r.update({book: k.slice(0, 60), title: x.title || k, total: FV.increment(s), at: FV.serverTimestamp()}); }
+  catch (e) { try { await r.set({book: k.slice(0, 60), title: x.title || k, total: s, start: FV.serverTimestamp(), at: FV.serverTimestamp()}); } catch (e2) { x.s += s; } }
+}
+setInterval(rflush, 60000); addEventListener("pagehide", rflush); document.addEventListener("visibilitychange", () => { if (document.hidden) rflush(); });
+const loadRead = async () => { const u = auth() && auth().currentUser; if (!u || !u.email) return new Map();
+  try { const q = await firebase.firestore().collection("labtime").doc(u.email.toLowerCase()).collection("read").get(); return new Map(q.docs.map(d => [d.data().book, d.data()])); } catch (e) { return new Map(); } };
+const mins = s => { const S = window.SiteNav, m = Math.round((s || 0) / 60); return S && S.usageText ? S.usageText(m) : m + " min"; };
+const dOf = t => { try { return (t.toDate ? t.toDate() : new Date(t)).toLocaleDateString(L("ar-IQ", "en-GB"), {day: "numeric", month: "long", year: "numeric"}); } catch (e) { return ""; } };
+
 /* ---- the library page: the buttons beside every book ---- */
 function chips(host, book, title) {
   host.className = "ms"; host.dir = "auto";
@@ -76,19 +98,23 @@ function profileCard(box) {
     read: ["الكتاب الذي تصل إلى آخر صفحة فيه، أو تؤشر «قرأته»، ينتقل إلى هنا.", "A book moves here when you reach its last page or mark it as read."], todo: ["اضغط «سأقرؤه» بجانب أي كتاب في المكتبة ليُحفظ هنا.", "Press “To read” beside a book in the library to keep it here."],
     notes: ["الملاحظات التي تكتبها أثناء القراءة تظهر هنا مرتبة حسب الكتاب.", "Notes you write while reading appear here, by book."]};
   function draw() {
+    if (READ === null && uid) { READ = new Map(); loadRead().then(m => { READ = m; draw(); }); }
     const n = k => k === "notes" ? notes.length : of(k).length, L1 = tab === "notes" ? [] : of(tab); let h = "";
     if (!ref) h = `<p class="note">${bi("أكّد بريدك الإلكتروني أولاً لتُحفظ مكتبتك في حسابك.", "Confirm your email first, so your library is kept in your account.")}</p>`;
     else if (!ready) h = `<p class="note">…</p>`;
     else if (tab === "notes") { const by = new Map(); notes.forEach(x => (by.get(x.book) || by.set(x.book, []).get(x.book)).push(x));
       h = [...by].map(([b, ns]) => `<div class="ml-b" style="display:block"><div class="tl">📖 ${esc(title(b))}</div>${ns.sort((a, c) => a.page - c.page).map(x => `<p class="ml-n">${esc(x.text)}</p><small>${b === "general" ? "" : url(b) ? `<a href="${url(b, x.page)}">${bi("الصفحة", "Page")} ${esc(x.page)} ←</a>` : bi("الصفحة", "Page") + " " + esc(x.page)}</small>`).join("")}</div>`).join(""); }
     else h = L1.map(x => { const u = url(x.book, x.page), pc = x.pages > 1 && x.page ? Math.round(x.page / x.pages * 100) : 0;
-      return `<div class="ml-b"><div><div class="tl">${esc(x.title)}</div>${pc ? `<small>${bi(`وصلت إلى الصفحة ${x.page} من ${x.pages}`, `Page ${x.page} of ${x.pages}`)}</small><div class="pg"><i style="width:${pc}%"></i></div>` : ""}</div>
+      const rd = READ && READ.get(x.book);
+      return `<div class="ml-b"><div><div class="tl">${esc(x.title)}</div>${rd && rd.total ? `<small style="display:block">🕒 ${bi("بدأت قراءته في", "Started on")} ${esc(dOf(rd.start))} · ${bi("وقت القراءة حتى الآن:", "Reading time so far:")} <b>${mins(rd.total)}</b></small>` : ""}${pc ? `<small>${bi(`وصلت إلى الصفحة ${x.page} من ${x.pages}`, `Page ${x.page} of ${x.pages}`)}</small><div class="pg"><i style="width:${pc}%"></i></div>` : ""}</div>
         <button type="button" class="tbtn ghost" data-fav="${esc(x.book)}" aria-pressed="${!!x.fav}" title="${L("المفضلة", "Favourite")}" aria-label="${L("المفضلة", "Favourite")}">${x.fav ? "★" : "☆"}</button>
         <select data-st="${esc(x.book)}" aria-label="${L("حالة القراءة", "Reading status")}"><option value=""${x.st ? "" : " selected"}>${L("بلا حالة", "No status")}</option>${Object.keys(ST).map(k => `<option value="${k}"${x.st === k ? " selected" : ""}>${L(ST[k][1], ST[k][2])}</option>`).join("")}</select>
         ${u ? `<a class="tbtn" href="${u}">📖 ${bi(x.page > 1 ? "متابعة القراءة" : "فتح", x.page > 1 ? "Continue" : "Open")}</a>` : ""}</div>`; }).join("");
     if (ref && ready && !h) h = `<p class="note">${bi(...empty[tab])}</p>`;
     if (err) h = `<p class="msg err">${bi("تعذّر تحديث المكتبة:", "The library could not be updated:")} ${esc(err)}</p>` + h;
     box.querySelector(".ml-t").innerHTML = TABS.map(([k, i, a, e]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab}">${i} ${bi(a, e)} (${n(k)})</button>`).join("");
+    const tot = READ ? [...READ.values()].reduce((a, r) => a + (r.total || 0), 0) : 0;
+    if (tot) h = `<p class="ml-tot" style="margin:0 0 10px;padding:8px 12px;border-radius:10px;background:rgba(22,163,74,.12)">📚 ${bi("وقتك الكلي في المكتبة:", "Your total time in the library:")} <b>${mins(tot)}</b> ${bi(`في ${READ.size} مصدر`, `across ${READ.size} sources`)} · ${bi("يُحتسب ضمن رصيد مستواك.", "It counts toward your level.")}</p>` + h;
     box.querySelector(".ml-c").innerHTML = h; const w = labNotes && labNotes.closest(".ml-lab"); if (w) w.hidden = tab !== "notes";
   }
   box.onclick = e => { const t = e.target.closest("[data-tab]"), f = e.target.closest("[data-fav]"); if (t) { tab = t.dataset.tab; draw(); } if (f) { const o = shelf.get(f.dataset.fav) || {}; put(f.dataset.fav, o.title, {fav: !o.fav}); } };

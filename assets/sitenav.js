@@ -417,7 +417,7 @@ const hmText = (min, en) => { min = Math.max(0, Math.round(min || 0)); const h =
   if (en) return [h ? `${h} h` : "", m || !h ? `${m} min` : ""].filter(Boolean).join(" ");
   const M = arN(m, "دقيقة واحدة", "دقيقتان", "دقائق", "دقيقة"); return h ? arN(h, "ساعة واحدة", "ساعتان", "ساعات", "ساعة") + (m ? " و" + M : "") : m ? M : "أقل من دقيقة"; };
 const LETTER_KINDS = ["welcome", "promo", "levelup", "level"];
-const letterPts = p => Math.round((p.app || 0) + (p.lab || 0) + (p.done || 0) * 30);
+const letterPts = p => Math.round((p.app || 0) + (p.lab || 0) + (p.read || 0) + (p.done || 0) * 30);
 function letterTitle(kind, p, en, tpl) {
   if (!en) return fillLetter(((tpl && tpl.t) ? tpl : LETTER_TPL[kind]).t, letterVars(p, {}));
   const lv = level(p.role, letterPts(p));
@@ -432,6 +432,7 @@ function levelLines(p, en) {
     T(`رصيدك: ${hmText(pts)}، ويتكوّن من:`, `Your total: ${hmText(pts, 1)}, made of:`),
     T(`• وقتك في التطبيق: ${p.app ? hmText(p.app) : "لا يوجد بعد"}`, `• time in the app: ${hmText(p.app, 1)}`),
     T(`• وقتك في المختبرات: ${p.lab ? hmText(p.lab) : "لا يوجد بعد"}`, `• time in the labs: ${hmText(p.lab, 1)}`),
+    T(`• وقتك في المكتبة: ${p.read ? hmText(p.read) : "لا يوجد بعد"}`, `• time in the library: ${hmText(p.read, 1)}`),
     T(`• التجارب المنجزة: ${p.done || 0} (كل تجربة بنصف ساعة)`, `• experiments done: ${p.done || 0} (half an hour each)`));
   const perk = n => p.role === "stu" && PERKS[n - 1] ? PERKS[n - 1].map(x => "• " + x[en ? 1 : 0]) : [];
   if (lv.next) { const left = lv.next - pts, nx = LEVELS[p.role][lv.n], ex = Math.ceil(left / 30);
@@ -440,8 +441,9 @@ function levelLines(p, en) {
       T("كيف تصل إليه:", "How to reach it:"),
       T("1. استعمل التطبيق: يُحتسب وقتك وأنت تتصفح الملازم والمحاكيات.", "1. Use the app: your time with the manuals and simulators counts."),
       T("2. اعمل في صفحات المختبرات: يُحتسب وقتها إضافةً إلى وقت التطبيق.", "2. Work on the lab pages: their time counts on top of the app time."),
-      T(`3. أشّر «أنجزت» على كل تجربة تُكملها فعلاً: كل تجربة تضيف نصف ساعة${ex <= 20 ? ` (أي أن ${arN(ex, "تجربة واحدة تكفي", "تجربتين تكفيان", "تجارب تكفي", "تجربة تكفي")} لبلوغ المستوى التالي)` : ""}.`,
-        `3. Tick “Done” on each experiment you really finish: each adds half an hour${ex <= 20 ? ` (${ex} would be enough for the next level)` : ""}.`));
+      T("3. اقرأ في المكتبة: يُحتسب وقت قراءتك في كل كتاب ومصدر، ويظهر في «مكتبتي».", "3. Read in the library: your reading time in each book and source counts, and shows under “My library”."),
+      T(`4. أشّر «أنجزت» على كل تجربة تُكملها فعلاً: كل تجربة تضيف نصف ساعة${ex <= 20 ? ` (أي أن ${arN(ex, "تجربة واحدة تكفي", "تجربتين تكفيان", "تجارب تكفي", "تجربة تكفي")} لبلوغ المستوى التالي)` : ""}.`,
+        `4. Tick “Done” on each experiment you really finish: each adds half an hour${ex <= 20 ? ` (${ex} would be enough for the next level)` : ""}.`));
     if (lv.n + 1 === PHONE_FROM) L.push("", T("عند بلوغ المستوى 3 توثّق رقم هاتفك من «صفحتي» لتُفتح لك صلاحياته.", "At level 3 you confirm your phone number on “My page” to open its permissions."));
     const pk = perk(lv.n + 1); if (pk.length) L.push("", T("ما يضيفه لك المستوى التالي:", "What the next level adds:"), ...pk);
   } else L.push("", T("بلغت أعلى مستوى في التطبيق.", "You have reached the top level."));
