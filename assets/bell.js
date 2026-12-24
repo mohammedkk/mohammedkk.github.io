@@ -361,9 +361,16 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     if (loud && src && fresh.length) { chime(); if (bell) { bell.classList.remove("ring"); void bell.offsetWidth; bell.classList.add("ring"); } fresh.slice(0, 3).forEach(deviceNote); }
   }
   const PC = {};
-  const profOf = (db, uid) => PC[uid] || (PC[uid] = db.collection("profiles").doc(uid).get().then(d => d.exists ? d.data() : {}).catch(() => ({})));
+  // Every read counts against the free daily quota, and this file runs on every page: what changes rarely is kept a while.
+  const sget = k => { try { const x = JSON.parse(sessionStorage.getItem(k) || "null"); return x && Date.now() - x.t < 30 * 60e3 ? x.v : null; } catch (e) { return null; } };
+  const sset = (k, v) => { try { sessionStorage.setItem(k, JSON.stringify({t: Date.now(), v})); } catch (e) {} };
+  const profOf = (db, uid) => PC[uid] || (PC[uid] = (async () => { const k = "mhk-pc:" + ((SU || {}).uid || "") + ":" + uid, c = sget(k); if (c) return c;
+    const p = await db.collection("profiles").doc(uid).get().then(d => d.exists ? d.data() : {}).catch(() => null); if (!p) return {};
+    const v = {name: p.name || "", handle: p.handle || "", photo: p.photo || ""}; sset(k, v); return v; })());
   function listen(ea, eu) {
-    const db = ea.firestore(), un = [];
+    const db = ea.firestore(), un = []; let TR = null;
+    const tchRec = () => TR || (TR = db.collection("teachers").doc(low(eu.email)).get());   // asked once a page
+    const MINE = new Set(); let feedDraw = null;   // the sections I am in or asked for (from the listener below)
     // notices from the portal's information system (sent by the developer from the dashboard): notices/{uid}/n/{id}
     un.push(db.collection("notices").doc(eu.uid).collection("n").where("read", "==", false).onSnapshot(q => {
       SRC.sys = q.docs.map(d => { const x = d.data(); return {key: "n:" + d.id, nw: true, at: t0(x.at), em: "📢",
@@ -391,7 +398,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
       merge("chat"); }, () => {}));
     const CN = {};
     const clsName = cid => !cid ? Promise.resolve("") : CN[cid] || (CN[cid] = db.collection("classes").doc(cid).get().then(c => c.exists ? c.data().name || "" : "").catch(() => ""));
-    un.push(db.collection("examResults").doc(eu.uid).collection("r").orderBy("at", "desc").limit(20).onSnapshot(async q => {
+    un.push(db.collection("examResults").doc(eu.uid).collection("r").orderBy("at", "desc").limit(8).onSnapshot(async q => {
       const seen = ls.get("exam-seen-msgs", {});
       SRC.mark = (await Promise.all(q.docs.filter(d => !seen[d.id]).map(async d => { const r = d.data(), t = r.title || {}; const nm = (en() ? t.en : t.ar) || t.ar || t.en || "", cn = await clsName(r.classId), gn = !cn && r.groupName || "";
         return {key: "m:" + d.id, nw: true, at: t0(r.at), em: "📝",
@@ -399,26 +406,28 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
           body: `${r.subject ? r.subject + " · " : ""}${nm ? nm + " · " : ""}${r.mark ?? "—"} / ${r.weight ?? "—"}`, url: "/account.html#me-msgs"}; })));
       merge("mark"); }, () => {}));
     // a new class opened by a teacher: every verified student hears of it (last 14 days) and may ask to join
-    un.push(db.collection("classFeed").orderBy("at", "desc").limit(15).onSnapshot(async q => {
-      const seen = ls.get("mhk-cf:" + eu.uid, {}), em = low(eu.email), since = Date.now() - 14 * 864e5;
-      const me = await db.collection("profiles").doc(eu.uid).get().then(x => x.data() || {}).catch(() => ({}));
-      SRC.feed = (await Promise.all(q.docs.map(async d => { let c = d.data();
-        if (seen[d.id] || low(c.ownerEmail) === em || t0(c.at) < since) return null;
-        const m = await db.collection("classes").doc(d.id).collection("members").doc(eu.uid).get().catch(() => null); if (m && m.exists) return null;
-        // the section's year, section letter and study (morning/evening), so a student asks only their own section
-        const full = await db.collection("classes").doc(d.id).get().then(x => x.data()).catch(() => null); if (full) c = {...c, ...full};
+    // read at most every 30 minutes (it used to cost up to 45 reads on every page)
+    (async () => { const FK = "mhk-cfc:" + eu.uid, em = low(eu.email), since = Date.now() - 14 * 864e5; let k = ls.get(FK, null);
+      if (!k || Date.now() - k.t > 30 * 60e3) { const q = await db.collection("classFeed").orderBy("at", "desc").limit(15).get(), pf = await db.collection("profiles").doc(eu.uid).get().then(x => x.data() || {});
+        const L = (await Promise.all(q.docs.map(async d => { const c = d.data(), at = t0(c.at); if (low(c.ownerEmail) === em || at < since) return null;
+          // the section's year, section letter and study (morning/evening), so a student asks only their own section
+          const f = c.stage && c.section ? {} : await db.collection("classes").doc(d.id).get().then(x => x.data() || {}).catch(() => ({})), o = {...c, ...f};
+          return {id: d.id, at, c: Object.fromEntries(["name", "teacher", "subjectName", "stage", "section", "shift"].map(x => [x, o[x] || ""]))}; }))).filter(Boolean);
+        k = {t: Date.now(), me: {stage: pf.stage || "", section: pf.section || "", shift: pf.shift || ""}, L}; ls.set(FK, k); }
+      feedDraw = () => { const seen = ls.get("mhk-cf:" + eu.uid, {}), me = k.me;
+      SRC.feed = k.L.filter(d => !seen[d.id] && !MINE.has(d.id) && d.at >= since).map(d => { const c = d.c;
         const off = fitOf(me, c).bad.length > 0;
-        return {key: "f:" + d.id, nw: !off, at: t0(c.at), em: "📢", cf: d.id, c,
+        return {key: "f:" + d.id, nw: !off, at: d.at, em: "📢", cf: d.id, c,
           title: en() ? `${c.teacher} opened a new class section: ${classLabel(c, 1)}` : `أنشأ الأستاذ ${c.teacher} شعبة دراسية جديدة: ${classLabel(c)}`,
           body: (en() ? `Course: ${c.subjectName || "—"} · Year: ${c.stage || "all"} · Section: ${c.section || "all"} · Study: ${c.shift ? (c.shift === "صباحي" ? "morning" : "evening") : "both"}. `
                      : `المقرر: ${c.subjectName || "—"} · المرحلة: ${c.stage || "الكل"} · الشعبة: ${c.section || "الكل"} · الدراسة: ${c.shift || "الصباحي والمسائي"}. `)
             + (off ? (en() ? "⚠️ This is not your year, section or study as in your profile, so you can't join it." : "⚠️ هذه ليست مرحلتك أو شعبتك أو دراستك حسب ملفك، فلا يمكنك الانضمام إليها.")
                    : (en() ? "This is your own section: press Join and your details are checked first." : "هذه شعبتك: اضغط «الانضمام» وتُطابَق معلومات ملفك أولاً.")),
-          url: "/account.html", acts: [...(off ? [] : [["cjoin", d.id, en() ? "Join" : "الانضمام"]]), ["chide", d.id, en() ? "Hide" : "إخفاء"]]}; }))).filter(Boolean);
-      merge("feed"); }, () => {}));
+          url: "/account.html", acts: [...(off ? [] : [["cjoin", d.id, en() ? "Join" : "الانضمام"]]), ["chide", d.id, en() ? "Hide" : "إخفاء"]]}; });
+      merge("feed"); }; feedDraw(); })().catch(() => {});
     // (teacher) requests to join my classes, to accept or refuse from the bell
     (async () => { try {
-      const em = low(eu.email); if (!(await db.collection("teachers").doc(em).get()).exists && !OWN.includes(em)) return;
+      const em = low(eu.email); if (!(await tchRec()).exists && !OWN.includes(em)) return;
       const cs = await db.collection("classes").where("ownerEmail", "==", em).get(), per = {};
       cs.docs.forEach(c => un.push(c.ref.collection("members").where("status", "==", "pending").onSnapshot(q => {
         if (!q.empty) window.MHKRoster.run(db, {id: c.id, ...c.data()}, em, e => roleCard(db, e, "stu")).then(n => { if (n) dispatchEvent(new Event("mhk-roster")); }).catch(() => {});   // names in the section's list go in by themselves
@@ -431,7 +440,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     // requests to become a verified student (to the developer, or to the teacher they were sent to) or teacher (developer):
     // accept or refuse right from the bell
     (async () => { try { await 0;   // OWN is declared further down
-      const em = low(eu.email), own = OWN.includes(em); if (!own && !(await db.collection("teachers").doc(em).get()).exists) return;
+      const em = low(eu.email), own = OWN.includes(em); if (!own && !(await tchRec()).exists) return;
       const per = {s: [], t: []}, raw = {s: [], t: []}, tried = {};
       const auto = async () => { if (!own) return; for (const [k, w] of [["s", "stu"]]) for (const [id, r] of raw[k]) {
         if (!V.on(w) || tried[k + id] || (k === "s" && r.to) || V.why(w, r, id).length) continue; tried[k + id] = 1;
@@ -476,7 +485,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     // lab equipment faults: new reports on my devices (all of them for the developer), and news of the ones I sent
     (async () => { try { await 0;   // OWN is declared further down
       const em = low(eu.email), own = OWN.includes(em), per = {a: [], b: []}, put = () => { SRC.flt = per.a.concat(per.b); merge("flt"); };
-      if (own || (await db.collection("teachers").doc(em).get()).exists) un.push((own ? db.collection("faults").where("st", "==", "new") : db.collection("faults").where("ownerEmail", "==", em)).onSnapshot(q => {
+      if (own || (await tchRec()).exists) un.push((own ? db.collection("faults").where("st", "==", "new") : db.collection("faults").where("ownerEmail", "==", em)).onSnapshot(q => {
         per.a = q.docs.filter(d => d.data().st === "new").map(d => { const x = d.data(); return {key: "ft:" + d.id + ":" + t0(x.at), nw: true, at: t0(x.at), em: x.kind === "hot" ? "🔥" : "🚨",
           title: en() ? `Fault report: ${x.devName}` : `بلاغ عطل: ${x.devName}`, body: [x.lab, x.text, x.name].filter(Boolean).join(" · "), url: "/exam/devices.html"}; }); put(); }, () => {}));
       un.push(db.collection("faults").where("uid", "==", eu.uid).onSnapshot(q => {
@@ -485,7 +494,10 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     } catch (e) {} })();
     EXDB = db; EXU = eu;
     // a coming lab lecture with a preparation task in the simulators (exam/attendance.js), until this student finishes it
-    const prepOf = async docs => { const d = new Date(), now = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10), out = [];
+    const prepOf = async docs => { const PQ = "mhk-ppc:" + eu.uid, sig = docs.map(x => x.ref.parent.parent.id + x.data().status).sort().join(","), pc = ls.get(PQ, null);
+      const show = L => { SRC.prp = L.map(i => ({...i, nw: !ls.get("mhk-prp:" + i.key, 0)})); merge("prp"); };
+      if (pc && pc.sig === sig && Date.now() - pc.t < 20 * 60e3 && !/^\/exam\/(attendance|booking)/.test(location.pathname)) return show(pc.L);
+      const d = new Date(), now = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10), out = [];
       await Promise.all(docs.filter(x => x.data().status === "approved").map(async m => { try { const c = m.ref.parent.parent, q = await c.collection("lectures").where("status", "==", "plan").get();
         for (const x of q.docs) { const L = x.data(), t = (L.exps || []).filter(e => (e.lab === "fund" && +e.i <= 15) || (e.lab === "dig" && +e.i <= 27)); if (!t.length || L.date < now) continue;
           const p = await c.collection("lectures").doc(x.id).collection("prep").doc(eu.uid).get(), dn = (p.exists && p.data().done) || {}, left = t.filter(e => !dn[e.lab + "_" + e.i]); if (!left.length) continue;
@@ -496,9 +508,9 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
           const b = await c.collection("rounds").doc(x.id).collection("by").doc(eu.uid).get(), v = b.exists ? b.data() : null, at = v && r.slots[v.k] ? t0(r.slots[v.k].s) : 0; if (v && (at < n0 || at > n0 + 864e5)) continue;
           const key = (v ? "bd:" : "bk:") + x.id, w = at ? new Intl.DateTimeFormat(en() ? "en-GB" : "ar-IQ", {weekday: "long", hour: "numeric", minute: "2-digit", timeZone: "Asia/Baghdad"}).format(new Date(at)) : "";
           out.push({key, nw: !ls.get("mhk-prp:" + key, 0), at: v ? n0 : t0(r.at), em: v ? "⏰" : "🗓️", title: v ? (en() ? `Your lab booking: board ${v.b}` : `موعد حجزك في المختبر: اللوحة ${v.b}`) : (en() ? "Lab board booking is open" : "فُتح حجز لوحات المختبر"), body: [r.title, w].filter(Boolean).join(" · "), url: "/exam/booking.html"}); } } catch (e) {} }));
-      SRC.prp = out; merge("prp"); };
+      ls.set(PQ, {t: Date.now(), sig, L: out}); show(out); };
     un.push(db.collectionGroup("members").where("uid", "==", eu.uid).onSnapshot(async q => {
-      prepOf(q.docs);
+      prepOf(q.docs); MINE.clear(); q.docs.forEach(d => MINE.add(d.ref.parent.parent.id)); if (feedDraw) feedDraw();
       const k = "mhk-cls:" + eu.uid, first = ls.get(k, null) == null, seen = ls.get(k, {});
       if (first) { q.docs.forEach(d => seen[d.ref.parent.parent.id] = d.data().status); ls.set(k, seen); }
       SRC.cls = (await Promise.all(q.docs.map(async d => { const m = d.data(), cid = d.ref.parent.parent.id;

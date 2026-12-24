@@ -538,7 +538,7 @@ function usersUI() {
   let at = 0;
   const load5 = () => { at = Date.now(); return load(); };
   $("us-load").onclick = load5;
-  setInterval(() => { const c = $("c-users"); if (Date.now() - at >= 5 * 60e3 && document.visibilityState === "visible" && c && c.offsetParent && !(at && c.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName))) load5(); }, 1000);
+  setInterval(() => { const c = $("c-users"); if (Date.now() - at >= 10 * 60e3 && document.visibilityState === "visible" && c && c.offsetParent && !(at && c.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName))) load5(); }, 1000);
 }
 
 // ---------- «فحص حساب مستخدم»: everything about one account, for the developer ----------
