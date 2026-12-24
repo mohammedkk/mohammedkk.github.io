@@ -17,6 +17,9 @@
     phone:    ["📱 طلب توثيق رقم عبر واتساب", "WhatsApp number check", 3, "iphone", 0, 0],
     auto:     ["✅ توثيق آلي", "Verified automatically", 2, "white_check_mark", 0, 0],
     exam:     ["⚠️ خروج من نافذة الامتحان", "Left the exam window", 3, "warning", 2, 0],
+    help:     ["🤖 مستخدم يواجه مشكلة ولم يصل إلى حل", "A user is stuck", 4, "robot", 1, 0],
+    helpask:  ["💬 مستخدم يطلب مساعدة", "A user asks for help", 4, "speech_balloon", 0, 0],
+    helpok:   ["✅ حُلّت مشكلة مستخدم", "A user's problem was solved", 2, "white_check_mark", 0, 0],
     test:     ["🔔 تنبيه تجريبي", "Test alert", 3, "bell", 0, 1]
   };
   const hex = async s => { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s || "").toLowerCase()));
@@ -59,7 +62,7 @@
       batch.set(ref, {kind, detail: d, page: clip(location.pathname, 120), name, email: clip(u.email, 120), uid: u.uid,
         ua: clip(navigator.userAgent, 160), seen: false, at});
       batch.set(db.collection("alertQuota").doc(u.uid).collection("kinds").doc(kind), {at, alertId: ref.id});
-      await batch.commit();
+      await batch.commit(); return true;
     } catch (e) { /* Reports are best-effort; rules may reject repeated events. */ }
   }
 

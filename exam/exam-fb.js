@@ -41,6 +41,11 @@
   const auth = ea.auth(), siteAuth = firebase.app().auth();
   const usePersistence = () => { let trusted=false; try{trusted=localStorage.getItem("mhk-trusted-device")==="1"}catch(_){} return auth.setPersistence(trusted?firebase.auth.Auth.Persistence.LOCAL:firebase.auth.Auth.Persistence.SESSION); };
   const low = s => (s || "").trim().toLowerCase();
+  (() => { if (window.MHKHelp || document.querySelector('script[src^="/assets/helper.js"]')) return; const s = document.createElement("script"); s.src = "/assets/helper.js?v=9fc2dc11"; s.async = true; document.head.appendChild(s); })();
+  const HELP = c => { (window.MHKHQ = window.MHKHQ || []).push([c]); };
+  // the portal's sign-in opens and confirms this one by itself (assets/link.js)
+  const LINK = new Promise(res => { if (window.MHKLink) return res(window.MHKLink); const s = document.createElement("script"); s.src = "/assets/link.js?v=36bda63b"; s.onload = () => res(window.MHKLink || null); s.onerror = () => res(null); setTimeout(() => res(window.MHKLink || null), 5000); document.head.appendChild(s); });
+  X.linked = async () => { const L = await LINK; return !!L && await L.ensure(); };
   const isGoogle = u => (u.providerData || []).some(p => p.providerId === "google.com");
 
   // the app account (portal), once Firebase has read it from this device
@@ -65,21 +70,21 @@
     try { const bl = await ea.firestore().collection("blocked").doc(low(u.email)).get(); if (bl.exists) return {ok: false, why: "blocked"}; } catch (e) {}
     if (!su) return {ok: false, why: "nosite"};
     if (low(su.email) !== low(u.email)) return {ok: false, why: "mismatch", site: su.email};
-    if (!u.emailVerified && !isGoogle(u)) return {ok: false, why: "verify"};
+    if (!u.emailVerified && !isGoogle(u) && !(await X.linked())) return {ok: false, why: "verify"};
     try { const d = await ea.firestore().collection("approved").doc(low(u.email)).get(); if (!d.exists) return {ok: false, why: "notapproved"}; }
     catch (e) { return {ok: false, why: "notapproved"}; }
-    return {ok: true};
+    HELP("ok:exam"); return {ok: true};
   };
-  X.gateMsg = g => ({
+  X.gateMsg = g => (HELP("gate:" + g.why), {
     blocked: bi("هذا الحساب محظور من قِبل مطور الموقع.", "This account has been banned by the site developer."),
     nosite: bi(`سجّل الدخول في التطبيق أولاً، ثم ارجع إلى هنا. <a class="btn" href="${loginHref()}">دخول التطبيق</a>`, `Sign in to the app first, then come back. <a class="btn" href="${loginHref()}">App sign-in</a>`),
     mismatch: bi(`يجب الدخول إلى الامتحانات بنفس بريدك في التطبيق: <b dir="ltr">${esc(g.site || "")}</b>`, `Use the same email as in the app: <b dir="ltr">${esc(g.site || "")}</b>`),
-    verify: bi("أرسلنا رابط تأكيد إلى بريدك. افتحه واضغط الرابط، ثم أعد تحميل هذه الصفحة. <button class=\"btn ghost\" type=\"button\" data-resend>أعد الإرسال</button>", "We sent a confirmation link to your email. Open it, then reload this page. <button class=\"btn ghost\" type=\"button\" data-resend>Send again</button>"),
+    verify: bi("بقي تأكيد بريدك مرة واحدة فقط، للبوابة والامتحانات معاً. افتح أحدث رسالة تأكيد في بريدك (وانظر في غير المرغوب) واضغط الرابط، ثم أعد تحميل هذه الصفحة. <button class=\"btn ghost\" type=\"button\" data-resend>أعد الإرسال</button>", "Confirm your email once, for both the portal and the exams. Tap the link in the newest confirmation email (check Spam), then reload this page. <button class=\"btn ghost\" type=\"button\" data-resend>Send again</button>"),
     notapproved: bi(`حسابك ليس حساب طالب موثّق بعد. اطلب التوثيق من صفحة ملفي (الجامعة والقسم والمرحلة)، ثم انتظر الموافقة. <a class="btn" href="/exam/me.html">👤 ملفي</a>`, `You are not an approved student yet. Request it from your profile page. <a class="btn" href="/exam/me.html">👤 My profile</a>`)
   })[g.why] || "";
 
   const errMsg = e => {
-    const c = (e && e.code) || "";
+    const c = (e && e.code) || ""; if (c) HELP("err:" + c);
     const m = {
       "auth/invalid-email": ["البريد غير صحيح.", "Invalid email."],
       "auth/invalid-credential": ["البريد أو كلمة السر غير صحيحة.", "Wrong email or password."],
@@ -99,6 +104,10 @@
     if (!el) return;
     const su = await X.siteUser;
     if (!su) { el.innerHTML = `<div class="card"><p class="msg err" style="margin:0">${X.gateMsg({why: "nosite"})}</p></div>`; return; }
+    // already signed in to the portal: no second password. The form below shows only when the accounts could not be joined
+    el.innerHTML = `<div class="card"><p class="msg" style="margin:0">⏳ ${bi("جارٍ فتح حسابك في نظام الامتحانات تلقائياً…", "Opening your exam account automatically…")}</p></div>`;
+    if (await X.linked() || auth.currentUser) { if (el.querySelector(".msg") && !el.querySelector("input")) el.innerHTML = ""; return; }
+    if (!su.emailVerified && !isGoogle(su) && (await LINK) && await (await LINK).on()) { el.innerHTML = `<div class="card"><p class="msg err" style="margin:0">${X.gateMsg({why: "verify"})}</p></div>`; return; }
     const em = su.email || "", g = isGoogle(su);
     el.innerHTML = `<div class="card" style="text-align:start">
       ${note ? `<p class="lead" style="margin-top:0">${note}</p>` : ""}
@@ -130,7 +139,10 @@
     const su = await X.siteUser;
     if (su && low(su.email) !== low(u.email)) { await auth.signOut(); alert((document.documentElement.dataset.lang === "en" ? "Use the same email as in the app: " : "ادخل بنفس بريدك في التطبيق: ") + su.email); }
   });
-  document.addEventListener("click", e => { if (e.target.closest("[data-resend]") && auth.currentUser) auth.currentUser.sendEmailVerification({url: location.href}).then(() => alert("✓")).catch(x => alert(x.code || x)); });
+  // the link is the portal's when the accounts are joined; the exam project's own only while that service is not set up
+  document.addEventListener("click", async e => { if (!e.target.closest("[data-resend]")) return;
+    const L = await LINK, su = siteAuth.currentUser, u = L && await L.on() && su && !su.emailVerified ? su : auth.currentUser || su; if (!u) return;
+    u.sendEmailVerification({url: location.href}).then(() => alert("✓")).catch(x => alert(x.code || x)); });
 
   // "signed in as … · sign out" line at the top of the page
   const bar = document.createElement("div");
