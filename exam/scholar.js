@@ -99,7 +99,7 @@
       rows.slice(1).forEach(c => { if (/اسم المادة|Course|Subject/i.test(h)) add("courses", [c[0], /بكلوريوس|بكالوريوس|ماجستير|دكتوراه|bachelor|master|ph/i.test(c[2] || "") ? c[2] : ""].filter(Boolean).join(" · "), 40);
         else if (/اسم الجامعة|University/i.test(h) && /الشهادة|Degree|Certificate/i.test(h)) add("edu", [c[0], c[1], c[2]].filter(Boolean).join(" · "), 6);
         else if (/^#\|/.test(h) && /الوصف|Description/i.test(h)) add("awards", c[1], 20); }); });
-    d.querySelectorAll("h3").forEach(h => { if (!/الاهتمامات البحثية|Research Interests/i.test(tx(h))) return; let b = h.nextElementSibling || (h.parentElement && h.parentElement.nextElementSibling); if (b && b.tagName !== "TABLE") b.querySelectorAll("span").forEach(s => { if (!s.children.length) tx(s).split(/[،,;|]/).forEach(x => x.length < 60 && add("ints", x, 15)); }); });
+    d.querySelectorAll("h3").forEach(h => { if (!/الاهتمامات البحثية|Research Interests/i.test(tx(h))) return; let b = h, sp = []; for (let i = 0; i < 3 && !sp.length && b.parentElement; i++) { b = b.parentElement; sp = b.querySelectorAll("h3").length > 1 ? [] : [...b.querySelectorAll("span")].filter(s => !h.contains(s) && tx(s)); } sp.forEach(s => { if (!s.children.length) tx(s).split(/[،,;|]/).forEach(x => x.length < 60 && add("ints", x, 15)); }); });
     return r.name || r.title || r.courses.length || Object.keys(r.links).length ? r : null; };
 
   // ---------- keeping ----------
