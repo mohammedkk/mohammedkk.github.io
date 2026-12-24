@@ -179,8 +179,8 @@ function lockPaid(u, o = {}) {
   document.documentElement.classList.add("mhk-locked");
   const need = o.need === "offline" ? bi("يلزم اتصال بالإنترنت للتحقق من صلاحية فتح المحاكي.", "An internet connection is required to verify simulator access.")
     : o.need === "ban" ? bi("هذا الحساب محظور من المطور.", "This account is banned by the developer.")
-    : o.need === "tgrp" && o.stu ? bi("يفتح لك هذا المحاكي مجاناً حين يضيفه أستاذك إلى مجموعتكم في «مجاميع العمل»، أو تفتحه الآن برصيدك.", "This simulator opens free once your teacher adds it to your work group, or now with your credit.")
-    : o.need === "tgrp" ? bi("تُفتح المحاكيات للأستاذ بطلب من داخل مجموعة عمل باسم المختبر، وبعد موافقة المطوّر تنفتح لك ولطلبة المجموعة. ويمكنك فتحها الآن برصيدك.", "Simulators open for teachers on request from inside a work group; once the developer approves, they open for you and the group. You can also open one now with credit.")
+    : o.need === "tgrp" && o.stu ? bi("يفتح لك هذا المحاكي مجاناً حين يضيفه أستاذك إلى مجموعتكم في «مجاميع العمل»، أو تطلب استخدامه برصيدك.", "This simulator opens free once your teacher adds it to your work group, or on request with your credit.")
+    : o.need === "tgrp" ? bi("تُفتح المحاكيات للأستاذ بطلب من داخل مجموعة عمل باسم المختبر، وبعد موافقة المطوّر تنفتح لك ولطلبة المجموعة. ويمكنك طلب استخدامها برصيدك.", "Simulators open for teachers on request from inside a work group; once the developer approves, they open for you and the group. You can also request one with credit.")
     : o.need === "pst" || o.need === "ptc" ? bi("طلب توثيقك قيد المراجعة. تُفتح المحاكيات المجانية بعد اعتماد حسابك.", "Your request is under review. The free simulators open once your account is approved.")
     : o.need ? bi("لتفتح المحاكيات المجانية اطلب من «صفحتي» توثيق حسابك <b>طالباً</b> أو <b>أستاذاً</b>.", "To open the free simulators, ask to be verified as a <b>student</b> or <b>teacher</b> from “My page”.")
     : o.trialOver ? bi(`انتهت ساعاتك المجانية${o.hours ? ` (${o.hours})` : ""} في هذه المحاكاة.`, "Your free hours in this simulator are used up.")
@@ -212,6 +212,7 @@ async function credit(u) {
   const bought = d.bought || 0, used = Math.min(bought, (d.used || 0) + pending(u));
   const at = x => x && x.toMillis ? x.toMillis() : 0;
   lsSet("mhk-creq:" + em, req.status === "new" ? 1 : 0);   // the bell listens for the answer only while a request waits
+  const st = lsGet(K(u, "st")); if (st) lsSet(K(u, "st"), {...st, left: bought - used, bought, sims: d.sims || [], open: pay.open === true, wait: req.status === "new" ? req.sims : []});
   return {bought, used, left: bought - used, sims: d.sims || [], open: pay.open === true, req: req.status ? {...req, at: at(req.at), done: at(req.done)} : null, topAt: d.topAt ? d.topAt.toMillis() : 0};
 }
 let flushing = null;
@@ -272,9 +273,9 @@ window.MHKCredit = {read: async u => { await flushCredit(u); lsSet(K(u, "st"), n
 async function creditBar(u) {
   if (!SIM || !u || !u.email || !db || !document.querySelector("main") || window.MHKV) return;
   const own = OWNERS.includes(u.email.toLowerCase()), list = PATH === "/vlab/" || PATH === "/vlab/index.html"; let s = lsGet(K(u, "st"));
-  if (!own && (!s || Date.now() - s.at > 6e5)) {
+  if (!own && (!s || Date.now() - s.at > 6e5 || (list && !s.gs))) {
     if (!canWrite(u) || !navigator.onLine) return;
-    try { const [c, cfg, gs] = await Promise.all([credit(u), simConfig(), list ? groupSims(u) : (s && s.gs) || []]); s = {at: Date.now(), left: c.left, bought: c.bought, sims: c.sims, open: c.open, wait: c.req && c.req.status === "new" ? c.req.sims : [], cfg, gs}; lsSet(K(u, "st"), s); } catch (e) { return; } }
+    try { const [c, cfg, gs] = await Promise.all([credit(u), simConfig(), list ? groupSims(u) : null]); s = {at: Date.now(), left: c.left, bought: c.bought, sims: c.sims, open: c.open, wait: c.req && c.req.status === "new" ? c.req.sims : [], cfg, gs}; lsSet(K(u, "st"), s); } catch (e) { return; } }
   const old = document.getElementById("mhk-cbar"); if (old) old.remove();
   const bar = document.createElement("div"); bar.id = "mhk-cbar"; bar.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px";
   const btn = (h, t, bg) => `<a href="${h}" style="display:inline-block;padding:8px 16px;border-radius:20px;font-weight:700;text-decoration:none;color:#fff;background:${bg}">${t}</a>`;
@@ -284,6 +285,7 @@ async function creditBar(u) {
     : btn("/credit/#pay", s.bought ? bi("🪫 انتهى رصيدك · اشحن حسابك", "🪫 Credit used up · top up") : bi("🪫 لا رصيد عندك · اشحن حسابك", "🪫 No credit · top up"), "#5f6b73");
   const h = document.querySelector("main h1"); if (h) h.after(bar); else document.querySelector("main").prepend(bar);
   if (own || !list) return;
+  for (let i = 0; i < 40 && !(window.SiteNav && window.SiteNav.SIMS); i++) await new Promise(r => setTimeout(r, 250));   // the menu file loads on its own
   const stu = /^stu$/.test(lsGet("mhk-role:" + u.email.toLowerCase()) || localStorage.getItem("mhk-role:" + u.email.toLowerCase()) || ""), c = s.cfg || {};
   ((window.SiteNav && window.SiteNav.SIMS) || []).forEach(([id, href]) => document.querySelectorAll(`main a[href="${href}"]`).forEach(a => {
     if (a.querySelector(".mhk-cst")) return;
