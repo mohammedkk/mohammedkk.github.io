@@ -11,6 +11,31 @@
   try { firebase.app(); } catch (e) { firebase.initializeApp(SITE); }
   let ea; try { ea = firebase.app("exam"); } catch (e) { ea = firebase.initializeApp(EXAMCFG, "exam"); }
   window.EXA = ea;
+  // Whole lists (people, approvals…) that the dashboards ask for again and again: kept for this tab for some minutes, because every
+  // document read counts against the free daily quota. Any write to a list, a batch, a transaction or «تحديث» drops the copy.
+  (() => { const F = firebase.firestore, C = F && F.CollectionReference && F.CollectionReference.prototype; if (!C || C.__kept) return; C.__kept = 1;
+    const MIN = {profiles: 10, approved: 10, teachers: 10, teacherDir: 10, blocked: 10, coordinators: 10, heads: 10, subjects: 10, staff: 10, subs: 10, users: 9, labtime: 9, phones: 9}, raw = C.get, mem = {};
+    const K = c => { let u = ""; try { u = (c.firestore.app.auth().currentUser || {}).uid || ""; } catch (e) {} return u && `mhk-list:${c.firestore.app.name}:${u}:${c.path}`; };
+    const drop = m => { Object.keys(mem).forEach(k => m(k) && delete mem[k]); try { Object.keys(sessionStorage).forEach(k => k.startsWith("mhk-list:") && m(k) && sessionStorage.removeItem(k)); } catch (e) {} };
+    const enc = v => v && v.toMillis ? {__ts: [v.seconds, v.nanoseconds]} : Array.isArray(v) ? v.map(enc) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, enc(b)])) : v;
+    const dec = v => v && v.__ts ? new F.Timestamp(v.__ts[0], v.__ts[1]) : Array.isArray(v) ? v.map(dec) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, dec(b)])) : v;
+    const snap = (c, L) => { const docs = L.map(([id, x]) => ({id, exists: true, ref: c.doc(id), data: () => dec(x), get: f => dec(x)[f]})); return {docs, size: docs.length, empty: !docs.length, forEach: f => docs.forEach(f), metadata: {fromCache: true}}; };
+    C.get = function (o) { const m = MIN[this.path], k = m && !(o && o.source) && K(this); if (!k) return raw.apply(this, arguments);
+      if (mem[k] && Date.now() - mem[k].t < m * 6e4) return mem[k].p;
+      try { const s = JSON.parse(sessionStorage.getItem(k) || "null"); if (s && Date.now() - s.t < m * 6e4) { const p = Promise.resolve(snap(this, s.L)); mem[k] = {t: s.t, p}; return p; } } catch (e) {}
+      const t = Date.now(), p = raw.call(this).then(q => { if (q.metadata && q.metadata.fromCache) { delete mem[k]; return q; }
+        const L = q.docs.map(d => [d.id, enc(d.data())]), put = l => sessionStorage.setItem(k, JSON.stringify({t, L: l}));
+        if (mem[k] && mem[k].p === p) try { put(L); } catch (e) { try { put(L.map(([i, x]) => [i, {...x, photo: ""}])); } catch (x) {} }
+        return q; });
+      mem[k] = {t, p}; p.catch(() => { delete mem[k]; }); return p; };
+    const col = r => { const n = r.parent && r.parent.path; if (MIN[n]) drop(k => k.endsWith(":" + n)); };
+    ["set", "update", "delete"].forEach(n => { const D = F.DocumentReference.prototype, f = D[n]; D[n] = function () { col(this); const p = f.apply(this, arguments); p.then(() => col(this), () => {}); return p; }; });
+    const add = C.add; C.add = function () { const n = this.path; return add.apply(this, arguments).then(x => { if (MIN[n]) drop(k => k.endsWith(":" + n)); return x; }); };
+    const W = F.WriteBatch && F.WriteBatch.prototype; if (W) { const f = W.commit; W.commit = function () { return f.apply(this, arguments).then(x => { drop(() => true); return x; }); }; }
+    const T = F.Firestore && F.Firestore.prototype; if (T && T.runTransaction) { const f = T.runTransaction; T.runTransaction = function () { return f.apply(this, arguments).then(x => { drop(() => true); return x; }); }; }
+    document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#us-load,[data-refresh]")) drop(() => true); }, true);
+    ea.auth().onAuthStateChanged(u => { if (!u) drop(() => true); });
+  })();
   // Sensitive exam documents use the session cache; student submission drafts are explicitly scoped to UID.
   const X = window.EXAM, bi = X.bi, esc = X.esc;
   const auth = ea.auth(), siteAuth = firebase.app().auth();

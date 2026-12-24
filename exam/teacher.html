@@ -167,7 +167,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div class="card" id="c-match" hidden>
 <h2 style="margin-top:0">⚖️ <span lang="ar">مطابقة بيانات الحسابات</span><span lang="en">Account comparison</span></h2>
 <p class="lead"><span lang="ar">تقارن ما عندك بما في حساب كل شخص: الصفة، والاسم، والجامعة والكلية والقسم والمرحلة والشعبة، والساعات والمستوى، والبريد، والباركود، ثم توحّد المختلف. ما يعدّله الشخص في صفحته هو المعتمد، والصفة تُعتمد من سجلك. تعمل تلقائياً مرة كل يوم، وتصل التعديلات مباشرة ولوحتك مفتوحة.</span><span lang="en">Compares your records with each account: role, name, study details, hours and level, email and QR, and brings them together. What a person edits on their page wins; the role is yours. Runs daily by itself, and edits arrive live while the dashboard is open.</span></p>
-<div class="row"><button class="btn" type="button" id="mt-go">🔍 <span lang="ar">مقارنة الآن</span><span lang="en">Compare now</span></button></div><p class="msg" id="mt-msg" role="status" hidden></p><div id="mt-rows"></div>
+<div class="row"><button class="btn" type="button" id="mt-go" data-refresh>🔍 <span lang="ar">مقارنة الآن</span><span lang="en">Compare now</span></button></div><p class="msg" id="mt-msg" role="status" hidden></p><div id="mt-rows"></div>
 </div>
 <div class="card" id="c-users" hidden>
 <h2 style="margin-top:0">👥 <span lang="ar">كل المستخدمين</span><span lang="en">All users</span> (<span id="us-n">…</span>) <small id="us-on" style="font-size:.6em;font-weight:600;margin-inline-start:8px"></small></h2>
@@ -315,13 +315,13 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=1dac0f4a"></script>
 <script src="/assets/alerts.js?v=214f4529"></script>
-<script src="/exam/exam-fb.js?v=2f1b4116"></script>
-<script src="/assets/bell.js?v=c9a2e993"></script>
+<script src="/exam/exam-fb.js?v=750e84c6"></script>
+<script src="/assets/bell.js?v=d37b8fad"></script>
 <script src="/exam/courses.js?v=f1a02080"></script>
 <script src="/exam/profile-lists.js?v=361ddffa"></script>
 <script src="/exam/crd-core.js?v=b9f66aef"></script>
 <script src="/assets/merit.js"></script>
-<script src="/exam/teacher.js?v=274c87e4"></script>
+<script src="/exam/teacher.js?v=752744bb"></script>
 <script src="/exam/match-admin.js?v=c02de5d3"></script>
 <script src="/exam/role-perms.js?v=5bdeb589"></script>
 <script src="/exam/roles-admin.js?v=e73785c7"></script>
