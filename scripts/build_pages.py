@@ -557,6 +557,7 @@ def account_page(teach):
 <script defer src="/exam/profile-lists.js?v={ver('exam/profile-lists.js')}"></script>
 <script defer src="/assets/scan.js?v={ver('assets/scan.js')}"></script>
 <script defer src="/assets/chatmedia.js?v={ver('assets/chatmedia.js')}"></script>
+<script defer src="/exam/scholar.js?v={ver('exam/scholar.js')}"></script>
 <script defer src="/exam/profile.js?v={ver('exam/profile.js')}"></script>"""
     # one personal page: the old "My profile" (exam/me.html) now lives here, each section shown by the account's role
     head = f'''<meta name="robots" content="noindex">
@@ -565,6 +566,22 @@ def account_page(teach):
 '''
     return page("account.html", "صفحتي | My page – بوابة الهندسة الكهربائية", "Your page: profile, role, messages, classes, marks, lab progress and notes.", body, None,
                 [("الرئيسية", "Home", "/"), ("صفحتي", "My page", None)], head)
+
+
+def teachers_page():
+    body = f"""<div class="ex" style="max-width:none;padding:0"><h1>{bi('الهيئة التدريسية', 'Teaching staff')}</h1>
+<p class="lead">{bi('كل الأساتذة الموثّقين في البوابة: افتح ملف الأستاذ لترى بحوثه وكتبه، أو راسله مباشرة.', 'Every verified teacher on the portal: open a profile for publications and books, or send a message.')}</p>
+<div id="tc-auth"></div><div id="tc-root"><div class="card">⏳</div></div></div>
+<script defer src="/exam/exam-core.js?v={ver('exam/exam-core.js')}"></script>
+<script defer src="/exam/exam-fb.js?v={ver('exam/exam-fb.js')}"></script>
+<script defer src="/exam/scholar.js?v={ver('exam/scholar.js')}"></script>
+<script defer src="/exam/teachers.js?v={ver('exam/teachers.js')}"></script>"""
+    head = f'''<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/exam/exam.css?v={ver('exam/exam.css')}">
+<style>#ex-acct{{display:none}}#tc-l{{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px;margin:14px 0}}#tc-l .card{{margin:0;display:flex;flex-direction:column;gap:8px}}.tc-h{{display:flex;gap:12px;align-items:center}}.tc-h img,.tc-av{{width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none}}.tc-av{{display:inline-flex;align-items:center;justify-content:center;background:#0b4f6c;color:#fff;font-weight:700;font-size:26px}}.tc h2{{margin:0;font-size:1.1em;border:0;padding:0;overflow-wrap:anywhere}}.tc h2 a{{color:inherit}}.tc-m{{color:var(--mute);font-size:.92em;overflow-wrap:anywhere}}.tc-my{{font-weight:700;font-size:.93em}}.tc-b{{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}}.tc-b .btn{{font-size:.93em;min-height:42px;padding:8px 14px}}.tc-t{{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}}.tc-t button{{font:inherit;font-weight:700;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:inherit;cursor:pointer}}.tc-t button[aria-pressed=true]{{background:#0b4f6c;border-color:#0b4f6c;color:#fff}}</style>
+'''
+    return page("teachers/", "الهيئة التدريسية | Teaching staff – بوابة الهندسة الكهربائية", "Verified teachers: profiles, publications, books and messages.", body, None,
+                [("الرئيسية", "Home", "/"), ("الهيئة التدريسية", "Teaching staff", None)], head)
 
 
 def challenges_page():
@@ -988,7 +1005,7 @@ def del003_page():
 
 def write_sw(teach):
     arts = load_articles()
-    pages = ["/", "/team/", "/timetable/", "/challenges/", "/writing/", "/exam/", "/exam/teacher.html", "/exam/me.html", "/exam/attendance.html", "/exam/devices.html", "/exam/safety.html", "/exam/booking.html", "/vlab/", "/vlab/machines/", "/vlab/comm/", "/vlab/del003/", "/vlab/net/", "/vlab/fund/"] + [f"/vlab/{x[0]}/" for x in XLABS if x[1]] + ["/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
+    pages = ["/", "/team/", "/teachers/", "/timetable/", "/challenges/", "/writing/", "/exam/", "/exam/teacher.html", "/exam/me.html", "/exam/attendance.html", "/exam/devices.html", "/exam/safety.html", "/exam/booking.html", "/vlab/", "/vlab/machines/", "/vlab/comm/", "/vlab/del003/", "/vlab/net/", "/vlab/fund/"] + [f"/vlab/{x[0]}/" for x in XLABS if x[1]] + ["/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
     assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/bell.js?v={ver('assets/bell.js')}", f"/assets/alerts.js?v={ver('assets/alerts.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", f"/assets/sitenav.js?v={ver('assets/sitenav.js')}", f"/assets/challenges.js?v={ver('assets/challenges.js')}", "/assets/challenges.json", f"/assets/writing-academic.js?v={ver('assets/writing-academic.js')}", f"/assets/writing-guide.js?v={ver('assets/writing-guide.js')}", f"/assets/vlab-engine.js?v={ver('assets/vlab-engine.js')}", f"/assets/vlab-logic.js?v={ver('assets/vlab-logic.js')}", f"/assets/mlab.js?v={ver('assets/mlab.js')}", f"/assets/clab.js?v={ver('assets/clab.js')}", f"/assets/dlab.js?v={ver('assets/dlab.js')}", f"/assets/flab.js?v={ver('assets/flab.js')}", f"/assets/nlab.js?v={ver('assets/nlab.js')}", f"/assets/xlab-core.js?v={ver('assets/xlab-core.js')}", f"/assets/xlab-report.js?v={ver('assets/xlab-report.js')}", f"/assets/schem.js?v={ver('assets/schem.js')}"] + [f"/assets/{x[1]}.js?v={ver('assets/' + x[1] + '.js')}" for x in XLABS if x[1]] + [
               f"/assets/search-index.json?v={ver('assets/search-index.json')}", "/manifest.webmanifest",
               "/icons/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/icons/qr-android.svg", "/icons/qr-ios.svg", FONT_CSS] + FB_SDK
@@ -999,7 +1016,7 @@ def write_sw(teach):
     imgs += [u for u in ("/icons/favicon-48.png",) if (ROOT / u.lstrip("/")).exists()]
     assets += imgs
     # exam system: scripts, QR libraries and the encrypted question packs (questions only, no answers)
-    assets += ["/assets/library-titles.json", "/assets/alerts.js", "/exam/exam.css", "/exam/exam-core.js", "/exam/simtasks.js", "/exam/sim.js", "/exam/exam-fb.js", "/exam/me.js", "/exam/profile-lists.js", "/exam/profile.js", "/exam/teacher-ui.js", "/exam/owner-live.js", "/exam/student.js", "/exam/teacher.js", "/exam/lib/qrcode.min.js", "/exam/lib/jsQR.min.js"]
+    assets += ["/assets/library-titles.json", "/assets/alerts.js", "/exam/exam.css", "/exam/exam-core.js", "/exam/simtasks.js", "/exam/sim.js", "/exam/exam-fb.js", "/exam/me.js", "/exam/profile-lists.js", "/exam/scholar.js", "/exam/teachers.js", "/exam/profile.js", "/exam/teacher-ui.js", "/exam/owner-live.js", "/exam/student.js", "/exam/teacher.js", "/exam/lib/qrcode.min.js", "/exam/lib/jsQR.min.js"]
     assets += sorted("/" + str(q.relative_to(ROOT)).replace("\\", "/") for q in (ROOT / "exam" / "banks").glob("*.pack.json"))
     if (ROOT / "hub" / "index.html").exists():
         pages.append("/hub/")
@@ -1103,6 +1120,7 @@ def main():
     (ROOT / "challenges").mkdir(exist_ok=True); (ROOT / "challenges" / "index.html").write_text(challenges_page(), encoding="utf-8")
     (ROOT / "writing").mkdir(exist_ok=True); (ROOT / "writing" / "index.html").write_text(writing_page(), encoding="utf-8")
     (ROOT / "timetable").mkdir(exist_ok=True); (ROOT / "timetable" / "index.html").write_text(timetable_page(), encoding="utf-8")
+    (ROOT / "teachers").mkdir(exist_ok=True); (ROOT / "teachers" / "index.html").write_text(teachers_page(), encoding="utf-8")
     (ROOT / "team").mkdir(exist_ok=True); (ROOT / "team" / "index.html").write_text(team_page(), encoding="utf-8")
     # Course list on the home page points at the lab pages.
     idx = (ROOT / "index.html").read_text(encoding="utf-8")

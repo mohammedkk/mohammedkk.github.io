@@ -7,6 +7,7 @@ const MENU = [
     ["/#about", "عن المطور", "About the developer"],
     ["/team/#new", "➕ إنشاء مجموعة", "➕ Create a group"],
     ["/team/", "👥 مجاميع العمل المشتركة", "👥 Work groups"],
+    ["/teachers/", "👨‍🏫 الهيئة التدريسية", "👨‍🏫 Teaching staff"],
     ["/account.html#scan", "📷 مسح باركود", "📷 Scan a QR"],
     ["#guide", "🎬 دليل التسجيل والتوثيق", "🎬 Sign-up and verification guide"],
     ["/app.html", "تطبيق البوابة", "The hub app"],

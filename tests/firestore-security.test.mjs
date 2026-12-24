@@ -294,3 +294,27 @@ test('Site: alert writes require atomic quota and cannot flood or impersonate; w
   await assertFails(getDoc(doc(db,'config/alerts')));
   await assertSucceeds(getDoc(doc(dbFor(site,'developer',ownerEmail),'config/alerts')));
 });
+
+test('Teacher academic page: only the verified teacher writes it; every verified user reads it; guests do not',async()=>{
+  await exam.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'teachers/prof@example.test'),{name:'Synthetic',banks:[]}));
+  const T=dbFor(exam,'prof'),S=dbFor(exam,'reader'),card=(x={})=>({email:'prof@example.test',name:'Synthetic',links:{orcid:'0000-0002-1825-0097',scholar:''},kw:['x'],st:{w:1,c:2,h:1,i:0},sync:Timestamp.now(),at:serverTimestamp(),...x});
+  const works=(x={})=>({name:'',about:'',kw:[],emp:[],edu:[],pubs:[{t:'A',k:'art',s:'ORCID'}],man:[],books:[{t:'B'}],hide:[],at:Timestamp.now(),...x});
+  const b=writeBatch(T);b.set(doc(T,'teacherPages/prof'),card());b.set(doc(T,'teacherPages/prof/data/works'),works());await assertSucceeds(b.commit());
+  await assertSucceeds(getDocs(collection(S,'teacherPages')));
+  await assertSucceeds(getDoc(doc(S,'teacherPages/prof/data/works')));
+  await assertFails(getDoc(doc(exam.unauthenticatedContext().firestore(),'teacherPages/prof')));
+  await assertFails(setDoc(doc(S,'teacherPages/prof'),card()));
+  await assertFails(setDoc(doc(S,'teacherPages/prof/data/works'),works()));
+  await assertFails(setDoc(doc(S,'teacherPages/reader'),card({email:'reader@example.test'})));
+  await assertFails(setDoc(doc(T,'teacherPages/prof'),card({email:'other@example.test'})));
+  await assertFails(setDoc(doc(T,'teacherPages/prof'),card({links:{orcid:'javascript:alert(1)'}})));
+  await assertFails(setDoc(doc(T,'teacherPages/prof'),card({links:{site:'x'}})));
+  await assertFails(setDoc(doc(T,'teacherPages/prof/data/works'),works({pubs:Array(151).fill({t:'x'})})));
+  await assertFails(deleteDoc(doc(S,'teacherPages/prof')));
+});
+test('Teachers list: a student reads the directory and looks profiles up by email, eight at most',async()=>{
+  const S=dbFor(exam,'reader');
+  await assertSucceeds(getDocs(collection(S,'teacherDir')));
+  await assertSucceeds(getDocs(query(collection(S,'profiles'),where('email','in',['prof@example.test','x@example.test']),limit(8))));
+  await assertFails(getDocs(query(collection(S,'profiles'),where('email','in',['prof@example.test']))));
+});
