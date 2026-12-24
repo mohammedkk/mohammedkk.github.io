@@ -461,7 +461,10 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
           body: [r.univ, r.college, r.dept, r.stage, r.section, d.id].filter(Boolean).join(" · "), url: "/exam/teacher.html#requests",
           acts: [["sok", d.id, en() ? "Accept" : "قبول"], ["sno", d.id, en() ? "Refuse" : "رفض"]]}; }); put(); }, () => {}));
       if (own) un.push(db.collection("teacherRequests").where("status", "==", "pending").onSnapshot(q => {
-        raw.t = q.docs.map(d => [d.id, d.data()]); per.t = q.docs.map(d => { const r = d.data(); return {key: "tr:" + d.id, nw: true, at: t0(r.at), em: "👨‍🏫",
+        raw.t = q.docs.map(d => [d.id, d.data()]); per.t = q.docs.map(d => { const r = d.data(), W = {crd: ["مقرراً للقسم", "the department's coordinator", "🗂️"], head: ["رئيساً للقسم", "head of department", "🏛️"]}[r.want];
+          // a coordinator or head is appointed from the requests panel, where the department and level are set
+          if (W) return {key: "tr:" + d.id, nw: true, at: t0(r.at), em: W[2], title: `${[r.title, r.name].filter(Boolean).join(" ") || d.id} ${en() ? "asks to become " + W[1] : "يطلب تعيينه " + W[0]}`, body: [r.inst, r.dept, d.id].filter(Boolean).join(" · "), url: "/exam/teacher.html?admin#tab=req", acts: [["tno", d.id, en() ? "Refuse" : "رفض"]]};
+          return {key: "tr:" + d.id, nw: true, at: t0(r.at), em: "👨‍🏫",
           title: en() ? `${[r.title, r.name].filter(Boolean).join(" ") || d.id} asks to become a verified teacher` : `${[r.title, r.name].filter(Boolean).join(" ") || d.id} يطلب التوثيق كأستاذ`,
           body: [r.inst, r.dept, r.examSubj, d.id].filter(Boolean).join(" · ") + (en() ? " · question banks can be chosen later in the teacher panel" : " · تُختار بنوك الأسئلة لاحقاً من لوحة الأستاذ"), url: "/exam/teacher.html#requests",
           acts: [["tok", d.id, en() ? "Accept" : "قبول"], ["tno", d.id, en() ? "Refuse" : "رفض"]]}; }); put(); }, () => {}));

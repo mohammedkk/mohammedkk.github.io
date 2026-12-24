@@ -243,15 +243,16 @@
       $("me-body").innerHTML = card(`<p class="msg ok" style="margin-top:0">⏳ ${bi("طلب توثيق حسابك طالباً قيد المراجعة. سيصبح لك ملف كامل حين يوافق المطور.", "Your student request is under review.")}</p>${reqForm(old)}`);
       return bindForm(em);
     }
-    $("me-body").innerHTML = card(`<h2 style="margin-top:0">${bi("من أنت؟", "Who are you?")}</h2>
+    // a request already sent as teacher, coordinator or head of department
+    const ASK = window.ROLE_ASK || [], tr = await db.collection("teacherRequests").doc(em).get().then(d => d.exists ? d.data() : null).catch(() => null), tw = tr && (ASK.find(x => x.k === (tr.want || "tch")) || {ar: "أستاذ", en: "Teacher"});
+    $("me-body").innerHTML = card(`<h2 style="margin-top:0">${bi("من أنت؟ اختر صفتك", "Who are you? Choose your role")}</h2>
+      ${tr && tr.status === "pending" ? `<p class="msg ok">⏳ ${bi(`طلبك بصفة «${tw.ar}» قيد المراجعة عند المطور. تستطيع فتحه وتعديله.`, `Your request as “${tw.en}” is under review. You can open and edit it.`)}</p>` : tr && tr.status === "rejected" ? `<p class="msg err">${bi(`لم تتم الموافقة على طلبك بصفة «${tw.ar}». تستطيع تعديله وإرساله من جديد.`, `Your request as “${tw.en}” was not approved. You can edit and send it again.`)}</p>` : ""}
       ${old && old.status === "rejected" ? `<p class="msg err">${bi("لم تتم الموافقة على طلبك السابق. تستطيع تعديله وإرساله من جديد.", "Your previous request was not approved. You can edit and send it again.")}</p>` : ""}
-      <p class="lead">${bi("كل مستخدم للتطبيق يستفيد من محتواه. أما الملف الكامل (الامتحانات، والدرجات، والصفوف) فهو للطالب أو الأستاذ الموثّق فقط.", "Every app user can use its content. The full profile (exams, marks, classes) is for approved students and teachers only.")}</p>
-      <div class="row" style="flex-wrap:wrap">
-        <button class="btn" type="button" id="me-stu">🎓 ${bi("أنا طالب", "I am a student")}</button>
-        <a class="btn ghost" href="/exam/teacher.html">👨‍🏫 ${bi("أنا أستاذ", "I am a teacher")}</a>
-        <a class="btn ghost" href="/">👤 ${bi("مستخدم عادي", "Regular user")}</a></div><div id="me-form"></div>`);
-    $("me-stu").onclick = () => { $("me-form").innerHTML = reqForm(old); bindForm(em); };
-    if (location.hash === "#student") $("me-stu").click();
+      <p class="lead">${bi("كل مستخدم للتطبيق يستفيد من محتواه. أما الصلاحيات الخاصة فتُفتح بعد الموافقة على طلب الصفة المناسبة لك.", "Every app user can use its content. Special permissions open once your request for the right role is approved.")}</p>
+      <ol style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px">${ASK.map((x, i) => `<li style="border:1px solid rgba(127,127,127,.35);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px"><b>${i + 1}. ${x.icon} ${bi(x.ar, x.en)}</b><span style="opacity:.85;font-size:.94em;flex:1">${bi(x.dar, x.den)}</span>${
+        x.go === "stu" ? `<button class="btn" type="button" id="me-stu">${bi("تقديم طلب", "Apply")}</button>` : x.go === "want" ? `<a class="btn ghost" href="/exam/teacher.html#as=${x.k}">${bi("تقديم طلب", "Apply")}</a>` : x.now ? `<span class="msg ok" style="margin:0;padding:6px 10px">✓ ${bi("صفتك الآن", "You now")}</span>` : ""}</li>`).join("")}</ol><div id="me-form"></div>`);
+    if ($("me-stu")) $("me-stu").onclick = () => { setTimeout(() => $("me-form").scrollIntoView({block: "start", behavior: "smooth"}), 50); $("me-form").innerHTML = reqForm(old); bindForm(em); };
+    if (location.hash === "#student" && $("me-stu")) $("me-stu").click();
     classJoinCard(u, em);
   }
   // a registered user joins a teacher's class with its join code; when the class teacher accepts, the account
