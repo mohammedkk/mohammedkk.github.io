@@ -78,12 +78,18 @@
     const u = typeof EXA !== "undefined" ? EXA.auth().currentUser : null, owner = u && X.isAdmin(u);
     if (ADMIN && !owner) { if (window.MHKA) MHKA.send("intrude", "/exam/teacher.html?admin"); setTimeout(() => location.replace(location.pathname), 400); return; }
     const C = {new: card($("f-new")), past: card($("h-rows")), banks: card($("b-rows")), bed: $("c-bed"), mine: $("c-mine"), inbox: $("c-inbox"),
+<<<<<<< ours
       users: $("c-users"), alerts: $("c-alerts"), sims: $("c-sims"), view: ADMIN ? viewCard(home) : null, stu: $("c-stu"), staff: $("c-staff"), qr: $("c-qr"), crd: $("c-crd"), roles: $("c-roles")};
+=======
+      users: $("c-users"), alerts: $("c-alerts"), sims: $("c-sims"), view: ADMIN ? viewCard(home) : null, stu: $("c-stu"), staff: $("c-staff"), qr: $("c-qr"), tchs: $("c-tchs"), crs: $("c-crs")};
+>>>>>>> theirs
     const tabs = ADMIN ? [
       ["req", ["📥 الطلبات", "📥 Requests"], [C.inbox]],
       ["alerts", ["🚨 التنبيهات", "🚨 Alerts"], [C.alerts]],
       ["users", ["👥 المستخدمون", "👥 Users"], [C.users]],
       ["stu", ["🎓 الطلاب", "🎓 Students"], [C.stu]],
+      ["tchs", ["👨‍🏫 الأساتذة", "👨‍🏫 Teachers"], [C.tchs]],
+      ["crs", ["🏫 المقررات والشُّعب", "🏫 Courses and sections"], [C.crs]],
       ["qr", ["📷 باركود التسجيل", "📷 Sign-up QR"], [C.qr]],
       ["staff", ["👨‍🏫 الأساتذة والصلاحيات", "👨‍🏫 Teachers and permissions"], [C.staff]],
       ["crd", ["🗂️ المقررون", "🗂️ Coordinators"], [C.crd]],

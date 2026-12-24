@@ -127,9 +127,15 @@
     if (X.isAdmin(u)) {   // the owner: every place he manages from, with the count of requests waiting
       const A = "/exam/teacher.html?admin#tab=", L = [
         [A + "req", "📥", "الطلبات الجديدة", "New requests", "req"], [A + "alerts", "🚨", "التنبيهات", "Alerts", "al"], [A + "qr", "📷", "باركود تسجيل الطلاب", "Student sign-up QR", ""],
+<<<<<<< ours
         [A + "stu", "🎓", "الطلاب الموثّقون", "Verified students", ""], [A + "staff", "👨‍🏫", "الأساتذة والصلاحيات", "Teachers and permissions", ""],
         [A + "crd", "🗂️", "المقررون", "Coordinators", ""], ["/exam/coordinator.html", "🏛️", "لوحات الأقسام", "Department dashboards", ""], [A + "users", "👥", "المستخدمون", "Users", ""], [A + "sims", "🎮", "المحاكيات والاشتراك والأكواد", "Simulators, subscriptions, codes", ""],
         ["/exam/teacher.html", "📝", "لوحة الامتحانات الذكية", "Smart Exams dashboard", ""], ["/team/#all", "🗂️", "كل المجاميع", "All groups", ""], ["/admin.html", "📊", "لوحة الموقع", "Site dashboard", ""], [A + "roles", "🗃️", "سجل الصفات: كل الطلاب والأساتذة والمقررين", "Everyone by role", ""]];
+=======
+        [A + "stu", "🎓", "الطلاب الموثّقون", "Verified students", ""], [A + "tchs", "👨‍🏫", "كل الأساتذة", "All teachers", ""], [A + "crs", "🏫", "كل المقررات والشُّعب", "All courses and sections", ""], [A + "staff", "🔑", "الأساتذة والصلاحيات", "Teachers and permissions", ""],
+        [A + "users", "👥", "المستخدمون", "Users", ""], [A + "sims", "🎮", "المحاكيات والاشتراك والأكواد", "Simulators, subscriptions, codes", ""],
+        ["/exam/teacher.html", "📝", "لوحة الامتحانات الذكية", "Smart Exams dashboard", ""], ["/team/#all", "🗂️", "كل المجاميع", "All groups", ""], ["/admin.html", "📊", "لوحة الموقع", "Site dashboard", ""]];
+>>>>>>> theirs
       $("me-body").innerHTML = card(`<h2 style="margin-top:0">🛡️ ${bi("المطور", "Developer")}</h2><p>${bi("لديك كل الصلاحيات: توثيق الطلاب والأساتذة، والبنوك، والامتحانات. اختر ما تريد إدارته:", "You have every permission. Choose what to manage:")}</p>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px">${L.map(([h, ic, a, e, k]) => `<a class="btn${k ? "" : " ghost"}" href="${h}" style="justify-content:flex-start;text-align:start">${ic} ${bi(a, e)}${k ? ` <b id="me-${k}" style="margin-inline-start:auto;background:#fff;color:#b3261e;border-radius:999px;padding:0 9px">…</b>` : ""}</a>`).join("")}</div>`)
         + (window.MHKVIEWAS ? card(`<h2 style="margin-top:0" id="view">👁️ ${bi("معاينة الصفحات كما يراها غيرك", "Preview pages as others see them")}</h2>${MHKVIEWAS.card()}`) : "");
