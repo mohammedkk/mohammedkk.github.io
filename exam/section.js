@@ -45,8 +45,9 @@ async function pickClass(em, owner) {
   root.innerHTML = card(`<p>${bi("جارٍ تحميل الشعب…", "Loading sections…")}</p>`);
   const q = owner ? await db.collection("classes").get() : await db.collection("classes").where("ownerEmail", "==", em).get();
   const L = q.docs.map(d => ({id: d.id, ...d.data()})).sort((a, b) => String(a.subjectName || a.name).localeCompare(String(b.subjectName || b.name)));
-  root.innerHTML = card(`<h2 style="margin-top:0">${bi("اختر الشعبة", "Choose a section")}</h2>${L.length ? L.map(c => `<p style="margin:6px 0"><a class="btn ghost" href="#c=${esc(c.id)}">📊 ${esc(label(c))}${owner ? ` <small class="muted">· ${esc(c.teacher || c.ownerEmail || "")}</small>` : ""}</a></p>`).join("") : `<p class="muted">${bi("لا توجد شعب بعد. أنشئها من «المقررات الدراسية والشُّعب» في لوحة الأستاذ.", "No sections yet. Create them from Courses and sections in the teacher dashboard.")}</p>`}`);
+  root.innerHTML = card(`<h2 style="margin-top:0">${bi("اختر الشعبة", "Choose a section")}</h2>${L.length ? L.map(c => `<p style="margin:6px 0"><a class="btn ghost" href="#c=${esc(c.id)}">📊 ${esc(label(c))}${owner ? ` <small class="muted">· ${esc(tname(c))}</small>` : ""}</a></p>`).join("") : `<p class="muted">${bi("لا توجد شعب بعد. أنشئها من «المقررات الدراسية والشُّعب» في لوحة الأستاذ.", "No sections yet. Create them from Courses and sections in the teacher dashboard.")}</p>`}`);
 }
+const tname = c => String(c.teacher || c.ownerEmail || "").replace(/^\s*(ال)?[اأ]ستاذ\s*:?\s*/, "");
 const label = c => [c.subjectName || c.name, c.stage && tx("المرحلة ", "Year ") + c.stage, c.section && tx("شعبة ", "Section ") + c.section, c.shift].filter(Boolean).join(" · ");
 
 async function board(C, u, owner) {
@@ -104,7 +105,7 @@ function draw(S) {
   root.innerHTML = card(`
     <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
       <div style="flex:1;min-width:240px"><h2 style="margin:0">${esc(label(C))}</h2>
-        <p class="muted" style="margin:4px 0">${bi("الأستاذ", "Teacher")}: ${esc(C.teacher || C.ownerEmail || "")} · ${bi("الطلبة", "Students")}: <b>${S.ok.length}</b> · ${bi("المحاضرات", "Lectures")}: <b>${S.L.length}</b></p>
+        <p class="muted" style="margin:4px 0">${bi("الأستاذ", "Teacher")}: ${esc(tname(C))} · ${bi("الطلبة", "Students")}: <b>${S.ok.length}</b> · ${bi("المحاضرات", "Lectures")}: <b>${S.L.length}</b></p>
         ${C.code ? `<p style="margin:6px 0">${bi("رمز الانضمام", "Join code")}: <b dir="ltr" style="font-size:18px;letter-spacing:2px">${esc(C.code)}</b> <button class="btn ghost" type="button" id="sc-qr" style="min-height:32px;padding:2px 10px">📷 ${bi("باركود الانضمام", "Join QR")}</button></p><div id="sc-qrbox" hidden style="width:220px;background:#fff;border-radius:10px;padding:6px">${X.qr(joinUrl, 4)}</div>` : ""}
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn ghost" href="/exam/attendance.html#class=${esc(cid)}">🗓️ ${bi("سجل الحضور", "Attendance register")}</a><a class="btn ghost" href="/exam/teacher.html">${bi("لوحة الأستاذ", "Teacher dashboard")}</a></div>
