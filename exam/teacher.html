@@ -157,6 +157,8 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <label class="btn ghost" id="b-imp" style="margin-top:12px;flex-direction:row;display:inline-flex">⬆️ <span lang="ar">استيراد بنك أسئلة</span><span lang="en">Import a bank</span><input type="file" id="b-file" accept=".json,application/json" hidden></label>
 <p class="msg" id="b-msg" hidden></p>
 </div>
+<style>/* every list of the dashboard is numbered 1, 2, 3 on its reading side, so its length shows at once */
+#c-users .tbl:not(.own-n)>tbody,#c-stu .tbl:not(.own-n)>tbody,#c-staff .tbl:not(.own-n)>tbody,#c-tchs .tbl:not(.own-n)>tbody,#c-crs .tbl:not(.own-n)>tbody,#c-crd .tbl:not(.own-n)>tbody,#c-qr .tbl:not(.own-n)>tbody,#c-sims .tbl:not(.own-n)>tbody{counter-reset:sn}#c-users .tbl:not(.own-n)>tbody>tr:not(:has(>td[colspan])),#c-stu .tbl:not(.own-n)>tbody>tr:not(:has(>td[colspan])),#c-staff .tbl:not(.own-n)>tbody>tr:not(:has(>td[colspan])),#c-tchs .tbl:not(.own-n)>tbody>tr:not(:has(>td[colspan])),#c-crs .tbl:not(.own-n)>tbody>tr:not(:has(>td[colspan])),#c-crd .tbl:not(.own-n)>tbody>tr:not(:has(>td[colspan])),#c-qr .tbl:not(.own-n)>tbody>tr:not(:has(>td[colspan])),#c-sims .tbl:not(.own-n)>tbody>tr:not(:has(>td[colspan])){counter-increment:sn}#c-users .tbl:not(.own-n)>tbody>tr:not(:has(>td[colspan]))>td:first-child::before,#c-stu .tbl:not(.own-n)>tbody>tr:not(:has(>td[colspan]))>td:first-child::before,#c-staff .tbl:not(.own-n)>tbody>tr:not(:has(>td[colspan]))>td:first-child::before,#c-tchs .tbl:not(.own-n)>tbody>tr:not(:has(>td[colspan]))>td:first-child::before,#c-crs .tbl:not(.own-n)>tbody>tr:not(:has(>td[colspan]))>td:first-child::before,#c-crd .tbl:not(.own-n)>tbody>tr:not(:has(>td[colspan]))>td:first-child::before,#c-qr .tbl:not(.own-n)>tbody>tr:not(:has(>td[colspan]))>td:first-child::before,#c-sims .tbl:not(.own-n)>tbody>tr:not(:has(>td[colspan]))>td:first-child::before{content:counter(sn) ". ";font-weight:800;opacity:.75;font-variant-numeric:tabular-nums}</style>
 <div class="card" id="c-sys" hidden>
 <h2 style="margin-top:0">📨 <span lang="ar">رسائل نظام المعلومات</span><span lang="en">Information system messages</span></h2>
 <p class="lead"><span lang="ar">الترحيب والتهاني وإكمال الملف، وسجل كل ما أُرسل: لمن وصل، ومتى، ومن قرأه. من وصلته الرسالة يخرج من العدّاد، ولا يعود إليه إلا بانضمام أو صفة أو مستوى جديد.</span><span lang="en">Welcome, congratulations and profile letters, and the register of all that was sent.</span></p>
@@ -165,7 +167,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div class="card" id="c-match" hidden>
 <h2 style="margin-top:0">⚖️ <span lang="ar">مطابقة بيانات الحسابات</span><span lang="en">Account comparison</span></h2>
 <p class="lead"><span lang="ar">تقارن ما عندك بما في حساب كل شخص: الصفة، والاسم، والجامعة والكلية والقسم والمرحلة والشعبة، والساعات والمستوى، والبريد، والباركود، ثم توحّد المختلف. ما يعدّله الشخص في صفحته هو المعتمد، والصفة تُعتمد من سجلك. تعمل تلقائياً مرة كل يوم، وتصل التعديلات مباشرة ولوحتك مفتوحة.</span><span lang="en">Compares your records with each account: role, name, study details, hours and level, email and QR, and brings them together. What a person edits on their page wins; the role is yours. Runs daily by itself, and edits arrive live while the dashboard is open.</span></p>
-<div class="row"><button class="btn" type="button" id="mt-go">🔍 <span lang="ar">مقارنة الآن</span><span lang="en">Compare now</span></button></div><p class="msg" id="mt-msg" role="status" hidden></p><div id="mt-rows"></div>
+<div class="row"><button class="btn" type="button" id="mt-go" data-refresh>🔍 <span lang="ar">مقارنة الآن</span><span lang="en">Compare now</span></button></div><p class="msg" id="mt-msg" role="status" hidden></p><div id="mt-rows"></div>
 </div>
 <div class="card" id="c-users" hidden>
 <h2 style="margin-top:0">👥 <span lang="ar">كل المستخدمين</span><span lang="en">All users</span> (<span id="us-n">…</span>) <small id="us-on" style="font-size:.6em;font-weight:600;margin-inline-start:8px"></small></h2>
@@ -320,9 +322,9 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <script src="/exam/crd-core.js?v=b9f66aef"></script>
 <script src="/assets/merit.js"></script>
 <script src="/exam/teacher.js?v=752744bb"></script>
-<script src="/exam/match-admin.js?v=699a39a1"></script>
+<script src="/exam/match-admin.js?v=c02de5d3"></script>
 <script src="/exam/role-perms.js?v=5bdeb589"></script>
-<script src="/exam/roles-admin.js?v=e16c52f0"></script>
+<script src="/exam/roles-admin.js?v=e73785c7"></script>
 <script src="/exam/owner-live.js?v=d8cee597"></script>
 <script src="/exam/teacher-ui.js?v=f9982d11"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
