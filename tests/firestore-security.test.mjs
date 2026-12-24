@@ -323,3 +323,11 @@ test('Teachers list: a student reads the directory and looks profiles up by emai
   await assertSucceeds(getDocs(query(collection(S,'profiles'),where('email','in',['prof@example.test','x@example.test']),limit(8))));
   await assertFails(getDocs(query(collection(S,'profiles'),where('email','in',['prof@example.test']))));
 });
+test('the assistant\'s notes: a signed-in person files one about themself; only the developer reads it', async()=>{
+  for (const kind of ['help','helpask','helpok']) {
+    const db=dbFor(site,'help-user','help@example.test'), ref=doc(collection(db,'alerts')), b=writeBatch(db);
+    b.set(ref,{kind,detail:'x',page:'/vlab/fund/',name:'n',email:'help@example.test',uid:'help-user',ua:'t',seen:false,at:serverTimestamp()});
+    b.set(doc(db,`alertQuota/help-user/kinds/${kind}`),{at:serverTimestamp(),alertId:ref.id});
+    await assertSucceeds(b.commit()); await assertFails(getDoc(ref));
+  }
+});
