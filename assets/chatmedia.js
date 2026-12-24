@@ -124,22 +124,71 @@
 .mm-rx button.on{border-color:#38bdf8;background:rgba(56,189,248,.25)}.mm-rx .add{opacity:.55;padding:1px 6px}.mm-rx .add:hover{opacity:1}
 .mm-pop{display:flex;gap:2px;flex-wrap:wrap;background:var(--card,#1e293b);border:1px solid rgba(127,127,127,.45);border-radius:14px;padding:4px;margin-top:4px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .mm-pop button{font-size:20px;line-height:1;border:0;background:transparent;cursor:pointer;padding:5px;border-radius:8px}.mm-pop button:hover{background:rgba(127,127,127,.2)}
-.mm-emo{font:inherit;font-size:20px;border:0;background:transparent;cursor:pointer;padding:0 6px;color:inherit}`;
+.mm-emo{font:inherit;font-size:20px;border:0;background:transparent;cursor:pointer;padding:0 6px;color:inherit}
+[data-mid]{-webkit-touch-callout:none}[data-mid].mm-hold{outline:2px solid #38bdf8;outline-offset:2px}[data-mid].mm-flash{animation:mmf 1.2s}@keyframes mmf{0%,60%{outline:3px solid #f59e0b;outline-offset:2px}}
+.mm-menu{position:fixed;z-index:2147483000;background:var(--card,#1e293b);color:inherit;border:1px solid rgba(127,127,127,.45);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:6px;min-width:220px}
+.mm-menu .mm-er{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid rgba(127,127,127,.3);padding-bottom:4px;margin-bottom:4px}.mm-menu .mm-er button{font-size:22px;line-height:1;border:0;background:transparent;cursor:pointer;padding:6px;border-radius:10px}.mm-menu .mm-er button.on{background:rgba(56,189,248,.3)}
+.mm-menu .mm-ac{display:block;width:100%;text-align:start;font:inherit;color:inherit;border:0;background:transparent;padding:9px 10px;border-radius:8px;cursor:pointer}.mm-menu .mm-ac:hover,.mm-menu .mm-er button:hover{background:rgba(127,127,127,.18)}
+.mm-q{display:block;border-inline-start:4px solid #38bdf8;background:rgba(127,127,127,.18);border-radius:8px;padding:4px 8px;margin-bottom:5px;font-size:.88em;cursor:pointer;max-height:4.2em;overflow:hidden}.mm-q b{display:block;font-size:.9em;color:#38bdf8}
+.mm-rb{display:flex;gap:8px;align-items:center;border-inline-start:4px solid #38bdf8;background:rgba(127,127,127,.15);border-radius:8px;padding:6px 10px;margin:6px 10px 0;font-size:.9em}.mm-rb span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mm-rb button{font:inherit;border:0;background:transparent;color:inherit;cursor:pointer;font-size:16px}`;
     document.head.appendChild(s); };
   function rxHTML(r, me) {
     r = r || {}; const c = {}; Object.keys(r).forEach(u => { const e = r[u]; if (RX.includes(e)) c[e] = (c[e] || 0) + 1; });
-    return `<span class="mm-rx">${Object.keys(c).map(e => `<button type="button" data-rxe="${e}" class="${r[me] === e ? "on" : ""}" title="${ar() ? "تفاعل" : "Reaction"}">${e}${c[e] > 1 ? " " + c[e] : ""}</button>`).join("")}<button type="button" class="add" data-rxadd title="${ar() ? "أضف تفاعلاً" : "Add a reaction"}">☺+</button></span>`;
+    return `<span class="mm-rx">${Object.keys(c).map(e => `<button type="button" data-rxe="${e}" class="${r[me] === e ? "on" : ""}" title="${ar() ? "تفاعل" : "Reaction"}">${e}${c[e] > 1 ? " " + c[e] : ""}</button>`).join("")}<button type="button" class="add" data-rxadd title="${ar() ? "تفاعل، رد، نسخ (أو اضغط مطولاً على الرسالة)" : "React, reply, copy (or press and hold the message)"}">⋯</button></span>`;
   }
   // root: the message list; each message element carries data-mid; refOf(mid) gives its document; me: my uid
-  function rxWire(root, refOf, me) {
-    rxCss(); const FV = firebase.firestore.FieldValue;
+  // opts.msg(mid) -> {text, name} of that message; opts.reply({id, t, n}) starts a reply to it
+  function rxWire(root, refOf, me, opts) {
+    rxCss(); opts = opts || {}; const FV = firebase.firestore.FieldValue;
     const put = (mid, e, cur) => refOf(mid).update({["r." + me]: cur === e ? FV.delete() : e}).catch(er => alert(er.code || er));
     root.querySelectorAll("[data-mid]").forEach(b => { const mid = b.dataset.mid, cur = b.dataset.myrx || "";
       b.querySelectorAll("[data-rxe]").forEach(x => x.onclick = ev => { ev.stopPropagation(); put(mid, x.dataset.rxe, cur); });
-      const add = b.querySelector("[data-rxadd]"); if (add) add.onclick = ev => { ev.stopPropagation(); let p = b.querySelector(".mm-pop"); if (p) { p.remove(); return; }
-        p = document.createElement("div"); p.className = "mm-pop"; p.innerHTML = RX.map(e => `<button type="button" data-e="${e}">${e}</button>`).join("");
-        p.querySelectorAll("[data-e]").forEach(x => x.onclick = e2 => { e2.stopPropagation(); p.remove(); put(mid, x.dataset.e, cur); }); add.parentElement.after(p); }; });
+      const add = b.querySelector("[data-rxadd]"); if (add) add.onclick = ev => { ev.stopPropagation(); menu(b, mid, cur, put, opts); };
+      b.querySelectorAll("[data-qid]").forEach(q => q.onclick = ev => { ev.stopPropagation(); const t = root.querySelector(`[data-mid="${CSS.escape(q.dataset.qid)}"]`);
+        if (t) { t.scrollIntoView({behavior: "smooth", block: "center"}); t.classList.remove("mm-flash"); void t.offsetWidth; t.classList.add("mm-flash"); } });
+      // press and hold (phone) or right-click (computer) opens the menu, as in WhatsApp
+      let tm = 0, x0 = 0, y0 = 0;
+      const stop = () => { clearTimeout(tm); b.classList.remove("mm-hold"); };
+      b.onpointerdown = ev => { if (ev.button > 0 || ev.target.closest("button,a,audio,video,input")) return; x0 = ev.clientX; y0 = ev.clientY; b.classList.add("mm-hold");
+        tm = setTimeout(() => { b.classList.remove("mm-hold"); if (navigator.vibrate) navigator.vibrate(15); menu(b, mid, cur, put, opts); }, 480); };
+      b.onpointermove = ev => { if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 12) stop(); };
+      b.onpointerup = b.onpointercancel = b.onpointerleave = stop;
+      b.oncontextmenu = ev => { if (ev.target.closest("a,audio,video")) return; ev.preventDefault(); stop(); menu(b, mid, cur, put, opts); }; });
   }
+  function menu(b, mid, cur, put, opts) {
+    const old = document.getElementById("mm-menu"); if (old) old.remove();
+    const m = opts.msg ? opts.msg(mid) || {} : {}, txt = String(m.text || "");
+    const w = document.createElement("div"); w.id = "mm-menu"; w.className = "mm-menu"; w.setAttribute("role", "menu");
+    w.innerHTML = `<div class="mm-er">${RX.map(e => `<button type="button" data-e="${e}" class="${cur === e ? "on" : ""}">${e}</button>`).join("")}</div>`
+      + (opts.reply ? `<button type="button" class="mm-ac" data-a="rep">↩️ ${ar() ? "الرد على هذه الرسالة" : "Reply to this message"}</button>` : "")
+      + (txt ? `<button type="button" class="mm-ac" data-a="cp">📋 ${ar() ? "نسخ النص" : "Copy text"}</button>` : "")
+      + `<button type="button" class="mm-ac" data-a="x" style="opacity:.75">✕ ${ar() ? "إغلاق" : "Close"}</button>`;
+    (b.closest("dialog") || document.body).appendChild(w);
+    const r = b.getBoundingClientRect(), mw = w.offsetWidth, mh = w.offsetHeight;
+    w.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.left + r.width / 2 - mw / 2)) + "px";
+    w.style.top = (r.top - mh - 8 > 8 ? r.top - mh - 8 : Math.min(innerHeight - mh - 8, r.bottom + 8)) + "px";
+    const close = () => { w.remove(); document.removeEventListener("pointerdown", out, true); document.removeEventListener("keydown", esc, true); };
+    const out = e => { if (!w.contains(e.target)) close(); }, esc = e => { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); close(); } };
+    setTimeout(() => { document.addEventListener("pointerdown", out, true); document.addEventListener("keydown", esc, true); }, 0);
+    w.querySelectorAll("[data-e]").forEach(x => x.onclick = () => { close(); put(mid, x.dataset.e, cur); });
+    w.querySelectorAll("[data-a]").forEach(x => x.onclick = () => { close(); const a = x.dataset.a;
+      if (a === "rep") opts.reply({id: mid, t: (txt || m.att || "").slice(0, 140), n: String(m.name || "").slice(0, 60)});
+      if (a === "cp") { try { navigator.clipboard.writeText(txt); } catch (e) {} } });
+  }
+  // the quoted message inside a reply
+  const quote = rp => rp && rp.id ? `<span class="mm-q" data-qid="${escA(rp.id)}"><b>${escH(rp.n || "")}</b>${escH(rp.t || "")}</span>` : "";
+  const escH = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]), escA = escH;
+  // the bar above the text box while replying; take() hands the reply to the sender and clears the bar
+  let RP = null, RPB = null;
+  function replyTo(before, input, rp) {
+    rxCss(); RP = rp; if (RPB) RPB.remove();
+    RPB = document.createElement("div"); RPB.className = "mm-rb";
+    RPB.innerHTML = `↩️ <span><b>${escH(rp.n || (ar() ? "رسالة" : "Message"))}</b> · ${escH(rp.t)}</span><button type="button" aria-label="cancel">✕</button>`;
+    RPB.querySelector("button").onclick = () => { RP = null; RPB.remove(); RPB = null; };
+    before.before(RPB); input.focus();
+  }
+  const takeReply = () => { const r = RP; RP = null; if (RPB) { RPB.remove(); RPB = null; } return r; };
+  const dropReply = () => { RP = null; if (RPB) { RPB.remove(); RPB = null; } };
   // a 😊 button beside the text box: a row of emoji to put in the message (one emoji alone is a quick reply)
   const EMO = ["👍", "❤️", "😂", "😊", "😮", "😢", "🙏", "✅", "👏", "🔥", "🌹", "💯", "🤝", "👌", "🎉", "⚡"];
   function emoji(input) {
@@ -152,5 +201,5 @@
       const host = b.parentElement; if (getComputedStyle(host).position === "static") host.style.position = "relative"; host.appendChild(p); };
     return b;
   }
-  window.MHKMedia = {tools, view, hydrate, label, rxHTML, rxWire, emoji};
+  window.MHKMedia = {tools, view, hydrate, label, rxHTML, rxWire, emoji, quote, replyTo, takeReply, dropReply};
 })();

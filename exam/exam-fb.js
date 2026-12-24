@@ -111,10 +111,11 @@
   const bar = document.createElement("div");
   bar.id = "ex-acct"; bar.style.cssText = "max-width:900px;margin:6px auto 0;padding:0 16px;font-size:.85rem;opacity:.85;text-align:end";
   (document.querySelector("main") || document.body).prepend(bar);
-  const ROLES = {own: ["المطور", "Developer", "#7a2fb8"], tch: ["أستاذ موثّق", "Verified teacher", "#1f57c8"], stu: ["طالب موثّق", "Verified student", "#1f7a5a"], pst: ["طالب · قيد الموافقة", "Student · pending", "#8a6d1f"],
+  const ROLES = {own: ["المطور", "Developer", "#7a2fb8"], crd: ["مقرر القسم", "Coordinator", "#9a5b00"], tch: ["أستاذ موثّق", "Verified teacher", "#1f57c8"], stu: ["طالب موثّق", "Verified student", "#1f7a5a"], pst: ["طالب · قيد الموافقة", "Student · pending", "#8a6d1f"],
     ptc: ["أستاذ · قيد الموافقة", "Teacher · pending", "#8a6d1f"], ban: ["محظور", "Banned", "#b3261e"], sub: ["مستخدم", "User", "#5f6b73"]};
   const VCHECK = '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" aria-label="verified" style="vertical-align:-.16em;margin-inline-end:3px"><path fill="#1d9bf0" d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91C2.63 9.33 1.75 10.57 1.75 12s.88 2.67 2.19 3.34c-.46 1.39-.2 2.9.81 3.91s2.52 1.26 3.91.81c.66 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.46 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z"/><path fill="#fff" d="M10.54 16.2 6.8 12.46l1.41-1.41 2.26 2.26 4.83-5.3 1.48 1.35z"/></svg>';
-  const badge = r => { if (!r || r === "sub") return ""; const x = ROLES[r]; return (/^(own|tch|stu)$/.test(r) ? VCHECK : "") + `<span class="rbadge" style="display:inline-block;padding:1px 8px;border-radius:999px;font-size:.85em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
+  const crdLv = em => { try { return +localStorage.getItem("mhk-crd:" + String(em || "").toLowerCase()) || 0; } catch (e) { return 0; } };   // the coordinator's level, kept by assets/bell.js
+  const badge = (r, em) => { if (r === "tch" && crdLv(em)) r = "crd"; if (!r || r === "sub") return ""; const x = ROLES[r]; return (/^(own|crd|tch|stu)$/.test(r) ? VCHECK : "") + `<span class="rbadge" style="display:inline-block;padding:1px 8px;border-radius:999px;font-size:.85em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
   X.roleOf = async u => {
     const em = low(u.email); if (X.ADMINS.includes(em)) return "own";
     const d = ea.firestore(), g = c => d.collection(c).doc(em).get().then(x => x.exists ? x.data() : null);   // no connection: throws, the saved role stays
@@ -123,8 +124,8 @@
   };
   auth.onAuthStateChanged(u => {
     let cached = "sub"; try { if (u) cached = localStorage.getItem("mhk-role:" + low(u.email)) || "sub"; } catch (e) {}
-    bar.innerHTML = u ? `<a href="/account.html">👤 ${bi("صفحتي", "My page")}</a> <span id="ex-role">${badge(cached)}</span> · ${bi("حساب الامتحانات:", "Exam account:")} <b dir="ltr">${esc(u.email || u.uid.slice(0, 8))}</b> · <a href="#" id="ex-out">${bi("خروج", "Sign out")}</a>` : "";
-    if (u) X.roleOf(u).then(r => { try { localStorage.setItem("mhk-role:" + low(u.email), r); } catch (e) {} const s = document.getElementById("ex-role"); if (s) s.innerHTML = badge(r); }).catch(() => {});
+    bar.innerHTML = u ? `<a href="/account.html">👤 ${bi("صفحتي", "My page")}</a> <span id="ex-role">${badge(cached, u.email)}</span> · ${bi("حساب الامتحانات:", "Exam account:")} <b dir="ltr">${esc(u.email || u.uid.slice(0, 8))}</b> · <a href="#" id="ex-out">${bi("خروج", "Sign out")}</a>` : "";
+    if (u) X.roleOf(u).then(r => { try { localStorage.setItem("mhk-role:" + low(u.email), r); } catch (e) {} const s = document.getElementById("ex-role"); if (s) s.innerHTML = badge(r, u.email); }).catch(() => {});
     const o = document.getElementById("ex-out"); if (o) o.onclick = e => { e.preventDefault(); auth.signOut().then(() => location.reload()); };
   });
 })();

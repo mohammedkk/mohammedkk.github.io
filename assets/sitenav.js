@@ -333,6 +333,7 @@ function updates() {
 // the labs + half an hour for each experiment marked done.
 // 1 new · 2 active (5 h) · 3 advanced (15 h) · 4 expert (30 h) · 5 distinguished (50 h). From level 2 a student may open a work group.
 const LEVEL_MIN = [0, 300, 900, 1800, 3000];
+const PLUS_MIN = 60;   // one evaluation point (Plus) from a teacher = an hour on the total (assets/merit.js; the rules hold the same number)
 const LEVELS = {
   stu: [["◽", "طالب جديد", "New student", "#64748b"], ["🌱", "طالب نشِط", "Active student", "#16a34a"], ["⚡", "طالب متقدّم", "Advanced student", "#2563eb"], ["🔷", "طالب خبير", "Expert student", "#7c3aed"], ["👑", "طالب مميّز", "Distinguished student", "#c58a00"]],
   tch: [["◽", "أستاذ جديد", "New teacher", "#64748b"], ["🌱", "أستاذ نشِط", "Active teacher", "#16a34a"], ["⚡", "أستاذ متقدّم", "Advanced teacher", "#2563eb"], ["🔷", "أستاذ خبير", "Expert teacher", "#7c3aed"], ["👑", "أستاذ مميّز", "Distinguished teacher", "#c58a00"]]
@@ -418,7 +419,7 @@ const hmText = (min, en) => { min = Math.max(0, Math.round(min || 0)); const h =
   if (en) return [h ? `${h} h` : "", m || !h ? `${m} min` : ""].filter(Boolean).join(" ");
   const M = arN(m, "دقيقة واحدة", "دقيقتان", "دقائق", "دقيقة"); return h ? arN(h, "ساعة واحدة", "ساعتان", "ساعات", "ساعة") + (m ? " و" + M : "") : m ? M : "أقل من دقيقة"; };
 const LETTER_KINDS = ["welcome", "promo", "levelup", "level"];
-const letterPts = p => Math.round((p.app || 0) + (p.lab || 0) + (p.done || 0) * 30);
+const letterPts = p => Math.round((p.app || 0) + (p.lab || 0) + (p.read || 0) + (p.done || 0) * 30 + (p.plus || 0) * PLUS_MIN + (p.boost || 0) + (p.talk || 0));
 function letterTitle(kind, p, en, tpl) {
   if (!en) return fillLetter(((tpl && tpl.t) ? tpl : LETTER_TPL[kind]).t, letterVars(p, {}));
   const lv = level(p.role, letterPts(p));
@@ -433,7 +434,9 @@ function levelLines(p, en) {
     T(`رصيدك: ${hmText(pts)}، ويتكوّن من:`, `Your total: ${hmText(pts, 1)}, made of:`),
     T(`• وقتك في التطبيق: ${p.app ? hmText(p.app) : "لا يوجد بعد"}`, `• time in the app: ${hmText(p.app, 1)}`),
     T(`• وقتك في المختبرات: ${p.lab ? hmText(p.lab) : "لا يوجد بعد"}`, `• time in the labs: ${hmText(p.lab, 1)}`),
-    T(`• التجارب المنجزة: ${p.done || 0} (كل تجربة بنصف ساعة)`, `• experiments done: ${p.done || 0} (half an hour each)`));
+    T(`• وقتك في المكتبة: ${p.read ? hmText(p.read) : "لا يوجد بعد"}`, `• time in the library: ${hmText(p.read, 1)}`),
+    T(`• التجارب المنجزة: ${p.done || 0} (كل تجربة بنصف ساعة)`, `• experiments done: ${p.done || 0} (half an hour each)`),
+    ...(p.plus ? [T(`• نقاط التقييم من الأساتذة: ${p.plus} (كل نقطة بساعة)`, `• evaluation points from teachers: ${p.plus} (an hour each)`)] : []), ...(p.talk ? [T(`• أسئلتك وإجاباتك لزملائك: ${hmText(p.talk)}`, `• your questions and answers to classmates: ${hmText(p.talk, 1)}`)] : []), ...(p.boost ? [T(`• ترقية بطلب من أستاذك: ${hmText(p.boost)}`, `• promotion asked by your teacher: ${hmText(p.boost, 1)}`)] : []));
   const perk = n => p.role === "stu" && PERKS[n - 1] ? PERKS[n - 1].map(x => "• " + x[en ? 1 : 0]) : [];
   if (lv.next) { const left = lv.next - pts, nx = LEVELS[p.role][lv.n], ex = Math.ceil(left / 30);
     L.push("", T(`المستوى التالي: المستوى ${lv.n + 1} (${nx[0]} ${nx[1]})، ويبدأ عند ${hmText(lv.next)}.`, `Next: level ${lv.n + 1} (${nx[0]} ${nx[2]}), from ${hmText(lv.next, 1)}.`),
@@ -441,8 +444,9 @@ function levelLines(p, en) {
       T("كيف تصل إليه:", "How to reach it:"),
       T("1. استعمل التطبيق: يُحتسب وقتك وأنت تتصفح الملازم والمحاكيات.", "1. Use the app: your time with the manuals and simulators counts."),
       T("2. اعمل في صفحات المختبرات: يُحتسب وقتها إضافةً إلى وقت التطبيق.", "2. Work on the lab pages: their time counts on top of the app time."),
-      T(`3. أشّر «أنجزت» على كل تجربة تُكملها فعلاً: كل تجربة تضيف نصف ساعة${ex <= 20 ? ` (أي أن ${arN(ex, "تجربة واحدة تكفي", "تجربتين تكفيان", "تجارب تكفي", "تجربة تكفي")} لبلوغ المستوى التالي)` : ""}.`,
-        `3. Tick “Done” on each experiment you really finish: each adds half an hour${ex <= 20 ? ` (${ex} would be enough for the next level)` : ""}.`));
+      T("3. اقرأ في المكتبة: يُحتسب وقت قراءتك في كل كتاب ومصدر، ويظهر في «مكتبتي».", "3. Read in the library: your reading time in each book and source counts, and shows under “My library”."),
+      T(`4. أشّر «أنجزت» على كل تجربة تُكملها فعلاً: كل تجربة تضيف نصف ساعة${ex <= 20 ? ` (أي أن ${arN(ex, "تجربة واحدة تكفي", "تجربتين تكفيان", "تجارب تكفي", "تجربة تكفي")} لبلوغ المستوى التالي)` : ""}.`,
+        `4. Tick “Done” on each experiment you really finish: each adds half an hour${ex <= 20 ? ` (${ex} would be enough for the next level)` : ""}.`));
     if (lv.n + 1 === PHONE_FROM) L.push("", T("عند بلوغ المستوى 3 توثّق رقم هاتفك من «صفحتي» لتُفتح لك صلاحياته.", "At level 3 you confirm your phone number on “My page” to open its permissions."));
     const pk = perk(lv.n + 1); if (pk.length) L.push("", T("ما يضيفه لك المستوى التالي:", "What the next level adds:"), ...pk);
   } else L.push("", T("بلغت أعلى مستوى في التطبيق.", "You have reached the top level."));
@@ -511,7 +515,7 @@ if (typeof document !== "undefined" && typeof location !== "undefined") {
   addEventListener("hashchange", g); addEventListener("DOMContentLoaded", g); if (document.readyState !== "loading") setTimeout(g, 0);
   document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href="#guide"]'); if (a) { e.preventDefault(); closeAll && closeAll(); guide(); } });
 }
-window.SiteNav = {PHONE_FROM, perkN, phoneDue, phoneOk, LETTER_TPL, LETTER_FIELDS, fieldsIn, arN, hmText, letter, letterTitle, letterPts, LETTER_KINDS, MENU, html, wire, mount, closeAll, LEVELS, LEVEL_MIN, level, levelBadge, usageText, SIMS, guide, PERKS, perksUpTo, myLevel, aiCap, groupCap, nameHTML, beta: () => myLevel().n >= 5};
+window.SiteNav = {PLUS_MIN, PHONE_FROM, perkN, phoneDue, phoneOk, LETTER_TPL, LETTER_FIELDS, fieldsIn, arN, hmText, letter, letterTitle, letterPts, LETTER_KINDS, MENU, html, wire, mount, closeAll, LEVELS, LEVEL_MIN, level, levelBadge, usageText, SIMS, guide, PERKS, perksUpTo, myLevel, aiCap, groupCap, nameHTML, beta: () => myLevel().n >= 5};
 // new features under trial carry data-beta: level-5 students see them first
 if (typeof document !== "undefined") addEventListener("DOMContentLoaded", () => { if (myLevel().n < 5) document.querySelectorAll("[data-beta]").forEach(e => { e.hidden = true; }); });
 if (typeof document !== "undefined") {
@@ -521,6 +525,6 @@ if (typeof document !== "undefined") {
   addEventListener("hashchange",mountSupport);
   updates(); presence();
   // the owner's preview goes on over pages that do not load it themselves (the hub)
-  try { if (sessionStorage.getItem("mhk-viewas") && !window.MHKVIEWAS) { const s = document.createElement("script"); s.src = "/assets/viewas.js?v=5dcb98a5"; document.head.appendChild(s); } } catch (e) {}
+  try { if (sessionStorage.getItem("mhk-viewas") && !window.MHKVIEWAS) { const s = document.createElement("script"); s.src = "/assets/viewas.js?v=5f0e2fc9"; document.head.appendChild(s); } } catch (e) {}
 }
 })();

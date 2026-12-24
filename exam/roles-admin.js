@@ -1,0 +1,79 @@
+/* The developer's dashboard, two tabs (exam/teacher.html?admin):
+   - Coordinators: appoint one for a department, set the level, answer promotion requests and proposed teachers, take the post back;
+   - Everyone by role (the last tab): every student, teacher, coordinator and user, with the level of each.
+   The people come from teacher.js's users list (window.MHKUsers, event mhk-users), so nothing is read twice. */
+(() => {
+"use strict";
+const X = window.EXAM, C = window.CRD, $ = id => document.getElementById(id), bi = X.bi, esc = X.esc;
+if (!$("c-crd") || !new URLSearchParams(location.search).has("admin")) return;
+const ar = () => document.documentElement.dataset.lang !== "en", tx = (a, e) => (ar() ? a : e), low = s => String(s || "").trim().toLowerCase();
+let db = null, me = "", L = [], P = [];
+const now = () => firebase.firestore.FieldValue.serverTimestamp(), SN = () => window.SiteNav;
+const say = (h, bad) => { const m = $("cr-msg"); m.hidden = false; m.className = "msg " + (bad ? "err" : "ok"); m.innerHTML = h; };
+const sm = 'style="min-height:32px;padding:3px 12px"';
+const card = async (em, crd) => { const q = await db.collection("profiles").where("email", "==", em).get().catch(() => ({docs: []})); await Promise.all(q.docs.map(d => d.ref.update(crd ? {role: "tch", crd} : {crd: 0}).catch(() => {}))); return q.docs[0]; };
+const dirOf = (x, uid) => ({name: x.name, title: x.title || "", univ: x.univ, college: x.college || "", dept: x.dept, did: x.did, level: x.level, uid: uid || x.uid || ""});
+
+// appoint, or correct an appointment: a coordinator also holds a teacher's record, so the teacher's side is open to them
+async function grant(em, o) {
+  em = low(em); const did = C.did(o.univ, o.dept), old = await db.collection("coordinators").doc(em).get().then(d => d.exists ? d.data() : null), t = await db.collection("teachers").doc(em).get(), b = db.batch();
+  const x = {name: o.name, title: o.title, univ: o.univ, college: o.college, dept: o.dept, did, level: o.level, by: me, at: old ? old.at : now(), levelAt: old && old.level === o.level ? old.levelAt || now() : now()};
+  const tdoc = t.exists ? {...t.data(), inst: t.data().inst || o.univ, dept: t.data().dept || o.dept, title: t.data().title || o.title} : {name: o.name, title: o.title, inst: o.univ, college: o.college, dept: o.dept, banks: [], by: me, at: now()};
+  b.set(db.collection("coordinators").doc(em), x); b.set(db.collection("teachers").doc(em), tdoc); b.set(db.collection("teacherDir").doc(em), {name: tdoc.name || "", title: tdoc.title || "", inst: tdoc.inst || "", college: tdoc.college || "", dept: tdoc.dept || "", spec: tdoc.spec || "", examSubj: tdoc.examSubj || ""});
+  b.delete(db.collection("approved").doc(em)); b.set(db.collection("coordDir").doc(em), dirOf(x)); await b.commit();
+  const p = await card(em, o.level); if (p) await db.collection("coordDir").doc(em).update({uid: p.id});
+  X.roleCard(db, em, "tch"); firebase.firestore().collection("staff").doc(em).set({at: now()}).catch(() => {});
+}
+async function setLevel(em, n) { const f = firebase.firestore.FieldValue.delete(), b = db.batch(); b.update(db.collection("coordinators").doc(em), {level: n, levelAt: now(), ask: f, askAt: f}); b.update(db.collection("coordDir").doc(em), {level: n}); await b.commit(); await card(em, n); }
+// the post ends; the person stays a teacher
+async function revoke(em) { const b = db.batch(); b.delete(db.collection("coordinators").doc(em)); b.delete(db.collection("coordDir").doc(em)); await b.commit(); await card(em, 0); }
+window.MHKCrd = {revoke: em => db ? revoke(low(em)) : Promise.resolve(), open: em => { const n = document.querySelector('.tnav [data-tab="crd"]'); if (n) n.click(); form(em); }};
+
+function form(em) {
+  const c = L.find(x => x.em === low(em)) || {}, u = (window.MHKUsers || []).find(r => r.em === low(em)) || {}, last = L[0] || {};
+  $("cr-form").innerHTML = `<h3>${c.em ? bi("تعديل بيانات المقرر", "Edit the coordinator") : bi("تعيين مقرر", "Appoint a coordinator")}</h3><div class="row"><label>${bi("البريد المسجّل في التطبيق", "App email")}<input type="email" id="cr-em" dir="ltr" list="cr-dl" value="${esc(em || "")}"></label><label>${bi("الاسم", "Name")}<input type="text" id="cr-n" maxlength="80" value="${esc(c.name || u.name || "")}"></label><label>${bi("اللقب العلمي", "Title")}<input type="text" id="cr-t" maxlength="40" value="${esc(c.title || "")}"></label></div>
+    <div class="row" style="margin-top:8px">${[["univ", "الجامعة", "University", "جامعة واسط"], ["college", "الكلية", "College", "كلية الهندسة"], ["dept", "القسم", "Department", "قسم الهندسة الكهربائية"]].map(([k, a, e, d]) => `<label>${bi(a, e)}<input type="text" id="cr-${k}" list="cr-l-${k}" maxlength="100" value="${esc(c[k] || last[k] || d)}"><datalist id="cr-l-${k}">${((window.PROFILE_LISTS || {})[k] || []).flatMap(g => g[1]).map(v => `<option value="${esc(v)}">`).join("")}</datalist></label>`).join("")}
+      <label>${bi("المستوى عند التعيين", "Level")}<select id="cr-lv">${C.LEVELS.map(l => `<option value="${l.n}"${(c.level || 1) === l.n ? " selected" : ""}>${l.n} · ${tx(l.ar, l.en)}</option>`).join("")}</select></label></div>
+    <p class="note">${bi("اكتب الجامعة والقسم كما يكتبهما الطلبة في ملفاتهم، فبهما يُعرف طلبة القسم. المقرر يحصل على صلاحيات الأستاذ أيضاً.", "Write the university and department as the students' profiles do: that is how they are matched. A coordinator also has a teacher's permissions.")}</p><button class="btn" type="button" id="cr-ok">${bi("حفظ التعيين", "Save")}</button><datalist id="cr-dl">${(window.MHKUsers || []).map(r => `<option value="${esc(r.em)}">${esc(r.name)}</option>`).join("")}</datalist>`;
+  $("cr-em").onchange = () => { const r = (window.MHKUsers || []).find(x => x.em === low($("cr-em").value)); if (r && !$("cr-n").value) $("cr-n").value = r.name; };
+  $("cr-ok").onclick = async e => { const b = e.currentTarget, v = k => $("cr-" + k).value.trim(), m = low(v("em")); if (!/^[^@\s/]+@[^@\s/]+\.[^@\s/]+$/.test(m) || v("n").length < 3 || !C.did(v("univ"), v("dept"))) return say(bi("اكتب البريد والاسم والجامعة والقسم.", "Enter the email, name, university and department."), true);
+    if (X.ADMINS.includes(m)) return say(bi("حساب المطور يملك كل الصلاحيات، ولا يحتاج إلى تعيين.", "The developer already has every permission."), true);
+    b.disabled = true; try { await grant(m, {name: v("n"), title: v("t"), univ: v("univ"), college: v("college"), dept: v("dept"), level: +$("cr-lv").value}); await load(); form(""); say(bi(`صار ${esc(m)} مقرراً للقسم.`, `${esc(m)} is now a coordinator.`)); $("us-load").click(); } catch (x) { b.disabled = false; say(esc(x.code || String(x)), true); } };
+}
+async function load() {
+  const [a, b] = await Promise.all([db.collection("coordinators").get(), db.collection("crdProps").where("status", "==", "pending").get()]);
+  L = a.docs.map(d => ({em: d.id, ...d.data()})); P = b.docs.map(d => ({em: d.id, ...d.data()})); draw(); roles();
+}
+function draw() {
+  $("cr-n0").textContent = L.length; const asks = L.filter(x => x.ask === x.level + 1);
+  $("cr-rows").innerHTML = (asks.length || P.length ? `<div class="msg"><b>${bi("بانتظار قرارك", "Waiting for you")}</b>${asks.map(x => `<div class="row" style="align-items:center;margin-top:6px"><span style="flex:1">⬆️ ${esc(x.name)}: ${bi(`طلب ترقية إلى ${C.level(x.ask).ar}`, `asks for ${C.level(x.ask).en}`)}</span><button class="btn" type="button" ${sm} data-up="${esc(x.em)}">${bi("اعتماد", "Approve")}</button><button class="btn ghost" type="button" ${sm} data-un="${esc(x.em)}">${bi("تأجيل", "Not yet")}</button></div>`).join("")}
+      ${P.map(x => `<div class="row" style="align-items:center;margin-top:6px"><span style="flex:1">👨‍🏫 ${bi("ترشيح أستاذ", "Proposed teacher")}: <b>${esc([x.title, x.name].join(" "))}</b> · ${esc(x.examSubj || "")} <small dir="ltr">${esc(x.em)}</small> · ${bi("من", "by")} ${esc(x.byName)}</span><button class="btn" type="button" ${sm} data-pok="${esc(x.em)}">${bi("قبول", "Accept")}</button><button class="btn ghost" type="button" ${sm} data-pno="${esc(x.em)}">${bi("رفض", "Refuse")}</button></div>`).join("")}</div>` : "")
+    + (L.length ? `<div class="tblw"><table class="tbl"><thead><tr><th>${bi("المقرر", "Coordinator")}</th><th>${bi("القسم", "Department")}</th><th>${bi("المستوى", "Level")}</th><th></th></tr></thead><tbody>${L.map(x => `<tr><td><b>${esc([x.title, x.name].filter(Boolean).join(" "))}</b><br><small dir="ltr">${esc(x.em)}</small></td><td>${esc([x.dept, x.univ].join(" · "))}</td><td>${C.badge(x.level)}<br><select data-lv="${esc(x.em)}" aria-label="${tx("تغيير المستوى", "Change level")}">${C.LEVELS.map(l => `<option value="${l.n}"${l.n === x.level ? " selected" : ""}>${l.n} · ${tx(l.ar, l.en)}</option>`).join("")}</select></td><td><a class="btn ghost" ${sm} href="/exam/coordinator.html#d=${encodeURIComponent(x.did)}">🗂️ ${bi("فتح لوحة القسم", "Open")}</a> <button class="btn ghost" type="button" ${sm} data-ce="${esc(x.em)}">✏️ ${bi("تعديل", "Edit")}</button> <button class="btn ghost" type="button" ${sm} data-cx="${esc(x.em)}">${bi("إنهاء المهمة", "End post")}</button></td></tr>`).join("")}</tbody></table></div>` : `<p>${bi("لم يُعيَّن أي مقرر بعد.", "No coordinators yet.")}</p>`);
+  const on = (k, f) => $("cr-rows").querySelectorAll(`[data-${k}]`).forEach(b => b[b.tagName === "SELECT" ? "onchange" : "onclick"] = async () => { b.disabled = true; try { await f(b.dataset[k], b); } catch (e) { say(esc(e.code || String(e)), true); } b.disabled = false; });
+  on("up", async em => { const x = L.find(c => c.em === em); await setLevel(em, x.ask); await load(); say(bi("اعتُمدت الترقية.", "Promoted.")); }); on("un", async em => { const f = firebase.firestore.FieldValue.delete(); await db.collection("coordinators").doc(em).update({ask: f, askAt: f}); await load(); });
+  on("lv", async (em, s) => { await setLevel(em, +s.value); await load(); say(bi("تغيّر المستوى.", "Level changed.")); }); on("ce", async em => { form(em); $("cr-form").scrollIntoView({block: "center"}); });
+  on("cx", async em => { if (!confirm(tx(`إنهاء مهمة المقرر ${em}؟ يبقى أستاذاً، وتبقى بيانات القسم محفوظة.`, `End ${em}'s post? They stay a teacher and the department's data is kept.`))) return; await revoke(em); await load(); $("us-load").click(); });
+  on("pok", async em => { const x = P.find(p => p.em === em), o = {name: x.name, title: x.title || "", inst: x.inst, college: x.college || "", dept: x.dept, examSubj: x.examSubj || ""}, b = db.batch(); b.set(db.collection("teachers").doc(em), {...o, banks: [], by: me, at: now()}); b.set(db.collection("teacherDir").doc(em), {...o, spec: ""}); b.update(db.collection("crdProps").doc(em), {status: "ok"}); await b.commit(); X.roleCard(db, em, "tch"); await load(); say(bi("صار أستاذاً موثّقاً.", "Now a verified teacher.")); $("us-load").click(); });
+  on("pno", async em => { await db.collection("crdProps").doc(em).update({status: "no"}); await load(); });
+}
+
+/* ---------- everyone by role ---------- */
+const R = {own: ["المطور", "Developer", "🛡️"], crd: ["المقررون", "Coordinators", "🗂️"], tch: ["الأساتذة", "Teachers", "👨‍🏫"], stu: ["الطلاب", "Students", "🎓"], sub: ["المستخدمون", "Users", "👤"], ban: ["المحظورون", "Banned", "⛔"]};
+let pick = "stu";
+function roles() {
+  const U = window.MHKUsers, el = $("rl-body"); if (!el) return; if (!U) { el.innerHTML = `<p>${bi("جارٍ التحميل…", "Loading…")}</p>`; return; }
+  const q = C.norm($("rl-q").value), lvN = r => r.role === "crd" ? (L.find(c => c.em === r.em) || {}).level || 1 : r.role === "stu" || r.role === "tch" ? (SN() ? SN().level(r.role, r.score).n : 1) : 0;
+  const badge = r => r.role === "crd" ? C.badge(lvN(r)) : (r.role === "stu" || r.role === "tch") && SN() ? SN().levelBadge(r.role, r.score) : "—";
+  $("rl-tabs").innerHTML = Object.entries(R).map(([k, v]) => `<button type="button" data-rk="${k}" class="${k === pick ? "on" : ""}">${v[2]} ${bi(v[0], v[1])} <b>${U.filter(r => r.role === k).length}</b></button>`).join("");
+  $("rl-tabs").querySelectorAll("[data-rk]").forEach(b => b.onclick = () => { pick = b.dataset.rk; roles(); });
+  const A = U.filter(r => r.role === pick), by = {}; A.forEach(r => { const n = lvN(r); by[n] = (by[n] || 0) + 1; }); const Z = A.filter(r => !q || C.norm(r.name).includes(q) || r.em.includes(low($("rl-q").value))).sort((a, b) => lvN(b) - lvN(a) || a.name.localeCompare(b.name, "ar"));
+  el.innerHTML = `<p>${Object.keys(by).filter(n => +n).sort().map(n => `${bi("المستوى", "Level")} ${n}: <b>${by[n]}</b>`).join(" · ")}</p><div class="tblw"><table class="tbl"><thead><tr><th>#</th><th>${bi("الاسم", "Name")}</th><th>${bi("البريد", "Email")}</th><th>${bi("المستوى", "Level")}</th><th>${bi("آخر ظهور", "Last seen")}</th></tr></thead><tbody>${Z.slice(0, 500).map((r, i) => `<tr><td>${i + 1}</td><td>${r.uid ? `<a href="/exam/me.html#u=${esc(r.uid)}">${esc(r.name || r.em)}</a>` : esc(r.name || r.em)}</td><td dir="ltr">${esc(r.em)}</td><td>${badge(r)}</td><td>${r.seen ? esc(new Date(r.seen).toLocaleDateString(ar() ? "ar-IQ" : "en-GB")) : "—"}</td></tr>`).join("") || `<tr><td colspan="5">${bi("لا يوجد أحد.", "Nobody.")}</td></tr>`}</tbody></table></div>`;
+  $("rl-csv").onclick = () => X.csv([[tx("الاسم", "Name"), tx("البريد", "Email"), tx("الصفة", "Role"), tx("المستوى", "Level")], ...Z.map(r => [r.name, r.em, tx(...R[r.role]), lvN(r) || ""])], `${pick}.csv`);
+}
+$("rl-q").oninput = roles; addEventListener("mhk-users", roles);
+EXA.auth().onAuthStateChanged(async u => { if (!u || !X.isAdmin(u) || db) return; db = EXA.firestore(); me = low(u.email); $("c-crd").hidden = false; $("c-roles").hidden = false; roles();
+  try { await load(); roles(); } catch (e) { say(esc(e.code || String(e)), true); } form("");
+  // the list is read when one of these tabs is first opened, as the Users tab does
+  document.addEventListener("click", e => { const t = e.target.closest('.tnav [data-tab="roles"],.tnav [data-tab="crd"]'); if (t && !window.MHKUsers) $("us-load").click(); });
+  if (/tab=(roles|crd)/.test(location.hash)) $("us-load").click(); });
+})();

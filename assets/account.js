@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=214f4529"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=930e935d"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=311bb0df"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
@@ -374,10 +374,11 @@ const loginHref = () => "/login.html?next=" + encodeURIComponent(location.pathna
 const acc = $("acc");
 // the account's current role (owner, teacher, student, pending, banned or subscriber), read from the exam project
 const OWNERS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
-const ROLES = {own: ["المطور", "Developer", "#7a2fb8"], tch: ["أستاذ موثّق", "Verified teacher", "#1f57c8"], stu: ["طالب موثّق", "Verified student", "#1f7a5a"], pst: ["طالب · قيد الموافقة", "Student · pending", "#8a6d1f"],
+const ROLES = {own: ["المطور", "Developer", "#7a2fb8"], crd: ["مقرر القسم", "Coordinator", "#9a5b00"], tch: ["أستاذ موثّق", "Verified teacher", "#1f57c8"], stu: ["طالب موثّق", "Verified student", "#1f7a5a"], pst: ["طالب · قيد الموافقة", "Student · pending", "#8a6d1f"],
   ptc: ["أستاذ · قيد الموافقة", "Teacher · pending", "#8a6d1f"], ban: ["محظور", "Banned", "#b3261e"], sub: ["مستخدم", "User", "#5f6b73"]};
 const VCHECK = '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" aria-label="verified" style="vertical-align:-.16em;margin-inline-end:3px"><path fill="#1d9bf0" d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91C2.63 9.33 1.75 10.57 1.75 12s.88 2.67 2.19 3.34c-.46 1.39-.2 2.9.81 3.91s2.52 1.26 3.91.81c.66 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.46 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z"/><path fill="#fff" d="M10.54 16.2 6.8 12.46l1.41-1.41 2.26 2.26 4.83-5.3 1.48 1.35z"/></svg>';
-const roleBadge = r => { if (!r || r === "sub" || !ROLES[r]) return ""; const x = ROLES[r]; return (/^(own|tch|stu)$/.test(r) ? VCHECK : "") + `<span class="rbadge" style="display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;font-size:.78em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
+const crdMine = () => { try { const u = firebase.auth().currentUser; return !!u && +localStorage.getItem("mhk-crd:" + (u.email || "").toLowerCase()) > 0; } catch (e) { return false; } };   // the coordinator's level, kept by assets/bell.js
+const roleBadge = r => { if (r === "tch" && crdMine()) r = "crd"; if (!r || r === "sub" || !ROLES[r]) return ""; const x = ROLES[r]; return (/^(own|crd|tch|stu)$/.test(r) ? VCHECK : "") + `<span class="rbadge" style="display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;font-size:.78em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
 const roleKey = u => "mhk-role:" + (u.email || "").toLowerCase();
 // the exam project (exam-test2026) keeps roles, requests and marks; its sign-in uses the same email
 function examApp() { try { return firebase.app("exam"); } catch (e) { try { return firebase.initializeApp({apiKey: "AIzaSyC3b99ygVIeJUlly9amj1MCodZhj5eA4iA", authDomain: "exam-test2026.firebaseapp.com", projectId: "exam-test2026", storageBucket: "exam-test2026.firebasestorage.app", messagingSenderId: "150655928165", appId: "1:150655928165:web:cfb84e17d973b42aac038c"}, "exam"); } catch (x) { return null; } } }
@@ -708,25 +709,70 @@ function labPage() {
     saveT = setTimeout(async () => { try { await noteRef().set({text: note.value.slice(0, 5000), lab, title: document.querySelector("h1 [lang=ar]").textContent, updated: TS()});
       $("nst").innerHTML = bi("حُفظت ✓", "Saved ✓"); } catch (x) { $("nst").innerHTML = errMsg(x); } }, 800); });
 
-  // comments
-  const list = $("cmlist"), form = $("cmf");
-  const fmtT = t => t ? new Intl.DateTimeFormat(ar() ? "ar-IQ" : "en-GB", {dateStyle: "medium", timeStyle: "short"}).format(t.toDate()) : "…";
-  const render = docs => {
-    if (!docs.length) { list.innerHTML = `<p class="note">${bi("لا توجد تعليقات بعد. كن أول من يسأل أو يعلّق.", "No comments yet. Be the first to ask or comment.")}</p>`; return; }
-    list.innerHTML = docs.map(d => { const c = d.data(), mine = user && (c.uid === user.uid || isAdmin(user));
-      return `<article class="cm"><div class="cmh"><span class="cav">${esc((c.name || "?")[0].toUpperCase())}</span><b>${esc(c.name)}</b>${c.admin ? `<span class="chip" style="font-size:12px">${bi("المطور", "Author")}</span>` : ""}<time>${fmtT(c.created)}</time>${mine ? `<button type="button" class="cmdel" data-id="${d.id}">${bi("حذف", "Delete")}</button>` : ""}</div><p>${esc(c.text).replace(/\n/g, "<br>")}</p></article>`; }).join("");
-  };
-  const listen = () => { if (unsub) unsub();
-    unsub = db.collection("comments").where("lab", "==", lab).limit(200).onSnapshot(s => {
-      const docs = s.docs.slice().sort((a, b) => ((a.data().created?.toMillis?.() ?? 9e15) - (b.data().created?.toMillis?.() ?? 9e15)));
-      render(docs); $("cmn").textContent = docs.length; }, x => { list.innerHTML = `<p class="note">${errMsg(x)}</p>`; }); };
-  list.addEventListener("click", async e => { const b = e.target.closest(".cmdel"); if (!b) return;
-    if (!confirm(ar() ? "حذف هذا التعليق؟" : "Delete this comment?")) return;
-    try { await db.collection("comments").doc(b.dataset.id).delete(); } catch (x) { alert(x.code || x.message); } });
+  // questions about the lab or one of its experiments, and classmates' answers (rules: comments, talk, pings)
+  const list = $("cmlist"), form = $("cmf"), expT = Object.fromEntries(items.map((li, i) => [li.dataset.k, [i + 1, li]]));
+  const expOf = k => { const x = expT[k]; if (!x) return ""; const t = l => { const e = [...x[1].querySelectorAll(`:scope > span:not(.ev) [lang=${l}]`)].map(y => y.textContent.trim()).filter(Boolean); return ((/\d/.test(e[0] || "") ? "" : x[0] + ". ") + e.slice(0, 2).join(": ")).slice(0, 80); }; return [t("ar"), t("en")]; };
+  const tch = () => user && localStorage.getItem("mhk-role:" + (user.email || "").toLowerCase()) === "tch", fmtT = t => t ? new Intl.DateTimeFormat(ar() ? "ar-IQ" : "en-GB", {dateStyle: "medium", timeStyle: "short"}).format(t.toDate()) : "…";
+  let all = [], show = "", openR = "", drafts = {};
+  $("cmhint").innerHTML = bi("اسأل عن أي تجربة، وأجب عن أسئلة زملائك أو وضّحها لهم. كل سؤال أو إجابة تضيف 5 دقائق إلى رصيد مستواك، والإجابة التي يعدّها صاحب السؤال أو الأستاذ مفيدة تضيف نصف ساعة.", "Ask about any experiment, and answer or explain to your classmates. Each question or answer adds 5 minutes to your level; an answer the asker or a teacher finds helpful adds half an hour.");
+  const opt = () => items.map(li => { const e = expOf(li.dataset.k); return `<option value="${esc(li.dataset.k)}">${esc(ar() ? e[0] : e[1])}</option>`; }).join("");
+  const sel = $("cmexp"), flt = $("cmflt");
+  const fillSel = () => { const a = sel.value, b = flt.value; sel.innerHTML = `<option value="">${ar() ? "سؤال عام عن المختبر" : "About the lab in general"}</option>` + opt(); flt.innerHTML = `<option value="">${ar() ? "كل الأسئلة" : "All questions"}</option>` + opt(); sel.value = a; flt.value = b; $("cmt").placeholder = ar() ? "اكتب سؤالك أو تعليقك…" : "Write your question or comment…"; };
+  fillSel(); new MutationObserver(() => { fillSel(); render(); }).observe(document.documentElement, {attributes: true, attributeFilter: ["data-lang"]});
+  $("cmexpw").hidden = $("cmfltw").hidden = !items.length;
+  flt.onchange = () => { show = flt.value; render(); };
+  items.forEach(li => { const b = document.createElement("button"); b.type = "button"; b.className = "cmask"; b.innerHTML = `💬 ${bi("الأسئلة", "Questions")} <span></span>`; li.appendChild(b);
+    b.onclick = () => { show = flt.value = sel.value = li.dataset.k; render(); $("comments").scrollIntoView({behavior: "smooth"}); }; });
+  function one(c, q) {
+    const mine = user && (c.uid === user.uid || isAdmin(user)), mark = q && user && canWrite(user) && !c.ok && c.uid !== user.uid && (q.uid === user.uid || tch() || isAdmin(user)), e = !q && c.exp && expOf(c.exp);
+    return `<div class="cmh"><span class="cav">${esc((c.name || "?")[0].toUpperCase())}</span><b>${esc(c.name)}</b>${c.admin ? `<span class="chip" style="font-size:12px">${bi("المطور", "Author")}</span>` : c.tch ? `<span class="chip" style="font-size:12px">${bi("أستاذ موثّق", "Verified teacher")}</span>` : ""}<time>${fmtT(c.created)}</time>${mine ? `<button type="button" class="cmdel" data-id="${c.id}">${bi("حذف", "Delete")}</button>` : ""}</div>
+      ${e ? `<small class="cme">🧪 ${bi(esc(e[0]), esc(e[1]))}</small>` : ""}<p>${esc(c.text).replace(/\n/g, "<br>")}</p>${c.ok ? `<small class="cmok">✅ ${bi("إجابة مفيدة", "Helpful answer")}</small>` : mark ? `<button type="button" class="cmact" data-ok="${c.id}">👍 ${bi("إجابة مفيدة", "Helpful")}</button>` : ""}`;
+  }
+  function render() {
+    const f = document.activeElement, keep = f && f.matches && f.matches("[data-rt]") ? [f.selectionStart, f.selectionEnd] : null, at = c => c.created?.toMillis?.() ?? 9e15;
+    const ids = new Set(all.map(c => c.id)), qs = all.filter(c => !c.parent || !ids.has(c.parent)).sort((a, b) => at(b) - at(a)), rep = id => all.filter(c => c.parent === id).sort((a, b) => (b.ok ? 1 : 0) - (a.ok ? 1 : 0) || at(a) - at(b));
+    items.forEach(li => { const n = qs.filter(c => c.exp === li.dataset.k).length; li.querySelector(".cmask span").textContent = n ? `(${n})` : ""; });
+    const L = show ? qs.filter(c => c.exp === show) : qs;
+    if (!L.length) { list.innerHTML = `<p class="note">${show ? bi("لا توجد أسئلة عن هذه التجربة بعد. كن أول من يسأل.", "No questions about this experiment yet. Be the first to ask.") : bi("لا توجد تعليقات بعد. كن أول من يسأل أو يعلّق.", "No comments yet. Be the first to ask or comment.")}</p>`; return; }
+    list.innerHTML = L.map(c => { const rs = rep(c.id); return `<article class="cm" id="c-${c.id}">${one(c)}
+      ${rs.length ? `<div class="cmrs">${rs.map(r => `<div class="cmr${r.ok ? " good" : ""}" id="c-${r.id}">${one(r, c)}</div>`).join("")}</div>` : ""}
+      ${c.parent ? "" : canWrite(user) ? (openR === c.id ? `<div class="cmrf"><textarea data-rt rows="3" maxlength="2000" aria-label="${ar() ? "إجابتك" : "Your answer"}" placeholder="${ar() ? "اكتب إجابتك أو توضيحك لزميلك…" : "Write your answer or explanation…"}"></textarea><button type="button" class="tbtn" data-rs="${c.id}">${bi("نشر الإجابة", "Post answer")}</button> <button type="button" class="tbtn ghost" data-rx>${bi("إلغاء", "Cancel")}</button><p class="note" data-rm role="status"></p></div>` : `<button type="button" class="cmact" data-ro="${c.id}">↩️ ${bi("أجب أو وضّح", "Answer")}${rs.length ? ` (${rs.length})` : ""}</button>`)
+        : rs.length ? "" : `<small class="note">${bi("بانتظار إجابة", "Waiting for an answer")}</small>`}</article>`; }).join("");
+    const t = list.querySelector("[data-rt]"); if (t) { t.value = drafts[openR] || ""; t.oninput = () => drafts[openR] = t.value; if (keep) { t.focus(); t.setSelectionRange(...keep); } }
+  }
+  const listen = () => { if (unsub) unsub(); let first = true;
+    unsub = db.collection("comments").where("lab", "==", lab).limit(400).onSnapshot(s => { all = s.docs.map(d => ({id: d.id, ...d.data()})); render(); $("cmn").textContent = all.length;
+      if (first && all.length && /^#c-[\w-]+$/.test(location.hash)) { first = false; const e = document.getElementById(location.hash.slice(1)); if (e) { e.scrollIntoView({block: "center"}); e.classList.add("hit"); } } }, x => { list.innerHTML = `<p class="note">${errMsg(x)}</p>`; }); };
+  const T0 = {n: 0, d: 0, c: 0, h: 0, hd: 0, hc: 0, last: "", okid: ""}, day = () => Math.floor(Date.now() / 864e5), denied = x => x && x.code === "permission-denied";
+  const talk = async id => ({...T0, ...((await db.collection("talk").doc(id).get()).data() || {})});
+  // write a question or an answer; the first answer to a question, and any question, counts toward the level up to 6 a day
+  async function post(text, q) {
+    if (navigator.onLine === false) throw {code: "unavailable"};
+    const C = db.collection("comments"), base = {lab, uid: user.uid, name: nameOf(user).slice(0, 60), text: text.slice(0, 2000), admin: isAdmin(user), created: TS()}, c = {...base};
+    if (tch() && !c.admin) c.tch = true; if (q) { c.parent = q.id; c.to = q.uid; } else if (sel.value) c.exp = sel.value;
+    const once = q && q.uid !== user.uid && !all.some(x => x.id === q.id + "_" + user.uid) ? q.id + "_" + user.uid : null, ref = once ? C.doc(once) : C.doc();
+    const put = async count => { const b = db.batch(); b.set(ref, c); if (count) b.set(db.collection("talk").doc(user.uid), count); if (q && q.uid !== user.uid) b.set(db.collection("pings").doc(q.uid), {k: "r", id: ref.id, lab, name: base.name, at: TS()}); await b.commit(); };
+    let count = null; if (text.length >= 15 && (!q || once)) { try { const t = await talk(user.uid), d = day(), n = t.d === d ? t.c + 1 : 1; if (n <= 6) count = {...t, n: t.n + 1, d, c: n, last: ref.id}; } catch (x) {} }
+    try { await put(count); } catch (x) { if (!denied(x)) throw x;
+      if (count) try { await put(null); return; } catch (y) { if (!denied(y)) throw y; }
+      if (q) throw x; await C.add(base); }   // the rules before this feature take a plain comment only
+  }
+  async function helpful(id) {
+    const c = all.find(x => x.id === id); if (!c) return; const mark = async count => { const b = db.batch(); b.update(db.collection("comments").doc(id), {ok: user.uid}); if (count) b.set(db.collection("talk").doc(c.uid), count); b.set(db.collection("pings").doc(c.uid), {k: "ok", id, lab, name: nameOf(user).slice(0, 60), at: TS()}); await b.commit(); };
+    let count = null; try { const t = await talk(c.uid), d = day(), n = t.hd === d ? t.hc + 1 : 1; if (n <= 3) count = {...t, h: t.h + 1, hd: d, hc: n, okid: id}; } catch (x) {}
+    try { await mark(count); } catch (x) { if (!count || !denied(x)) throw x; await mark(null); }
+  }
+  list.addEventListener("click", async e => { const b = e.target.closest("button"); if (!b) return; const D = b.dataset;
+    if (D.ro) { openR = D.ro; render(); list.querySelector("[data-rt]").focus(); }
+    else if ("rx" in D) { delete drafts[openR]; openR = ""; render(); }
+    else if (D.rs) { const t = (drafts[D.rs] || "").trim(); if (!t || !user) return; b.disabled = true;
+      try { const q = all.find(x => x.id === D.rs), o = openR; openR = ""; try { await post(t, q); delete drafts[D.rs]; render(); } catch (x) { openR = o; render(); throw x; } } catch (x) { const m = list.querySelector("[data-rm]"); if (m) m.innerHTML = errMsg(x); } }
+    else if (D.ok) { b.disabled = true; try { await helpful(D.ok); } catch (x) { b.disabled = false; alert(x.code || x.message); } }
+    else if (b.classList.contains("cmdel")) { if (!confirm(ar() ? "حذف هذا التعليق؟" : "Delete this comment?")) return;
+      try { await db.collection("comments").doc(D.id).delete(); } catch (x) { alert(x.code || x.message); } } });
   form.addEventListener("submit", async e => { e.preventDefault(); const t = $("cmt").value.trim(); if (!t || !user) return;
     $("cmsend").disabled = true;
-    try { await db.collection("comments").add({lab, uid: user.uid, name: nameOf(user).slice(0, 60), text: t.slice(0, 2000), admin: isAdmin(user), created: TS()});
-      $("cmt").value = ""; $("cmmsg").innerHTML = ""; } catch (x) { $("cmmsg").innerHTML = errMsg(x); }
+    try { await post(t); $("cmt").value = ""; $("cmmsg").innerHTML = ""; if (show && show !== sel.value) { show = flt.value = ""; render(); } } catch (x) { $("cmmsg").innerHTML = errMsg(x); }
     $("cmsend").disabled = false; });
   $("cmverify").onclick = async () => { try { await user.sendEmailVerification({url: location.href}); $("cmmsg").innerHTML = bi("أرسلنا رسالة التأكيد. بعد الضغط على الرابط حدّث هذه الصفحة.", "Confirmation email sent. After tapping the link, reload this page."); } catch (x) { $("cmmsg").innerHTML = errMsg(x); } };
 
@@ -1099,18 +1145,26 @@ function labTimer(u) {
 }
 if (LAB_KEY && firebase.auth) firebase.auth().onAuthStateChanged(u => { if (u) labTimer(u); });
 
-// the level score: app time + time in the labs + 30 min for each experiment marked done (hours: 5 / 15 / 30 / 50)
+// the level score: app time + time in the labs + 30 min for each experiment marked done + an hour for each evaluation point (Plus) + a promotion's minutes (hours: 5 / 15 / 30 / 50)
 async function labScore(uid, email) {
   const d = firebase.firestore(), em = (email || "").toLowerCase();
-  const [us, lt, pg] = await Promise.all([d.collection("users").doc(uid).get().then(x => x.data() || {}).catch(() => ({})),
-    d.collection("labtime").doc(em).collection("labs").get().catch(() => null), d.collection("users").doc(uid).collection("progress").get().catch(() => null)]);
+  const [us, lt, pg, rd, mt, tk] = await Promise.all([d.collection("users").doc(uid).get().then(x => x.data() || {}).catch(() => ({})),
+    d.collection("labtime").doc(em).collection("labs").get().catch(() => null), d.collection("users").doc(uid).collection("progress").get().catch(() => null),
+    d.collection("labtime").doc(em).collection("read").get().catch(() => null),
+    d.collection("merits").doc(em).get().then(x => x.data() || {}).catch(() => ({})),   // evaluation points and promotion (assets/merit.js)
+    d.collection("talk").doc(uid).get().then(x => x.data() || {}).catch(() => ({}))]);   // questions, answers to classmates, answers found helpful (lab pages)
   const app = us.usageMin || 0, lab = lt ? lt.docs.reduce((a, x) => a + (x.data().total || 0), 0) / 60 : 0;
   const done = pg ? pg.docs.reduce((a, x) => a + Object.values((x.data() || {}).done || {}).filter(Boolean).length, 0) : 0;
-  const labM = Math.round(lab), r = {app, lab: labM, done, points: app + labM + done * 30};   // the rule checks points = app + lab + 30 × done exactly
+  // reading time in the library (labtime/{email}/read), in minutes, kept within the time in the app like the lab time
+  const read = Math.min(rd ? Math.round(rd.docs.reduce((a, x) => a + (x.data().total || 0), 0) / 60) : 0, app + 10);
+  const labM = Math.min(Math.round(lab), app + 10), r = {app, lab: labM, read, done};
+  const plus = mt.plus || 0, boost = mt.boost || 0, talk = (tk.n || 0) * 5 + (tk.h || 0) * 30;
+  r.points = app + labM + read + done * 30 + plus * 60 + boost + talk;   // the rule checks this sum exactly
+  if (plus) r.plus = plus; if (boost) r.boost = boost; if (talk) r.talk = talk;
   // the level score card for lists (developer, teachers): labtime/{email} = {uid, app, lab, done, points}
   const me = firebase.auth().currentUser;
   // written only when the score changed, and at most once in 10 minutes (the free plan counts every write)
-  if (me && me.uid === uid) { const k = "mhk-score:" + uid, sig = [r.app, r.lab, r.done].join("|"); let was = {}; try { was = JSON.parse(localStorage.getItem(k) || "{}"); } catch (e) {}
+  if (me && me.uid === uid) { const k = "mhk-score:" + uid, sig = [r.app, r.lab, r.read, r.done, plus, boost, talk].join("|"); let was = {}; try { was = JSON.parse(localStorage.getItem(k) || "{}"); } catch (e) {}
     if (was.s !== sig && Date.now() - (was.t || 0) > 600000) { const keep = v => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }; keep({s: sig, t: Date.now()});
       d.collection("labtime").doc(em).set(Object.assign({uid}, r, {at: firebase.firestore.FieldValue.serverTimestamp()})).catch(() => keep({s: "", t: Date.now()})); } }
   return r;
@@ -1152,8 +1206,10 @@ async function levelCard(u, host) {
     <div style="height:14px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden"><div style="height:100%;width:${pct}%;background:${L[lv.n - 1][3]}"></div></div>
     <p style="margin:6px 0 10px">${next ? `⬆️ ${bi(`باقي لك <b>${SN.usageText(Math.max(1, left))}</b> لتصل المستوى ${lv.n + 1} «${next[1]}» ${next[0]}`, `<b>${SN.usageText(Math.max(1, left))}</b> to level ${lv.n + 1}, ${next[2]} ${next[0]}`)}` : `👑 ${bi("وصلت أعلى مستوى. أنت من الطلبة المميّزين!", "You reached the top level.")}`}</p>
     <ul style="margin:0;padding-inline-start:20px">${SN.PERKS.map((ps, i) => ps.map(x => row(x, i)).join("")).join("")}</ul>
-    <div id="lv-top" style="margin-top:12px"></div><div id="lv-board" style="margin-top:12px"></div>`;
+    <div id="lv-plus" style="margin-top:12px"></div><div id="lv-top" style="margin-top:12px"></div><div id="lv-board" style="margin-top:12px"></div>`;
   host.appendChild(box);
+  if (sc && sc.plus) db.collection("plus").where("em", "==", em).get().then(q => { const P = q.docs.map(d => d.data()).sort((a, b) => (b.at ? b.at.toMillis() : 0) - (a.at ? a.at.toMillis() : 0));
+    if (P.length) box.querySelector("#lv-plus").innerHTML = `<details><summary style="cursor:pointer"><b>⭐ ${bi(`نقاط التقييم من أساتذتك (${P.length})`, `Evaluation points from your teachers (${P.length})`)}</b></summary>${P.slice(0, 30).map(p => `<p style="margin:6px 0">⭐ ${esc(p.reason)}<br><small style="opacity:.75">${esc(p.byName)}${p.at ? " · " + new Date(p.at.toMillis()).toLocaleDateString(document.documentElement.dataset.lang === "en" ? "en-GB" : "ar-IQ") : ""}</small></p>`).join("")}</details>`; }).catch(() => {});
   const top = box.querySelector("#lv-top"), board = box.querySelector("#lv-board"), ref = db.collection("stars").doc(u.uid);
   if (lv.n >= 5) {
     const on = await ref.get().then(d => d.exists).catch(() => false);
@@ -1174,7 +1230,7 @@ function certificate(name, min) {
   <div class="bar"><button onclick="print()">🖨️ طباعة / حفظ PDF</button></div>
   <div class="c"><div style="font-size:18px">جامعة واسط · كلية الهندسة · قسم الهندسة الكهربائية · بوابة الهندسة الكهربائية</div><h1>👑 شهادة تميّز</h1>
   <div style="font-size:20px">تُمنح هذه الشهادة إلى الطالب</div><div class="n">${esc(name)}</div>
-  <div style="font-size:19px;line-height:1.9">لبلوغه المستوى الخامس «طالب مميّز» في بوابة الهندسة الكهربائية، برصيد ${Math.floor(min / 60)} ساعة من العمل في التطبيق والمختبرات الافتراضية والتجارب المنجزة.</div>
+  <div style="font-size:19px;line-height:1.9">لبلوغه المستوى الخامس «طالب مميّز» في بوابة الهندسة الكهربائية، برصيد ${Math.floor(min / 60)} ساعة من العمل في التطبيق والمختبرات الافتراضية والتجارب المنجزة وتقييمات الأساتذة.</div>
   <div class="s"><div>التاريخ: ${d}<br>رمز الشهادة: <span dir="ltr">${id}</span></div><div>محمد حمزة خضر<br>مطوّر البوابة</div></div></div></body></html>`);
   w.document.close();
 }

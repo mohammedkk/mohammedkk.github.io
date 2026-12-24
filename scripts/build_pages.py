@@ -173,12 +173,13 @@ def sync_sitenav():
         t2 = re.sub(r"/assets/account\.js\?v=\w+", "/assets/account.js?v=" + ver("assets/account.js"), t2)
         if t2 != t: hp.write_text(t2, encoding="utf-8")
     # exam pages: every /exam/*.js they load carries its version, so the installed app gets a change at once
-    for f in ["exam/index.html", "exam/me.html", "exam/teacher.html", "exam/attendance.html", "exam/devices.html", "exam/safety.html", "exam/sim.html", "exam/booking.html"]:
+    for f in ["exam/index.html", "exam/me.html", "exam/teacher.html", "exam/attendance.html", "exam/devices.html", "exam/safety.html", "exam/sim.html", "exam/booking.html", "exam/coordinator.html", "exam/dept.html"]:
         p = ROOT / f
         if not p.exists(): continue
         t = p.read_text(encoding="utf-8")
         t2 = re.sub(r'src="/exam/([\w-]+\.js)(?:\?v=\w+)?"', lambda m: 'src="/exam/' + m.group(1) + "?v=" + ver("exam/" + m.group(1)) + '"', t)
         t2 = re.sub(r'href="/exam/exam\.css(?:\?v=\w+)?"', 'href="/exam/exam.css?v=' + ver("exam/exam.css") + '"', t2)
+        t2 = re.sub(r'href="/exam/crd\.css(?:\?v=\w+)?"', 'href="/exam/crd.css?v=' + ver("exam/crd.css") + '"', t2)
         t2 = re.sub(r"/assets/alerts\.js\?v=\w+", "/assets/alerts.js?v=" + ver("assets/alerts.js"), t2)
         t2 = re.sub(r"/assets/bell\.js\?v=\w+", "/assets/bell.js?v=" + ver("assets/bell.js"), t2)
         if f == "exam/sim.html": t2 = re.sub(r'src="/assets/([\w-]+\.js)(?:\?v=\w+)?"', lambda m: 'src="/assets/' + m.group(1) + "?v=" + ver("assets/" + m.group(1)) + '"', t2)
@@ -365,10 +366,11 @@ def lab_page(t, teach):
     me_bottom = f"""<h2 id="mynotes">{bi('ملاحظاتي', 'My notes')} <span class="note" style="font-size:14px;font-weight:400">{bi('(خاصة بك، لا يراها أحد غيرك)', '(private, only you can see them)')}</span></h2>
 <div id="notes-wrap"><textarea id="note" rows="6" maxlength="5000" placeholder="✍️"></textarea><p id="nst" class="note" style="margin:4px 0 0"></p></div>
 <h2 id="comments">{bi('الأسئلة والتعليقات', 'Questions and comments')} (<span id="cmn">0</span>)</h2>
+<p id="cmhint" class="note"></p><p id="cmfltw"><label>{bi('عرض أسئلة:', 'Show:')} <select id="cmflt"></select></label></p>
 <div id="cmlist"><p class="note">…</p></div>
 <p id="cmlogin" class="mebox">{bi('لكتابة سؤال أو تعليق ', 'To ask a question or comment, ')}<a class="tologin" href="/login.html" style="color:var(--cu);font-weight:700">{bi('سجّل دخولك', 'sign in')}</a>.</p>
 <p id="cmunv" class="mebox" hidden>{bi('لتتمكن من التعليق أكّد بريدك الإلكتروني أولاً.', 'Confirm your email before commenting.')} <button id="cmverify" class="tbtn ghost" type="button">{bi('أرسل رسالة التأكيد', 'Send confirmation email')}</button></p>
-<form id="cmf" hidden><textarea id="cmt" rows="3" maxlength="2000" required></textarea><button id="cmsend" class="tbtn" type="submit">{bi('نشر التعليق', 'Post comment')}</button></form>
+<form id="cmf" hidden><p id="cmexpw" style="margin:12px 0 6px"><label>{bi('سؤالك عن:', 'Your question is about:')} <select id="cmexp"></select></label></p><textarea id="cmt" rows="3" maxlength="2000" required></textarea><button id="cmsend" class="tbtn" type="submit">{bi('نشر السؤال أو التعليق', 'Post')}</button></form>
 <p id="cmmsg" class="note"></p>"""
     quiz = ""
     if t["id"] in QUIZ:
@@ -439,6 +441,22 @@ def search_index(teach):
     out.append(["sim", "المختبر الافتراضي", "Virtual lab", "ابن الدوائر بالقطع والأجهزة وشغّلها: قانون أوم، التوالي والتوازي، LED، مقسم الجهد، مهام", "Build and run circuits: Ohm, series, parallel, LED, divider, missions", "/vlab/"])
     out.append(["sim", "مكتبة الملفات والجداول", "Files and reference tables", "جداول الكابلات والقواطع والترميز اللوني وAWG وقالب تقرير المختبر", "Cable and breaker tables, colour code, AWG, lab report template", "/library.html"])
     out.append(["sim", "اختبر نفسك", "Test yourself", "اختبارات قصيرة لكل المختبرات", "Self-test quizzes for every lab", "/quiz.html"])
+    # the library: each course group (all its sources open from there) and each book (opens in the reader)
+    try:
+        L = json.loads((ROOT / "scripts" / "library_refs.json").read_text(encoding="utf-8"))
+        O, S = L["open"], L["std"]
+        for codes, ar, en, op, st, *_ in L["courses"]:
+            names = " · ".join(O[k][0] for k in op if k in O)
+            out.append(["ref", "مصادر " + ar, en + " — references", " ".join(codes) + " · " + names, " ".join(codes) + " · " + names + " · " + " · ".join(S[k][0] for k in st if k in S), "/library.html#c-" + codes[0].replace(" ", "")])
+        seen = set()
+        for k, v in O.items():
+            if v[0] in seen: continue
+            seen.add(v[0]); f = (ROOT / "library" / "books" / (v[4] + ".pdf")) if len(v) > 4 else None
+            grp = next((c for c in L["courses"] if k in c[3]), None)
+            url = ("/library.html#book-h-" + v[4]) if f and f.exists() else ("/library.html#c-" + grp[0][0].replace(" ", "") if grp else "/library.html#refs")
+            out.append(["book", v[0], v[0], v[1] + (" · " + grp[1] if grp else ""), v[1] + (" · " + grp[2] if grp else ""), url])
+    except Exception as e:
+        print("library search entries skipped:", e)
     for l in load_laws():
         out.append(["law", l[1], l[2], l[3] + " — " + l[4], l[3] + " — " + l[5], "/?lq=" + l[2].replace(" ", "+") + "#laws"])
     return out
@@ -453,7 +471,7 @@ def search_page():
 <div id="qr"></div>
 <script>
 (()=>{{
-const T={{lab:['مختبر','Lab','📘'],exp:['تجربة','Experiment','🔬'],law:['قانون','Law','⚡'],sim:['محاكي','Simulator','🧪'],art:['مقال','Article','📰'],crs:['مقرر','Course','🎓']}};
+const T={{lab:['مختبر','Lab','📘'],exp:['تجربة','Experiment','🔬'],law:['قانون','Law','⚡'],sim:['محاكي','Simulator','🧪'],art:['مقال','Article','📰'],crs:['مقرر','Course','🎓'],ref:['مصادر مقرر','Course sources','📚'],book:['كتاب','Book','📖']}};
 let D=[],f='',status='loading';const $=i=>document.getElementById(i);
 $('q').value=new URLSearchParams(location.search).get('q')||'';
 const norm=s=>String(s).toLowerCase().normalize('NFKD').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[\u0300-\u036f]/g,'').replace(/[^\\p{{L}}\\p{{N}}+.=⊕·]+/gu,' ').trim();
@@ -465,7 +483,7 @@ function run(){{const raw=$('q').value.trim().slice(0,150);const ws=norm(raw).sp
  if(status==='error')return;
  if(!ws.length){{$('qn').innerHTML='<span lang="ar">ابدأ البحث بكلمة مفتاحية أو جرّب أحد الأمثلة:</span><span lang="en">Enter a keyword or try an example:</span>';$('qr').innerHTML='<div style="display:flex;flex-wrap:wrap;gap:8px"><a class="tbtn ghost" href="?q=PID">PID</a><a class="tbtn ghost" href="?q=Ohm">Ohm</a><a class="tbtn ghost" href="?q=Arduino">Arduino</a><a class="tbtn ghost" href="?q=%D9%85%D8%AA%D8%B3%D8%B9%D8%A9"><span lang="ar">المتسعة</span><span lang="en">Capacitor</span></a></div>';return}}
  const res=[];for(const d of D){{if(f&&d[0]!==f)continue;const ti=d._t,all=d._a;if(!ws.every(w=>all.includes(w)))continue;
-  let sc=ws.reduce((a,w)=>a+(ti.includes(w)?3:1)+(ti.startsWith(w)?2:0),0)+({{lab:2,sim:1.5,law:1,art:1,crs:1,exp:0}}[d[0]]);res.push([sc,d])}}
+  let sc=ws.reduce((a,w)=>a+(ti.includes(w)?3:1)+(ti.startsWith(w)?2:0),0)+({{lab:2,sim:1.5,law:1,art:1,crs:1,ref:1.6,book:.8,exp:0}}[d[0]]);res.push([sc,d])}}
  res.sort((a,b)=>b[0]-a[0]);
  $('qn').innerHTML=`<span lang="ar">${{res.length}} نتيجة</span><span lang="en">${{res.length}} results</span>`;
  $('qr').innerHTML=res.slice(0,60).map(([s,d])=>`<a class="qi" href="${{esc(d[5])}}"><span class="qt">${{T[d[0]][2]}} <span lang="ar">${{T[d[0]][0]}}</span><span lang="en">${{T[d[0]][1]}}</span></span><b><span lang="ar">${{esc(d[1])}}</span><span lang="en">${{esc(d[2])}}</span></b><small><span lang="ar">${{esc(d[3]).slice(0,180)}}</span><span lang="en">${{esc(d[4]).slice(0,180)}}</span></small></a>`).join('')||`<p class="note"><span lang="ar">لا توجد نتائج. جرّب كلمة أقصر أو بالإنكليزية.</span><span lang="en">No results. Try a shorter word or Arabic.</span></p>`}}
@@ -765,7 +783,7 @@ def course_refs():
     HOSTED = [h for h in map(hosted, O) if h]
     def ob(k):
         t, a, lic, u = O[k][:4]; h = hosted(k)
-        dl = (f' <a class="lib-lic" href="{h["pdf"]}" download>⬇ PDF</a> <a class="lib-lic" href="{esc(u)}" target="_blank" rel="noopener">{bi("المصدر والترخيص", "Source and licence")}</a>') if h else ""
+        dl = (f' <a class="lib-lic" href="{esc(u)}" target="_blank" rel="noopener">{bi("المصدر والترخيص", "Source and licence")}</a>') if h else ""
         return (f'<li class="lb-o"><button type="button" class="lib-read" data-title="{esc(t)}">📖 <b dir="ltr">{esc(t)}</b></button>'
                 f' <span dir="ltr" style="opacity:.8">— {esc(a)}</span> <span class="tag" dir="ltr">{esc(lic)}</span>{dl}</li>')
     def sb(k):
@@ -788,6 +806,10 @@ def course_refs():
         vid = "".join(f"""<details class="lb-v" open><summary>🎬 {bi(esc(v["ar"]), esc(v["en"]))}</summary>
 <div style="position:relative;padding-top:56.25%;margin-top:8px;border-radius:12px;overflow:hidden"><iframe loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;border:0" src="https://www.youtube-nocookie.com/embed/videoseries?list={esc(v["list"])}" title="{esc(v["en"])}" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
 <p style="margin:6px 0 0"><a href="https://www.youtube.com/playlist?list={esc(v["list"])}" target="_blank" rel="noopener">▶️ {bi("افتح القائمة في يوتيوب", "Open the playlist on YouTube")}</a></p></details>""" for c in codes for v in ([V[c]] if c in V else []))
+        LX = L.get("lectures", {}).get(codes[0], [])
+        if LX:
+            vid += f"""<details class="lb-g" data-g="lec" open><summary>🎥 {bi('محاضرات مصوّرة من جامعات عالمية', 'Recorded lectures from universities')} <span class="lb-k">{len(LX)}</span></summary><ul dir="ltr" style="text-align:left">""" + "".join(
+                f'<li><a href="{esc(u)}" target="_blank" rel="noopener">🎥 <b>{esc(t)}</b></a> <span style="opacity:.8">— {esc(a)}</span></li>' for t, a, u in LX) + "</ul></details>"
         cards += f"""<section class="lb-c" id="c-{esc(codes[0].replace(' ', ''))}" data-y="{sy}" data-k="{esc((ar + ' ' + en + ' ' + ' '.join(codes) + ' ' + ' '.join(O[k][0] + ' ' + O[k][1] for k in op) + ' ' + ' '.join(S[k][0] + ' ' + S[k][1] for k in st)).lower())}">
 <h3 style="margin:0 0 4px">{bi(esc(ar), esc(en))}</h3><div style="font-size:.85em;opacity:.7" dir="ltr">{' · '.join(esc(c) for c in codes)}</div>
 {vid}{groups(op)}
@@ -1005,7 +1027,7 @@ def del003_page():
 
 def write_sw(teach):
     arts = load_articles()
-    pages = ["/", "/team/", "/teachers/", "/timetable/", "/challenges/", "/writing/", "/exam/", "/exam/teacher.html", "/exam/me.html", "/exam/attendance.html", "/exam/devices.html", "/exam/safety.html", "/exam/booking.html", "/vlab/", "/vlab/machines/", "/vlab/comm/", "/vlab/del003/", "/vlab/net/", "/vlab/fund/"] + [f"/vlab/{x[0]}/" for x in XLABS if x[1]] + ["/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
+    pages = ["/", "/team/", "/teachers/", "/timetable/", "/challenges/", "/writing/", "/exam/", "/exam/teacher.html", "/exam/me.html", "/exam/attendance.html", "/exam/devices.html", "/exam/safety.html", "/exam/booking.html", "/exam/coordinator.html", "/exam/dept.html", "/vlab/", "/vlab/machines/", "/vlab/comm/", "/vlab/del003/", "/vlab/net/", "/vlab/fund/"] + [f"/vlab/{x[0]}/" for x in XLABS if x[1]] + ["/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
     assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/bell.js?v={ver('assets/bell.js')}", f"/assets/alerts.js?v={ver('assets/alerts.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", f"/assets/sitenav.js?v={ver('assets/sitenav.js')}", f"/assets/challenges.js?v={ver('assets/challenges.js')}", "/assets/challenges.json", f"/assets/writing-academic.js?v={ver('assets/writing-academic.js')}", f"/assets/writing-guide.js?v={ver('assets/writing-guide.js')}", f"/assets/vlab-engine.js?v={ver('assets/vlab-engine.js')}", f"/assets/vlab-logic.js?v={ver('assets/vlab-logic.js')}", f"/assets/mlab.js?v={ver('assets/mlab.js')}", f"/assets/clab.js?v={ver('assets/clab.js')}", f"/assets/dlab.js?v={ver('assets/dlab.js')}", f"/assets/flab.js?v={ver('assets/flab.js')}", f"/assets/nlab.js?v={ver('assets/nlab.js')}", f"/assets/xlab-core.js?v={ver('assets/xlab-core.js')}", f"/assets/xlab-report.js?v={ver('assets/xlab-report.js')}", f"/assets/schem.js?v={ver('assets/schem.js')}"] + [f"/assets/{x[1]}.js?v={ver('assets/' + x[1] + '.js')}" for x in XLABS if x[1]] + [
               f"/assets/search-index.json?v={ver('assets/search-index.json')}", "/manifest.webmanifest",
               "/icons/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/icons/qr-android.svg", "/icons/qr-ios.svg", FONT_CSS] + FB_SDK
@@ -1016,7 +1038,7 @@ def write_sw(teach):
     imgs += [u for u in ("/icons/favicon-48.png",) if (ROOT / u.lstrip("/")).exists()]
     assets += imgs
     # exam system: scripts, QR libraries and the encrypted question packs (questions only, no answers)
-    assets += ["/assets/library-titles.json", "/assets/alerts.js", "/exam/exam.css", "/exam/exam-core.js", "/exam/simtasks.js", "/exam/sim.js", "/exam/exam-fb.js", "/exam/me.js", "/exam/profile-lists.js", "/exam/scholar.js", "/exam/teachers.js", "/exam/profile.js", "/exam/teacher-ui.js", "/exam/owner-live.js", "/exam/student.js", "/exam/teacher.js", "/exam/lib/qrcode.min.js", "/exam/lib/jsQR.min.js"]
+    assets += ["/assets/merit.js", "/assets/library-titles.json", "/assets/alerts.js", "/exam/exam.css", "/exam/exam-core.js", "/exam/simtasks.js", "/exam/sim.js", "/exam/exam-fb.js", "/exam/me.js", "/exam/profile-lists.js", "/exam/scholar.js", "/exam/teachers.js", "/exam/profile.js", "/exam/teacher-ui.js", "/exam/crd.css", "/exam/crd-core.js", "/exam/coordinator.js", "/exam/dept.js", "/exam/roles-admin.js", "/exam/owner-live.js", "/exam/student.js", "/exam/teacher.js", "/exam/lib/qrcode.min.js", "/exam/lib/jsQR.min.js"]
     assets += sorted("/" + str(q.relative_to(ROOT)).replace("\\", "/") for q in (ROOT / "exam" / "banks").glob("*.pack.json"))
     if (ROOT / "hub" / "index.html").exists():
         pages.append("/hub/")

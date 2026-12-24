@@ -9,9 +9,9 @@
   if (typeof EXA === "undefined") return;
   const db = EXA.firestore(), auth = EXA.auth(), FV = firebase.firestore.FieldValue;
   const low = s => (s || "").trim().toLowerCase();
-  const ROLE = {own: ["المطور", "Developer", "#7a2fb8"], tch: ["أستاذ موثّق", "Verified teacher", "#1f57c8"], stu: ["طالب موثّق", "Verified student", "#1f7a5a"], sub: ["مسجّل", "Registered", "#5f6b73"]};
+  const ROLE = {own: ["المطور", "Developer", "#7a2fb8"], tch: ["أستاذ موثّق", "Verified teacher", "#1f57c8"], stu: ["طالب موثّق", "Verified student", "#1f7a5a"], sub: ["مسجّل", "Registered", "#5f6b73"], crd: ["مقرر القسم", "Coordinator", "#9a5b00"]};
   const VCHECK = '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" aria-label="verified" style="vertical-align:-.16em;margin-inline-end:3px"><path fill="#1d9bf0" d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91C2.63 9.33 1.75 10.57 1.75 12s.88 2.67 2.19 3.34c-.46 1.39-.2 2.9.81 3.91s2.52 1.26 3.91.81c.66 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.46 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z"/><path fill="#fff" d="M10.54 16.2 6.8 12.46l1.41-1.41 2.26 2.26 4.83-5.3 1.48 1.35z"/></svg>';
-  const badge = r => { const x = ROLE[r] || ROLE.sub; return (/^(own|tch|stu)$/.test(r) ? VCHECK : "") + `<span style="display:inline-block;padding:1px 9px;border-radius:999px;font-size:.78em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
+  const badge = r => { const x = ROLE[r] || ROLE.sub; return (/^(own|crd|tch|stu)$/.test(r) ? VCHECK : "") + `<span style="display:inline-block;padding:1px 9px;border-radius:999px;font-size:.78em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
   const L = () => document.documentElement.dataset.lang === "en" ? "en-GB" : "ar-IQ";
   const toD = t => !t ? null : t.toDate ? t.toDate() : new Date(t);
   const fmtDay = t => { const d = toD(t); return d ? new Intl.DateTimeFormat(L(), {dateStyle: "medium", timeZone: "Asia/Baghdad"}).format(d) : "—"; };
@@ -186,7 +186,7 @@
     const safeWrite = {...p};
     if (old && old.photo && !okPhoto(old.photo) && !p.photo) safeWrite.photo = FV.delete();
     ref.set(safeWrite,{merge:true}).catch(e => console.warn("profile", e.code || e));
-    return Object.assign({}, p, {sno:ownNumber,lastSeen: new Date(), min, score}, !p.photo && g ? {gphoto: g} : {});
+    return Object.assign({}, p, {sno:ownNumber,lastSeen: new Date(), min, score}, old && old.crd ? {crd: old.crd} : {}, !p.photo && g ? {gphoto: g} : {});
   }
 
   // ---------- academic details, completeness, strength and visits ----------
@@ -205,6 +205,27 @@
     if (PHONE_OK === false && phDue()) m.push(["رقم الهاتف (توثيق)", "Phone number (verify)"]);
     return m;
   }
+  // «عرض متطلبات الترقية»: a bar for the way to the next level, and one for each thing that adds to it, with what to do next
+  function reqs(p, S, min, cur, nx) {
+    const SN = window.SiteNav, E = SN.LEVEL_MIN, from = E[cur.n - 1], to = E[cur.n], need = to - from, got = Math.max(0, min - from), pc = Math.min(100, Math.round(got / need * 100));
+    const bar = (w, c) => `<div style="height:12px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden;margin:4px 0 2px"><div style="height:100%;width:${Math.max(0, Math.min(100, w))}%;background:${c}"></div></div>`;
+    const parts = [["📱", "الوقت في التطبيق", "Time in the app", S.app || 0, "#0284c7", "يُحتسب وأنت تتصفح الملازم والمحاكيات وصفحات البوابة.", "Counts while you use the manuals, simulators and pages."],
+      ["🧪", "الوقت في المختبرات", "Time in the labs", S.lab || 0, "#7c3aed", "يُحتسب في صفحات المختبرات والمحاكيات، إضافةً إلى وقت التطبيق.", "Counts on lab and simulator pages, on top of the app time."],
+      ["📚", "وقت القراءة في المكتبة", "Reading time in the library", S.read || 0, "#16a34a", "يُحتسب لكل كتاب ومصدر تفتحه في قارئ المكتبة، ويظهر في «مكتبتي».", "Counts for each book you open in the library reader; shown under “My library”."],
+      ["✅", "التجارب المنجزة", "Experiments done", (S.done || 0) * 30, "#c2410c", "كل تجربة تؤشّر عليها «أنجزت» تضيف نصف ساعة.", "Each experiment you tick “Done” adds half an hour."],
+      ["💬", "المشاركة ومساعدة الزملاء", "Taking part and helping classmates", S.talk || 0, "#db2777", "في أسئلة التجارب بصفحات المختبرات: كل سؤال أو إجابة تضيف 5 دقائق (حتى 6 يومياً)، وكل إجابة عُدّت مفيدة تضيف نصف ساعة (حتى 3 يومياً).", "On the lab pages: each question or answer adds 5 minutes (up to 6 a day), each answer found helpful adds half an hour (up to 3 a day)."],
+      ...(p.role === "stu" ? [["⭐", "نقاط التقييم من الأساتذة", "Evaluation points from teachers", (S.plus || 0) * 60 + (S.boost || 0), "#c58a00", "كل نقطة يمنحها لك أستاذك تضيف ساعة، ومعها ما أضافته الترقية إن وُجدت.", "Each point from a teacher adds an hour, plus what a promotion added, if any."]] : [])];
+    const tot = Math.max(1, parts.reduce((a, x) => a + x[3], 0));
+    return `<details style="margin-top:10px"><summary class="btn ghost" style="display:inline-flex;cursor:pointer;list-style:none">📈 ${bi("عرض متطلبات الترقية", "Show what the next level needs")}</summary>
+      <div style="margin-top:10px;padding:12px;border-radius:12px;border:1px solid rgba(127,127,127,.3)">
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>⬆️ ${bi(`الطريق إلى المستوى ${cur.n + 1} «${nx[1]}»`, `The way to level ${cur.n + 1}, “${nx[2]}”`)}</b><b>${pc}%</b></div>
+        ${bar(pc, "#0b4f6c")}<small style="opacity:.8">${bi(`أنجزت ${SN.usageText(got)} من ${SN.usageText(need)} المطلوبة لهذا المستوى، وبقي ${SN.usageText(Math.max(0, to - min))}.`, `${SN.usageText(got)} of the ${SN.usageText(need)} this level needs; ${SN.usageText(Math.max(0, to - min))} left.`)}</small>
+        <p style="margin:12px 0 4px"><b>${bi("ما الذي يرفع رصيدك:", "What raises your total:")}</b></p>
+        ${parts.map(x => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>${x[0]} ${bi(x[1], x[2])}</span><b>${x[0] === "✅" ? bi(`${S.done || 0} تجربة = ${SN.usageText(x[3])}`, `${S.done || 0} = ${SN.usageText(x[3])}`) : SN.usageText(x[3])}</b></div>
+          ${bar(x[3] / tot * 100, x[4])}<small style="opacity:.75">${bi(x[5], x[6])}</small></div>`).join("")}
+        ${cur.n + 1 >= (SN.PHONE_FROM || 3) && !(window.SiteNav.phoneOk && SiteNav.phoneOk()) ? `<p style="margin:10px 0 0">📞 ${bi("من المستوى 3 تُفتح المزايا الإضافية بعد توثيق رقم هاتفك من «صفحتي».", "From level 3 the extra permissions open once your phone number is confirmed on “My page”.")}</p>` : ""}
+      </div></details>`;
+  }
   // one box: how complete the profile is, the level by score, and what is left to reach the next one
   function strength(p, mine) {
     const SN = window.SiteNav, lv = SN && (p.role === "stu" || p.role === "tch"), m = mine ? missing(p) : [];
@@ -219,8 +240,8 @@
       h = `<div style="display:grid;grid-template-columns:repeat(${L.length},1fr);gap:4px;margin-top:12px">${L.map((x, i) => `<div><div style="height:10px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden"><div style="height:100%;width:${Math.round((i < cur.n - 1 ? 1 : i === cur.n - 1 ? (mine ? seg(i) : .5) : 0) * 100)}%;background:${x[3]}"></div></div>
         <div style="font-size:.78em;margin-top:3px;text-align:center;line-height:1.35;${i === cur.n - 1 ? "font-weight:700;color:" + x[3] : "opacity:.7"}">${x[0]} ${bi(x[1], x[2])}</div></div>`).join("")}</div>`
         + (mine ? `<p style="margin:12px 0 0">${nx ? `⬆️ ${bi(`للانتقال إلى المستوى ${cur.n + 1} «${nx[1]}» تحتاج`, `To reach level ${cur.n + 1}, “${nx[2]}”, you need`)} <b>${SN.usageText(Math.max(1, left))}</b> ${bi("إضافية.", "more.")}` : `🏆 ${bi("وصلت أعلى مستوى. أحسنت!", "You reached the top level.")}`}</p>
-          <div class="pf-meta" style="margin-top:6px"><span>⏱️ ${bi("رصيدك الآن:", "Your total now:")} <b>${SN.usageText(min)}</b></span>${S.app != null ? `<span>📱 ${bi("التطبيق:", "App:")} <b>${SN.usageText(S.app)}</b></span><span>🧪 ${bi("المختبرات:", "Labs:")} <b>${SN.usageText(S.lab)}</b></span><span>✅ ${bi("التجارب المنجزة:", "Experiments done:")} <b>${S.done || 0}</b></span>` : ""}</div>
-          ${nx ? `<small style="opacity:.8;display:block;margin-top:4px">${bi("يُحسب الرصيد من وقتك في التطبيق ووقتك في المختبرات، ومن كل تجربة تنجزها (نصف ساعة لكل تجربة).", "The total counts your time in the app, your time in the labs, and each experiment you finish (half an hour each).")}</small>` : ""}`
+          <div class="pf-meta" style="margin-top:6px"><span>⏱️ ${bi("رصيدك الآن:", "Your total now:")} <b>${SN.usageText(min)}</b></span>${S.app != null ? `<span>📱 ${bi("التطبيق:", "App:")} <b>${SN.usageText(S.app)}</b></span><span>🧪 ${bi("المختبرات:", "Labs:")} <b>${SN.usageText(S.lab)}</b></span><span>📚 ${bi("المكتبة:", "Library:")} <b>${SN.usageText(S.read || 0)}</b></span><span>✅ ${bi("التجارب المنجزة:", "Experiments done:")} <b>${S.done || 0}</b></span>${S.talk ? `<span>💬 ${bi("المشاركة ومساعدة الزملاء:", "Helping classmates:")} <b>${SN.usageText(S.talk)}</b></span>` : ""}${S.plus ? `<span>⭐ ${bi("نقاط التقييم:", "Points:")} <b>${S.plus}</b></span>` : ""}${S.boost ? `<span>⬆️ ${bi("ترقية:", "Promotion:")} <b>${SN.usageText(S.boost)}</b></span>` : ""}` : ""}</div>
+          ${nx ? `<small style="opacity:.8;display:block;margin-top:4px">${bi("يُحسب الرصيد من وقتك في التطبيق، ووقتك في المختبرات، ووقت القراءة في المكتبة، ومن كل تجربة تنجزها (نصف ساعة)، ومن أسئلتك وإجاباتك لزملائك" + (p.role === "stu" ? "، ومن كل نقطة تقييم يمنحها لك أستاذك (ساعة)." : "."), "The total counts your time in the app, in the labs, reading in the library, and each experiment you finish (half an hour each).")}</small>${reqs(p, S, min, cur, nx)}` : ""}`
           : `<div class="pf-meta" style="margin-top:8px"><span>⏱️ ${bi("ساعات الاستخدام:", "Hours in the app:")} <b>${p.hrs || 0}</b></span></div>`);
     }
     const mb = !mine ? "" : `<div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(127,127,127,.25)"><div style="display:flex;justify-content:space-between;gap:8px"><b>📋 ${bi("اكتمال الملف", "Profile completeness")}</b><b>${pct}%</b></div>
@@ -343,11 +364,11 @@
     // my own card carries my name and photo: the account card above keeps only email, badges and sign-out
     if (mine) { const h = document.querySelector(".ahead"); if (h) h.classList.add("ahead-slim"); document.body.classList.toggle("pf-tch", p.role === "tch"); }
     el.innerHTML = `<div class="card"><div class="pf-head">${avatar(p, 92)}<div style="flex:1;min-width:200px">
-      <h2 style="margin:0">${lvName(p)} ${badge(p.role)}</h2>
+      <h2 style="margin:0">${lvName(p)} ${badge(p.crd ? "crd" : p.role)}${p.crd ? ` <small>${bi("المستوى", "Level")} ${+p.crd}</small>` : ""}</h2>
       <div class="pf-h">@${esc(p.handle || "—")}</div>
       <div class="pf-meta"><span>🗓️ ${bi("سجّل في التطبيق:", "Joined:")} <b>${fmtDay(p.joined)}</b></span><span>🟢 ${bi("آخر ظهور:", "Last seen:")} <b>${ago(p.lastSeen)}</b></span><span id="pf-visits"></span></div>
       ${acad(p) ? `<div class="pf-meta" style="margin-top:4px">🎓 ${esc(acad(p))}</div>` : ""}${mine && p.role === "tch" ? `<div class="pf-meta" style="margin-top:4px" id="pf-subj">${window.MHKSubj ? `${bi("المادة:", "Subject:")} <b>${esc(window.MHKSubj)}</b>` : ""}</div>` : ""}</div>
-      <div class="row" style="gap:8px">${mine ? `${p.role === "tch" ? `<a class="btn" href="/exam/teacher.html">👨‍🏫 ${bi("لوحة الأستاذ", "Teacher dashboard")}</a><a class="btn ghost" href="/exam/teacher.html#requests">📥 ${bi("طلبات الطلاب", "Student requests")}</a>` : ""}<button class="btn ghost" type="button" id="pf-edit">✏️ ${bi("تعديل الملف", "Edit profile")}</button>`
+      <div class="row" style="gap:8px">${mine ? `${p.role === "tch" ? `<a class="btn" href="/exam/teacher.html">👨‍🏫 ${bi("لوحة الأستاذ", "Teacher dashboard")}</a><a class="btn ghost" href="/exam/teacher.html#requests">📥 ${bi("طلبات الطلاب", "Student requests")}</a>` : ""}${p.crd || (window.MHKV === "crd") ? `<a class="btn" href="/exam/coordinator.html">🗂️ ${bi("لوحة المقرر", "Coordinator dashboard")}</a>` : ""}${p.role === "tch" || p.role === "stu" ? `<a class="btn ghost" href="/exam/dept.html">🏛️ ${bi("خدمات القسم: الجداول والامتحانات والطلبات", "Department services")}</a>` : ""}<button class="btn ghost" type="button" id="pf-edit">✏️ ${bi("تعديل الملف", "Edit profile")}</button>`
         : `<button class="btn" type="button" id="pf-msg">💬 ${bi("مراسلة", "Message")}</button><button class="btn ghost" type="button" id="pf-grp">➕ ${bi("إضافة إلى مجموعة", "Add to a group")}</button>`}</div></div>
       ${p.bio ? `<p class="pf-bio">${esc(p.bio)}</p>` : mine ? `<p class="pf-bio" style="opacity:.6">${bi("أضف نبذة عنك من «تعديل الملف».", "Add a short bio from “Edit profile”.")}</p>` : ""}
       ${strength(p, mine)}${shareBox(p, mine)}
@@ -496,10 +517,10 @@
   function lvName(p) { const SN = window.SiteNav, e = esc(p.name || ""); return SN && SN.nameHTML && (p.role === "stu" || p.role === "tch") && p.lv >= 2 ? SN.nameHTML(p.name || "", p.role, Math.min(+p.lv, 5), e) : e; }
   async function openChatWith(other, known) {
     const id = chatId(ME.uid, other), ref = db.collection("chats").doc(id), p = known || await profOf(other);
-    openId = id; document.querySelectorAll(".ch-it").forEach(x => x.classList.toggle("on", x.dataset.u === other));
+    openId = id; PEER = p; if (window.MHKMedia && MHKMedia.dropReply) MHKMedia.dropReply(); document.querySelectorAll(".ch-it").forEach(x => x.classList.toggle("on", x.dataset.u === other));
     let exists = false; try { exists = (await ref.get()).exists; } catch (e) {}
     const pane = $("ch-pane"); if (!pane) return;
-    pane.innerHTML = `<div class="ch-top">${avatar(p, 40)}<div style="flex:1;min-width:0"><b>${lvName(p)}</b> ${badge(p.role)}
+    pane.innerHTML = `<div class="ch-top">${avatar(p, 40)}<div style="flex:1;min-width:0"><b>${lvName(p)}</b> ${badge(p.crd ? "crd" : p.role)}
         <div style="font-size:.85em;opacity:.75"><a href="?u=${encodeURIComponent(p.handle || "")}" class="pf-h">@${esc(p.handle || "")}</a> · ${ago(p.lastSeen)}</div></div></div>
       <div class="ch-msgs" id="ch-msgs">${exists ? "" : `<p style="opacity:.6;text-align:center;margin:auto">${canStart() ? bi("اكتب أول رسالة.", "Write the first message.") : bi("لا تستطيع بدء محادثة قبل توثيق حسابك.", "You can't start a chat before your account is approved.")}</p>`}</div>
       <div class="ch-send"><textarea id="ch-txt" rows="2" maxlength="2000" placeholder="${document.documentElement.dataset.lang === "en" ? "Message…" : "اكتب رسالتك…"}"${!exists && !canStart() ? " disabled" : ""}></textarea>
@@ -513,7 +534,8 @@
       $("ch-snd").disabled = true;
       try {
         if (!exists) { const m = [ME.uid, other].sort(); await ref.set({members: m, last: "", at: FV.serverTimestamp(), by: ME.uid, unread: {[m[0]]: 0, [m[1]]: 0}}); exists = true; listenMsgs(ref); }
-        await ref.collection("m").add({from: ME.uid, text: t, at: FV.serverTimestamp()});
+        const rp = window.MHKMedia && MHKMedia.takeReply ? MHKMedia.takeReply() : null;
+        await ref.collection("m").add(Object.assign({from: ME.uid, text: t, at: FV.serverTimestamp()}, rp ? {rp} : {}));
         await ref.update({last: t.slice(0, 120), at: FV.serverTimestamp(), by: ME.uid, ["unread." + other]: FV.increment(1)});
         $("ch-txt").value = "";
       } catch (e) { alert(e.code || e.message || e); }
@@ -546,7 +568,7 @@
   }
   // ---------- message status: sent ✓ · delivered ✓✓ · seen ✓✓ (blue), with the time of each, for both sides ----------
   // chats/{cid}.dlv.<uid> = when that member's app last received the chat; .seen.<uid> = when they last had it open on screen
-  let CHAT = {}, MSGS = [];
+  let CHAT = {}, MSGS = [], PEER = null;
   const tx = (a, e) => document.documentElement.dataset.lang === "en" ? e : a;
   const ms = t => { const d = toD(t); return d ? d.getTime() : 0; };
   function stampChat(ref) {
@@ -585,8 +607,11 @@
       const box = $("ch-msgs"); if (!box) return;
       MSGS = q.docs.map(d => d.data({serverTimestamps: "none"})); const MH = window.MHKMedia;
       box.innerHTML = MSGS.map((m, i) => { const me = m.from === ME.uid, my = (m.r || {})[ME.uid] || "";
-        return `<div class="ch-b ${me ? "me" : "them"}" data-i="${i}" data-mid="${esc(q.docs[i].id)}" data-myrx="${esc(my)}">${m.att && MH ? MH.view(m.att) : ""}${esc(m.text || "")}<small>${fmtTime(m.at)}</small>${MH && MH.rxHTML ? MH.rxHTML(m.r, ME.uid) : ""}</div>`; }).join("");
-      if (MH && MH.rxWire) MH.rxWire(box, mid => ref.collection("m").doc(mid), ME.uid);
+        return `<div class="ch-b ${me ? "me" : "them"}" data-i="${i}" data-mid="${esc(q.docs[i].id)}" data-myrx="${esc(my)}">${m.rp && MH && MH.quote ? MH.quote(m.rp) : ""}${m.att && MH ? MH.view(m.att) : ""}${esc(m.text || "")}<small>${fmtTime(m.at)}</small>${MH && MH.rxHTML ? MH.rxHTML(m.r, ME.uid) : ""}</div>`; }).join("");
+      if (MH && MH.rxWire) MH.rxWire(box, mid => ref.collection("m").doc(mid), ME.uid, {
+        msg: mid => { const i = q.docs.findIndex(d => d.id === mid), m = MSGS[i]; if (!m) return null;
+          return {text: m.text || "", att: m.att && MH.label ? MH.label(m.att) : "", name: m.from === ME.uid ? (MYP && MYP.name) || bi("أنت", "You") : (PEER && PEER.name) || ""}; },
+        reply: rp => { const s = $("ch-txt"); if (s && MH.replyTo) MH.replyTo(s.closest(".ch-send") || s, s, rp); }});
       stampChat(ref); markSeen(ref);
       if (window.MHKMedia) MHKMedia.hydrate(box, ref.collection("f"));
       box.scrollTop = box.scrollHeight;
