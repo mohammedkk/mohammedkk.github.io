@@ -45,14 +45,15 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <script src="/exam/lib/qrcode.min.js"></script>
 <script src="/exam/lib/jsQR.min.js"></script>
 <script src="/exam/exam-core.js?v=ead4f90e"></script>
+<script src="/exam/crd-core.js?v=b9f66aef"></script>
 <script src="/exam/labexps.js?v=c7e75045"></script>
 <script src="/exam/safety.js?v=e91c1f50"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=5f0e2fc9"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=1dac0f4a"></script>
 <script src="/assets/alerts.js?v=214f4529"></script>
-<script src="/exam/exam-fb.js?v=f9b74ca1"></script>
-<script src="/exam/attendance.js?v=1518501a"></script>
+<script src="/exam/exam-fb.js?v=2f1b4116"></script>
+<script src="/exam/attendance.js?v=9a7ac12d"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
 b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>

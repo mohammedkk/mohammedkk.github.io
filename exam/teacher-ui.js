@@ -78,20 +78,22 @@
     const u = typeof EXA !== "undefined" ? EXA.auth().currentUser : null, owner = u && X.isAdmin(u);
     if (ADMIN && !owner) { if (window.MHKA) MHKA.send("intrude", "/exam/teacher.html?admin"); setTimeout(() => location.replace(location.pathname), 400); return; }
     const C = {new: card($("f-new")), past: card($("h-rows")), banks: card($("b-rows")), bed: $("c-bed"), mine: $("c-mine"), inbox: $("c-inbox"),
-      users: $("c-users"), alerts: $("c-alerts"), sims: $("c-sims"), view: ADMIN ? viewCard(home) : null, stu: $("c-stu"), staff: $("c-staff"), qr: $("c-qr"), crd: $("c-crd"), roles: $("c-roles"), tchs: $("c-tchs"), crs: $("c-crs")};
+      users: $("c-users"), sys: $("c-sys"), match: $("c-match"), alerts: $("c-alerts"), sims: $("c-sims"), view: ADMIN ? viewCard(home) : null, stu: $("c-stu"), staff: $("c-staff"), qr: $("c-qr"), crd: $("c-crd"), head: $("c-head"), roles: $("c-roles"), tchs: $("c-tchs"), crs: $("c-crs")};
+    if (ADMIN) home.prepend(C.roles);   // «people» and «permissions» of a role stand above its own settings
     const tabs = ADMIN ? [
       ["req", ["📥 الطلبات", "📥 Requests"], [C.inbox]],
       ["alerts", ["🚨 التنبيهات", "🚨 Alerts"], [C.alerts]],
-      ["users", ["👥 المستخدمون", "👥 Users"], [C.users]],
-      ["stu", ["🎓 الطلاب", "🎓 Students"], [C.stu]],
-      ["tchs", ["👨‍🏫 الأساتذة", "👨‍🏫 Teachers"], [C.tchs]],
+      ["users", ["👤 المستخدمون وصلاحياتهم", "👤 Users and permissions"], [C.roles, C.match, C.users]],
+      ["sys", ["📨 رسائل نظام المعلومات", "📨 Information system messages"], [C.sys]],
+      ["stu", ["🎓 الطلاب وصلاحياتهم", "🎓 Students and permissions"], [C.roles, C.stu]],
+      ["staff", ["👨‍🏫 الأساتذة وصلاحياتهم", "👨‍🏫 Teachers and permissions"], [C.roles, C.tchs, C.staff]],
+      ["crd", ["🗂️ المقررون وصلاحياتهم", "🗂️ Coordinators and permissions"], [C.roles, C.crd]],
+      ["head", ["🏛️ رؤساء الأقسام وصلاحياتهم", "🏛️ Heads and permissions"], [C.roles, C.head]],
+      ["own", ["🛡️ المطور وصلاحياته", "🛡️ Developer and permissions"], [C.roles]],
       ["crs", ["🏫 المقررات والشُّعب", "🏫 Courses and sections"], [C.crs]],
       ["qr", ["📷 باركود التسجيل", "📷 Sign-up QR"], [C.qr]],
-      ["staff", ["👨‍🏫 الأساتذة والصلاحيات", "👨‍🏫 Teachers and permissions"], [C.staff]],
-      ["crd", ["🗂️ المقررون", "🗂️ Coordinators"], [C.crd]],
       ["sims", ["🎮 المحاكيات والاشتراك والأكواد", "🎮 Simulators, subscriptions, codes"], [C.sims]],
-      ["view", ["👁️ معاينة الصفحات", "👁️ Preview pages"], [C.view]],
-      ["roles", ["🗃️ سجل الصفات", "🗃️ Everyone by role"], [C.roles]]
+      ["view", ["👁️ معاينة الصفحات", "👁️ Preview pages"], [C.view]]
     ] : [
       ["new", ["📝 امتحان جديد", "📝 New exam"], [C.new]],
       ["past", ["📚 الامتحانات السابقة", "📚 Past exams"], [C.past]],
@@ -104,10 +106,11 @@
     nav.innerHTML = tabs.map(([id, t]) => `<button type="button" data-tab="${id}">${bi(...t)}</button>`).join("") + `<span class="sp"></span>`
       + (owner && !EMBED ? (ADMIN ? `<a href="/team/#all">🗂️ ${bi("كل المجاميع", "All groups")}</a><a href="${location.pathname}">📝 ${bi("لوحة الامتحانات الذكية", "Smart Exams dashboard")}</a>` : `<a href="${location.pathname}?admin">🛡️ ${bi("لوحة المطور", "Developer dashboard")}</a>`) : "");
     home.prepend(nav);
-    const show = id => {
+    const show = id => { id = {tchs: "staff", roles: "stu"}[id] || id;   // names of earlier tabs in saved links
       const t = tabs.find(x => x[0] === id) || tabs[0];
       all.forEach(c => c.classList.toggle("tab-off", !t[2].includes(c)));
       nav.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === t[0]));
+      window.MHKTab = t[0]; dispatchEvent(new Event("mhk-tab"));
       try { sessionStorage.setItem("exam-tab" + (ADMIN ? "-a" : ""), t[0]); } catch (e) {}
     };
     nav.addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) show(b.dataset.tab); });

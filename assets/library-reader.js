@@ -47,10 +47,14 @@ async function startReader(){
     const lib=await pdfLib;if(t!==token)return;
     lib.GlobalWorkerOptions.workerSrc="/assets/pdfjs/pdf.worker.min.mjs";
     const saved=book.hosted?await LIBSTORE.bookGet(book.pdf):null;if(t!==token)return;if(book.hosted&&!saved&&!navigator.onLine)throw Error("offline");
-    loading=lib.getDocument({...(saved?{data:saved}:{url:book.pdf}),standardFontDataUrl:"/assets/pdfjs/standard_fonts/",withCredentials:false,isEvalSupported:false,enableXfa:false,stopAtErrors:true});
+    let bytes=saved;if(book.hosted&&book.aad){if(!bytes){const r=await fetch(book.pdf,{cache:"no-cache"});if(!r.ok)throw Error("fetch");bytes=await r.arrayBuffer()}if(t!==token)return;
+      const key=await libKey();if(t!==token)return;const b=new Uint8Array(bytes);bytes=await crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12),additionalData:new TextEncoder().encode(book.aad)},key,b.slice(12));if(t!==token)return}
+    loading=lib.getDocument({...(bytes?{data:bytes}:{url:book.pdf}),standardFontDataUrl:"/assets/pdfjs/standard_fonts/",withCredentials:false,isEvalSupported:false,enableXfa:false,stopAtErrors:true});
     const doc=await loading.promise;if(t!==token)return;pdf=doc;page=Math.min(page,doc.numPages);readerState="ready";await drawPage();readToc(doc,t);
     document.querySelectorAll('[data-book-status="'+book.id+'"]').forEach(e=>{e.dataset.ready="yes";e.textContent=L("تم فتح PDF","PDF opened")});
-  }catch(e){if(t!==token)return;pdf=null;readerState="error";if(book?.hosted){navigator.onLine?ui("lr-state","تعذّر فتح الكتاب. أعد المحاولة.","Could not open the book. Retry."):ui("lr-state","لا يوجد إنترنت، وهذا الكتاب غير محفوظ على جهازك. افتحه مرة مع الإنترنت واضغط «احفظ على الجهاز».","No internet, and this book is not saved on your device. Open it once online and press “Save on device”.");readerControls();return}document.querySelectorAll('[data-book-status="'+book.id+'"]').forEach(e=>{e.dataset.ready="no";e.textContent=L("تعذّر الفتح داخل المكتبة","In-library opening failed")});if(book?.protected){ui("lr-state","المرجع المحمي يحتاج حساباً معتمداً ومفتاحاً مفعّلاً. سجّل الدخول إلى حساب الامتحانات بنفس البريد من صفحتي ثم أعد المحاولة.","Protected reference requires an approved account and activated key. Sign into the exam account from My page with the same email, then retry.");readerControls();return}ui("lr-state","تعذر عرض PDF داخل البوابة الآن. قد يكون الرابط متوقفاً أو يمنع خادم الناشر القراءة داخل الموقع. لم يتم تحويلك إلى موقع آخر.","The PDF could not be displayed in the portal. The publisher may block cross-origin reading, or the link may be unavailable. You were not redirected.");readerControls()}
+  }catch(e){if(t!==token)return;pdf=null;readerState="error";if(book?.hosted&&e?.code==="lib-signin"){ui("lr-state","كتب المكتبة تُقرأ داخل البوابة فقط: سجّل الدخول بحسابك المعتمد (طالب أو أستاذ) في البوابة ولوحة الامتحانات بنفس البريد، ثم أعد المحاولة.","Library books are read inside the portal only: sign in with your approved account (student or teacher), then retry.");readerControls();return}
+  if(book?.hosted&&e?.code==="lib-denied"){ui("lr-state","كتب المكتبة متاحة للطلاب والأساتذة المعتمدين فقط. اطلب الانضمام من «صفحتي».","Library books are for approved students and teachers only. Ask to join from My page.");readerControls();return}
+  if(book?.hosted){navigator.onLine?ui("lr-state","تعذّر فتح الكتاب. أعد المحاولة.","Could not open the book. Retry."):ui("lr-state","لا يوجد إنترنت، وهذا الكتاب غير محفوظ على جهازك. افتحه مرة مع الإنترنت واضغط «احفظ على الجهاز».","No internet, and this book is not saved on your device. Open it once online and press “Save on device”.");readerControls();return}document.querySelectorAll('[data-book-status="'+book.id+'"]').forEach(e=>{e.dataset.ready="no";e.textContent=L("تعذّر الفتح داخل المكتبة","In-library opening failed")});if(book?.protected){ui("lr-state","المرجع المحمي يحتاج حساباً معتمداً ومفتاحاً مفعّلاً. سجّل الدخول إلى حساب الامتحانات بنفس البريد من صفحتي ثم أعد المحاولة.","Protected reference requires an approved account and activated key. Sign into the exam account from My page with the same email, then retry.");readerControls();return}ui("lr-state","تعذر عرض PDF داخل البوابة الآن. قد يكون الرابط متوقفاً أو يمنع خادم الناشر القراءة داخل الموقع. لم يتم تحويلك إلى موقع آخر.","The PDF could not be displayed in the portal. The publisher may block cross-origin reading, or the link may be unavailable. You were not redirected.");readerControls()}
 }
 async function drawPage(){
   if(!pdf)return;inkReset();const t=token,serial=++renderSerial;const doc=pdf,p=page;
@@ -252,6 +256,21 @@ function bookmarkStart(){
 D.addEventListener("close",bookmarkStop);
 // Encrypted manuals: existing exam-project keys and existing authorization rules are reused.
 const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+// The library's books are kept encrypted (mohammedkk.github.io/books/*.bin). Their key is in the exam project's Firestore
+// (manualKeys/library), readable only by approved students, teachers and the owner; once read it is kept on this device
+// as a key that cannot be exported, so a saved book still opens with no internet.
+let libKeyP=null;
+const kdb=()=>new Promise((ok,no)=>{const r=indexedDB.open("eelib-key",1);r.onupgradeneeded=()=>r.result.createObjectStore("k");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function kGet(){try{const d=await kdb();return await new Promise(ok=>{const q=d.transaction("k").objectStore("k").get("library");q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(_){return null}}
+async function kPut(v){try{const d=await kdb();d.transaction("k","readwrite").objectStore("k").put(v,"library")}catch(_){}}
+function libKey(){return libKeyP=libKeyP||(async()=>{
+  const ea=window.EXA,u=ea?.auth().currentUser,su=firebase.auth().currentUser,c=await kGet();
+  if(c&&(!navigator.onLine||(u&&c.uid===u.uid)))return c.key;
+  if(!u||!su||!eligible(su)||u.email.toLowerCase()!==su.email.toLowerCase()){const e=Error("signin");e.code="lib-signin";throw e}
+  const d=await ea.firestore().collection("manualKeys").doc("library").get({source:"server"}).catch(()=>null),k=d&&d.data();
+  if(!k||!k.k){const e=Error("denied");e.code="lib-denied";throw e}
+  const key=await crypto.subtle.importKey("raw",ub64(k.k),"AES-GCM",false,["decrypt"]);kPut({key,uid:u.uid,v:k.v});return key})().catch(e=>{libKeyP=null;throw e})}
+if(window.EXA)window.EXA.auth().onAuthStateChanged(u=>{libKeyP=null;if(!u)kPut(null)});
 async function loadProtected(t){
  const mid=book.manual, ea=window.EXA, u=ea?.auth().currentUser, su=firebase.auth().currentUser;
  if(!u||!su||!eligible(su)||u.email.toLowerCase()!==su.email.toLowerCase()||window.MHKV)throw Error("Sign in to the approved account");

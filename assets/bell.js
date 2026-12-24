@@ -459,8 +459,12 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
           if (c.level !== was) per.p = [{key: "cl:" + c.level + ":" + t0(c.levelAt), nw: true, at: t0(c.levelAt) || Date.now(), em: "🗂️", title: was ? (en() ? `Coordinator: you are now at level ${c.level}` : `المقرر: صرت في المستوى ${c.level}`) : (en() ? "You are now the department's coordinator" : "تم تعيينك مقرراً للقسم"), body: en() ? "Open your dashboard to see your permissions" : "افتح لوحة المقرر لترى صلاحياتك", url: "/exam/coordinator.html"}]; put();
           stop = db.collection("depts").doc(c.did).collection("cases").where("status", "==", "new").limit(30).onSnapshot(q => { per.c = q.docs.map(x => { const r = x.data(); return {key: "dc:" + x.id, keep: 1, nw: true, at: t0(r.at), em: "📨", title: en() ? `${r.n} sent the coordinator a request` : `طلب إلى المقرر من ${r.n}`, body: r.text || "", url: "/exam/coordinator.html#tab=cases"}; }); put(); }, () => {}); }, () => {}));
         un.push(() => stop && stop()); }
+      // the head of the department and the coordinator's deputy: looked up at most every 30 minutes
+      if (role === "tch" && !window.MHKV) (async () => { await 0; const PK = "mhk-post:" + em; let c = ls.get(PK, null);
+        if (!c || Date.now() - c.t > 30 * 60e3) { const g = k => db.collection(k).doc(em).get().then(d => d.exists ? d.data() : null), [h, p] = await Promise.all([g("heads"), g("deputies")]), on = p && t0(p.until) > Date.now(); c = {t: Date.now(), k: h ? "head" : on ? "dep" : "", at: t0((h || p || {}).at), u: on ? t0(p.until) : 0}; ls.set(PK, c); }
+        if (c.k) { per.o = [{key: "po:" + c.k + ":" + c.at, at: c.at || Date.now(), em: c.k === "head" ? "🏛️" : "🤝", title: c.k === "head" ? (en() ? "You are the head of the department on the portal" : "مُنحت صفة رئيس القسم في البوابة") : (en() ? "You are the coordinator's deputy" : "كُلّفت وكيلاً لمقرر القسم"), body: c.u ? (en() ? "Until " : "حتى ") + new Date(c.u).toLocaleDateString(en() ? "en-GB" : "ar-IQ") : "", url: "/exam/coordinator.html"}]; put(); } })().catch(() => {});
       // announcements to the department, and notes for this person alone: read at most every 30 minutes, to spare the daily limit
-      const per = {p: [], c: [], a: []}, put = () => { const s = ls.get("mhk-dep-seen", {}); SRC.dep = [].concat(per.p, per.c, per.a).map(i => ({...i, nw: i.keep ? true : !s[i.key]})); merge("dep"); };
+      const per = {p: [], c: [], a: [], o: []}, put = () => { const s = ls.get("mhk-dep-seen", {}); SRC.dep = [].concat(per.p, per.c, per.a, per.o).map(i => ({...i, nw: i.keep ? true : !s[i.key]})); merge("dep"); };
       if (role !== "stu" && role !== "tch") return; const K = "mhk-dep:" + eu.uid, norm = s => String(s || "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase();
       const pull = async () => { let c = ls.get(K, null); if (!c || Date.now() - c.t > 30 * 60e3) { const p = await db.collection("profiles").doc(eu.uid).get().then(d => d.data() || {}), a = norm(p.univ).replace(/^(ال)?جامعه /, ""), b = norm(p.dept).replace(/^قسم /, ""); c = {t: Date.now(), L: []};   // the same key as CRD.did (exam/crd-core.js)
           if (a && b) { const D = db.collection("depts").doc((a + "~" + b).replace(/ /g, "-").slice(0, 200)), [q, m] = await Promise.all([D.collection("ann").orderBy("at", "desc").limit(6).get().catch(() => ({docs: []})), role === "stu" ? D.collection("people").doc(em).get().then(x => x.data() || {}).catch(() => ({})) : {}]);
@@ -514,9 +518,13 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     const phoneAsk = async (role, n) => { const SN = window.SiteNav; if (phAsked || !SN || !SU || n < SN.PHONE_FROM || (role !== "stu" && role !== "tch") || !window.MHKPhoneRec) return; phAsked = true;
       try { const x = await window.MHKPhoneRec(SU); SRC.phn = x && (x.status === "ok" || x.status === "pending") ? [] : [{key: "ph3:" + em, nw: !ls.get("mhk-ph3:" + em, 0), at: Date.now(), em: "📱", title: en() ? `Level ${n}: confirm your phone number` : `بلغت المستوى ${n}: وثّق رقم هاتفك`,
         body: en() ? "Your permissions are wider now. Confirm your number on My page to open them." : "صلاحياتك صارت أوسع. وثّق رقمك من «صفحتي» لتُفتح لك.", url: "/account.html#a-phone"}]; ls.set("mhk-ph3:" + em, 1); merge("phn"); } catch (e) { phAsked = false; } };
+    const ERR = {}; let SITE;
     const rankNow = () => {
       if ([R.tch, R.stu, R.ban, R.use].some(v => v === null)) return;   // wait until every part has been read once
-      const role = OWN.includes(em) ? "own" : R.ban ? "ban" : R.tch ? "tch" : R.stu ? "stu" : "sub";
+      let role = OWN.includes(em) ? "own" : R.ban ? "ban" : R.tch ? "tch" : R.stu ? "stu" : "sub";
+      // the lists could not be read (the exam account's email not confirmed yet, or a fault): never show the person as a plain user
+      // for that; the site's own copy of the role says, and with no answer there the role shown stays as it is
+      if (role === "sub" && (ERR.tch || ERR.stu)) { if (SITE === undefined) { SITE = null; firebase.firestore().collection("roles").doc(em).get().then(d => { SITE = d.exists ? d.data().r : ""; rankNow(); }).catch(() => {}); return; } if (!SITE) return; role = SITE; }
       const SN = window.SiteNav, lv = SN && (role === "stu" || role === "tch") ? SN.level(role, R.use) : null;
       // a device that has not met this person yet still tells of an approval of the last 14 days
       const recent = (role === "stu" || role === "tch") && AT[role] > Date.now() - 14 * 864e5;
@@ -538,7 +546,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
           title: en() ? `Level up: ${lv.en}` : `ارتقيت إلى المستوى ${cur.lv}: ${lv.ar}`,
           body: (en() ? "🎉 Well done! Your total: " : "🎉 أحسنت! رصيدك: ") + SN.hmText(R.use, en())
             + (role === "stu" && SN.PERKS[cur.lv - 1] && SN.PERKS[cur.lv - 1].length ? (en() ? " · New for you: " : " · الجديد لك: ") + SN.PERKS[cur.lv - 1].map(x => x[en() ? 1 : 0]).join(en() ? "; " : "؛ ") : "")
-            + (SN.LEVEL_MIN[cur.lv] ? (en() ? ` · Next level at ${SN.LEVEL_MIN[cur.lv] / 60} h` : ` · المستوى التالي عند ${SN.LEVEL_MIN[cur.lv] / 60} ساعة`) : ""),
+            + (SN.levelMins(role)[cur.lv] ? (en() ? ` · Next level at ${SN.levelMins(role)[cur.lv] / 60} h` : ` · المستوى التالي عند ${SN.levelMins(role)[cur.lv] / 60} ساعة`) : ""),
           url: "/account.html#letter=levelup"});
       }
       // a brand-new account: the welcome letter, once
@@ -554,7 +562,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
       SRC.rank = pend; merge("rank");
       if (old && old.role !== role) dispatchEvent(new CustomEvent("mhk-role", {detail: role}));   // the open page follows (exam/me.js)
     };
-    const watch = (ref, k, f) => un.push(ref.onSnapshot(d => { R[k] = f(d); AT[k] = d.exists ? t0(d.data({serverTimestamps: "estimate"}).at) : 0; rankNow(); }, () => { R[k] = R[k] === null ? false : R[k]; rankNow(); }));
+    const watch = (ref, k, f) => un.push(ref.onSnapshot(d => { R[k] = f(d); AT[k] = d.exists ? t0(d.data({serverTimestamps: "estimate"}).at) : 0; rankNow(); }, () => { ERR[k] = true; R[k] = R[k] === null ? false : R[k]; rankNow(); }));
     watch(db.collection("teachers").doc(em), "tch", d => d.exists);
     watch(db.collection("approved").doc(em), "stu", d => d.exists);
     watch(db.collection("blocked").doc(em), "ban", d => d.exists);
@@ -788,6 +796,17 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
   const wipeKept = () => { try { Object.keys(localStorage).filter(k => /^mhk-(prof|marks|cls-html|appr|me|gwait|role|pname|groups)(:|$)/.test(k) || k.startsWith("exam-me") || k.startsWith("exam-adm:")).forEach(k => localStorage.removeItem(k)); Object.keys(sessionStorage).filter(k=>/^mhk-(prof|marks|cls-html|appr|me|gwait|role|pname|groups)(:|$)/.test(k)||k.startsWith("exam-me")||k.startsWith("exam-adm:")).forEach(k=>sessionStorage.removeItem(k)); } catch (e) {} };
 
   /* ---------- start ---------- */
+  // not signed in to the exam section on this device: the site's copy of the role (roles/{email}) is followed live, so a promotion
+  // by the developer shows at once here too
+  const OWN0 = ["mhmdhmazahkut@gmail.com"];
+  function siteRole(em) {
+    if (OWN0.includes(em) || window.MHKV) return () => {};
+    return firebase.firestore().collection("roles").doc(em).onSnapshot(d => { const r = d.exists ? d.data().r : ""; if (!/^(stu|tch|sub)$/.test(r)) return;
+      const K = "mhk-rank:" + em, was = localStorage.getItem("mhk-role:" + em) || "sub"; if (was === r) return;
+      localStorage.setItem("mhk-role:" + em, r); ls.set(K, {role: r, lv: (ls.get(K, null) || {}).lv || 0});
+      if (r !== "sub") { const pend = ls.get("mhk-rank-new:" + em, []).concat({key: "r:" + r + ":" + Date.now(), em: "🎉", nw: true, at: Date.now(), title: r === "stu" ? (en() ? "Your account is now a verified student" : "تم توثيق حسابك: طالب موثّق ومعتمد") : (en() ? "Your account is now a verified teacher" : "تم توثيق حسابك: أستاذ موثّق ومعتمد"), body: en() ? "Open My page to complete your details." : "افتح «صفحتي» لإكمال بياناتك.", url: "/account.html"}).slice(-10); ls.set("mhk-rank-new:" + em, pend); SRC.rank = pend; merge("rank"); }
+      dispatchEvent(new CustomEvent("mhk-role", {detail: r})); }, () => {});
+  }
   function start() {
     const auth = firebase.auth(); let stop = null, was = false;
     offBar();
@@ -807,7 +826,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
       const stopSite = listenSite(u); stop = stopSite;
       const ea = examApp(); if (!ea) return;
       const eu = await new Promise(res => { const off = ea.auth().onAuthStateChanged(x => { off(); res(x); }, () => res(null)); });
-      if (!eu || low(eu.email) !== em || SU !== u) { placeBell(); return; }
+      if (!eu || low(eu.email) !== em || SU !== u) { placeBell(); if (SU === u) { const off = siteRole(em); stop = () => { stopSite(); off(); }; } return; }
       EU = eu; linked = true;
       try { const pd = await ea.firestore().collection("profiles").doc(eu.uid).get(); if (!pd.exists) makeProfile(ea, eu, u);
         const p = pd.data() || {};

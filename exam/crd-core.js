@@ -13,16 +13,22 @@ C.LEVELS = [
     ["إعداد الجدول الأسبوعي وتوزيعه على القاعات وإرساله إلى الأساتذة والطلبة", "Build the weekly timetable, assign halls, send it to teachers and students"],
     ["منح الإجازات الزمنية (ضمن يوم واحد)", "Grant hourly leave (within one day)"],
     ["متابعة طلبات الطلبة ومشكلاتهم والرد عليها، والتبليغات والإنذارات", "Answer students' requests and problems, announcements and warnings"],
+    ["كشف غيابات الطلبة في كل المقررات من سجلات الأساتذة", "See every student's absences, from the teachers' registers"],
+    ["إدارة القاعات وسعتها وأوقات المحاضرات", "Manage halls, their capacity and lecture times"],
+    ["تسجيل محاضر اجتماعات القسم وطباعة التقرير الدوري", "Keep the minutes and print the periodic report"],
+    ["تكليف وكيل ينوب عنه حتى 31 يوماً", "Name a deputy for up to 31 days"],
     ["ترشيح أستاذ جديد (يعتمده المطور)", "Propose a new teacher (the developer approves)"]]},
   {n: 2, ar: "مقرر نشِط", en: "Active coordinator", icon: "🌱", color: "#16a34a", perks: [
     ["إعداد الجداول الامتحانية وتوقيتاتها وتوزيع المراقبين", "Build exam timetables and assign invigilators"],
-    ["توزيع مقاعد الطلبة على القاعات الامتحانية", "Seat students in the exam halls"],
+    ["توزيع مقاعد الطلبة على القاعات الامتحانية، مع باركود لكل مقعد", "Seat students in the exam halls, with a code for each seat"],
+    ["متابعة حضور الطلبة في القاعات الامتحانية", "Follow attendance in the exam halls"],
     ["نقل الطالب من شعبة إلى شعبة، ورفعه من القوائم", "Move a student between sections, or take them off the lists"],
     ["منح الإجازات المرضية والحالات الطارئة حتى 3 أيام", "Grant sick and emergency leave up to 3 days"]]},
   {n: 3, ar: "مقرر متقدّم", en: "Advanced coordinator", icon: "⚡", color: "#2563eb", perks: [
     ["نقل الطالب بين الدراسة الصباحية والمسائية", "Move a student between morning and evening study"],
     ["إضافة أساتذة القسم مباشرة", "Add the department's teachers directly"],
-    ["إعداد كشوف نتائج نهاية السنة", "Prepare the year's result sheets"],
+    ["استلام درجات الأساتذة النهائية وإعداد كشوف النتائج", "Collect the teachers' final marks and prepare the result sheets"],
+    ["الرد على اعتراضات الطلبة على الدرجات", "Answer students' objections to marks"],
     ["منح الإجازات حتى 14 يوماً", "Grant leave up to 14 days"]]},
   {n: 4, ar: "مقرر مميّز", en: "Distinguished coordinator", icon: "👑", color: "#c58a00", perks: [
     ["إعلان النتائج وإرسالها إلى الطلبة", "Release the results to the students"],
@@ -56,12 +62,15 @@ C.dept0 = {halls: [], days: [1, 2, 3, 4, 5], slots: {"صباحي": ["8:30–10:3
 C.STATUS = {on: ["مستمر", "Enrolled"], defer: ["مؤجَّل", "Deferred"], off: ["مرقَّن قيده", "Struck off"], out: ["منقول إلى جهة أخرى", "Transferred out"], grad: ["متخرّج", "Graduated"]};
 C.KINDS = {hour: ["إجازة زمنية", "Hourly leave", "⏱️"], sick: ["إجازة مرضية", "Sick leave", "🩺"], case: ["حالة طارئة (وفاة، زواج، ظرف خاص)", "Emergency", "🕊️"],
   sec: ["طلب نقل إلى شعبة أخرى", "Section change", "🔁"], shift: ["طلب نقل بين الصباحي والمسائي", "Morning/evening change", "🌗"], doc: ["طلب تأييد أو وثيقة", "Certificate or document", "📄"],
-  prob: ["مشكلة أو شكوى", "Problem or complaint", "💬"], other: ["طلب آخر", "Other request", "📌"]};
+  appeal: ["اعتراض على درجة", "Objection to a mark", "⚖️"], prob: ["مشكلة أو شكوى", "Problem or complaint", "💬"], other: ["طلب آخر", "Other request", "📌"]};
+C.ASK = Object.keys(C.KINDS).filter(k => k !== "appeal");   // an objection is sent from the result itself
 C.leave = k => k === "hour" || k === "sick" || k === "case";
 C.EXTYPE = {m1: ["امتحانات الشهر الأول", "First monthly exams"], m2: ["امتحانات الشهر الثاني", "Second monthly exams"], c1: ["امتحانات نهاية الكورس الأول", "First-semester finals"], c2: ["امتحانات نهاية الكورس الثاني", "Second-semester finals"], r2: ["امتحانات الدور الثاني", "Second-attempt exams"], x: ["امتحانات أخرى", "Other exams"]};
 // may a coordinator of this level grant a leave of this kind and length (days)?
 C.mayLeave = (lv, kind, from, to) => { const d = (to - from) / 864e5; if (!(d >= 0)) return false; return kind === "hour" ? d <= 1 : d <= C.LEAVE_DAYS[lv]; };
 
+// "2:30–4:30" → ["14:30", "16:30"]: an hour before 7 is in the afternoon
+C.times = t => { const m = String(t || "").match(/(\d{1,2}):(\d{2})\D+(\d{1,2}):(\d{2})/); if (!m) return null; const f = (h, i) => String(+h < 7 ? +h + 12 : +h).padStart(2, "0") + ":" + i, a = f(m[1], m[2]); let b = f(m[3], m[4]); if (b <= a) b = String(+m[3] + 12).padStart(2, "0") + ":" + m[4]; return [a, b]; };
 // clashes in the weekly timetables: the same teacher, hall or section at the same time of the same study
 C.clashes = (cells, all) => { const out = [];
   cells.forEach((c, i) => { all.concat(cells.map((x, j) => ({...x, _j: j}))).forEach(o => { if (o._j === i || (o._j !== undefined && o._j < i)) return;
@@ -86,5 +95,26 @@ C.paste = t => { const rows = String(t || "").replace(/\r/g, "").split("\n").fil
 C.num = v => { const s = String(v ?? "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace("٫", ".").trim(); return s === "" || isNaN(+s) ? null : +s; };
 // a suggestion only, for the coordinator to correct: 50 passes; failing up to half of the courses = second attempt
 C.verdict = v => { const m = v.map(C.num); if (m.some(x => x === null)) return ""; const f = m.filter(x => x < 50).length; return !f ? "ناجح" : f <= m.length / 2 ? "مكمِل" : "راسب"; };
+// ---------- between the department and the teachers' own registers ----------
+// The department of the signed-in person: {did, dept, univ}, from their profile or their teacher's record. Kept for the page's life.
+let DID = null;
+C.mine = (db, u) => DID || (DID = (async () => { const em = String(u.email || "").toLowerCase(), g = r => r.get().then(d => (d.exists ? d.data() : {})).catch(() => ({})), p = await g(db.collection("profiles").doc(u.uid)), t = p.univ && p.dept ? {} : await g(db.collection("teachers").doc(em)), univ = p.univ || t.inst || "", dept = p.dept || t.dept || ""; return {univ, dept, did: C.did(univ, dept)}; })());
+const T0 = t => (t && t.toMillis ? t.toMillis() : 0), iq = m => new Date(m + 3 * 36e5).toISOString().slice(0, 10);
+// does this granted leave cover this lecture? A leave of days covers every lecture dated in it; an hourly one only a lecture opened in it.
+C.covers = (x, l) => { const a = T0(x.from), z = T0(x.to), s = T0(l.startAt); return z - a >= 20 * 36e5 ? l.date >= iq(a) && l.date <= iq(z) : !!s && iq(s) === l.date && s < z && (T0(l.closedAt) || s + 36e5) > a; };
+C.isFor = (x, m) => (x.em ? x.em === String(m.email || "").toLowerCase() : norm(x.n) === norm(m.name));
+// A class section's own teacher opened its register: mark «excused» whoever was on granted leave and has no record, then keep the
+// section's count of absences for the coordinator. cls = the class, M = [{uid, email, name, at}], L = lectures with l.in = {uid: record}.
+C.syncClass = async (db, u, cls, M, L) => {
+  const {did} = await C.mine(db, u), em = String(u.email || "").toLowerCase(); if (!did || String(cls.ownerEmail || "").toLowerCase() !== em || window.MHKV) return 0;
+  const D = db.collection("depts").doc(did), F = firebase.firestore, done = L.filter(l => l.status === "closed"); if (!done.length || !M.length) return 0; let n = 0;
+  const first = done.map(l => l.date).sort()[0], E = await D.collection("excused").where("to", ">=", F.Timestamp.fromMillis(Date.parse(first + "T00:00:00+03:00"))).get().then(q => q.docs.map(d => d.data())).catch(() => []), b = db.batch();
+  done.forEach(l => M.forEach(m => { if (l.in[m.uid] || !E.some(x => C.isFor(x, m) && C.covers(x, l))) return; const r = {uid: m.uid, email: String(m.email || "").toLowerCase(), name: String(m.name || "").slice(0, 80), by: "leave", st: "x"}; b.set(db.collection("classes").doc(cls.id).collection("lectures").doc(l.id).collection("in").doc(m.uid), {...r, at: F.FieldValue.serverTimestamp()}); l.in[m.uid] = {...r, at: F.Timestamp.now()}; n++; }));
+  if (n) await b.commit();
+  const rows = {}; M.forEach(m => { const o = {n: String(m.name || "").slice(0, 80), e: String(m.email || "").toLowerCase(), a: 0, x: 0, l: 0, t: 0}; done.forEach(l => { const r = l.in[m.uid]; if (!r && T0(m.at) > (T0(l.closedAt) || T0(l.startAt) || Date.parse(l.date))) return; o.t++; if (!r) o.a++; else if (r.st === "a") o.a++; else if (r.st === "x") o.x++; else if (r.st === "l") o.l++; }); rows[m.uid] = o; });
+  const ref = D.collection("abs").doc(cls.id), rec = {subject: cls.subjectName || cls.name || "", teacher: cls.teacher || "", te: em, stage: cls.stage || "", section: cls.section || "", shift: cls.shift || "", n: done.length, rows}, sig = o => JSON.stringify([o.n, Object.keys(o.rows || {}).sort().map(k => { const r = o.rows[k]; return [k, r.n, r.a, r.x, r.l, r.t]; })]);
+  const old = await ref.get().then(d => d.data()).catch(() => null); if (!old || sig(old) !== sig(rec)) await ref.set({...rec, at: F.FieldValue.serverTimestamp()}).catch(() => {});
+  return n; };
+C.seatURL = (xid, sid) => `${location.origin}/exam/invigilator.html#x=${encodeURIComponent(xid)}&k=${encodeURIComponent(sid)}`;
 C.sid = () => "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 })();

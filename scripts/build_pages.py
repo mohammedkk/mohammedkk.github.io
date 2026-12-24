@@ -173,7 +173,7 @@ def sync_sitenav():
         t2 = re.sub(r"/assets/account\.js\?v=\w+", "/assets/account.js?v=" + ver("assets/account.js"), t2)
         if t2 != t: hp.write_text(t2, encoding="utf-8")
     # exam pages: every /exam/*.js they load carries its version, so the installed app gets a change at once
-    for f in ["exam/index.html", "exam/me.html", "exam/teacher.html", "exam/attendance.html", "exam/devices.html", "exam/safety.html", "exam/sim.html", "exam/booking.html", "exam/coordinator.html", "exam/dept.html"]:
+    for f in ["exam/index.html", "exam/me.html", "exam/teacher.html", "exam/attendance.html", "exam/devices.html", "exam/safety.html", "exam/sim.html", "exam/booking.html", "exam/coordinator.html", "exam/dept.html", "exam/invigilator.html", "exam/section.html"]:
         p = ROOT / f
         if not p.exists(): continue
         t = p.read_text(encoding="utf-8")
@@ -451,9 +451,9 @@ def search_index(teach):
         seen = set()
         for k, v in O.items():
             if v[0] in seen: continue
-            seen.add(v[0]); f = (ROOT / "library" / "books" / (v[4] + ".pdf")) if len(v) > 4 else None
+            seen.add(v[0]); f = (len(v) > 4 and v[4] in HOSTED_BOOKS)
             grp = next((c for c in L["courses"] if k in c[3]), None)
-            url = ("/library.html#book-h-" + v[4]) if f and f.exists() else ("/library.html#c-" + grp[0][0].replace(" ", "") if grp else "/library.html#refs")
+            url = ("/library.html#book-h-" + v[4]) if f else ("/library.html#c-" + grp[0][0].replace(" ", "") if grp else "/library.html#refs")
             out.append(["book", v[0], v[0], v[1] + (" · " + grp[1] if grp else ""), v[1] + (" · " + grp[2] if grp else ""), url])
     except Exception as e:
         print("library search entries skipped:", e)
@@ -771,6 +771,9 @@ def article_pages(teach):
     return arts
 
 
+HOSTED_BOOKS = json.loads((ROOT / "scripts" / "library_hosted.json").read_text(encoding="utf-8"))["books"] if (ROOT / "scripts" / "library_hosted.json").exists() else {}
+
+
 def course_refs():
     """Library section: references for every course of the curriculum, with a search box."""
     L = json.loads((ROOT / "scripts" / "library_refs.json").read_text(encoding="utf-8"))
@@ -778,8 +781,8 @@ def course_refs():
     # a fifth item in an open book's entry is its file in library/books/: the PDF is kept on this site and read offline
     def hosted(k):
         if len(O[k]) < 5: return None
-        f = ROOT / "library" / "books" / (O[k][4] + ".pdf")
-        return {"id": "h-" + O[k][4], "title": O[k][0], "pdf": "/library/books/" + f.name, "bytes": f.stat().st_size} if f.exists() else None
+        n = O[k][4]; sz = HOSTED_BOOKS.get(n)   # books live encrypted in the "books" repository (mohammedkk.github.io/books/)
+        return {"id": "h-" + n, "title": O[k][0], "pdf": "/books/" + n + ".bin", "aad": "library/" + n, "bytes": sz} if sz else None
     HOSTED = [h for h in map(hosted, O) if h]
     def ob(k):
         t, a, lic, u = O[k][:4]; h = hosted(k)
@@ -1027,7 +1030,7 @@ def del003_page():
 
 def write_sw(teach):
     arts = load_articles()
-    pages = ["/", "/team/", "/teachers/", "/timetable/", "/challenges/", "/writing/", "/exam/", "/exam/teacher.html", "/exam/me.html", "/exam/attendance.html", "/exam/devices.html", "/exam/safety.html", "/exam/booking.html", "/exam/coordinator.html", "/exam/dept.html", "/vlab/", "/vlab/machines/", "/vlab/comm/", "/vlab/del003/", "/vlab/net/", "/vlab/fund/"] + [f"/vlab/{x[0]}/" for x in XLABS if x[1]] + ["/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
+    pages = ["/", "/team/", "/teachers/", "/timetable/", "/challenges/", "/writing/", "/exam/", "/exam/teacher.html", "/exam/me.html", "/exam/attendance.html", "/exam/devices.html", "/exam/safety.html", "/exam/booking.html", "/exam/coordinator.html", "/exam/dept.html", "/exam/invigilator.html", "/vlab/", "/vlab/machines/", "/vlab/comm/", "/vlab/del003/", "/vlab/net/", "/vlab/fund/"] + [f"/vlab/{x[0]}/" for x in XLABS if x[1]] + ["/course/guide.html", "/articles/", "/library.html", "/curriculum.html"] + [f"/articles/{a['slug']}.html" for a in arts] + ["/app.html", "/quiz.html", "/search.html", "/login.html", "/account.html"] + [f"/labs/{t['id']}.html" for t in teach] + [f"/sim/{k}.html" for k in SIMS]
     assets = [f"/assets/sub.css?v={ver('assets/sub.css')}", f"/assets/account.js?v={ver('assets/account.js')}", f"/assets/bell.js?v={ver('assets/bell.js')}", f"/assets/alerts.js?v={ver('assets/alerts.js')}", f"/assets/app.js?v={ver('assets/app.js')}", "/assets/app.js", f"/assets/sitenav.js?v={ver('assets/sitenav.js')}", f"/assets/challenges.js?v={ver('assets/challenges.js')}", "/assets/challenges.json", f"/assets/writing-academic.js?v={ver('assets/writing-academic.js')}", f"/assets/writing-guide.js?v={ver('assets/writing-guide.js')}", f"/assets/vlab-engine.js?v={ver('assets/vlab-engine.js')}", f"/assets/vlab-logic.js?v={ver('assets/vlab-logic.js')}", f"/assets/mlab.js?v={ver('assets/mlab.js')}", f"/assets/clab.js?v={ver('assets/clab.js')}", f"/assets/dlab.js?v={ver('assets/dlab.js')}", f"/assets/flab.js?v={ver('assets/flab.js')}", f"/assets/nlab.js?v={ver('assets/nlab.js')}", f"/assets/xlab-core.js?v={ver('assets/xlab-core.js')}", f"/assets/xlab-report.js?v={ver('assets/xlab-report.js')}", f"/assets/schem.js?v={ver('assets/schem.js')}"] + [f"/assets/{x[1]}.js?v={ver('assets/' + x[1] + '.js')}" for x in XLABS if x[1]] + [
               f"/assets/search-index.json?v={ver('assets/search-index.json')}", "/manifest.webmanifest",
               "/icons/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/icons/qr-android.svg", "/icons/qr-ios.svg", FONT_CSS] + FB_SDK
@@ -1038,7 +1041,7 @@ def write_sw(teach):
     imgs += [u for u in ("/icons/favicon-48.png",) if (ROOT / u.lstrip("/")).exists()]
     assets += imgs
     # exam system: scripts, QR libraries and the encrypted question packs (questions only, no answers)
-    assets += ["/assets/merit.js", "/assets/library-titles.json", "/assets/alerts.js", "/exam/exam.css", "/exam/exam-core.js", "/exam/simtasks.js", "/exam/sim.js", "/exam/exam-fb.js", "/exam/me.js", "/exam/profile-lists.js", "/exam/scholar.js", "/exam/teachers.js", "/exam/profile.js", "/exam/teacher-ui.js", "/exam/crd.css", "/exam/crd-core.js", "/exam/coordinator.js", "/exam/dept.js", "/exam/roles-admin.js", "/exam/owner-live.js", "/exam/student.js", "/exam/teacher.js", "/exam/lib/qrcode.min.js", "/exam/lib/jsQR.min.js"]
+    assets += ["/assets/merit.js", "/assets/library-titles.json", "/assets/alerts.js", "/exam/exam.css", "/exam/exam-core.js", "/exam/simtasks.js", "/exam/sim.js", "/exam/exam-fb.js", "/exam/me.js", "/exam/profile-lists.js", "/exam/scholar.js", "/exam/teachers.js", "/exam/profile.js", "/exam/teacher-ui.js", "/exam/crd.css", "/exam/crd-core.js", "/exam/coordinator.js", "/exam/dept.js", "/exam/invigilator.js", "/exam/role-perms.js", "/exam/match-admin.js", "/exam/roles-admin.js", "/exam/owner-live.js", "/exam/student.js", "/exam/teacher.js", "/exam/lib/qrcode.min.js", "/exam/lib/jsQR.min.js"]
     assets += sorted("/" + str(q.relative_to(ROOT)).replace("\\", "/") for q in (ROOT / "exam" / "banks").glob("*.pack.json"))
     if (ROOT / "hub" / "index.html").exists():
         pages.append("/hub/")
@@ -1099,7 +1102,7 @@ self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);
   if(u.pathname==='/assets/version.json')return;   // always the server's copy: it tells whether an update exists
-  if(u.pathname.startsWith('/library/books/'))return;   // books: the library page keeps its own saved copies
+  if(u.pathname.startsWith('/library/books/')||u.pathname.startsWith('/books/'))return;   // books: the library page keeps its own saved copies
   if(r.headers.has('range')||/\\.(mp4|webm|vtt)$/.test(u.pathname))return;   // videos stream from the network (range requests cannot be cached)
   if(r.mode==='navigate'&&u.origin===location.origin){
     const key=(u.pathname==='/index.html')?'/':u.pathname;

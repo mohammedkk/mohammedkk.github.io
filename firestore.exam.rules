@@ -40,9 +40,17 @@ service cloud.firestore {
     // follows adds the administrative side, for their own department (did) only, and more of it with each level.
     function crd() { return verified() && exists(/databases/$(database)/documents/coordinators/$(email())); }
     function crdDoc() { return get(/databases/$(database)/documents/coordinators/$(email())).data; }
-    function crdAt(did, n) { return owner() || (crd() && crdDoc().did == did && crdDoc().level >= n); }
+    // The coordinator's deputy (وكيل المقرر): deputies/{email} = {did, univ, dept, by, until}: level 1 only, until the date set, and only
+    // while the coordinator who named them still holds the post.
+    function depDoc() { return get(/databases/$(database)/documents/deputies/$(email())).data; }
+    function dep() { return verified() && exists(/databases/$(database)/documents/deputies/$(email())) && depDoc().until > request.time
+      && exists(/databases/$(database)/documents/coordinators/$(depDoc().by)); }
+    // The head of the department (رئيس القسم): heads/{email} = {did, …}, named by the developer: reads the reports, changes nothing.
+    function headOf(did) { return verified() && exists(/databases/$(database)/documents/heads/$(email())) && get(/databases/$(database)/documents/heads/$(email())).data.did == did; }
+    function crdAt(did, n) { return owner() || (crd() && crdDoc().did == did && crdDoc().level >= n) || (n <= 1 && dep() && depDoc().did == did); }
+    function sees(did) { return crdAt(did, 1) || headOf(did); }
     // the person asking is of the coordinator's own university and department
-    function crdFor(d) { return crd() && d.univ == crdDoc().univ && d.dept == crdDoc().dept; }
+    function crdFor(d) { return (crd() && d.univ == crdDoc().univ && d.dept == crdDoc().dept) || (dep() && d.univ == depDoc().univ && d.dept == depDoc().dept); }
 
     match /coordinators/{em} {
       allow read: if owner() || (verified() && email() == em);
@@ -56,6 +64,21 @@ service cloud.firestore {
     match /coordDir/{em} {
       allow read: if verified();
       allow write: if owner();
+    }
+    match /heads/{em} {
+      allow read: if owner() || (verified() && email() == em);
+      allow write: if owner();
+    }
+    match /deputies/{em} {
+      allow read: if owner() || (verified() && email() == em) || (crd() && resource.data.did == crdDoc().did);
+      allow create, update: if owner() || (crd() && request.resource.data.by == email() && em != email()
+        && (resource == null || resource.data.did == crdDoc().did)
+        && request.resource.data.keys().hasOnly(['name', 'title', 'univ', 'college', 'dept', 'did', 'by', 'byName', 'until', 'at'])
+        && request.resource.data.did == crdDoc().did && request.resource.data.univ == crdDoc().univ && request.resource.data.dept == crdDoc().dept
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80 && request.resource.data.at == request.time
+        && request.resource.data.until is timestamp && request.resource.data.until > request.time && request.resource.data.until <= request.time + duration.value(31, 'd')
+        && exists(/databases/$(database)/documents/teachers/$(em)) && !exists(/databases/$(database)/documents/coordinators/$(em)));
+      allow delete: if owner() || (crd() && resource.data.did == crdDoc().did);
     }
     // Levels 1 and 2 propose a teacher; the developer decides. (Level 3 adds one directly: see teachers/{em}.)
     match /crdProps/{em} {
@@ -73,10 +96,22 @@ service cloud.firestore {
     match /depts/{did} {
       function chg(k) { return request.resource.data.get(k, null) != (resource == null ? null : resource.data.get(k, null)); }
       function person() { return staff() || student(); }
+      // The register of operations: every change below names its line in the register (lg), written in the same batch. Only the
+      // developer reads it, and nobody edits or deletes a line.
+      function logged() { return request.resource.data.get('lg', '') != '' && request.resource.data.lg != (resource == null ? '' : resource.data.get('lg', ''))
+        && getAfter(/databases/$(database)/documents/depts/$(did)/log/$(request.resource.data.lg)).data.at == request.time
+        && getAfter(/databases/$(database)/documents/depts/$(did)/log/$(request.resource.data.lg)).data.by == email(); }
+      match /log/{id} {
+        allow read: if owner();
+        allow create: if crdAt(did, 1) && request.resource.data.keys().hasOnly(['k', 't', 'by', 'byName', 'at'])
+          && request.resource.data.k is string && request.resource.data.k.size() <= 12 && request.resource.data.t is string && request.resource.data.t.size() <= 300
+          && request.resource.data.by == email() && request.resource.data.at == request.time;
+        allow update, delete: if false;
+      }
       allow get: if verified();
       allow list: if owner();
       allow create, update: if crdAt(did, 1)
-        && request.resource.data.keys().hasOnly(['univ', 'college', 'dept', 'halls', 'slots', 'days', 'by', 'at'])
+        && request.resource.data.keys().hasOnly(['univ', 'college', 'dept', 'halls', 'slots', 'days', 'absMax', 'by', 'at'])
         && request.resource.data.halls is list && request.resource.data.halls.size() <= 80 && request.resource.data.at == request.time;
       allow delete: if owner();
 
@@ -88,10 +123,10 @@ service cloud.firestore {
           && request.resource.data.shift == resource.data.shift; }
         function mv() { return getAfter(/databases/$(database)/documents/depts/$(did)/moves/$(request.resource.data.mv)).data; }
         function gone() { return resource.data.st.keys().toSet().difference(request.resource.data.st.keys().toSet()); }
-        function rollOk() { return request.resource.data.keys().hasOnly(['stage', 'section', 'shift', 'ay', 'st', 'mv', 'by', 'at'])
+        function rollOk() { return request.resource.data.keys().hasOnly(['stage', 'section', 'shift', 'ay', 'st', 'mv', 'lg', 'by', 'at']) && logged()
           && request.resource.data.st is map && request.resource.data.st.size() <= 300
           && request.resource.data.by == email() && request.resource.data.at == request.time; }
-        allow read: if crdAt(did, 1);
+        allow read: if sees(did);
         allow create: if crdAt(did, 1) && rollOk()
           && rid == request.resource.data.stage + '_' + request.resource.data.section + '_' + request.resource.data.shift;
         allow update: if crdAt(did, 1) && rollOk() && same() && (gone().size() == 0 || crdAt(did, 4)
@@ -114,18 +149,18 @@ service cloud.firestore {
       }
       // The weekly timetable of each section; students and teachers read it once published.
       match /tt/{rid} {
-        allow read: if crdAt(did, 1) || (person() && resource.data.pub == true);
+        allow read: if sees(did) || (person() && resource.data.pub == true);
         allow create, update: if crdAt(did, 1)
-          && request.resource.data.keys().hasOnly(['stage', 'section', 'shift', 'ay', 'cells', 'pub', 'pubAt', 'by', 'at'])
+          && request.resource.data.keys().hasOnly(['stage', 'section', 'shift', 'ay', 'cells', 'pub', 'pubAt', 'lg', 'by', 'at']) && logged()
           && request.resource.data.cells is list && request.resource.data.cells.size() <= 80 && request.resource.data.pub is bool
           && request.resource.data.by == email() && request.resource.data.at == request.time;
         allow delete: if crdAt(did, 1);
       }
       // Exam timetables with halls and invigilators (level 2), read by students and teachers once published.
       match /exams/{xid} {
-        allow read: if crdAt(did, 1) || (person() && resource.data.pub == true);
+        allow read: if sees(did) || (person() && resource.data.pub == true);
         allow create, update: if crdAt(did, 2)
-          && request.resource.data.keys().hasOnly(['title', 'type', 'ay', 'rows', 'pub', 'pubAt', 'by', 'at'])
+          && request.resource.data.keys().hasOnly(['title', 'type', 'ay', 'rows', 'pub', 'pubAt', 'lg', 'by', 'at']) && logged()
           && request.resource.data.title is string && request.resource.data.title.size() <= 120
           && request.resource.data.rows is list && request.resource.data.rows.size() <= 150 && request.resource.data.pub is bool
           && request.resource.data.by == email() && request.resource.data.at == request.time;
@@ -134,12 +169,43 @@ service cloud.firestore {
       // The whole seating plan holds everyone's names: the coordinator's only. A student's own seat is in people/{email}.
       match /seats/{xid} {
         allow read: if crdAt(did, 1);
+        allow create, update: if crdAt(did, 2) && logged();
+        allow delete: if crdAt(did, 2);
+      }
+      // What the invigilators of one hall need at the door: its students and seats, read by them alone; in/{…} is who came.
+      match /door/{id} {
+        allow read: if crdAt(did, 2) || (verified() && email() in resource.data.inv);
         allow write: if crdAt(did, 2);
+        match /in/{k} {
+          function atDoor() { return crdAt(did, 2) || (verified() && email() in get(/databases/$(database)/documents/depts/$(did)/door/$(id)).data.inv); }
+          allow read, delete: if atDoor();
+          allow create, update: if atDoor() && request.resource.data.keys().hasOnly(['sid', 'x', 'by', 'byName', 'at'])
+            && request.resource.data.by == email() && request.resource.data.at == request.time;
+        }
       }
       // Marks and results of a section for a year: prepared from level 3.
       match /results/{id} {
-        allow read, create, update: if crdAt(did, 3);
+        allow read: if crdAt(did, 3) || headOf(did);
+        allow create, update: if crdAt(did, 3) && logged();
         allow delete: if crdAt(did, 4);
+      }
+      // A teacher's final marks for one class section ({id} = the class): sent by its own teacher, open to change until the
+      // coordinator closes them when the results are released.
+      match /marks/{cid} {
+        allow read: if crdAt(did, 3) || (staff() && ownsClass(cid));
+        allow create, update: if staff() && ownsClass(cid) && request.resource.data.te == email() && request.resource.data.st == 'sent'
+          && (resource == null || resource.data.st == 'sent')
+          && request.resource.data.keys().hasOnly(['subject', 'teacher', 'te', 'stage', 'section', 'shift', 'ay', 'rows', 'st', 'at'])
+          && request.resource.data.rows is map && request.resource.data.rows.size() <= 300 && request.resource.data.at == request.time;
+        allow update: if crdAt(did, 3) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st']) && request.resource.data.st in ['sent', 'lock'];
+      }
+      // The count of absences in one class section, kept by its own teacher's pages from the attendance register.
+      match /abs/{cid} {
+        allow read: if sees(did) || (staff() && ownsClass(cid));
+        allow create, update: if staff() && ownsClass(cid) && request.resource.data.te == email()
+          && request.resource.data.keys().hasOnly(['subject', 'teacher', 'te', 'stage', 'section', 'shift', 'n', 'rows', 'at'])
+          && request.resource.data.rows is map && request.resource.data.rows.size() <= 300 && request.resource.data.at == request.time;
+        allow delete: if staff() && ownsClass(cid);
       }
       // What concerns one person alone: official section, exam seats, year result (level 4 releases it), warnings and notes.
       match /people/{em} {
@@ -173,8 +239,8 @@ service cloud.firestore {
             || (crdAt(did, 4) && d.to - d.from <= duration.value(30, 'd')))));
       }
       function caseOk(d) {
-        return d.keys().hasOnly(['uid', 'em', 'n', 'stage', 'section', 'shift', 'kind', 'from', 'to', 'text', 'status', 'reply', 'by', 'doneAt', 'at'])
-          && d.kind in ['hour', 'sick', 'case', 'sec', 'shift', 'doc', 'prob', 'other']
+        return d.keys().hasOnly(['uid', 'em', 'n', 'stage', 'section', 'shift', 'kind', 'from', 'to', 'text', 'status', 'reply', 'by', 'doneAt', 'at', 'ay', 'c', 'lg'])
+          && d.kind in ['hour', 'sick', 'case', 'sec', 'shift', 'doc', 'prob', 'other', 'appeal']
           && (!leave(d.kind) || (d.from is timestamp && d.to is timestamp))
           && d.n is string && d.n.size() <= 80 && d.text is string && d.text.size() <= 1000 && d.at == request.time;
       }
@@ -182,12 +248,15 @@ service cloud.firestore {
         allow read: if crdAt(did, 1) || (verified() && resource.data.em == email());
         allow create: if student() && caseOk(request.resource.data) && request.resource.data.status == 'new'
           && request.resource.data.uid == request.auth.uid && request.resource.data.em == email()
-          && !request.resource.data.keys().hasAny(['reply', 'by', 'doneAt']);
+          && !request.resource.data.keys().hasAny(['reply', 'by', 'doneAt', 'lg'])
+          // an objection to a mark: only to one's own released result, before its last day
+          && (request.resource.data.kind != 'appeal' || (request.resource.data.c is string && request.resource.data.c.size() <= 100
+            && get(/databases/$(database)/documents/depts/$(did)/people/$(email())).data.res[request.resource.data.ay].until > request.time));
         // the coordinator records a leave asked for in person
         allow create: if crdAt(did, 1) && caseOk(request.resource.data) && request.resource.data.status == 'ok'
-          && request.resource.data.by == email() && mayGrant(request.resource.data);
-        allow update: if crdAt(did, 1)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reply', 'by', 'doneAt'])
+          && leave(request.resource.data.kind) && request.resource.data.by == email() && mayGrant(request.resource.data) && logged();
+        allow update: if crdAt(did, resource.data.kind == 'appeal' ? 3 : 1) && logged()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reply', 'by', 'doneAt', 'lg'])
           && request.resource.data.status in ['ok', 'no'] && request.resource.data.by == email() && request.resource.data.doneAt == request.time
           && request.resource.data.get('reply', '').size() <= 500
           && (request.resource.data.status == 'no' || mayGrant(request.resource.data));
@@ -195,7 +264,7 @@ service cloud.firestore {
       }
       // What teachers see of a granted leave: the name and the days, never the kind or the reason.
       match /excused/{id} {
-        allow read: if crdAt(did, 1) || teacher();
+        allow read: if sees(did) || teacher();
         allow create, update: if crdAt(did, 1)
           && request.resource.data.keys().hasOnly(['n', 'em', 'stage', 'section', 'shift', 'from', 'to', 'by', 'at'])
           && getAfter(/databases/$(database)/documents/depts/$(did)/cases/$(id)).data.status == 'ok'
@@ -308,7 +377,7 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/classes/$(request.resource.data.classId)).data.ownerEmail == email()
           && get(/databases/$(database)/documents/classes/$(request.resource.data.classId)/members/$(request.resource.data.memberUid)).data.email == em
           && get(/databases/$(database)/documents/classes/$(request.resource.data.classId)/members/$(request.resource.data.memberUid)).data.status == 'approved');
-      allow create: if crd() && request.resource.data.by == email() && request.resource.data.via == 'crd'
+      allow create: if (crd() || dep()) && request.resource.data.by == email() && request.resource.data.via == 'crd'
         && request.resource.data.keys().hasOnly(['name', 'univ', 'college', 'dept', 'spec', 'stage', 'section', 'shift', 'ay', 'sno', 'phone', 'by', 'via', 'at'])
         && crdFor(request.resource.data) && crdFor(get(/databases/$(database)/documents/studentRequests/$(em)).data)
         && get(/databases/$(database)/documents/studentRequests/$(em)).data.status == 'pending';

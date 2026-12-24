@@ -1,5 +1,7 @@
 # Openly licensed books hosted in the library
 
+**Moved (24 December 2026):** the books themselves are now kept encrypted in the repository mohammedkk/books and served at /books/*.bin. They open only in the library reader, for approved accounts (key: Firestore manualKeys/library in the exam project). New books: fetch as before, then encrypt with the same key into mohammedkk/books and list them in scripts/library_hosted.json.
+
 Each PDF was copied from its publisher's own site (scripts/library_fetch.py), or made from its author's public repository, on 23 and 24 December 2026. The licence of each book is the author's; it is also printed inside the book. Use is non-commercial and free of charge.
 
 University courses and Kuphaldt's worksheets and modules were gathered from many separate PDFs into one book each, with a cover page that names the source. Pages marked by MIT as third-party material outside the Creative Commons licence were left out. Files were repacked, and pictures compressed, to stay within the site's size limit; the two books under a no-derivatives licence were not touched after they were made.

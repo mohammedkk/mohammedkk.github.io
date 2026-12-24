@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=214f4529"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=311bb0df"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=16514bee"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
@@ -374,11 +374,12 @@ const loginHref = () => "/login.html?next=" + encodeURIComponent(location.pathna
 const acc = $("acc");
 // the account's current role (owner, teacher, student, pending, banned or subscriber), read from the exam project
 const OWNERS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
-const ROLES = {own: ["المطور", "Developer", "#7a2fb8"], crd: ["مقرر القسم", "Coordinator", "#9a5b00"], tch: ["أستاذ موثّق", "Verified teacher", "#1f57c8"], stu: ["طالب موثّق", "Verified student", "#1f7a5a"], pst: ["طالب · قيد الموافقة", "Student · pending", "#8a6d1f"],
+const ROLES = {own: ["المطور", "Developer", "#7a2fb8"], crd: ["مقرر القسم", "Coordinator", "#9a5b00"], head: ["رئيس القسم", "Head of department", "#7a3b12"], tch: ["أستاذ موثّق", "Verified teacher", "#1f57c8"], stu: ["طالب موثّق", "Verified student", "#1f7a5a"], pst: ["طالب · قيد الموافقة", "Student · pending", "#8a6d1f"],
   ptc: ["أستاذ · قيد الموافقة", "Teacher · pending", "#8a6d1f"], ban: ["محظور", "Banned", "#b3261e"], sub: ["مستخدم", "User", "#5f6b73"]};
 const VCHECK = '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" aria-label="verified" style="vertical-align:-.16em;margin-inline-end:3px"><path fill="#1d9bf0" d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91C2.63 9.33 1.75 10.57 1.75 12s.88 2.67 2.19 3.34c-.46 1.39-.2 2.9.81 3.91s2.52 1.26 3.91.81c.66 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.46 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z"/><path fill="#fff" d="M10.54 16.2 6.8 12.46l1.41-1.41 2.26 2.26 4.83-5.3 1.48 1.35z"/></svg>';
 const crdMine = () => { try { const u = firebase.auth().currentUser; return !!u && +localStorage.getItem("mhk-crd:" + (u.email || "").toLowerCase()) > 0; } catch (e) { return false; } };   // the coordinator's level, kept by assets/bell.js
-const roleBadge = r => { if (r === "tch" && crdMine()) r = "crd"; if (!r || r === "sub" || !ROLES[r]) return ""; const x = ROLES[r]; return (/^(own|crd|tch|stu)$/.test(r) ? VCHECK : "") + `<span class="rbadge" style="display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;font-size:.78em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
+const headMine = () => { try { return JSON.parse(localStorage.getItem("mhk-post:" + (firebase.auth().currentUser.email || "").toLowerCase()) || "{}").k === "head"; } catch (e) { return false; } };
+const roleBadge = r => { if (r === "tch" && crdMine()) r = "crd"; else if (r === "tch" && headMine()) r = "head"; if (!r || r === "sub" || !ROLES[r]) return ""; const x = ROLES[r]; return (/^(own|head|crd|tch|stu)$/.test(r) ? VCHECK : "") + `<span class="rbadge" style="display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;font-size:.78em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
 const roleKey = u => "mhk-role:" + (u.email || "").toLowerCase();
 // the exam project (exam-test2026) keeps roles, requests and marks; its sign-in uses the same email
 function examApp() { try { return firebase.app("exam"); } catch (e) { try { return firebase.initializeApp({apiKey: "AIzaSyC3b99ygVIeJUlly9amj1MCodZhj5eA4iA", authDomain: "exam-test2026.firebaseapp.com", projectId: "exam-test2026", storageBucket: "exam-test2026.firebasestorage.app", messagingSenderId: "150655928165", appId: "1:150655928165:web:cfb84e17d973b42aac038c"}, "exam"); } catch (x) { return null; } } }
@@ -430,13 +431,16 @@ async function roleOf(u) {
   if (!tc && !ap) { const r = await siteRole(em).catch(() => ""); if (r) return r; }
   return bl ? "ban" : tc ? "tch" : ap ? "stu" : (tr && tr.status === "pending") ? "ptc" : (sr && sr.status === "pending") ? "pst" : "sub";
 }
+// the badge beside the name follows the role on record, also when this device showed none until now
+const showRole = r => { const b = acc && acc.querySelector('a[href$="#role"]'); if (b) b.innerHTML = roleBadge(r); };
+addEventListener("mhk-role", e => showRole(e.detail));
 const drawBar = u => {
   if (!acc) return;
   let cached = "sub"; try { if (u) cached = localStorage.getItem(roleKey(u)) || (OWNERS.includes((u.email || "").toLowerCase()) ? "own" : "sub"); } catch (e) {}
   acc.innerHTML = u
     ? `<a href="/account.html" class="accb" title="${esc(nameOf(u))}">👤 <bdi>${esc(shortName(u))}</bdi></a><a href="/account.html#role" title="صفتك الحالية · Your current role">${roleBadge(cached)}</a>`
     : `<a href="${loginHref()}" class="accb">${bi("دخول / اشتراك", "Sign in / Join")}</a>`;
-  if (u) roleOf(u).then(r => { try { localStorage.setItem(roleKey(u), r); } catch (e) {} const b = acc.querySelector(".rbadge"); if (b && r !== cached) b.outerHTML = roleBadge(r); }).catch(() => {});
+  if (u) roleOf(u).then(r => { try { localStorage.setItem(roleKey(u), r); } catch (e) {} showRole(r); }).catch(() => {});
 };
 
 /* ---------- optional phone check ----------
@@ -1194,7 +1198,10 @@ if (PATH === "/account.html" && firebase.auth) firebase.auth().onAuthStateChange
    and may join the distinguished board (stars/{uid}, which the rules allow only with 50 hours on the score card) ---------- */
 async function levelCard(u, host) {
   const SN = window.SiteNav; if (!SN || !SN.PERKS) return;
-  const role = await roleOf(u).catch(() => "sub"); if (role !== "stu") return;
+  const role = await roleOf(u).catch(() => "sub");
+  if (role === "tch") { const sc = await labScore(u.uid, (u.email || "").toLowerCase()).catch(() => null), pts = sc ? sc.points : 0; if (SN.level("tch", pts).n < SN.topLevel("tch")) return;   // the distinguished teacher's certificate
+    const b = document.createElement("section"); b.className = "card"; b.style.marginTop = "14px"; b.innerHTML = `<h2 style="margin-top:0">🎖️ ${bi("مستواك", "Your level")}</h2><p>${SN.levelBadge("tch", pts)}</p><button class="btn" type="button">🏆 ${bi("شهادة التميّز (PDF)", "Certificate of distinction (PDF)")}</button>`; b.querySelector("button").onclick = () => certificate(u.displayName || u.email, pts, true); host.appendChild(b); return; }
+  if (role !== "stu") return;
   const em = (u.email || "").toLowerCase(), sc = await labScore(u.uid, em).catch(() => null), min = sc ? sc.points : 0, lv = SN.level("stu", min), L = SN.LEVELS.stu;
   try { localStorage.setItem("mhk-lvl", JSON.stringify({role: "stu", n: lv.n})); } catch (e) {}
   dispatchEvent(new CustomEvent("mhk-level"));
@@ -1221,7 +1228,7 @@ async function levelCard(u, host) {
   try { const q = await db.collection("stars").orderBy("at", "desc").limit(30).get();
     if (!q.empty) board.innerHTML = `<b>👑 ${bi("لوحة المتميّزين", "Distinguished board")}</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${q.docs.map(d => `<span style="border:1.5px solid #c58a00;border-radius:999px;padding:2px 10px">${SN.nameHTML(d.data().name || "", "stu", 5, esc(d.data().name || ""))}</span>`).join("")}</div>`; } catch (e) {}
 }
-function certificate(name, min) {
+function certificate(name, min, tch) {
   const w = window.open("", "_blank"); if (!w) return;
   const d = new Date().toLocaleDateString("ar-IQ", {year: "numeric", month: "long", day: "numeric"}), id = "EE5-" + Date.now().toString(36).toUpperCase();
   w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>شهادة تميّز</title><style>@page{size:A4 landscape;margin:12mm}body{font-family:Tahoma,Arial;margin:0;color:#1f2937}
@@ -1229,8 +1236,8 @@ function certificate(name, min) {
   h1{color:#c58a00;font-size:40px;margin:0}.n{font-size:34px;font-weight:800;color:#0b4f6c}.s{display:flex;justify-content:space-between;margin-top:40px;font-size:15px}.bar{text-align:center;margin:10px}@media print{.bar{display:none}}</style></head><body>
   <div class="bar"><button onclick="print()">🖨️ طباعة / حفظ PDF</button></div>
   <div class="c"><div style="font-size:18px">جامعة واسط · كلية الهندسة · قسم الهندسة الكهربائية · بوابة الهندسة الكهربائية</div><h1>👑 شهادة تميّز</h1>
-  <div style="font-size:20px">تُمنح هذه الشهادة إلى الطالب</div><div class="n">${esc(name)}</div>
-  <div style="font-size:19px;line-height:1.9">لبلوغه المستوى الخامس «طالب مميّز» في بوابة الهندسة الكهربائية، برصيد ${Math.floor(min / 60)} ساعة من العمل في التطبيق والمختبرات الافتراضية والتجارب المنجزة وتقييمات الأساتذة.</div>
+  <div style="font-size:20px">تُمنح هذه الشهادة إلى ${tch ? "الأستاذ" : "الطالب"}</div><div class="n">${esc(name)}</div>
+  <div style="font-size:19px;line-height:1.9">لبلوغه ${tch ? "المستوى الرابع «أستاذ مميّز»" : "المستوى الخامس «طالب مميّز»"} في بوابة الهندسة الكهربائية، برصيد ${Math.floor(min / 60)} ساعة من العمل في التطبيق والمختبرات الافتراضية والتجارب المنجزة${tch ? "" : " وتقييمات الأساتذة"}.</div>
   <div class="s"><div>التاريخ: ${d}<br>رمز الشهادة: <span dir="ltr">${id}</span></div><div>محمد حمزة خضر<br>مطوّر البوابة</div></div></div></body></html>`);
   w.document.close();
 }

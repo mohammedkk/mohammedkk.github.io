@@ -134,6 +134,8 @@ async function teacher(u, em, owner) {
       if (T.open && !T.lec.some(l => l.id === T.open)) { T.open = null; $("at-live").hidden = true; } draw(); }, e => { $("at-reg").hidden = true; fail(e); }));
   }
 
+  // a lecture was closed: whoever is on leave granted by the coordinator becomes excused, and the coordinator gets the count
+  function leaves() { if (window.CRD && T.mem.length) CRD.syncClass(db, u, T.C, T.mem.map(m => ({uid: m.uid, email: m.email, name: m.name, at: m.at})), T.lec.map(l => ({...l, in: {...(T.rec[l.id] || {})}}))).catch(() => {}); }
   // who passed the safety test; a pass never changes, so only the others are asked again (when a lecture is shown)
   function safety(M) { if (term) M.forEach(m => { if (T.safe[m.uid] !== true) safeGet(m.uid).then(y => { if (T.safe[m.uid] !== y) { T.safe[m.uid] = y; draw(); } }).catch(() => {}); }); }
   const unsafe = m => T.safe[m.uid] === false ? `<br><small>🛡️ ${bi("لم يجتز اختبار السلامة", "Safety test not passed")}</small>` : "";
@@ -189,7 +191,7 @@ async function teacher(u, em, owner) {
     box.querySelectorAll("[data-m]").forEach(b => b.onclick = () => mark(L.id, T.mem[+b.dataset.m], b.dataset.s));
     const on = (id, f) => { if ($(id)) $(id).onclick = f; };
     on("al-big", () => { big(); $("at-big").requestFullscreen && $("at-big").requestFullscreen().catch(() => {}); }); on("al-x", () => { T.open = null; box.hidden = true; });
-    on("al-end", () => { if (confirm(tx("إغلاق سجل هذه المحاضرة؟ من لم يُسجَّل يُعدّ غائباً، ويمكنك التعديل لاحقاً.", "Close this lecture? Everyone not recorded counts as absent. You can still change it later."))) lref(L.id).update({status: "closed", closedAt: FV.serverTimestamp()}).catch(fail); });
+    on("al-end", () => { if (confirm(tx("إغلاق سجل هذه المحاضرة؟ من لم يُسجَّل يُعدّ غائباً، ويمكنك التعديل لاحقاً.", "Close this lecture? Everyone not recorded counts as absent. You can still change it later."))) lref(L.id).update({status: "closed", closedAt: FV.serverTimestamp()}).then(() => setTimeout(leaves, 1500)).catch(fail); });
     on("al-re", () => lref(L.id).update({status: "open"}).then(() => live(L.id)).catch(fail)); on("al-ed", () => form(L));
     on("al-del", () => del(L)); qr();
   }

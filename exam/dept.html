@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="/assets/sub.css">
 <link rel="stylesheet" href="/exam/exam.css?v=47652581">
 <script>(()=>{const r=document.documentElement;try{r.dataset.lang=localStorage.getItem("mhk-lang")||"ar";const m=localStorage.getItem("mhk-mode")||"auto";const h=+new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Baghdad",hour:"numeric",hour12:false}).format(new Date());r.dataset.theme=m==="dark"||(m==="auto"&&(h<6||h>=17))?"dark":"light"}catch(e){}r.lang=r.dataset.lang;r.dir=r.lang==="ar"?"rtl":"ltr"})()</script>
-<link rel="stylesheet" href="/exam/crd.css?v=d2b050f7">
+<link rel="stylesheet" href="/exam/crd.css?v=5d24ccd0">
 </head>
 <body>
 <header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a><div class="acts"><span id="acc"></span><button id="lng" type="button">English</button></div></div></header>
@@ -22,15 +22,16 @@
 <div id="dep-auth"></div>
 <div id="dep-root"><p role="status"><span lang="ar">جارٍ التحميل…</span><span lang="en">Loading…</span></p></div>
 </main>
+<script src="/exam/lib/qrcode.min.js"></script>
 <script src="/exam/exam-core.js?v=ead4f90e"></script>
-<script src="/exam/crd-core.js?v=d786ed10"></script>
+<script src="/exam/crd-core.js?v=b9f66aef"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=5f0e2fc9"></script>
-<script src="/exam/exam-fb.js?v=f9b74ca1"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=1dac0f4a"></script>
+<script src="/exam/exam-fb.js?v=2f1b4116"></script>
 <script src="/assets/bell.js"></script>
 <script src="/assets/sitenav.js"></script>
-<script src="/exam/dept.js?v=ad438b76"></script>
+<script src="/exam/dept.js?v=420b2311"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById("lng");const set=()=>{b.textContent=r.lang==="ar"?"English":"العربية"};set();b.onclick=()=>{r.lang=r.dataset.lang=r.lang==="ar"?"en":"ar";r.dir=r.lang==="ar"?"rtl":"ltr";try{localStorage.setItem("mhk-lang",r.lang)}catch(e){}set();window.dispatchEvent(new Event("classroom-language"))}})()</script>
 </body>
 </html>

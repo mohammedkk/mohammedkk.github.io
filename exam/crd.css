@@ -27,3 +27,9 @@
 .myseat{font-size:19px;border:2px solid #1f7a5a;border-radius:12px;padding:10px 14px;margin:6px 0 10px}
 .crd .muted{opacity:.78;font-size:14px}
 @media print{header.top,footer,.noprint,.crumb,h1,.lead,#ex-acct,#sitenav,.snav,#s-set,#site-support-shortcut,.mhk-nag,.crd-top{display:none!important}body{background:#fff;color:#000}.crd .card{border:0;padding:0;break-after:page;background:#fff}.crd .tbl{font-size:12px}.crd main{max-width:none}}
+.seatqr{width:170px;background:#fff;border-radius:12px;padding:8px;margin:10px 0 6px}.seatqr svg{display:block;width:100%;height:auto}
+.inv-hit{border-radius:14px;padding:16px;font-size:20px;margin:10px 0;border:3px solid #1f7a5a}.inv-hit.bad{border-color:#b3261e}.inv-hit b{font-size:26px}
+
+/* the student's and the invigilator's short tables fit a phone without scrolling */
+#dep-root .tbl:not(.tt),#inv-root .tbl{min-width:0}
+#dep-root .tbl:not(.tt) td,#inv-root .tbl td,#inv-root .tbl th{white-space:normal}
