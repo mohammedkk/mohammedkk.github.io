@@ -250,7 +250,7 @@
       ${old && old.status === "rejected" ? `<p class="msg err">${bi("لم تتم الموافقة على طلبك السابق. تستطيع تعديله وإرساله من جديد.", "Your previous request was not approved. You can edit and send it again.")}</p>` : ""}
       <p class="lead">${bi("كل مستخدم للتطبيق يستفيد من محتواه. أما الصلاحيات الخاصة فتُفتح بعد الموافقة على طلب الصفة المناسبة لك.", "Every app user can use its content. Special permissions open once your request for the right role is approved.")}</p>
       <ol style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px">${ASK.map((x, i) => `<li style="border:1px solid rgba(127,127,127,.35);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px"><b>${i + 1}. ${x.icon} ${bi(x.ar, x.en)}</b><span style="opacity:.85;font-size:.94em;flex:1">${bi(x.dar, x.den)}</span>${
-        x.go === "stu" ? `<button class="btn" type="button" id="me-stu">${bi("تقديم طلب", "Apply")}</button>` : x.go === "want" ? `<a class="btn ghost" href="/exam/teacher.html#as=${x.k}">${bi("تقديم طلب", "Apply")}</a>` : x.now ? `<span class="msg ok" style="margin:0;padding:6px 10px">✓ ${bi("صفتك الآن", "You now")}</span>` : ""}</li>`).join("")}</ol><div id="me-form"></div>`);
+        x.go === "stu" ? `<button class="btn" type="button" id="me-stu">${bi("تقديم طلب", "Apply")}</button>` : x.go === "want" ? `<a class="btn ghost" href="/exam/role-request.html#as=${x.k}">${bi("تقديم طلب", "Apply")}</a>` : x.now ? `<span class="msg ok" style="margin:0;padding:6px 10px">✓ ${bi("صفتك الآن", "You now")}</span>` : ""}</li>`).join("")}</ol><div id="me-form"></div>`);
     if ($("me-stu")) $("me-stu").onclick = () => { setTimeout(() => $("me-form").scrollIntoView({block: "start", behavior: "smooth"}), 50); $("me-form").innerHTML = reqForm(old); bindForm(em); };
     if (location.hash === "#student" && $("me-stu")) $("me-stu").click();
     classJoinCard(u, em);
@@ -358,11 +358,11 @@
       <label style="display:block;margin-bottom:8px"><span>${bi("أرسل الطلب إلى *", "Send the request to *")}</span><select data-k="to" id="sr-to"><option value="owner">${bi("مطور البرنامج", "The app developer")}</option></select></label>
       <div class="row" style="flex-wrap:wrap">${SR.map(([k, a, e, t, req]) => `<label style="min-width:220px;flex:1 1 220px"><span>${bi(a, e)}${req ? " *" : ""}</span>${
       t === "sel" ? `<select data-k="${k}"${req ? " required" : ""}>${k === "stage" ? "" : `<option value="">${bi("— اختر —", "— choose —")}</option>`}${OPTS[k].map(([x, y]) => `<option value="${esc(x)}"${old && old[k] === x ? " selected" : ""}>${bi(x, y)}</option>`).join("")}</select>`
-      : `<input type="${t}" data-k="${k}" value="${esc((old && old[k]) || "")}"${req ? " required" : ""}${t === "tel" ? ' dir="ltr"' : ""}>`}</label>`).join("")}</div>
+      : `<input type="${t}" data-k="${k}"${/^(univ|college|dept|spec)$/.test(k) ? ` data-combo="${k}"` : ""} value="${esc((old && old[k]) || "")}"${req ? " required" : ""}${t === "tel" ? ' dir="ltr"' : ""}>`}</label>`).join("")}</div>
       <button class="btn" type="submit">${bi(old ? "تحديث الطلب" : "إرسال الطلب", old ? "Update request" : "Send request")}</button><p class="msg" id="sr-m" hidden></p></form>`;
   }
   function bindForm(em) {
-    const f = $("sr-f"); if (!f) return;
+    const f = $("sr-f"); if (!f) return; window.MHKCombo && MHKCombo.wire(f);
     loadTeachers().then(T => { const s = $("sr-to"); if (!s) return;
       s.insertAdjacentHTML("beforeend", T.map(t => `<option value="${esc(t.em)}">${esc([t.title, t.name].filter(Boolean).join(" "))} · ${esc([t.examSubj, t.inst].filter(Boolean).join(" · "))}</option>`).join(""));
       const old = f.dataset.to; if (old) s.value = old; });

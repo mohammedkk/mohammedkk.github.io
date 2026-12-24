@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#0b4f6c">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="/assets/sub.css">
-<link rel="stylesheet" href="/exam/exam.css?v=47652581">
+<link rel="stylesheet" href="/exam/exam.css?v=badf921f">
 <script>(()=>{const r=document.documentElement;let l='ar',m='auto';try{l=localStorage.getItem('mhk-lang')||'ar';m=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
 r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
 const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
@@ -22,7 +22,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <main class="ex" style="max-width:1100px">
 <h1><span lang="ar">📊 لوحة الامتحانات الذكية</span><span lang="en">📊 Smart Exams dashboard</span></h1>
 <p class="lead"><span lang="ar">أنشئ امتحاناً، اعرض باركوده على شاشة المختبر، وتابع الطلاب والدرجات مباشرة.</span><span lang="en">Create an exam, show its code on the lab screen, and follow students and marks live.</span></p>
-<p class="msg" id="no-admin" hidden><span lang="ar">👨‍🏫 لوحة الامتحانات الذكية للأساتذة الموثّقين. سجّل الدخول بكلمة سر حسابك في التطبيق، ثم املأ طلب التوثيق أستاذاً، ويصلك الرد بعد موافقة المشرف على الموقع.</span><span lang="en">The exam dashboard is for approved teachers. Sign in with your app password, then fill in the teacher request; the site supervisor reviews it.</span></p>
+<p class="msg" id="no-admin" hidden><span lang="ar">👨‍🏫 لوحة الامتحانات الذكية للأساتذة الموثّقين. سجّل الدخول بحسابك في التطبيق.</span><span lang="en">The exam dashboard is for approved teachers. Sign in with your app account.</span></p>
 <div id="t-auth"></div>
 
 <div id="t-app" hidden>
@@ -324,16 +324,17 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=1dac0f4a"></script><script src="/assets/db.js?v=e5092b2d"></script>
 <script src="/assets/alerts.js?v=a114a750"></script>
-<script src="/exam/exam-fb.js?v=4c7a67a3"></script>
+<script src="/exam/exam-fb.js?v=78aac24c"></script>
 <script src="/assets/bell.js?v=bfaae410"></script>
 <script src="/exam/courses.js?v=f1a02080"></script>
-<script src="/exam/profile-lists.js?v=361ddffa"></script>
+<script src="/exam/profile-lists.js?v=1cf66a0e"></script>
+<script src="/assets/combo.js?v=69f0fb30"></script>
 <script src="/exam/crd-core.js?v=b9f66aef"></script>
 <script src="/assets/merit.js"></script>
-<script src="/exam/teacher.js?v=f39f8ab0"></script>
+<script src="/exam/teacher.js?v=528d9bf8"></script>
 <script src="/exam/match-admin.js?v=41623ed8"></script>
 <script src="/exam/role-perms.js?v=24e161c2"></script>
-<script src="/exam/roles-admin.js?v=03c10e1e"></script>
+<script src="/exam/roles-admin.js?v=f8e02a44"></script>
 <script src="/exam/owner-live.js?v=d8cee597"></script>
 <script src="/exam/teacher-ui.js?v=d444570b"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();

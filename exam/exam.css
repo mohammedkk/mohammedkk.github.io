@@ -7,8 +7,8 @@
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
 .row>label{flex:1 1 180px}
 .ex label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14.5px}
-.ex input[type=text],.ex input[type=email],.ex input[type=search],.ex input[type=number],.ex select{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line,#c5d0d8);border-radius:10px;background:var(--bg,#fff);color:inherit;min-height:44px;box-sizing:border-box;width:100%}
-[data-theme=dark] .ex input,[data-theme=dark] .ex select{background:#0c2530;border-color:#2c5567}
+.ex input[type=text],.ex input[type=email],.ex input[type=search],.ex input[type=number],.ex input[type=tel],.ex textarea,.ex select{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line,#c5d0d8);border-radius:10px;background:var(--bg,#fff);color:inherit;min-height:44px;box-sizing:border-box;width:100%}
+[data-theme=dark] .ex input,[data-theme=dark] .ex textarea,[data-theme=dark] .ex select{background:#0c2530;border-color:#2c5567}
 .btn{font:inherit;font-weight:700;font-size:16px;border:0;border-radius:12px;padding:12px 20px;min-height:46px;cursor:pointer;background:var(--cu,#d9692e);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
 .btn.ghost{background:transparent;color:inherit;border:1.5px solid var(--line,#c5d0d8)}
 .btn.blue{background:#0b4f6c}.btn.red{background:#b3261e}.btn.green{background:#1f7a5a}

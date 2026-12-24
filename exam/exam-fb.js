@@ -105,7 +105,7 @@
     const su = await X.siteUser;
     if (!su) { el.innerHTML = `<div class="card"><p class="msg err" style="margin:0">${X.gateMsg({why: "nosite"})}</p></div>`; return; }
     // already signed in to the portal: no second password. The form below shows only when the accounts could not be joined
-    el.innerHTML = `<div class="card"><p class="msg" style="margin:0">⏳ ${bi("جارٍ فتح حسابك في نظام الامتحانات تلقائياً…", "Opening your exam account automatically…")}</p></div>`;
+    el.innerHTML = `<div class="card"><p class="msg" style="margin:0">⏳ ${bi("جارٍ فتح حسابك تلقائياً…", "Opening your account automatically…")}</p></div>`;
     if (await X.linked() || auth.currentUser) { if (el.querySelector(".msg") && !el.querySelector("input")) el.innerHTML = ""; return; }
     if (!su.emailVerified && !isGoogle(su) && (await LINK) && await (await LINK).on()) { el.innerHTML = `<div class="card"><p class="msg err" style="margin:0">${X.gateMsg({why: "verify"})}</p></div>`; return; }
     const em = su.email || "", g = isGoogle(su);

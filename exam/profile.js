@@ -346,26 +346,10 @@
       ui.close(); toChat(p); }});
   }
 
-  // a list to pick from, with «غير ذلك» to type a value that is not on it
-  const OTHER = "__other";
-  const inList = (k, v) => ((window.PROFILE_LISTS || {})[k] || []).some(g => g[1].includes(v));
-  function pickField(k, a, e, v) {
-    const L = (window.PROFILE_LISTS || {})[k]; if (!L) return `<label>${bi(a, e)}<input type="text" data-ac="${k}" maxlength="100" value="${esc(v)}"></label>`;
-    const other = v && !inList(k, v);
-    return `<label>${bi(a, e)}<select data-pick="${k}"><option value="">${document.documentElement.dataset.lang === "en" ? "— choose —" : "— اختر —"}</option>
-      ${L.map(([g, items]) => `<optgroup label="${esc(g)}">${items.map(x => `<option${x === v ? " selected" : ""}>${esc(x)}</option>`).join("")}</optgroup>`).join("")}
-      <option value="${OTHER}"${other ? " selected" : ""}>✏️ ${document.documentElement.dataset.lang === "en" ? "Other (type it)" : "غير ذلك (اكتبه)"}</option></select>
-      <input type="text" data-ac="${k}" maxlength="100" value="${esc(v)}" placeholder="${document.documentElement.dataset.lang === "en" ? "Type it" : "اكتبه هنا"}" style="margin-top:4px${other ? "" : ";display:none"}"></label>`;
-  }
-  function wirePicks(root) {
-    root.querySelectorAll("select[data-pick]").forEach(sel => { const inp = root.querySelector(`input[data-ac="${sel.dataset.pick}"]`);
-      sel.onchange = () => { if (sel.value === OTHER) { inp.style.display = ""; inp.value = ""; inp.focus(); } else { inp.style.display = "none"; inp.value = sel.value; } }; });
-  }
-  // after the ID photo fills a field: choose it on the list, or show it under «غير ذلك»
-  function syncPick(k, v) {
-    const sel = document.querySelector(`#pf-dlg select[data-pick="${k}"]`), inp = document.querySelector(`#pf-dlg input[data-ac="${k}"]`); if (!inp) return; inp.value = v;
-    if (!sel) return; if (inList(k, v)) { sel.value = v; inp.style.display = "none"; } else { sel.value = OTHER; inp.style.display = ""; }
-  }
+  // the study details are chosen from a search list with «غير ذلك» at its end (assets/combo.js)
+  const pickField = (k, a, e, v) => `<label>${bi(a, e)}<input type="text" data-ac="${k}"${(window.PROFILE_LISTS || {})[k] ? ` data-combo="${k}"` : ""} maxlength="100" value="${esc(v)}"></label>`;
+  // after the ID photo fills a field: its official form, or kept as it was read
+  function syncPick(k, v) { const i = document.querySelector(`#pf-dlg input[data-ac="${k}"]`); if (!i) return; i.value = window.MHKCombo ? MHKCombo.official(k, v) : v; i.dataset.free = "1"; }
 
   // ---------- the profile card ----------
   // the head of the department, or the coordinator's deputy (kept by assets/bell.js)
@@ -423,7 +407,7 @@
       <div id="pf-phone"></div>
       <div class="row" style="margin-top:10px"><button class="btn" type="button" id="pf-save">${bi("حفظ", "Save")}</button><button class="btn ghost" type="button" id="pf-cancel">${bi("إلغاء", "Cancel")}</button></div>
       <p class="msg" id="pf-m" hidden></p></div>`;
-    wirePicks($("pf-dlg"));
+    window.MHKCombo && MHKCombo.wire($("pf-dlg"));
     if (window.MHKPhone) window.MHKPhone.row($("pf-phone"));
     const say = (h, ok) => { const m = $("pf-m"); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
     $("pf-file").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { photo = await shrink(f); $("pf-av").innerHTML = avatar({photo, name: p.name}, 72); } catch (x) { say(bi("تعذّرت قراءة الصورة.", "Could not read the image.")); } };

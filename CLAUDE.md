@@ -10,3 +10,6 @@ These hold for every session and every page.
 4. Every new role gets its permissions in `exam/role-perms.js` (tests/role-perms.test.cjs checks it).
 5. Labels are official and explicit Arabic terms, with English beside them.
 6. Run `python3 scripts/build_pages.py` before every commit; `firestore.exam.rules` and `firestore.exam.deploy.rules` stay identical.
+7. **Choose, don't type.** A field whose answers are known (university, college, department, specialisation, course, year, title…) is a search list:
+   `data-combo="<list>"` with `assets/combo.js` and `exam/profile-lists.js`. The first letter shows the suggestions, and «غير ذلك» is always the last line, to write the
+   full name. Fill in what the account already has. A role request has its own page, `exam/role-request.html`, apart from the exams.

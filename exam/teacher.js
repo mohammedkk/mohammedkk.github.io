@@ -13,6 +13,8 @@ const keyMap = b => { const m = {}; (b.questions || []).forEach(q => m[q.id] = q
 const fmtDate = ms => new Date(ms).toLocaleString(ar() ? "ar-IQ" : "en-GB", {dateStyle: "short", timeStyle: "short"});
 
 // ---------- access ----------
+// old links to the role request, once shown on this page
+if (/^#as=\w+$/.test(location.hash) && !EMBED) location.replace("/exam/role-request.html" + location.hash);
 function boot() {
   if (typeof firebase === "undefined") { $("no-admin").hidden = false; $("t-app").hidden = true; return; }
   try { firebase.app(); } catch (e) { return setTimeout(boot, 300); }
@@ -28,7 +30,7 @@ function boot() {
     else if (u && ver) { try { const d = await T.db.collection("teachers").doc(em).get(); if (d.exists) { T.role = "teacher"; T.allowed = d.data().banks || []; } } catch (e) {} }
     if (!T.role) {
       $("no-admin").hidden = false; $("t-app").hidden = true;
-      if (u) requestForm(u, ver);
+      if (u) notTeacher(u, ver);
       else { X.authBox($("t-auth")); $("t-auth").insertAdjacentHTML("beforeend", `<div class="card">${contactHTML()}</div>`); }
       return;
     }
@@ -68,45 +70,16 @@ const RQ = [["name", "الاسم الكامل", "Full name", "text", 1], ["title
   ["college", "الكلية", "College", "text", 1], ["dept", "القسم", "Department", "text", 1], ["gen", "التخصص العام", "General specialisation", "text", 1], ["spec", "التخصص الدقيق", "Specific specialisation", "text", 1],
   ["subjects", "المواد التي تدرّسها (كل مادة في سطر)", "Subjects you teach (one per line)", "area", 1], ["examSubj", "المادة أو المختبر الذي تريد إجراء امتحاناته هنا", "Subject or lab you want to examine here", "text", 1],
   ["stage", "المرحلة الدراسية", "Study year", "text", 1], ["phone", "رقم الهاتف أو واتساب", "Phone or WhatsApp", "tel", 1], ["note", "ملاحظات (اختياري)", "Notes (optional)", "area", 0]];
-const TITLES = [["مهندس", "Engineer"], ["مدرس مساعد", "Assistant Lecturer"], ["مدرس", "Lecturer"], ["أستاذ مساعد", "Assistant Professor"], ["أستاذ", "Professor"], ["أخرى", "Other"]];
 // the staff role asked for (exam/role-perms.js ROLE_ASK, go: "want"); a request with none is a teacher's
 const WANTS = () => (window.ROLE_ASK || []).filter(x => x.go === "want"), wantOf = r => WANTS().find(x => x.k === (r && r.want)) || WANTS()[0] || {k: "tch", icon: "👨‍🏫", ar: "أستاذ", en: "Teacher"};
-const TEACH = ["subjects", "examSubj", "stage"];   // asked of a teacher only
-async function requestForm(u, ver) {
+// a visitor who is not a teacher: roles are asked for on their own page (exam/role-request.html), not here
+async function notTeacher(u, ver) {
   const box = $("t-auth"), em = (u.email || "").toLowerCase();
   if (!ver) { box.innerHTML = `<div class="card"><p class="msg err" style="margin:0">${bi("أكّد بريدك أولاً من الرابط الذي وصلك، ثم أعد تحميل الصفحة.", "Confirm your email first, then reload.")}</p></div>`; return; }
-  const isStu = () => X.verifiedRole(T.db, em).then(r => { if (r) box.innerHTML = `<div class="card">${X.verifiedMsg(r)}<p style="margin:0 0 10px">${r === "tch" ? bi("أعد تحميل الصفحة لفتح لوحة الأستاذ.", "Reload the page to open the teacher dashboard.")
-      : `🚫 ${bi("هذه اللوحة غير مخصّصة لك. أنت حالياً بصفة «طالب موثّق»، ولا تملك الصلاحيات اللازمة للوصول إلى لوحة الأستاذ؛ فهي للأساتذة الموثّقين وحدهم. سُجّلت هذه المحاولة. إن كنت أستاذاً وسُجّل حسابك طالباً، فتواصل مع المطوّر لتغيير صفتك.", "This panel is not for you. You are currently a verified student and do not have the permissions needed to reach the teacher dashboard; it is for verified teachers alone. This attempt has been logged. If you are a teacher registered as a student, contact the developer to change your status.")}`}</p>
-      ${r === "tch" ? `<button class="btn" type="button" onclick="location.reload()">${bi("إعادة تحميل الصفحة", "Reload the page")}</button>` : `<a class="btn" href="/account.html">${bi("صفحتي", "My page")}</a> ${contactHTML()}`}</div>`; return !!r; });
-  if (await isStu()) return;
-  let old = null; try { const d = await T.db.collection("teacherRequests").doc(em).get(); if (d.exists) old = d.data(); } catch (e) {}
-  const status = old ? ({pending: bi("⏳ طلبك قيد المراجعة. سيُفعَّل حسابك حين يوافق المطور.", "⏳ Your request is under review."), rejected: bi("لم تتم الموافقة على طلبك. تستطيع تعديله وإعادة إرساله.", "Your request was not approved. You can edit and send it again."), approved: bi("✅ وافق المطور على طلبك. أعد تحميل الصفحة.", "✅ Approved. Reload the page.")}[old.status] || "") : "";
-  box.innerHTML = `<div class="card"><h2 style="margin-top:0">${bi("طلب صفة: أستاذ أو مقرر القسم أو رئيس القسم", "Request a role: teacher, coordinator or head of department")}</h2>
-    ${status ? `<p class="msg ${old.status === "rejected" ? "err" : "ok"}">${status}</p>` : `<p class="lead">${bi("اختر الصفة واملأ معلوماتك كاملة ليراجعها المطور. تُفتح لوحتك وصلاحياتك بعد الموافقة.", "Choose the role and fill in your details for the developer's review. Your dashboard opens once approved.")}</p>`}
-    <form id="rq-f"><label style="display:block;margin-bottom:10px"><span>${bi("الصفة المطلوبة *", "Role requested *")}</span><select data-k="want">${WANTS().map(x => `<option value="${x.k}">${x.icon} ${tx(x.ar, x.en)}</option>`).join("")}</select></label><p class="note" id="rq-w" style="margin:0 0 10px"></p>
-    <div class="row" style="flex-wrap:wrap">${RQ.map(([k, a, e, t, req]) => `<label style="min-width:240px;flex:1 1 240px"><span>${bi(a, e)}${req ? " *" : ""}</span>${
-      t === "sel" ? `<select data-k="${k}">${TITLES.map(([x, y]) => `<option value="${esc(x)}">${tx(x, y)}</option>`).join("")}</select>`
-      : t === "area" ? `<textarea data-k="${k}" rows="3"${req ? " required" : ""}></textarea>`
-      : `<input type="${t}" data-k="${k}"${req ? " required" : ""}${t === "tel" ? ' dir="ltr"' : ""}>`}</label>`).join("")}</div>
-    <p>${bi("البريد:", "Email:")} <b dir="ltr">${esc(em)}</b></p>
-    <button class="btn" type="submit">${bi(old ? "تحديث الطلب" : "إرسال الطلب", old ? "Update request" : "Send request")}</button></form>
-    <p class="msg" id="rq-m" hidden></p>${contactHTML()}</div>`;
-  const f = $("rq-f");
-  if (old) f.querySelectorAll("[data-k]").forEach(i => { if (old[i.dataset.k] != null) i.value = old[i.dataset.k]; });
-  else if (u.displayName) f.querySelector('[data-k="name"]').value = u.displayName;
-  const ws = f.querySelector('[data-k="want"]'), as = (location.hash.match(/as=(\w+)/) || [])[1];
-  if (as && WANTS().some(x => x.k === as)) ws.value = as; if (!ws.value) ws.value = "tch";
-  const fit = () => { const w = wantOf({want: ws.value}); $("rq-w").innerHTML = bi(w.dar || "", w.den || ""); TEACH.forEach(k => { const i = f.querySelector(`[data-k="${k}"]`), on = w.k === "tch"; i.required = on; i.closest("label").hidden = !on; i.closest("label").style.display = on ? "" : "none"; }); };
-  ws.onchange = fit; fit();
-  f.onsubmit = async e => { e.preventDefault();
-    const o = {email: em, status: "pending", at: firebase.firestore.FieldValue.serverTimestamp()};
-    f.querySelectorAll("[data-k]").forEach(i => o[i.dataset.k] = i.value.trim().slice(0, i.tagName === "TEXTAREA" ? 1000 : 120));
-    if (o.want !== "tch") TEACH.forEach(k => { delete o[k]; });
-    if (await isStu()) return;
-    const m = $("rq-m"); m.hidden = false;
-    if (o.want === "tch" && window.MHKVerify && await MHKVerify.self("tch", T.db, em, o)) { await isStu(); return; }
-    try { await T.db.collection("teacherRequests").doc(em).set(o); window.MHKA && MHKA.send("treq", ["الصفة المطلوبة: " + wantOf(o).ar, o.title, o.name, o.inst, o.dept, o.examSubj].filter(Boolean).join(" · "), {name: o.name, force: 1}); m.className = "msg ok"; m.innerHTML = bi("✅ أُرسل طلبك. سيُراجعه المطور ويتواصل معك.", "✅ Sent. The developer will review it and contact you."); }
-    catch (x) { m.className = "msg err"; m.innerHTML = esc(x.code || String(x)); } };
+  const r = await X.verifiedRole(T.db, em);
+  box.innerHTML = `<div class="card">${r === "tch" ? `${X.verifiedMsg(r)}<button class="btn" type="button" onclick="location.reload()">${bi("إعادة تحميل الصفحة", "Reload the page")}</button>`
+    : r ? `${X.verifiedMsg(r)}<p>🚫 ${bi("هذه اللوحة غير مخصّصة لك. أنت حالياً بصفة «طالب موثّق»، ولا تملك الصلاحيات اللازمة للوصول إلى لوحة الأستاذ؛ فهي للأساتذة الموثّقين وحدهم. سُجّلت هذه المحاولة. إن كنت أستاذاً وسُجّل حسابك طالباً، فتواصل مع المطوّر لتغيير صفتك.", "This panel is not for you. You are currently a verified student and do not have the permissions needed to reach the teacher dashboard; it is for verified teachers alone. This attempt has been logged. If you are a teacher registered as a student, contact the developer to change your status.")}</p><a class="btn" href="/account.html">${bi("صفحتي", "My page")}</a> ${contactHTML()}`
+    : `<p style="margin-top:0">${bi("هذه اللوحة للأساتذة الموثّقين. إن كنت أستاذاً فقدّم طلب الصفة من صفحته، وتُفتح لك اللوحة بعد الموافقة.", "This dashboard is for verified teachers. If you are a teacher, ask for the role on its own page; the dashboard opens once approved.")}</p><a class="btn" href="/exam/role-request.html#as=tch">${bi("طلب صفة", "Request a role")}</a> <a class="btn ghost" href="/account.html">${bi("صفحتي", "My page")}</a>`}</div>`;
 }
 
 // a person verified by the developer directly has nothing left to ask: their waiting request leaves the inbox
