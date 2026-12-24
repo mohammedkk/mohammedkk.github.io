@@ -1,0 +1,29 @@
+/* The coordinator's dashboard and the department services page */
+.crd{max-width:1180px}.crd [hidden]{display:none!important}
+.crd h2{margin-top:0}.crd h3{margin:12px 0 6px;font-size:16px}
+.crd .card{overflow-wrap:anywhere}
+.crd-top{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin:10px 0}
+.btn.sm{min-height:36px;padding:6px 14px;font-size:14.5px}
+.tnav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.tnav button{font:inherit;font-size:15px;font-weight:700;border-radius:999px;padding:7px 14px;border:1.5px solid var(--line);background:transparent;color:inherit;cursor:pointer}
+.tnav button.on{background:#0b4f6c;border-color:#0b4f6c;color:#fff}.tnav .cnt{background:#b3261e;color:#fff;border-radius:999px;padding:0 7px;font-size:12px}
+.crd .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.crd .kpi{font:inherit;font-size:14px;color:inherit;text-align:start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:transparent;cursor:pointer}.crd .kpi b{display:block;font-size:24px}
+.lnk{font:inherit;color:var(--cu);background:none;border:0;padding:4px 0;cursor:pointer;text-align:start;text-decoration:underline}
+.lvls{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.lv{border:1px solid var(--line);border-top:4px solid var(--lc);border-radius:12px;padding:10px 12px}.lv.me{outline:2px solid var(--lc)}.lv h3{margin:0 0 6px}.lv ul{list-style:none;margin:0;padding:0;font-size:14.5px}.lv li{margin:5px 0}
+.nx{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,160px) 64px;gap:10px;align-items:center;margin:6px 0}.nx progress{width:100%;accent-color:#1f7a5a}
+.it{display:flex;flex-wrap:wrap;gap:10px;align-items:end;border-bottom:1px solid var(--line);padding:10px 0}.it>div:first-child{flex:1 1 240px}.it.col{flex-direction:column;align-items:stretch}.it.col>div:first-child{flex:none}
+.grow{flex:1 1 260px!important}
+.crd textarea,.crd input[type=date],.crd input[type=time],.crd input[type=email],.crd input[type=datetime-local]{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;width:100%;box-sizing:border-box;min-height:44px}
+.crd label.ck{flex:0 0 auto;flex-direction:row;align-items:center;gap:8px;margin:4px 0}.crd label.ck input{width:20px;height:20px}
+.crd fieldset{border:1px solid var(--line);border-radius:12px;margin:0}.ab2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:12px 0}
+.tw{overflow-x:auto}.crd .tbl{width:100%;border-collapse:collapse}.crd .tbl th,.crd .tbl td{border:1px solid var(--line);padding:6px 8px;text-align:start;vertical-align:middle}
+.crd .tbl select,.crd .tbl input{min-height:36px;padding:4px 8px;font-size:15px;min-width:90px}.nw{white-space:nowrap}.nw .btn{margin-inline-end:4px}
+.crd .tt{min-width:560px;table-layout:fixed}.crd .tt th:first-child{width:78px}.crd .tt td{padding:3px;height:62px}
+.cell{font:inherit;color:inherit;display:block;width:100%;min-height:56px;text-align:center;border:1px dashed var(--line);border-radius:8px;background:transparent;padding:5px}button.cell{cursor:pointer}
+.cell.f{border:1px solid #0b4f6c55;background:color-mix(in srgb,#0b4f6c 10%,transparent)}.cell.bad{border:2px solid #b3261e}.cell b,.cell span,.cell small{display:block;font-size:14px;line-height:1.35}.cell small{font-size:12.5px;opacity:.8}
+.seats{display:grid;gap:6px}.seat{border:1px solid hsl(var(--h) 45% 55%);background:hsl(var(--h) 60% 50%/.13);border-radius:8px;padding:5px 7px;font-size:13px;line-height:1.35}.seat b{display:block;font-size:15px}.seat small{display:block;opacity:.75}
+.myseat{font-size:19px;border:2px solid #1f7a5a;border-radius:12px;padding:10px 14px;margin:6px 0 10px}
+.crd .muted{opacity:.78;font-size:14px}
+@media print{header.top,footer,.noprint,.crumb,h1,.lead,#ex-acct,#sitenav,.snav,#s-set,#site-support-shortcut,.mhk-nag,.crd-top{display:none!important}body{background:#fff;color:#000}.crd .card{border:0;padding:0;break-after:page;background:#fff}.crd .tbl{font-size:12px}.crd main{max-width:none}}

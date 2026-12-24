@@ -444,14 +444,15 @@ function basicCard(em) {
 function usersUI() {
   const say = (h, ok) => { const m = $("us-msg"); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
   let rows = [];
-  const ROLE = {sub: ["مستخدم", "User"], stu: ["طالب", "Student"], tch: ["أستاذ", "Teacher"], ban: ["محظور", "Banned"]};
+  const ROLE = {sub: ["مستخدم", "User"], stu: ["طالب", "Student"], tch: ["أستاذ", "Teacher"], crd: ["مقرر القسم", "Coordinator"], ban: ["محظور", "Banned"]};
   const load = async () => {
     const su = await X.siteUser;
     if (!su || !X.isAdmin(su)) { $("us-rows").innerHTML = `<tr><td colspan="4">${bi("سجّل الدخول في التطبيق بحساب المطور ليظهر المستخدمون.", "Sign in to the app with the developer account to list subscribers.")}</td></tr>`; return; }
     try {
       const subs = {}; try { (await firebase.firestore().collection("subs").get()).forEach(d => { const u = d.data().until; if (u) subs[d.id] = u.toMillis(); }); } catch (e) {}
       T.subs = subs;
-      const [us, ap, tc, bl, sbl] = await Promise.all([firebase.firestore().collection("users").get(), T.db.collection("approved").get(), T.db.collection("teachers").get(), T.db.collection("blocked").get(), firebase.firestore().collection("blocked").get().catch(() => ({docs: []}))]);
+      const [us, ap, tc, bl, sbl, co] = await Promise.all([firebase.firestore().collection("users").get(), T.db.collection("approved").get(), T.db.collection("teachers").get(), T.db.collection("blocked").get(), firebase.firestore().collection("blocked").get().catch(() => ({docs: []})), T.db.collection("coordinators").get().catch(() => ({docs: []}))]);
+      const Co = new Set(co.docs.map(d => d.id));   // the coordinators (exam/roles-admin.js)
       // teachers may open work groups on the site from the start: keep the site's staff/{email} list in step
       try { const sf = firebase.firestore().collection("staff"), cur = new Set((await sf.get()).docs.map(d => d.id)), want = new Set(tc.docs.map(d => d.id));
         want.forEach(em => { if (!cur.has(em)) sf.doc(em).set({at: firebase.firestore.FieldValue.serverTimestamp()}).catch(() => {}); });
@@ -464,7 +465,7 @@ function usersUI() {
       try { const td = await T.db.collection("teacherDir").get(); fix(td, "teacherDir"); } catch (e) {}
       const SC = {}; try { (await firebase.firestore().collection("labtime").get()).forEach(d => SC[d.id] = d.data().points); } catch (e) {}
       rows = us.docs.map(d => { const x = d.data(), em = lowE(x.email); return {em, name: PN.em[em] || x.name || "", uid: (PN.uid || {})[em] || "", seen: x.lastSeen ? x.lastSeen.toMillis() : 0, use: x.usageMin || 0, score: SC[em] != null ? SC[em] : x.usageMin || 0,
-        role: X.ADMINS.includes(em) ? "own" : Bl.has(em) ? "ban" : Tc.has(em) ? "tch" : A.has(em) ? "stu" : "sub"}; }).filter(r => r.em).sort((a, b) => b.seen - a.seen); T.urows = rows;
+        role: X.ADMINS.includes(em) ? "own" : Bl.has(em) ? "ban" : Co.has(em) ? "crd" : Tc.has(em) ? "tch" : A.has(em) ? "stu" : "sub"}; }).filter(r => r.em).sort((a, b) => b.seen - a.seen); T.urows = rows; window.MHKUsers = rows; dispatchEvent(new Event("mhk-users"));
       $("us-n").textContent = rows.length; const on = rows.filter(r => Date.now() - r.seen < ONLINE_MS).length;
       $("us-on").innerHTML = `🟢 ${bi("متصل الآن", "online now")}: <b>${on}</b>`; draw();
     } catch (e) { $("us-rows").innerHTML = `<tr><td colspan="4">${esc(e.code || String(e))}</td></tr>`; }
@@ -487,7 +488,7 @@ function usersUI() {
     $("us-rows").innerHTML = list.map(r => `<tr><td class="nm" title="${esc(r.name)}"><a href="#" data-prof="${esc(r.em)}" style="color:inherit">${esc(r.name || r.em.split("@")[0])}</a></td>
       <td class="qr">${r.uid ? `<button type="button" data-qr="${esc(r.em)}" title="${ar() ? "باركود الملف الشخصي: اضغط للتكبير والتنزيل" : "Profile QR: tap to enlarge and download"}">${X.qr(personLink(r.uid), 1)}</button>` : `<span title="${ar() ? "لا توجد صفحة شخصية بعد" : "No profile yet"}" style="opacity:.45">—</span>`}</td><td class="em" title="${esc(r.em)}">${esc(r.em)}</td><td>${seenCell(r.seen)}</td><td>${r.role === "own" ? bi("المطور", "Developer")
       : `<select data-em="${esc(r.em)}">${Object.keys(ROLE).map(k => `<option value="${k}"${k === r.role ? " selected" : ""}>${ROLE[k][ar() ? 0 : 1]}</option>`).join("")}</select>`}</td>
-      <td style="white-space:nowrap">${SN() ? SN().usageText(r.use) : r.use + " min"} <button type="button" class="btn ghost" data-ltime="${esc(r.em)}" title="${ar() ? "الوقت في كل مختبر وكل تجربة" : "Time per lab and experiment"}" style="min-height:24px;padding:0 6px">⏱️</button>${(r.role === "stu" || r.role === "tch") && SN() ? "<br>" + SN().levelBadge(r.role, r.score) : ""}</td>
+      <td style="white-space:nowrap">${SN() ? SN().usageText(r.use) : r.use + " min"} <button type="button" class="btn ghost" data-ltime="${esc(r.em)}" title="${ar() ? "الوقت في كل مختبر وكل تجربة" : "Time per lab and experiment"}" style="min-height:24px;padding:0 6px">⏱️</button>${(r.role === "stu" || r.role === "tch" || r.role === "crd") && SN() ? "<br>" + SN().levelBadge(r.role === "crd" ? "tch" : r.role, r.score) : ""}</td>
       <td>${(T.subs || {})[r.em] > Date.now() ? `✅ ${bi("حتى", "until")} ${fmtDate((T.subs || {})[r.em])}` : (T.subs || {})[r.em] ? `<span style="opacity:.7">${bi("منتهٍ", "ended")}</span>` : "—"}
         <button class="btn ghost" type="button" data-sub="${esc(r.em)}|1" style="min-height:26px;padding:0 8px">+1 ${bi("شهر", "mo")}</button>${(T.subs || {})[r.em] > Date.now() ? ` <button class="btn ghost" type="button" data-sub="${esc(r.em)}|0" style="min-height:26px;padding:0 8px">${bi("إلغاء", "End")}</button>` : ""}</td></tr>`).join("")
       || `<tr><td colspan="7">${bi("لا نتائج.", "No results.")}</td></tr>`;
@@ -505,9 +506,11 @@ function usersUI() {
   };
   const setRole = async (em, role, sel) => {
     const r = rows.find(x => x.em === em), prev = r.role;
+    if (role === "crd") { sel.value = prev; if (window.MHKCrd) window.MHKCrd.open(em); return; }   // needs the department and the level: the Coordinators tab
     if (role === "ban" && !confirm((ar() ? "حظر الحساب " : "Ban ") + em + (ar() ? "؟ لن يستطيع الكتابة في التطبيق ولا دخول الامتحانات." : "?"))) { sel.value = prev; return; }
     const db = T.db, TSv = firebase.firestore.FieldValue.serverTimestamp(), by = lowE(T.user.email);
     try {
+      if (prev === "crd" && window.MHKCrd) await window.MHKCrd.revoke(em);
       if (role !== "ban") { await db.collection("blocked").doc(em).delete().catch(() => {}); await firebase.firestore().collection("blocked").doc(em).delete().catch(() => {}); }
       if (role === "stu") { const old = await db.collection("approved").doc(em).get(); if (!old.exists) await db.collection("approved").doc(em).set({name: r.name, ay: X.acadYear(), by, at: TSv}); }
       if (role === "tch") { const old = await db.collection("teachers").doc(em).get(); const t = old.exists ? old.data() : {name: r.name, banks: [], by, at: TSv};

@@ -78,7 +78,7 @@
     const u = typeof EXA !== "undefined" ? EXA.auth().currentUser : null, owner = u && X.isAdmin(u);
     if (ADMIN && !owner) { if (window.MHKA) MHKA.send("intrude", "/exam/teacher.html?admin"); setTimeout(() => location.replace(location.pathname), 400); return; }
     const C = {new: card($("f-new")), past: card($("h-rows")), banks: card($("b-rows")), bed: $("c-bed"), mine: $("c-mine"), inbox: $("c-inbox"),
-      users: $("c-users"), alerts: $("c-alerts"), sims: $("c-sims"), view: ADMIN ? viewCard(home) : null, stu: $("c-stu"), staff: $("c-staff"), qr: $("c-qr")};
+      users: $("c-users"), alerts: $("c-alerts"), sims: $("c-sims"), view: ADMIN ? viewCard(home) : null, stu: $("c-stu"), staff: $("c-staff"), qr: $("c-qr"), crd: $("c-crd"), roles: $("c-roles")};
     const tabs = ADMIN ? [
       ["req", ["📥 الطلبات", "📥 Requests"], [C.inbox]],
       ["alerts", ["🚨 التنبيهات", "🚨 Alerts"], [C.alerts]],
@@ -86,8 +86,10 @@
       ["stu", ["🎓 الطلاب", "🎓 Students"], [C.stu]],
       ["qr", ["📷 باركود التسجيل", "📷 Sign-up QR"], [C.qr]],
       ["staff", ["👨‍🏫 الأساتذة والصلاحيات", "👨‍🏫 Teachers and permissions"], [C.staff]],
+      ["crd", ["🗂️ المقررون", "🗂️ Coordinators"], [C.crd]],
       ["sims", ["🎮 المحاكيات والاشتراك والأكواد", "🎮 Simulators, subscriptions, codes"], [C.sims]],
-      ["view", ["👁️ معاينة الصفحات", "👁️ Preview pages"], [C.view]]
+      ["view", ["👁️ معاينة الصفحات", "👁️ Preview pages"], [C.view]],
+      ["roles", ["🗃️ سجل الصفات", "🗃️ Everyone by role"], [C.roles]]
     ] : [
       ["new", ["📝 امتحان جديد", "📝 New exam"], [C.new]],
       ["past", ["📚 الامتحانات السابقة", "📚 Past exams"], [C.past]],
