@@ -518,9 +518,13 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     const phoneAsk = async (role, n) => { const SN = window.SiteNav; if (phAsked || !SN || !SU || n < SN.PHONE_FROM || (role !== "stu" && role !== "tch") || !window.MHKPhoneRec) return; phAsked = true;
       try { const x = await window.MHKPhoneRec(SU); SRC.phn = x && (x.status === "ok" || x.status === "pending") ? [] : [{key: "ph3:" + em, nw: !ls.get("mhk-ph3:" + em, 0), at: Date.now(), em: "📱", title: en() ? `Level ${n}: confirm your phone number` : `بلغت المستوى ${n}: وثّق رقم هاتفك`,
         body: en() ? "Your permissions are wider now. Confirm your number on My page to open them." : "صلاحياتك صارت أوسع. وثّق رقمك من «صفحتي» لتُفتح لك.", url: "/account.html#a-phone"}]; ls.set("mhk-ph3:" + em, 1); merge("phn"); } catch (e) { phAsked = false; } };
+    const ERR = {}; let SITE;
     const rankNow = () => {
       if ([R.tch, R.stu, R.ban, R.use].some(v => v === null)) return;   // wait until every part has been read once
-      const role = OWN.includes(em) ? "own" : R.ban ? "ban" : R.tch ? "tch" : R.stu ? "stu" : "sub";
+      let role = OWN.includes(em) ? "own" : R.ban ? "ban" : R.tch ? "tch" : R.stu ? "stu" : "sub";
+      // the lists could not be read (the exam account's email not confirmed yet, or a fault): never show the person as a plain user
+      // for that; the site's own copy of the role says, and with no answer there the role shown stays as it is
+      if (role === "sub" && (ERR.tch || ERR.stu)) { if (SITE === undefined) { SITE = null; firebase.firestore().collection("roles").doc(em).get().then(d => { SITE = d.exists ? d.data().r : ""; rankNow(); }).catch(() => {}); return; } if (!SITE) return; role = SITE; }
       const SN = window.SiteNav, lv = SN && (role === "stu" || role === "tch") ? SN.level(role, R.use) : null;
       // a device that has not met this person yet still tells of an approval of the last 14 days
       const recent = (role === "stu" || role === "tch") && AT[role] > Date.now() - 14 * 864e5;
@@ -558,7 +562,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
       SRC.rank = pend; merge("rank");
       if (old && old.role !== role) dispatchEvent(new CustomEvent("mhk-role", {detail: role}));   // the open page follows (exam/me.js)
     };
-    const watch = (ref, k, f) => un.push(ref.onSnapshot(d => { R[k] = f(d); AT[k] = d.exists ? t0(d.data({serverTimestamps: "estimate"}).at) : 0; rankNow(); }, () => { R[k] = R[k] === null ? false : R[k]; rankNow(); }));
+    const watch = (ref, k, f) => un.push(ref.onSnapshot(d => { R[k] = f(d); AT[k] = d.exists ? t0(d.data({serverTimestamps: "estimate"}).at) : 0; rankNow(); }, () => { ERR[k] = true; R[k] = R[k] === null ? false : R[k]; rankNow(); }));
     watch(db.collection("teachers").doc(em), "tch", d => d.exists);
     watch(db.collection("approved").doc(em), "stu", d => d.exists);
     watch(db.collection("blocked").doc(em), "ban", d => d.exists);
@@ -792,6 +796,17 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
   const wipeKept = () => { try { Object.keys(localStorage).filter(k => /^mhk-(prof|marks|cls-html|appr|me|gwait|role|pname|groups)(:|$)/.test(k) || k.startsWith("exam-me") || k.startsWith("exam-adm:")).forEach(k => localStorage.removeItem(k)); Object.keys(sessionStorage).filter(k=>/^mhk-(prof|marks|cls-html|appr|me|gwait|role|pname|groups)(:|$)/.test(k)||k.startsWith("exam-me")||k.startsWith("exam-adm:")).forEach(k=>sessionStorage.removeItem(k)); } catch (e) {} };
 
   /* ---------- start ---------- */
+  // not signed in to the exam section on this device: the site's copy of the role (roles/{email}) is followed live, so a promotion
+  // by the developer shows at once here too
+  const OWN0 = ["mhmdhmazahkut@gmail.com"];
+  function siteRole(em) {
+    if (OWN0.includes(em) || window.MHKV) return () => {};
+    return firebase.firestore().collection("roles").doc(em).onSnapshot(d => { const r = d.exists ? d.data().r : ""; if (!/^(stu|tch|sub)$/.test(r)) return;
+      const K = "mhk-rank:" + em, was = localStorage.getItem("mhk-role:" + em) || "sub"; if (was === r) return;
+      localStorage.setItem("mhk-role:" + em, r); ls.set(K, {role: r, lv: (ls.get(K, null) || {}).lv || 0});
+      if (r !== "sub") { const pend = ls.get("mhk-rank-new:" + em, []).concat({key: "r:" + r + ":" + Date.now(), em: "🎉", nw: true, at: Date.now(), title: r === "stu" ? (en() ? "Your account is now a verified student" : "تم توثيق حسابك: طالب موثّق ومعتمد") : (en() ? "Your account is now a verified teacher" : "تم توثيق حسابك: أستاذ موثّق ومعتمد"), body: en() ? "Open My page to complete your details." : "افتح «صفحتي» لإكمال بياناتك.", url: "/account.html"}).slice(-10); ls.set("mhk-rank-new:" + em, pend); SRC.rank = pend; merge("rank"); }
+      dispatchEvent(new CustomEvent("mhk-role", {detail: r})); }, () => {});
+  }
   function start() {
     const auth = firebase.auth(); let stop = null, was = false;
     offBar();
@@ -811,7 +826,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
       const stopSite = listenSite(u); stop = stopSite;
       const ea = examApp(); if (!ea) return;
       const eu = await new Promise(res => { const off = ea.auth().onAuthStateChanged(x => { off(); res(x); }, () => res(null)); });
-      if (!eu || low(eu.email) !== em || SU !== u) { placeBell(); return; }
+      if (!eu || low(eu.email) !== em || SU !== u) { placeBell(); if (SU === u) { const off = siteRole(em); stop = () => { stopSite(); off(); }; } return; }
       EU = eu; linked = true;
       try { const pd = await ea.firestore().collection("profiles").doc(eu.uid).get(); if (!pd.exists) makeProfile(ea, eu, u);
         const p = pd.data() || {};

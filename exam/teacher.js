@@ -1606,24 +1606,24 @@ const MSG = [
   {k: "complete", ic: "📋", t: ["إكمال الملف الشخصي", "Profile completion"], d: ["لمن ملفه ناقص: قائمة بما ينقصه، ومن اكتمل ملفه يصله شكر.", "What is missing from the profile; a thank-you to those who completed it."],
     can: () => true, need: r => r.miss.length > 0, old: ["إكمال الملف الشخصي", "تحية وشكر"]},
   {k: "welcome", ic: "👋", t: ["الترحيب بالمستخدمين الجدد", "Welcome new users"], d: ["ترحيب بمن انضم حديثاً، وما يجده في البوابة، وكيف يوثّق حسابه.", "A welcome, what the portal offers and how to get verified."],
-    can: () => true, need: r => r.joined > Date.now() - 7 * 864e5, lv: 0},
+    can: () => true, need: r => r.joined > Date.now() - 7 * 864e5 && !r.sent.promo, lv: 0},   // congratulated on being verified = greeted already
   {k: "promo", ic: "🎓", t: ["تهنئة بالتوثيق (تغيّر الصفة)", "Verification congratulations"], d: ["لمن تحوّل من مستخدم إلى طالب موثّق أو إلى أستاذ موثّق: تأكيد وتهنئة وما صار متاحاً له.", "For a user who became a verified student or teacher: confirmation and what is now open to them."],
     can: r => r.role === "stu" || r.role === "tch", need: r => r.role === "stu" || r.role === "tch", lv: 1},
   {k: "levelup", ic: "🏅", t: ["تهنئة بالارتقاء في المستوى", "Level-up congratulations"], d: ["لمن بلغ المستوى الثاني فما فوق ولم يُهنّأ بمستواه الحالي.", "For those at level 2 or above not yet congratulated on their level."],
     can: r => r.lv > 1, need: r => r.lv > 1, lv: 1},
   {k: "level", ic: "📈", t: ["بيان المستوى ومتطلبات المستوى التالي", "Level and next-level requirements"], d: ["يشرح لكل شخص مستواه ورصيده، والمتبقي له، وكيف ينتقل إلى المستوى الأعلى.", "Each person's level, total, what is left and how to reach the next level."],
-    can: r => r.lv > 0, need: r => r.lv > 0}
+    can: r => r.lv > 0, need: r => r.lv > 0 && !r.sent.promo && !r.sent.levelup}   // those letters carry the same statement
 ];
 // texts: the developer's saved one (site config/letters) or the original; fields: what may be written between { } in this kind
 let TPL = {};
 const msgFields = m => ({...SiteNav.LETTER_FIELDS, ...(m.k === "complete" ? {"بيان الاستعمال": "صفته ووقته في التطبيق والمختبرات", "حالة الملف": "النواقص مرقّمة، أو الشكر لمن اكتمل ملفه"} : {})});
 MSG.forEach(m => { const P = r => ({name: r.miss.some(x => /الاسم/.test(x)) ? "" : r.name, role: r.role, app: r.inf.use, lab: r.inf.lab, done: r.inf.done, ...r.inf.ex});
   m.base = () => TPL[m.k] && TPL[m.k].b ? TPL[m.k] : SiteNav.LETTER_TPL[m.k];
-  m.tag = r => "sys:" + m.k + (m.k === "levelup" ? ":" + r.lv : "");
+  m.tag = r => "sys:" + m.k + (m.k === "levelup" ? ":" + r.role + ":" + r.lv : m.k === "promo" ? ":" + r.role : "");   // a new level or a new role is a new congratulation
   m.title = (r, tpl) => SiteNav.letterTitle(m.k, P(r), false, tpl || m.base());
   m.text = (r, lv, tpl) => SiteNav.letter(m.k, P(r), {lv, tpl: tpl || m.base(), extra: m.k === "complete" ? remParts(r, r.miss, r.inf) : null});
-  m.is = (n, r) => n.from === m.tag(r) || (n.from === "sys" && ((m.old || []).includes(n.title) || n.title === SiteNav.letterTitle(m.k, P(r)))); });
-async function remindUI() {
+  m.is = (n, r) => n.from === m.tag(r) || (m.k === "levelup" && n.from === "sys:levelup:" + r.lv) || (m.k === "promo" && n.from === "sys:promo" && (r.role === "stu" || /أستاذ|teacher/.test(n.title))) || (n.from === "sys" && ((m.old || []).includes(n.title) || n.title === SiteNav.letterTitle(m.k, P(r)))); });
+async function remindUI(start) {
   const ea = firebase.app("exam"), me = ea.auth().currentUser, db = ea.firestore(), FV = firebase.firestore.FieldValue;
   const ov = document.createElement("div");
   ov.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto";
@@ -1645,7 +1645,7 @@ async function remindUI() {
     await Promise.all(rows.map(async r => { const u = US[r.em] || {}, c = CD[r.em] || {}; r.miss = remMissing(r); r.inf = {use: u.usageMin || 0, seen: ms(u.lastSeen), labs: [], done: c.done || 0, ex: {read: c.read || 0, plus: c.plus || 0, boost: c.boost || 0, talk: c.talk || 0}};
       await Promise.all([sdb.collection("labtime").doc(r.em).collection("labs").get().then(q => q.forEach(d => r.inf.labs.push(d.data()))).catch(() => {}),
         // what the information system already sent to this person, from any device
-        db.collection("notices").doc(r.uid).collection("n").orderBy("at", "desc").limit(30).get().then(q => { r.old = q.docs.map(d => d.data()); }).catch(() => { r.old = []; })]);
+        db.collection("notices").doc(r.uid).collection("n").orderBy("at", "desc").limit(30).get().then(q => { r.old = q.docs.map(d => d.data()); }).catch(() => { r.old = []; r.unk = true; })]);
       r.inf.lab = Math.round(r.inf.labs.reduce((t, l) => t + (l.total || 0), 0) / 60); r.inf.pts = SiteNav.letterPts({app: r.inf.use, lab: r.inf.lab, done: r.inf.done, read: c.read, plus: c.plus, boost: c.boost, talk: c.talk});
       const L = SiteNav.level(r.role, r.inf.pts); r.L = L; r.lv = L ? L.n : 0;
       MSG.forEach(m => { const o = m.can(r) && r.old.find(x => m.is(x, r)); if (o) r.sent[m.k] = {at: ms(o.at), read: !!o.read}; });
@@ -1656,7 +1656,7 @@ async function remindUI() {
   let M = MSG[0], F = {role: "", lv: "", join: "", sent: "", q: ""}, withLv = true, pv = null;
   const ED = {}, cur = () => ED[M.k] || M.base(), same = (a, b) => a.t === b.t && a.b === b.b;   // ED: texts changed in this window, kept while it is open
   const wrong = () => { const f = msgFields(M), c = cur(); return [...new Set(SiteNav.fieldsIn(c.t + "\n" + c.b).filter(x => !(x in f)))]; };
-  const due = (m, r) => m.can(r) && m.need(r) && !r.sent[m.k], opt = (v, a, e, c) => `<option value="${v}"${v === c ? " selected" : ""}>${ar() ? a : e}</option>`;
+  const due = (m, r) => !r.unk && m.can(r) && m.need(r) && !r.sent[m.k], opt = (v, a, e, c) => `<option value="${v}"${v === c ? " selected" : ""}>${ar() ? a : e}</option>`;
   const shown = () => rows.filter(r => M.can(r) && (!F.role || r.role === F.role) && (!F.lv || r.lv === +F.lv) && (!F.join || r.joined > Date.now() - F.join * 864e5)
     && (!F.sent || (F.sent === "no") === !r.sent[M.k]) && (!F.q || (r.name + " " + r.em).toLowerCase().includes(F.q.toLowerCase())));
   const pick = m => { M = m; withLv = m.lv !== 0; pv = null; rows.forEach(r => r.on = due(m, r)); F = {role: "", lv: "", join: "", sent: "", q: ""}; draw(); };
@@ -1728,13 +1728,26 @@ async function remindUI() {
       box.querySelectorAll("button,input,select,textarea").forEach(x => x.disabled = true); let ok = 0, bad = 0;
       for (const r of L) { q("#rm-m").textContent = `⏳ ${ok + bad + 1} / ${L.length}`;
         try { await db.collection("notices").doc(r.uid).collection("n").add({title: M.title(r, cur()).slice(0, 120), text: text(r), from: M.tag(r), read: false, at: FV.serverTimestamp()});
-          r.sent[M.k] = {at: Date.now(), read: false}; r.on = false; ok++; } catch (e) { bad++; } }
+          r.sent[M.k] = {at: Date.now(), read: false}; r.old.unshift({title: M.title(r, cur()).slice(0, 120), text: text(r), from: M.tag(r), read: false, at: Date.now()}); r.on = false; ok++; } catch (e) { bad++; } }
       draw(`<b style="color:#16a34a">✅ ${bi(`أُرسلت ${ok}`, `${ok} sent`)}</b>${bad ? ` · <b style="color:#d32f2f">${bi(`تعذّر ${bad}`, `${bad} failed`)}</b>` : ""}`);
     };
   };
-  pick(MSG[0]);
+  /* the register of what was sent: read from the people's own notices, so it holds every earlier sending from any device */
+  const KD = f => { const k = String(f || "").split(":")[1]; return MSG.find(m => m.k === k) || (f === "sys" ? MSG[0] : null); };
+  const book = () => { const G = {}; rows.forEach(r => r.old.forEach(n => { if (!/^sys(:|$)/.test(n.from || "")) return; const t = ms(n.at) || n.at || 0, k = KD(n.from), id = (k ? k.k : n.title) + "|" + Math.floor(t / 36e5); const g = G[id] = G[id] || {k, title: n.title, at: 0, p: []}; g.at = Math.max(g.at, t); g.p.push({r, n, t}); }));
+    const L = Object.values(G).sort((a, b) => b.at - a.at), tot = L.reduce((a, g) => a + g.p.length, 0), time = t => new Date(t).toLocaleString(ar() ? "ar-IQ" : "en-GB", {dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Baghdad"});
+    box.innerHTML = `<p>${bi(`كل ما أرسلته باسم نظام معلومات البوابة: <b>${tot}</b> رسالة في <b>${L.length}</b> دفعات. اضغط الدفعة لترى من وصلته ومن قرأها.`, `Everything sent as the information system: <b>${tot}</b> messages in <b>${L.length}</b> batches.`)}</p><label>${bi("بحث باسم أو بريد", "Search by name or email")}<input id="bk-q" class="rs-q" type="search"></label><div id="bk-l"></div>`;
+    const list = () => { const q = lowE(box.querySelector("#bk-q").value); box.querySelector("#bk-l").innerHTML = L.map(g => { const P = g.p.filter(x => !q || (x.r.name + " " + x.r.em).toLowerCase().includes(q)); if (!P.length) return ""; const rd = g.p.filter(x => x.n.read).length;
+      return `<details${q ? " open" : ""} style="border:1px solid rgba(127,127,127,.3);border-radius:12px;padding:10px 12px;margin:8px 0"><summary style="cursor:pointer">${g.k ? g.k.ic : "📢"} <b>${g.k ? bi(...g.k.t) : esc(g.title)}</b> · ${time(g.at)}<br><small>${bi(`أُرسلت إلى ${g.p.length} · قرأها ${rd} · لم يفتحها ${g.p.length - rd}`, `Sent to ${g.p.length} · read by ${rd} · not opened ${g.p.length - rd}`)}</small></summary>
+        ${P.sort((a, b) => a.r.name.localeCompare(b.r.name, "ar")).map(x => `<details style="border-top:1px solid rgba(127,127,127,.2);padding:7px 0"><summary style="cursor:pointer">${x.n.read ? "✅" : "📩"} ${esc(x.r.name || x.r.em)} <small dir="ltr" style="opacity:.7">${esc(x.r.em)}</small> <small>· ${time(x.t)}</small></summary><pre style="white-space:pre-wrap;font-family:inherit;background:rgba(127,127,127,.12);border-radius:10px;padding:10px">${esc(x.n.title)}\n\n${esc(x.n.text)}</pre></details>`).join("")}</details>`; }).join("") || `<p>${bi("لا توجد رسائل.", "No messages.")}</p>`; };
+    box.querySelector("#bk-q").oninput = list; list(); };
+  const top = document.createElement("div"); top.className = "row"; top.style.cssText = "gap:8px;margin-bottom:12px"; box.before(top);
+  const unk = rows.filter(r => r.unk).length, view = v => { top.innerHTML = [["send", "✉️", "إرسال رسالة", "Send a message"], ["log", "📜", "سجل الرسائل المُرسلة", "Register of sent messages"]].map(x => `<button type="button" class="btn${x[0] === v ? "" : " ghost"}" data-vw="${x[0]}">${x[1]} ${bi(x[2], x[3])}</button>`).join("") + (unk ? `<p class="msg err" style="flex-basis:100%;margin:0">${bi(`تعذّر قراءة سجل ${unk} حساباً، فلم يُحسبوا ضمن المستحقين حتى لا تتكرر الرسالة. أعد فتح النافذة لاحقاً.`, `The history of ${unk} accounts could not be read, so they are not counted as due.`)}</p>` : "");
+    top.querySelectorAll("[data-vw]").forEach(b => b.onclick = () => view(b.dataset.vw)); v === "log" ? book() : pick(M); };
+  view(start === "log" ? "log" : "send");
 }
+window.MHKSys = remindUI;
 // the users card is drawn again by the dashboard's tabs, so the button is put back whenever it is missing
 setInterval(() => { const l = $("us-load"); if (!l || $("rm-open")) return; const rb = document.createElement("button"); rb.type = "button"; rb.id = "rm-open"; rb.className = "btn"; rb.style.alignSelf = "end";
-  rb.innerHTML = `📨 ${bi("رسائل نظام المعلومات", "Information system messages")}`; rb.onclick = remindUI; l.before(rb, " "); }, 1500);
+  rb.innerHTML = `📨 ${bi("رسائل نظام المعلومات", "Information system messages")}`; rb.onclick = () => remindUI(); l.before(rb, " "); }, 1500);
 })();

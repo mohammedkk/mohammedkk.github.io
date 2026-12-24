@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=214f4529"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=325b2469"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=16514bee"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
@@ -431,13 +431,16 @@ async function roleOf(u) {
   if (!tc && !ap) { const r = await siteRole(em).catch(() => ""); if (r) return r; }
   return bl ? "ban" : tc ? "tch" : ap ? "stu" : (tr && tr.status === "pending") ? "ptc" : (sr && sr.status === "pending") ? "pst" : "sub";
 }
+// the badge beside the name follows the role on record, also when this device showed none until now
+const showRole = r => { const b = acc && acc.querySelector('a[href$="#role"]'); if (b) b.innerHTML = roleBadge(r); };
+addEventListener("mhk-role", e => showRole(e.detail));
 const drawBar = u => {
   if (!acc) return;
   let cached = "sub"; try { if (u) cached = localStorage.getItem(roleKey(u)) || (OWNERS.includes((u.email || "").toLowerCase()) ? "own" : "sub"); } catch (e) {}
   acc.innerHTML = u
     ? `<a href="/account.html" class="accb" title="${esc(nameOf(u))}">👤 <bdi>${esc(shortName(u))}</bdi></a><a href="/account.html#role" title="صفتك الحالية · Your current role">${roleBadge(cached)}</a>`
     : `<a href="${loginHref()}" class="accb">${bi("دخول / اشتراك", "Sign in / Join")}</a>`;
-  if (u) roleOf(u).then(r => { try { localStorage.setItem(roleKey(u), r); } catch (e) {} const b = acc.querySelector(".rbadge"); if (b && r !== cached) b.outerHTML = roleBadge(r); }).catch(() => {});
+  if (u) roleOf(u).then(r => { try { localStorage.setItem(roleKey(u), r); } catch (e) {} showRole(r); }).catch(() => {});
 };
 
 /* ---------- optional phone check ----------
