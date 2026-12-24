@@ -12,6 +12,9 @@
   // the choices of each list field of the student request
   const SECTIONS = [["أ", "A"], ["ب", "B"], ["ج", "C"], ["د", "D"], ["هـ", "E"], ["و", "F"], ["بدون شعبة", "No sections"]], SHIFTS = [["صباحي", "Morning"], ["مسائي", "Evening"]];
   const OPTS = {stage: STAGES, section: SECTIONS, shift: SHIFTS};
+  // the student request also takes graduates and people with no study year; joining a class section does not
+  const REQ_OPTS = {stage: STAGES.concat([["خريج بكالوريوس", "Bachelor's graduate"], ["خريج دبلوم", "Diploma graduate"], ["خريج إعدادية", "Secondary school graduate"], ["بلا مرحلة", "No study year"]]), section: SECTIONS, shift: SHIFTS.concat([["متخرج", "Graduated"], ["بلا", "None"]])};
+  const NO_UNIV = /^(خريج إعدادية|بلا مرحلة)$/;   // not at a university: its fields may stay empty
   const card = h => `<div class="card">${h}</div>`;
   const fmt = ts => { try { return new Intl.DateTimeFormat(document.documentElement.dataset.lang === "en" ? "en-GB" : "ar-IQ", {dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Baghdad"}).format(ts.toDate ? ts.toDate() : new Date(ts)); } catch (e) { return ""; } };
 
@@ -357,12 +360,15 @@
     return `<form id="sr-f" style="margin-top:12px" data-to="${esc((old && old.to) || "owner")}"><h3>${bi("طلب توثيق طالب", "Student status request")}</h3>
       <label style="display:block;margin-bottom:8px"><span>${bi("أرسل الطلب إلى *", "Send the request to *")}</span><select data-k="to" id="sr-to"><option value="owner">${bi("مطور البرنامج", "The app developer")}</option></select></label>
       <div class="row" style="flex-wrap:wrap">${SR.map(([k, a, e, t, req]) => `<label style="min-width:220px;flex:1 1 220px"><span>${bi(a, e)}${req ? " *" : ""}</span>${
-      t === "sel" ? `<select data-k="${k}"${req ? " required" : ""}>${k === "stage" ? "" : `<option value="">${bi("— اختر —", "— choose —")}</option>`}${OPTS[k].map(([x, y]) => `<option value="${esc(x)}"${old && old[k] === x ? " selected" : ""}>${bi(x, y)}</option>`).join("")}</select>`
+      t === "sel" ? `<select data-k="${k}"${req ? " required" : ""}>${k === "stage" ? "" : `<option value="">${bi("— اختر —", "— choose —")}</option>`}${REQ_OPTS[k].map(([x, y]) => `<option value="${esc(x)}"${old && old[k] === x ? " selected" : ""}>${bi(x, y)}</option>`).join("")}</select>`
       : `<input type="${t}" data-k="${k}"${/^(univ|college|dept|spec)$/.test(k) ? ` data-combo="${k}"` : ""} value="${esc((old && old[k]) || "")}"${req ? " required" : ""}${t === "tel" ? ' dir="ltr"' : ""}>`}</label>`).join("")}</div>
       <button class="btn" type="submit">${bi(old ? "تحديث الطلب" : "إرسال الطلب", old ? "Update request" : "Send request")}</button><p class="msg" id="sr-m" hidden></p></form>`;
   }
   function bindForm(em) {
     const f = $("sr-f"); if (!f) return; window.MHKCombo && MHKCombo.wire(f);
+    const fk = k => f.querySelector(`[data-k="${k}"]`), st = fk("stage"), opt = () => ["univ", "college", "dept", "spec"].forEach(k => { const i = fk(k), on = !NO_UNIV.test(st.value); i.required = on; i.closest("label").firstElementChild.lastChild.data = on ? " *" : ""; });
+    let was = (window.PROFILE_LISTS || {}).after && PROFILE_LISTS.after(st.value);
+    st.onchange = () => { const n = window.PROFILE_LISTS && PROFILE_LISTS.after(st.value); if (n || was) ["section", "shift"].forEach(k => { fk(k).value = n ? n[k] : ""; }); was = n; opt(); }; opt();
     loadTeachers().then(T => { const s = $("sr-to"); if (!s) return;
       s.insertAdjacentHTML("beforeend", T.map(t => `<option value="${esc(t.em)}">${esc([t.title, t.name].filter(Boolean).join(" "))} · ${esc([t.examSubj, t.inst].filter(Boolean).join(" · "))}</option>`).join(""));
       const old = f.dataset.to; if (old) s.value = old; });

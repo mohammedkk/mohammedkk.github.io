@@ -10,7 +10,7 @@ const ROLES = (window.ROLE_ASK || []).filter(x => x.go === "want"), LISTS = wind
 // key, Arabic, English, list, required, several, teacher only
 const F = [["title", "اللقب العلمي", "Academic title", "title", 1], ["inst", "الجامعة أو المؤسسة", "University or institution", "univ", 1], ["college", "الكلية", "College", "college", 1], ["dept", "القسم", "Department", "dept", 1],
   ["gen", "التخصص العام", "General specialisation", "gen", 0], ["spec", "التخصص الدقيق", "Specific specialisation", "spec", 1],
-  ["subjects", "المقررات الدراسية التي تدرّسها", "Courses you teach", "course", 1, 1, 1], ["stage", "المراحل الدراسية", "Study years", "stage", 1, 1, 1]];
+  ["subjects", "المقررات الدراسية التي تدرّسها", "Courses you teach", "course", 1, 1, 1], ["stage", "المراحل الدراسية", "Study years", "years", 1, 1, 1]];
 const CONTACT = `<p class="note">${bi("للاستفسار تواصل مع المطور:", "Questions? Contact the developer:")} <a href="mailto:mhmdhmazahkut@gmail.com" dir="ltr">mhmdhmazahkut@gmail.com</a> · <a href="https://wa.me/9647809908166" target="_blank" rel="noopener">WhatsApp</a></p>`;
 const card = h => `<section class="card">${h}</section>`, NEED = `<span aria-hidden="true"> *</span>`;
 const day = t => { try { return new Intl.DateTimeFormat(en() ? "en-GB" : "ar-IQ", {dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Baghdad"}).format(t.toDate()); } catch (e) { return ""; } };

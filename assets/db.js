@@ -26,10 +26,11 @@
   addEventListener("pagehide", flush);
 
   // ---------- 1. the copy on a personal device ----------
-  const trusted = LG("mhk-trusted-device") === "1", NAMES = ["firestore/[DEFAULT]/ee-hub-59690/main", "firestore/exam/exam-test2026/main"];
-  const wipe = LG("mhk-db-has") && (!trusted || LG("mhk-db-wipe"));
-  if (wipe) try { let left = NAMES.length; NAMES.forEach(n => { const r = indexedDB.deleteDatabase(n); r.onsuccess = () => { if (!--left) { LS("mhk-db-has"); LS("mhk-db-wipe"); } }; }); } catch (e) {}
-  const armed = new WeakSet(), kept = new WeakSet(), ROLL = false, use = trusted && !wipe && LG("mhk-db-off") !== "1" && (ROLL || LG("mhk-db-on") === "1");   // ROLL: on for everyone; until then only where mhk-db-on is set
+  const trusted = LG("mhk-trusted-device") === "1", NAMES = ["firestore/[DEFAULT]/ee-hub-59690/main", "firestore/exam/exam-test2026/main", "firestore/[DEFAULT]/exam-test2026/main"];
+  // also once on every device: copies left from before 22 December 2026, when they were made on shared computers too
+  const wipe = !LG("mhk-db-clean") || (LG("mhk-db-has") && (!trusted || LG("mhk-db-wipe")));
+  if (wipe) try { let left = NAMES.length; NAMES.forEach(n => { const r = indexedDB.deleteDatabase(n); r.onsuccess = () => { if (!--left) { LS("mhk-db-has"); LS("mhk-db-wipe"); LS("mhk-db-clean", "1"); } }; }); } catch (e) {}
+  const armed = new WeakSet(), kept = new WeakSet(), use = trusted && !wipe && LG("mhk-db-off") !== "1";
   function arm(f) {
     if (armed.has(f)) return; armed.add(f);
     if (use) try { LS("mhk-db-has", "1"); f.enablePersistence({synchronizeTabs: true}).then(() => kept.add(f), () => {}); } catch (e) {}

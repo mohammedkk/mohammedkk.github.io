@@ -198,7 +198,7 @@
   }
 
   // ---------- academic details, completeness, strength and visits ----------
-  const acad = p => [p.title, p.univ, p.college, p.dept, p.spec, p.stage && ((L() === "en-GB" ? "Year " : "المرحلة ") + p.stage), p.section && ((L() === "en-GB" ? "Group " : "شعبة ") + p.section), p.shift && ((L() === "en-GB" ? "Study " : "الدراسة ") + p.shift)].filter(Boolean).join(" · ").replace(/<[^>]+>/g, "");
+  const acad = p => [p.title, p.univ, p.college, p.dept, p.spec, p.stage && ((/^(خريج|بلا)/.test(p.stage) ? "" : L() === "en-GB" ? "Year " : "المرحلة ") + p.stage), p.section && p.section !== "بدون شعبة" && ((L() === "en-GB" ? "Group " : "شعبة ") + p.section), p.shift && !/^(متخرج|بلا)$/.test(p.shift) && ((L() === "en-GB" ? "Study " : "الدراسة ") + p.shift)].filter(Boolean).join(" · ").replace(/<[^>]+>/g, "");
   const autoH = em => low(em).split("@")[0].replace(/[^a-z0-9_.]/g, "").slice(0, 16).padEnd(3, "0");
   let PHONE_OK = null;
   const phDue = () => !!(window.SiteNav && SiteNav.phoneDue && SiteNav.phoneDue());   // asked for from level 3 only
@@ -206,8 +206,8 @@
     const m = [], need = (ok, ar, en) => { if (!ok) m.push([ar, en]); };
     need(String(p.name || "").trim().split(/\s+/).length >= 3, "الاسم الثلاثي", "Full name (three parts)");
     need(p.handle && p.handle !== autoH(p.email) && !new RegExp("^" + autoH(p.email).slice(0, 15).replace(/\./g, "\\.") + "\\d{4}$").test(p.handle), "اسم المستخدم (يوزر) من اختيارك", "A username of your choice");
-    need(p.univ, p.role === "tch" ? "الجامعة أو المؤسسة" : "الجامعة", "University");
-    need(p.dept, "القسم", "Department"); need(p.spec, "التخصص", "Specialisation");
+    need(p.univ || /^(خريج إعدادية|بلا مرحلة)$/.test(p.stage), p.role === "tch" ? "الجامعة أو المؤسسة" : "الجامعة", "University");
+    need(p.dept || /^(خريج إعدادية|بلا مرحلة)$/.test(p.stage), "القسم", "Department"); need(p.spec || /^(خريج إعدادية|بلا مرحلة)$/.test(p.stage), "التخصص", "Specialisation");
     if (p.role === "stu") { need(p.stage, "المرحلة", "Year"); need(p.section, "الشعبة", "Group"); need(p.shift, "الدراسة (صباحي/مسائي)", "Study (morning/evening)"); }
     if (p.role === "tch") need(p.title, "اللقب العلمي", "Academic title");
     if (PHONE_OK === false && phDue()) m.push(["رقم الهاتف (توثيق)", "Phone number (verify)"]);
@@ -401,13 +401,14 @@
       <p class="msg" id="pf-idm" hidden></p>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:6px">
         ${[["univ", p.role === "tch" ? "الجامعة أو المؤسسة" : "الجامعة", "University"], ["college", "الكلية", "College"], ["dept", "القسم", "Department"], ["spec", "التخصص", "Specialisation"]]
-          .concat(p.role === "tch" ? [["title", "اللقب العلمي", "Academic title"]] : [["stage", "المرحلة", "Year"], ["section", "الشعبة", "Group"], ["shift", "الدراسة (صباحي / مسائي)", "Study (morning / evening)"], ["sno", "الرقم الجامعي", "Student number"]])
+          .concat(p.role === "tch" ? [["title", "اللقب العلمي", "Academic title"]] : [["stage", "المرحلة", "Year"], ["section", "الشعبة", "Group"], ["shift", "الدراسة", "Study (morning / evening)"], ["sno", "الرقم الجامعي", "Student number"]])
           .map(([k, a, e]) => pickField(k, a, e, p[k] || "")).join("")}</div>
       <label style="margin-top:10px">${bi("النبذة (بايو)", "Bio")}<textarea id="pf-bio" rows="3" maxlength="300">${esc(p.bio || "")}</textarea></label>
       <div id="pf-phone"></div>
       <div class="row" style="margin-top:10px"><button class="btn" type="button" id="pf-save">${bi("حفظ", "Save")}</button><button class="btn ghost" type="button" id="pf-cancel">${bi("إلغاء", "Cancel")}</button></div>
       <p class="msg" id="pf-m" hidden></p></div>`;
     window.MHKCombo && MHKCombo.wire($("pf-dlg"));
+    { const g = k => $("pf-dlg").querySelector(`[data-ac="${k}"]`), st = g("stage"), aft = (window.PROFILE_LISTS || {}).after; if (st && aft) { let was = aft(st.value); st.addEventListener("change", () => { const n = aft(st.value); if (n || was) ["section", "shift"].forEach(k => { g(k).value = n ? n[k] : ""; }); was = n; }); } }
     if (window.MHKPhone) window.MHKPhone.row($("pf-phone"));
     const say = (h, ok) => { const m = $("pf-m"); m.hidden = false; m.className = ok ? "msg ok" : "msg err"; m.innerHTML = h; };
     $("pf-file").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { photo = await shrink(f); $("pf-av").innerHTML = avatar({photo, name: p.name}, 72); } catch (x) { say(bi("تعذّرت قراءة الصورة.", "Could not read the image.")); } };

@@ -135,9 +135,9 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
     try {
       const ref = db.collection("profiles").doc(eu.uid), p = await ref.get({source: "server"}), a = await db.collection(tch ? "teachers" : "approved").doc(em).get();
       const old = p.exists ? p.data() : {}, rec = a.exists ? a.data() : {}, raw = k => String(old[k] || rec[k] || "").trim(), sc = raw("section");
-      const F = tch ? {title: [["اللقب العلمي", "Academic title"], [["مدرس مساعد", "Assistant Lecturer"], ["مدرس", "Lecturer"], ["أستاذ مساعد", "Assistant Professor"], ["أستاذ", "Professor"], ["مهندس", "Engineer"], ["مهندس أقدم", "Senior Engineer"], ["مدرب", "Trainer"]]]} : {stage: [["المرحلة", "Year"], [["الأولى", "1st"], ["الثانية", "2nd"], ["الثالثة", "3rd"], ["الرابعة", "4th"], ["الخامسة", "5th"], ["ماجستير", "MSc"], ["دكتوراه", "PhD"]]],
+      const F = tch ? {title: [["اللقب العلمي", "Academic title"], [["مدرس مساعد", "Assistant Lecturer"], ["مدرس", "Lecturer"], ["أستاذ مساعد", "Assistant Professor"], ["أستاذ", "Professor"], ["مهندس", "Engineer"], ["مهندس أقدم", "Senior Engineer"], ["مدرب", "Trainer"]]]} : {stage: [["المرحلة", "Year"], [["الأولى", "1st"], ["الثانية", "2nd"], ["الثالثة", "3rd"], ["الرابعة", "4th"], ["الخامسة", "5th"], ["ماجستير", "MSc"], ["دكتوراه", "PhD"], ["خريج بكالوريوس", "Bachelor's graduate"], ["خريج دبلوم", "Diploma graduate"], ["خريج إعدادية", "Secondary school graduate"], ["بلا مرحلة", "No study year"]]],
         section: [["الشعبة", "Section"], [["أ", "A"], ["ب", "B"], ["ج", "C"], ["د", "D"], ["هـ", "E"], ["و", "F"], ["بدون شعبة", "No sections"]]],
-        shift: [["الدراسة", "Study"], [["صباحي", "Morning"], ["مسائي", "Evening"]]]};
+        shift: [["الدراسة", "Study"], [["صباحي", "Morning"], ["مسائي", "Evening"], ["متخرج", "Graduated"], ["بلا", "None"]]]};
       const letter = sc.replace(/صباحي|مسائي|الشعبة|^شعبة|section|[\s.()\-_–·]/gi, "").toUpperCase();
       const V = tch ? {title: raw("title")} : {stage: raw("stage"), section: sc === "بدون شعبة" ? sc : ({A: "أ", B: "ب", C: "ج", D: "د", E: "هـ", F: "و", "ا": "أ", "ه": "هـ"})[letter] || letter, shift: raw("shift") || (sc.match(/صباحي|مسائي/) || [""])[0]};
       if (!tch) Object.keys(F).forEach(k => { if (!F[k][1].some(x => x[0] === V[k])) V[k] = ""; });
@@ -146,12 +146,12 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
       const kept = Object.keys(F).every(k => old[k] === V[k]); let three = !full();
       if (!three && !kept) await save().catch(() => {});   // known from the approval: no need to ask
       // the rest: what is missing, and where on «صفحتي» it is filled in
-      const rest = [], need = (ok, t, how, url) => { if (!ok) rest.push([t, how, url || "/account.html#edit"]); };
+      const NOU = /^(خريج إعدادية|بلا مرحلة)$/.test(V.stage || ""), rest = [], need = (ok, t, how, url) => { if (!ok) rest.push([t, how, url || "/account.html#edit"]); };
       need(nm.split(/\s+/).filter(Boolean).length >= 3, ["الاسم الثلاثي", "Full name (three parts)"], ["اكتبه في خانة «الاسم الثلاثي».", "Type it in the “Full name” box."]);
       need(chosen(old.handle, em), ["اسم المستخدم (يوزر) من اختيارك", "A username of your choice"], ["اكتبه في خانة «اسم المستخدم» بأحرف إنجليزية صغيرة، مثل ali_k.", "Type it in the “Username” box in small letters, e.g. ali_k."]);
-      need(raw("univ") || rec.inst || rec.institution, tch ? ["الجامعة أو المؤسسة", "University or institution"] : ["الجامعة", "University"], ["اخترها من القائمة في «معلوماتك الدراسية».", "Choose it from the list under “Your academic details”."]);
-      need(raw("dept"), ["القسم", "Department"], ["اختره من القائمة في «معلوماتك الدراسية».", "Choose it from the list under “Your academic details”."]);
-      need(raw("spec"), ["التخصص", "Specialisation"], ["اختره من القائمة في «معلوماتك الدراسية».", "Choose it from the list under “Your academic details”."]);
+      need(NOU || raw("univ") || rec.inst || rec.institution, tch ? ["الجامعة أو المؤسسة", "University or institution"] : ["الجامعة", "University"], ["اخترها من القائمة في «معلوماتك الدراسية».", "Choose it from the list under “Your academic details”."]);
+      need(NOU || raw("dept"), ["القسم", "Department"], ["اختره من القائمة في «معلوماتك الدراسية».", "Choose it from the list under “Your academic details”."]);
+      need(NOU || raw("spec"), ["التخصص", "Specialisation"], ["اختره من القائمة في «معلوماتك الدراسية».", "Choose it from the list under “Your academic details”."]);
       const total = () => (three ? Object.keys(F).filter(k => !V[k]).length || 1 : 0) + rest.length;
       if (!three && !rest.length) { ls.set(K, "ok"); SRC.det = []; merge("det"); clearInterval(detT); return; }
       const first = nm.split(/\s+/)[0] || "";
@@ -192,7 +192,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
         box.onclick = e => { const b = e.target.closest("button,a"); if (!b) return; if ("later" in b.dataset) return close();
           if ("go" in b.dataset) { if (ON_ME) setTimeout(() => location.reload(), 0); return; }   // already on My page: reopen it at the form
           if ("n" in b.dataset) { unlock(); Notification.requestPermission().then(() => b.remove()).catch(() => {}); return; }
-          const k = b.dataset.k; if (!k) return; V[k] = b.dataset.v; box.querySelectorAll(`[data-k=${k}]`).forEach(x => x.setAttribute("aria-pressed", x === b)); box.querySelector("[type=submit]").disabled = !full(); };
+          const k = b.dataset.k; if (!k) return; V[k] = b.dataset.v; if (k === "stage" && /^(خريج|بلا)/.test(V.stage)) { V.section = "بدون شعبة"; V.shift = V.stage === "بلا مرحلة" ? "بلا" : "متخرج"; } box.querySelectorAll("[data-k]").forEach(x => x.setAttribute("aria-pressed", V[x.dataset.k] === x.dataset.v)); box.querySelector("[type=submit]").disabled = !full(); };
         paint(); document.body.appendChild(box); addEventListener("keydown", key); box.querySelector("button:not([disabled]),a").focus();
       }
     } finally { detOn = false; }
