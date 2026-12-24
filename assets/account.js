@@ -28,7 +28,9 @@ const PATH = location.pathname;
 const EXAM_FRAME = (() => { try { return window.parent !== window && /^\/vlab\/(fund|del003)\/$/.test(PATH) && /[?&]exam=1/.test(location.search) && /[?&]task=/.test(location.search)
   && window.parent.location.origin === location.origin && /^\/exam\//.test(window.parent.location.pathname); } catch (e) { return false; } })();
 const SIM = /^\/(vlab|sim)\//.test(PATH) && !EXAM_FRAME;
-const NO_NAG = /^\/(login|account|admin|app)\.html$|^\/exam\//.test(PATH);
+// Scientific writing is a public learning guide. Only suppress the unsolicited reminder;
+// simulator access and all account/role checks remain independent of this flag.
+const NO_NAG = /^\/(login|account|admin|app)\.html$|^\/exam\//.test(PATH) || /^\/writing(?:\/index\.html|\/)?$/.test(PATH);
 const loginHref0 = () => "/login.html?next=" + encodeURIComponent(location.pathname + location.search + location.hash);
 function gateCss() {
   if (document.getElementById("mhk-gate-css")) return;

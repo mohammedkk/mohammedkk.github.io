@@ -1,6 +1,6 @@
 /* بوابة الهندسة الكهربائية — دليل النشر والتوثيق والفهرسة.
    Original educational explanations; publisher templates remain at official sources.
-   No network requests, accounts or external data transmission from the interactive tools. */
+   Citation formatting stays local. Optional explicit DOI lookup sends only the entered public DOI to Crossref. */
 (function (root) {
 "use strict";
 const LINKS = {
@@ -42,6 +42,8 @@ const LINKS = {
  pubmed:"https://pubmed.ncbi.nlm.nih.gov/about/",
  scholar:"https://scholar.google.com/",
  crossref:"https://search.crossref.org/",
+ crossrefApi:"https://www.crossref.org/documentation/retrieve-metadata/rest-api/",
+ doiResolver:"https://doi.org/",
  crossrefD:"https://www.crossref.org/documentation/member-setup/constructing-your-dois/",
  issn:"https://portal.issn.org/",
  orcid:"https://orcid.org/",
@@ -152,6 +154,43 @@ function cite(style,input){
  return {inline,ref};
 }
 const styleOptions=styles.map(s=>'<option value="'+s.id+'">'+esc(s.n)+'</option>').join("");
+// DOI syntax alone does not establish registration or citation accuracy.
+function normalizeLookupDoi(value){
+ let doi=String(value??"").trim();
+ if(/^https?:\/\//i.test(doi)){
+  let url;
+  try{url=new URL(doi);}catch{}
+  if(!url||!["doi.org","dx.doi.org"].includes(url.hostname)||url.username||url.password||url.port||url.search||url.hash)throw Error("أدخل DOI أو رابط doi.org فقط، من دون إضافات.");
+  try{doi=decodeURIComponent(url.pathname.slice(1));}catch{throw Error("رابط DOI غير صالح.");}
+ }else doi=doi.replace(/^doi:\s*/i,"");
+ if(!/^10\.\d{4,9}\/[^\s<>"\\\x00-\x1F\x7F]+$/iu.test(doi)||doi.length>200||doi.split("/").some(s=>s==="."||s===".."))throw Error("أدخل DOI صحيح الصيغة (مثلاً 10.1234/example).");
+ try{encodeURIComponent(doi);}catch{throw Error("معرّف DOI غير صالح.");}
+ return doi;
+}
+const encodeDoi=doi=>doi.split("/").map(encodeURIComponent).join("/");
+function crossrefMetadata(message,requested){
+ if(!message||typeof message.DOI!=="string"||message.DOI.toLowerCase()!==requested.toLowerCase())throw Error("لم يتضمن الرد سجلاً مطابقاً للمعرّف المطلوب.");
+ const str=v=>typeof v==="string"?v.trim().slice(0,2000):"";
+ const first=v=>Array.isArray(v)?str(v[0]):"";
+ const year=v=>{const y=v?.["date-parts"]?.[0]?.[0];return Number.isInteger(y)&&y>0&&y<10000?String(y):"";};
+ const authors=Array.isArray(message.author)?message.author.map(x=>str(x?.name)||[str(x?.given),str(x?.family)].filter(Boolean).join(" ")).filter(Boolean):[];
+ return {doi:message.DOI,title:first(message.title),authors:authors.slice(0,30),moreAuthors:Math.max(0,authors.length-30),journal:first(message["container-title"]),publisher:str(message.publisher),year:year(message.published)||year(message.issued)||year(message["published-print"])||year(message["published-online"]),type:str(message.type)};
+}
+async function lookupDoi(value,fetcher=root.fetch?.bind(root),timeoutMs=10000){
+ const doi=normalizeLookupDoi(value);
+ if(typeof fetcher!=="function")throw Error("الاتصال غير متاح في هذا المتصفح.");
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),timeoutMs);
+ try{
+  const res=await fetcher("https://api.crossref.org/works/"+encodeDoi(doi),{method:"GET",credentials:"omit",referrerPolicy:"no-referrer",redirect:"error",cache:"no-store",signal:controller.signal,headers:{Accept:"application/json"}});
+  if(res.status===404)return {kind:"notfound",doi};
+  if(res.status===429)return {kind:"limited",doi};
+  if(!res.ok)return {kind:"unavailable",doi};
+  const payload=await res.json();
+  return {kind:"found",doi,metadata:crossrefMetadata(payload.message,doi)};
+ }catch(e){return {kind:controller.signal.aborted?"timeout":"unavailable",doi};}
+ finally{clearTimeout(timer);}
+}
 const fields = [["family","اسم العائلة للمؤلف الأول","Ali"],["initial","الاسم الأول ووسطه كما نُشر","Ahmad"],["family2","اسم عائلة المؤلف الثاني (اختياري)","Hassan"],["initial2","الاسم الأول ووسطه للمؤلف الثاني","Mariam"],["year","سنة النشر","2025"],["title","عنوان المقال (كما نُشر)","Evaluation of PID controllers"],["journal","اسم المجلة الكامل أو الاختصار المعياري للنمط","Example Engineering Journal"],["volume","المجلد Volume","12"],["issue","العدد Issue","2"],["pages","نطاق صفحات المقال (إن وجد)","12–20"],["locator","الصفحة المستشهد بها تحديداً (اختياري)","15"],["number","رقم المرجع في النظام الرقمي (إن لم يكن الأول)","1"],["doi","DOI (إن وجد)","10.xxxx/…"],["url","رابط المقال الإلكتروني (عند غياب DOI)","https://..."],["accessed","تاريخ الاطلاع (Leeds Harvard للمصدر الإلكتروني)","2026-12-23"]];
 const formatExample=styles.map(s=>{let c=cite(s.id,demo);return [esc(s.n),'<span dir="ltr">'+esc(c.inline)+'</span>','<span dir="ltr" class="wa-ref">'+esc(c.ref)+'</span>',link(s.guide,"الدليل")]});
 const refsSection=wrap('<h2>كيفية كتابة المصادر والمراجع <span class="wa-en">Citation &amp; references</span></h2><p>التوثيق داخل النص يبين من أين جاءت الفكرة أو البيانات، وقائمة المراجع في النهاية تعطي البيانات الكافية للوصول إلى المصدر. تحتاج لكل فكرة منقولة توثيقاً حتى لو أعدت صياغتها بكلماتك.</p>'+
@@ -167,7 +206,7 @@ const refsSection=wrap('<h2>كيفية كتابة المصادر والمراج�
  ["مواصفة قياسية","اسم ورقم المواصفة، الجهة المصدرة، السنة أو الإصدار.",'<span dir="ltr">[5] Standard Title, Standard No., Year.</span>'],
  ["صفحة رسمية أو تقرير","المؤلف أو المؤسسة، العنوان، التاريخ، الرابط، تاريخ الاطلاع عند الحاجة.",'<span dir="ltr">[6] Organization, “Page title,” Year. [Online]. Available: URL. [Accessed: date].</span>']
  ])+
- '<div class="tool"><h3 style="margin-top:0">أداة تدريب: تنسيق مقال مجلة</h3><p>أدخل البيانات الأصلية للمقال. الأداة محلية ولا تحفظها أو ترسلها. تدعم مقالاً بمؤلف واحد أو اثنين وصفحات رقمية، ورقم المرجع حسب أول ظهور والصفحة المستشهد بها مستقلة عن مدى صفحات المقال. في MLA وChicago أدخل الاسم كما نُشر، وفي Leeds Harvard أدخل رابطاً أو DOI مع تاريخ الاطلاع إذا قرأت المقال إلكترونياً. لا تتحقق الأداة من وجود DOI أو صحة البيانات، ولا تنتج الخط المائل أو تعالج أرقام المقالات والحالات المعقدة؛ استخدم الدليل الرسمي أو مدير المراجع.</p><label for="wa-style">نظام التوثيق</label><select id="wa-style">'+styleOptions+'</select><div class="wa-grid wa-fields">'+fields.map(([k,l,p])=>'<div><label for="wa-r-'+k+'">'+esc(l)+'</label><input id="wa-r-'+k+'" dir="ltr" maxlength="300" placeholder="'+esc(p)+'"></div>').join("")+'</div><div class="wa-actions"><button class="tbtn" type="button" id="wa-demo">تعبئة المثال التعليمي</button><button class="tbtn" type="button" id="wa-make">تنسيق المرجع</button><button class="tbtn" type="button" id="wa-ref-copy" disabled>نسخ المرجع</button></div><div id="wa-ref-status" role="status"></div><label for="wa-intext">داخل النص</label><input id="wa-intext" dir="ltr" readonly><label for="wa-ref-text">قائمة المراجع</label><textarea id="wa-ref-text" dir="ltr" rows="4" readonly></textarea></div>'+
+ '<div class="tool"><h3 style="margin-top:0">أداة تدريب: تنسيق مقال مجلة</h3><p>أدخل البيانات الأصلية للمقال. التنسيق محلي ولا يحفظ البيانات أو يرسلها. التحقق الاختياري أدناه يرسل فقط معرّف DOI الذي تختاره إلى Crossref. تدعم مقالاً بمؤلف واحد أو اثنين وصفحات رقمية، ورقم المرجع حسب أول ظهور والصفحة المستشهد بها مستقلة عن مدى صفحات المقال. في MLA وChicago أدخل الاسم كما نُشر، وفي Leeds Harvard أدخل رابطاً أو DOI مع تاريخ الاطلاع إذا قرأت المقال إلكترونياً. التنسيق وحده لا يثبت صحة البيانات. لا تنتج الأداة الخط المائل أو تعالج أرقام المقالات والحالات المعقدة؛ استخدم الدليل الرسمي أو مدير المراجع.</p><label for="wa-style">نظام التوثيق</label><select id="wa-style">'+styleOptions+'</select><div class="wa-grid wa-fields">'+fields.map(([k,l,p])=>'<div><label for="wa-r-'+k+'">'+esc(l)+'</label><input id="wa-r-'+k+'" dir="ltr" maxlength="300" placeholder="'+esc(p)+'"></div>').join("")+'</div><div class="wa-actions"><button class="tbtn" type="button" id="wa-demo">تعبئة المثال التعليمي</button><button class="tbtn" type="button" id="wa-make">تنسيق المرجع</button><button class="tbtn" type="button" id="wa-ref-copy" disabled>نسخ المرجع</button></div><div id="wa-ref-status" role="status"></div><label for="wa-intext">داخل النص</label><input id="wa-intext" dir="ltr" readonly><label for="wa-ref-text">قائمة المراجع</label><textarea id="wa-ref-text" dir="ltr" rows="4" readonly></textarea><div class="box" style="margin-top:16px"><h3>التحقق من DOI عبر Crossref</h3><p>أدخل المعرّف في خانة DOI أعلاه، ثم اضغط التحقق. يرسل المتصفح المعرّف العام فقط إلى Crossref (قد تسجّل الخدمة عنوان IP المعتاد للاتصال)؛ لا ترسل أسماء الطلبة أو البريد أو المسودات. لا حفظ ولا إرسال تلقائي من هذه الأداة.</p><div class="wa-actions"><button class="tbtn" type="button" id="wa-doi-verify">تحقق من DOI</button><a id="wa-doi-open" hidden target="_blank" rel="noopener noreferrer">افتح صفحة المعرّف الرسمية</a></div><div id="wa-doi-status" role="status" aria-live="polite"></div><pre id="wa-doi-details" hidden dir="auto" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit"></pre><p class="wa-muted">قارن البيانات أدناه مع المقال الأصلي قبل اعتماد المرجع؛ قد تكون البيانات ناقصة. وجود DOI لا يعني أن البحث مفهرس أو محكّم. إذا تعذّر الاتصال، جرّب '+link("crossref","بحث Crossref اليدوي")+' أو '+link("doiResolver","DOI.org")+'.</p>'+source([["crossrefApi","توثيق Crossref REST API"]])+'</div></div>'+
  '<h3>تدقيق المصادر قبل تسليم البحث</h3><ul><li>طابق كل مرجع مع الاستشهاد داخل النص؛ لا تدرج مصدراً لم تقرأه ولم تستعمله.</li><li>تحقق من صحة عنوان المقال والمؤلفين والسنة والمجلة/المؤتمر والـ DOI (لا تخترعه).</li><li>استخرج البيانات من صفحة الناشر الأصلية أو '+link("crossref","Crossref")+'؛ وجود DOI ليس دليلاً على الفهرسة أو جودة التحكيم.</li><li>استخدم '+link("zotero","Zotero")+' أو '+link("mendeley","Mendeley")+' مع نمط المجلة، ثم راجع النتائج يدوياً.</li><li>لا تعتمد على الذكاء الاصطناعي لاختلاق المراجع أو ضمان صحتها؛ افتح المصدر وتحقق بنفسك.</li></ul>'+source([["ieeeR","IEEE Reference Guide"],["apa","APA Reference Examples"],["vancouver","NLM Citing Medicine"],["harvard","Leeds Harvard"],["chicago","Chicago"],["chicago18","Chicago 18 — دليل جامعي"],["mla","MLA"],["mlaIn","MLA — داخل النص"]]));
 const quartileRows=[
  ["Q1","أعلى ربع تقريباً","75–99","1–25 من 100"],
@@ -256,7 +295,7 @@ const sections = [
  ["publishers","دور النشر العالمية",pubSection]
 ];
 const css = `
-.wa{max-width:100%;overflow-wrap:anywhere}.wa h2:first-child{margin-top:8px}.wa .wa-en{display:block;font-size:.68em;font-weight:500;opacity:.75;direction:ltr;text-align:right}.wa h4{margin:12px 0 4px}
+.wa{max-width:100%;overflow-wrap:anywhere}.wa [hidden]{display:none!important}.wa h2:first-child{margin-top:8px}.wa .wa-en{display:block;font-size:.68em;font-weight:500;opacity:.75;direction:ltr;text-align:right}.wa h4{margin:12px 0 4px}
 .wa-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.wa-grid .box{margin:0}.wa-grid .box h3{margin-top:0}.wa-table{overflow-x:auto;margin:8px 0 16px;max-width:100%}.wa-table table{min-width:560px;margin:0}.wa-table td,.wa-table th{text-align:start;vertical-align:top;line-height:1.65}.wa-table th{white-space:nowrap}.wa-ref{display:block;text-align:left;min-width:200px;unicode-bidi:isolate}
 .wa-detail{border:1px solid var(--line,rgba(127,127,127,.42));border-radius:12px;margin:9px 0;overflow:hidden}.wa-detail summary{font-weight:700;line-height:1.65;cursor:pointer;padding:13px 14px;background:rgba(11,79,108,.07)}.wa-detail summary:focus-visible,.wa a:focus-visible,.wa button:focus-visible,.wa-table:focus-visible{outline:3px solid #3293ba;outline-offset:2px}.wa-detail-body{padding:10px 15px 16px}.wa-detail-body h3:first-child{margin-top:2px}.wa-meta{font-size:.78em;font-weight:500;color:inherit;opacity:.72;margin-inline-start:5px}.wa-dl{margin:0}.wa-dl div{display:grid;grid-template-columns:minmax(85px,118px) 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--line,rgba(127,127,127,.2))}.wa-dl dt{font-weight:700}.wa-dl dd{margin:0}.wa-example{padding:10px 12px;border-radius:9px;background:rgba(11,79,108,.10);text-align:left;white-space:pre-wrap;unicode-bidi:isolate}.wa-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}.wa-link{font-weight:650;overflow-wrap:anywhere;text-underline-offset:3px}.wa-actions a{display:inline-block;border:1px solid var(--line,rgba(127,127,127,.4));border-radius:8px;padding:8px 10px;text-decoration:none}.wa-sources{font-size:.86em;border-top:1px solid var(--line,rgba(127,127,127,.3));padding-top:12px}.wa-muted{opacity:.8}.wa-fields{gap:5px 12px}
 .wa-quartiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));direction:ltr;gap:4px;margin:16px 0}.wa-q{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:74px;border-radius:9px;padding:6px;text-align:center;color:white}.wa-q strong{font-size:20px}.wa-q span{font-size:.8rem;direction:rtl}.wa-q1{background:#166534}.wa-q2{background:#0b607a}.wa-q3{background:#9a5512}.wa-q4{background:#6b465f}
@@ -295,6 +334,34 @@ function bind(scope,go){
   $("wa-demo").onclick=()=>{for(const [k] of fields)$("wa-r-"+k).value=demo[k];make();};
   $("wa-style").onchange=()=>{if($("wa-ref-text").value)make();};
   $("wa-ref-copy").onclick=()=>copyText($("wa-ref-text").value,$("wa-ref-status"));
+  const verify=$("wa-doi-verify"),doiField=$("wa-r-doi"),doiStatus=$("wa-doi-status"),doiDetails=$("wa-doi-details"),doiOpen=$("wa-doi-open");
+  let busy=false,epoch=0,last=0;
+  const clearDoi=()=>{epoch++;doiDetails.hidden=true;doiDetails.textContent="";doiOpen.hidden=true;doiOpen.removeAttribute("href");doiStatus.textContent="";};
+  doiField.addEventListener("input",clearDoi);
+  $("wa-demo").addEventListener("click",clearDoi);
+  verify.onclick=async()=>{
+   if(busy||Date.now()-last<2000)return;
+   clearDoi();
+   let doi;try{doi=normalizeLookupDoi(doiField.value);}catch(e){doiStatus.textContent=e.message;return;}
+   const request=epoch;busy=true;last=Date.now();verify.disabled=true;
+   doiOpen.href="https://doi.org/"+encodeDoi(doi);doiOpen.hidden=false;
+   doiStatus.textContent="جارٍ البحث في Crossref…";
+   try{
+    const result=await lookupDoi(doi);
+    if(request!==epoch)return;
+    if(result.kind==="found"){
+     const m=result.metadata,missing="غير متاح في السجل";
+     doiStatus.textContent="وجدنا سجلاً مطابقاً للمعرّف في Crossref. طابق بياناته مع بياناتك يدوياً.";
+     doiDetails.textContent=["DOI: "+m.doi,"العنوان: "+(m.title||missing),"المؤلفون: "+(m.authors.join("؛ ")||missing)+(m.moreAuthors?"؛ +"+m.moreAuthors:""),"المجلة / المصدر: "+(m.journal||missing),"سنة النشر المسجلة: "+(m.year||missing),"الناشر: "+(m.publisher||missing),"نوع المادة: "+(m.type||missing)].join("\n");
+     doiDetails.hidden=false;
+    }else if(result.kind==="notfound")doiStatus.textContent="لم يُعثر على سجل في Crossref. قد يكون المعرّف لدى جهة تسجيل أخرى؛ جرّب DOI.org. هذه النتيجة لا تثبت بطلان DOI.";
+    else if(result.kind==="limited")doiStatus.textContent="وصلت طلبات كثيرة إلى الخدمة. جرّب لاحقاً أو افتح DOI.org.";
+    else if(result.kind==="timeout")doiStatus.textContent="انتهت مهلة الاتصال؛ لا يمكن تحديد وجود السجل الآن. جرّب لاحقاً.";
+    else doiStatus.textContent="تعذّر التحقق من Crossref حالياً؛ لا يعني ذلك أن DOI غير موجود. افتح الرابط الرسمي أو جرّب لاحقاً.";
+   }catch(e){if(request===epoch)doiStatus.textContent="تعذّر التحقق الآن. جرّب الرابط الرسمي.";}
+   finally{busy=false;verify.disabled=false;}
+  };
+
  }
  if($("wa-calc")){
   const calc=()=>{try{const rank=$("wa-rank").value,total=$("wa-total").value,q=approximateQuartile(rank,total);$("wa-q-result").textContent=q+" — مثال تقريبي: "+rank+" من "+total+" ("+(100*Number(rank)/Number(total)).toFixed(1)+"% من أعلى الترتيب)."}catch(e){$("wa-q-result").textContent=e.message;}};
@@ -307,7 +374,7 @@ function bind(scope,go){
   const cards=Array.from(scope.querySelectorAll("[data-wa-search]")),filter=()=>{const q=$("wa-pub-search").value.trim().toLowerCase();cards.forEach(c=>c.hidden=!!q&&!c.dataset.waSearch.includes(q));const n=cards.filter(c=>!c.hidden).length;$("wa-pub-count").textContent=n+" من "+cards.length+" جهة نشر"+(n===0?" — لا توجد نتيجة.":"");};$("wa-pub-search").oninput=filter;filter();
  }
 }
-const api={sections,formats,styles,publishers,LINKS,demo,cite,approximateQuartile,mountStyles,bind};
+const api={sections,formats,styles,publishers,LINKS,demo,cite,normalizeLookupDoi,crossrefMetadata,lookupDoi,approximateQuartile,mountStyles,bind};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;
 else root.WritingAcademic=api;
 })(typeof window!=="undefined"?window:globalThis);
