@@ -10,7 +10,7 @@
 (() => { if (window.MHKHelp || document.querySelector('script[src^="/assets/helper.js"]')) return; const s = document.createElement("script"); s.src = "/assets/helper.js?v=9fc2dc11"; s.async = true; document.head.appendChild(s); })();
 const HELP = c => { (window.MHKHQ = window.MHKHQ || []).push([c]); };
 // one sign-in for the portal and the exam system (assets/link.js); LINK resolves to it, or to null when it cannot load
-const LINK = new Promise(res => { if (window.MHKLink) return res(window.MHKLink); const s = document.createElement("script"); s.src = "/assets/link.js?v=36bda63b"; s.async = true; s.onload = () => res(window.MHKLink || null); s.onerror = () => res(null); setTimeout(() => res(window.MHKLink || null), 5000); document.head.appendChild(s); });
+const LINK = new Promise(res => { if (window.MHKLink) return res(window.MHKLink); const s = document.createElement("script"); s.src = "/assets/link.js?v=5d444c13"; s.async = true; s.onload = () => res(window.MHKLink || null); s.onerror = () => res(null); setTimeout(() => res(window.MHKLink || null), 5000); document.head.appendChild(s); });
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];

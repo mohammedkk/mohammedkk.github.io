@@ -1,6 +1,6 @@
 /* One sign-in and one confirmed email for the portal and the exam system. The portal is the reference: when the person is signed in
    to it, the exam sign-in with the same email is opened and confirmed in the background (assets/account-link.gs does the check on
-   the server; its address is config/link.url in the portal project). With no address, no internet or no answer, nothing changes and
+   the server). With no address, no internet or no answer, nothing changes and
    the pages use the exam sign-in form as before.
    MHKLink.on() → is the service set up; MHKLink.ensure(force) → true when the exam sign-in is ready and confirmed. */
 (() => {
@@ -21,13 +21,12 @@
     return true;
   }
   const waits = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
-  let url = null;
-  async function address() {
-    if (url !== null) return url;
-    try { const d = await waits(firebase.firestore().collection("config").doc("link").get(), 6000), x = d.exists ? String(d.data().url || "") : ""; url = OK.test(x) ? x : ""; return url; } catch (e) { return ""; }
-  }
+  // the deployed script (assets/account-link.gs). Written here, not read from the database: it costs no reads and works on a day
+  // when the free daily quota is used up. To stop the service, empty it
+  const URL_ = "https://script.google.com/macros/s/AKfycbyCqEmLPW8qZYrGtyoRDRGGxw7mNs0v3KM1Sx1V6cIOMs5ZH2Ne7VxjzWoLOzrAt0Bvlw/exec";
+  const address = async () => OK.test(URL_) ? URL_ : "";
   async function run() {
-    const sa = site(), ea = exam(); if (window.MHKV || !sa || !ea || !firebase.firestore) return false;
+    const sa = site(), ea = exam(); if (window.MHKV || !sa || !ea) return false;
     const su = await first(sa.auth()); if (!su || !su.email) return false;
     let eu = await first(ea.auth()); if (eu && low(eu.email) !== low(su.email)) eu = null;
     const a = await sure(su), b = await sure(eu);

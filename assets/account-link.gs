@@ -5,8 +5,8 @@
    It never takes an email address on trust, gives no role, and reads or writes no marks, exams or profiles.
    Setup (once): new script project, paste this file, Project settings > show appsscript.json, with
      "oauthScopes": ["https://www.googleapis.com/auth/script.external_request", "https://www.googleapis.com/auth/identitytoolkit"]
-   run «setup», then Deploy > Web app: execute as me, access: anyone. Put the /exec address in config/link.url (portal project).
-   stop: delete config/link, or archive the deployment; the site goes back to asking for the exam sign-in. */
+   run «setup», then Deploy > Web app: execute as me, access: anyone. Put the /exec address in assets/link.js.
+   stop: empty the address in assets/link.js, or archive the deployment; the site goes back to asking for the exam sign-in. */
 var SITE = {id: 'ee-hub-59690', key: 'AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU'}, EXAM = {id: 'exam-test2026', key: 'AIzaSyC3b99ygVIeJUlly9amj1MCodZhj5eA4iA'};
 var OWNER = 'mhmdhmazahkut@gmail.com', API = 'https://identitytoolkit.googleapis.com/v1/', HOME = 'https://mohammedkk.github.io/';
 

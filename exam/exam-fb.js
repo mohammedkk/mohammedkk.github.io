@@ -44,7 +44,7 @@
   (() => { if (window.MHKHelp || document.querySelector('script[src^="/assets/helper.js"]')) return; const s = document.createElement("script"); s.src = "/assets/helper.js?v=9fc2dc11"; s.async = true; document.head.appendChild(s); })();
   const HELP = c => { (window.MHKHQ = window.MHKHQ || []).push([c]); };
   // the portal's sign-in opens and confirms this one by itself (assets/link.js)
-  const LINK = new Promise(res => { if (window.MHKLink) return res(window.MHKLink); const s = document.createElement("script"); s.src = "/assets/link.js?v=36bda63b"; s.onload = () => res(window.MHKLink || null); s.onerror = () => res(null); setTimeout(() => res(window.MHKLink || null), 5000); document.head.appendChild(s); });
+  const LINK = new Promise(res => { if (window.MHKLink) return res(window.MHKLink); const s = document.createElement("script"); s.src = "/assets/link.js?v=5d444c13"; s.onload = () => res(window.MHKLink || null); s.onerror = () => res(null); setTimeout(() => res(window.MHKLink || null), 5000); document.head.appendChild(s); });
   X.linked = async () => { const L = await LINK; return !!L && await L.ensure(); };
   const isGoogle = u => (u.providerData || []).some(p => p.providerId === "google.com");
 
