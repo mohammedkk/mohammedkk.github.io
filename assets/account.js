@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=214f4529"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=da40df88"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=05b31e91"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
@@ -1157,7 +1157,7 @@ async function levelCard(u, host) {
     <div id="lv-plus" style="margin-top:12px"></div><div id="lv-top" style="margin-top:12px"></div><div id="lv-board" style="margin-top:12px"></div>`;
   host.appendChild(box);
   if (sc && sc.plus) db.collection("plus").where("em", "==", em).get().then(q => { const P = q.docs.map(d => d.data()).sort((a, b) => (b.at ? b.at.toMillis() : 0) - (a.at ? a.at.toMillis() : 0));
-    if (P.length) box.querySelector("#lv-plus").innerHTML = `<details><summary style="cursor:pointer"><b>⭐ ${bi(`نقاط التقييم من أساتذتك (${P.length})`, `Evaluation points from your teachers (${P.length})`)}</b></summary>${P.slice(0, 30).map(p => `<p style="margin:6px 0">⭐ ${esc(p.reason)}<br><small style="opacity:.75">${esc(p.byName)}${p.at ? " · " + p.at.toDate().toLocaleDateString(document.documentElement.dataset.lang === "en" ? "en-GB" : "ar-IQ") : ""}</small></p>`).join("")}</details>`; }).catch(() => {});
+    if (P.length) box.querySelector("#lv-plus").innerHTML = `<details><summary style="cursor:pointer"><b>⭐ ${bi(`نقاط التقييم من أساتذتك (${P.length})`, `Evaluation points from your teachers (${P.length})`)}</b></summary>${P.slice(0, 30).map(p => `<p style="margin:6px 0">⭐ ${esc(p.reason)}<br><small style="opacity:.75">${esc(p.byName)}${p.at ? " · " + new Date(p.at.toMillis()).toLocaleDateString(document.documentElement.dataset.lang === "en" ? "en-GB" : "ar-IQ") : ""}</small></p>`).join("")}</details>`; }).catch(() => {});
   const top = box.querySelector("#lv-top"), board = box.querySelector("#lv-board"), ref = db.collection("stars").doc(u.uid);
   if (lv.n >= 5) {
     const on = await ref.get().then(d => d.exists).catch(() => false);

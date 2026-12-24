@@ -36,7 +36,7 @@
   // the developer: raise to a level now; the minutes missing up to that level are added once
   async function promote(o, lv, req) {
     online(); const em = low(o.email), ref = db().collection("merits").doc(em), s = await state(em); let pts = s.pts;
-    if (window.MHKLab) { const f = await window.MHKLab.score(o.uid, em).catch(() => null); if (f) pts = Math.max(pts, f.points); }   // the card may be older than the student's last visit
+    if (window.MHKLab) { const f = await window.MHKLab.score(o.uid, em).catch(() => null); if (f && f.points) pts = f.points; }   // counted afresh: the card may be out of date
     const other = pts - s.M.plus * W() - s.M.boost;
     await db().runTransaction(async t => { const d = await t.get(ref), M = {...ME0, ...(d.exists ? d.data() : {})}, now = other + M.plus * W() + M.boost, add = Math.max(0, SN().LEVEL_MIN[lv - 1] - now);
       t.set(ref, {uid: o.uid, plus: M.plus, boost: M.boost + add, lv: Math.max(M.lv, lv), last: M.last, gone: M.gone, at: FV().serverTimestamp()});
