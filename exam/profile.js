@@ -9,9 +9,9 @@
   if (typeof EXA === "undefined") return;
   const db = EXA.firestore(), auth = EXA.auth(), FV = firebase.firestore.FieldValue;
   const low = s => (s || "").trim().toLowerCase();
-  const ROLE = {own: ["المطور", "Developer", "#7a2fb8"], tch: ["أستاذ موثّق", "Verified teacher", "#1f57c8"], stu: ["طالب موثّق", "Verified student", "#1f7a5a"], sub: ["مسجّل", "Registered", "#5f6b73"]};
+  const ROLE = {own: ["المطور", "Developer", "#7a2fb8"], tch: ["أستاذ موثّق", "Verified teacher", "#1f57c8"], stu: ["طالب موثّق", "Verified student", "#1f7a5a"], sub: ["مسجّل", "Registered", "#5f6b73"], crd: ["مقرر القسم", "Coordinator", "#9a5b00"]};
   const VCHECK = '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" aria-label="verified" style="vertical-align:-.16em;margin-inline-end:3px"><path fill="#1d9bf0" d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91C2.63 9.33 1.75 10.57 1.75 12s.88 2.67 2.19 3.34c-.46 1.39-.2 2.9.81 3.91s2.52 1.26 3.91.81c.66 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.46 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z"/><path fill="#fff" d="M10.54 16.2 6.8 12.46l1.41-1.41 2.26 2.26 4.83-5.3 1.48 1.35z"/></svg>';
-  const badge = r => { const x = ROLE[r] || ROLE.sub; return (/^(own|tch|stu)$/.test(r) ? VCHECK : "") + `<span style="display:inline-block;padding:1px 9px;border-radius:999px;font-size:.78em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
+  const badge = r => { const x = ROLE[r] || ROLE.sub; return (/^(own|crd|tch|stu)$/.test(r) ? VCHECK : "") + `<span style="display:inline-block;padding:1px 9px;border-radius:999px;font-size:.78em;font-weight:700;color:#fff;background:${x[2]}">${bi(x[0], x[1])}</span>`; };
   const L = () => document.documentElement.dataset.lang === "en" ? "en-GB" : "ar-IQ";
   const toD = t => !t ? null : t.toDate ? t.toDate() : new Date(t);
   const fmtDay = t => { const d = toD(t); return d ? new Intl.DateTimeFormat(L(), {dateStyle: "medium", timeZone: "Asia/Baghdad"}).format(d) : "—"; };
@@ -186,7 +186,7 @@
     const safeWrite = {...p};
     if (old && old.photo && !okPhoto(old.photo) && !p.photo) safeWrite.photo = FV.delete();
     ref.set(safeWrite,{merge:true}).catch(e => console.warn("profile", e.code || e));
-    return Object.assign({}, p, {sno:ownNumber,lastSeen: new Date(), min, score}, !p.photo && g ? {gphoto: g} : {});
+    return Object.assign({}, p, {sno:ownNumber,lastSeen: new Date(), min, score}, old && old.crd ? {crd: old.crd} : {}, !p.photo && g ? {gphoto: g} : {});
   }
 
   // ---------- academic details, completeness, strength and visits ----------
@@ -343,11 +343,11 @@
     // my own card carries my name and photo: the account card above keeps only email, badges and sign-out
     if (mine) { const h = document.querySelector(".ahead"); if (h) h.classList.add("ahead-slim"); document.body.classList.toggle("pf-tch", p.role === "tch"); }
     el.innerHTML = `<div class="card"><div class="pf-head">${avatar(p, 92)}<div style="flex:1;min-width:200px">
-      <h2 style="margin:0">${lvName(p)} ${badge(p.role)}</h2>
+      <h2 style="margin:0">${lvName(p)} ${badge(p.crd ? "crd" : p.role)}${p.crd ? ` <small>${bi("المستوى", "Level")} ${+p.crd}</small>` : ""}</h2>
       <div class="pf-h">@${esc(p.handle || "—")}</div>
       <div class="pf-meta"><span>🗓️ ${bi("سجّل في التطبيق:", "Joined:")} <b>${fmtDay(p.joined)}</b></span><span>🟢 ${bi("آخر ظهور:", "Last seen:")} <b>${ago(p.lastSeen)}</b></span><span id="pf-visits"></span></div>
       ${acad(p) ? `<div class="pf-meta" style="margin-top:4px">🎓 ${esc(acad(p))}</div>` : ""}${mine && p.role === "tch" ? `<div class="pf-meta" style="margin-top:4px" id="pf-subj">${window.MHKSubj ? `${bi("المادة:", "Subject:")} <b>${esc(window.MHKSubj)}</b>` : ""}</div>` : ""}</div>
-      <div class="row" style="gap:8px">${mine ? `${p.role === "tch" ? `<a class="btn" href="/exam/teacher.html">👨‍🏫 ${bi("لوحة الأستاذ", "Teacher dashboard")}</a><a class="btn ghost" href="/exam/teacher.html#requests">📥 ${bi("طلبات الطلاب", "Student requests")}</a>` : ""}<button class="btn ghost" type="button" id="pf-edit">✏️ ${bi("تعديل الملف", "Edit profile")}</button>`
+      <div class="row" style="gap:8px">${mine ? `${p.role === "tch" ? `<a class="btn" href="/exam/teacher.html">👨‍🏫 ${bi("لوحة الأستاذ", "Teacher dashboard")}</a><a class="btn ghost" href="/exam/teacher.html#requests">📥 ${bi("طلبات الطلاب", "Student requests")}</a>` : ""}${p.crd || (window.MHKV === "crd") ? `<a class="btn" href="/exam/coordinator.html">🗂️ ${bi("لوحة المقرر", "Coordinator dashboard")}</a>` : ""}${p.role === "tch" || p.role === "stu" ? `<a class="btn ghost" href="/exam/dept.html">🏛️ ${bi("خدمات القسم: الجداول والامتحانات والطلبات", "Department services")}</a>` : ""}<button class="btn ghost" type="button" id="pf-edit">✏️ ${bi("تعديل الملف", "Edit profile")}</button>`
         : `<button class="btn" type="button" id="pf-msg">💬 ${bi("مراسلة", "Message")}</button><button class="btn ghost" type="button" id="pf-grp">➕ ${bi("إضافة إلى مجموعة", "Add to a group")}</button>`}</div></div>
       ${p.bio ? `<p class="pf-bio">${esc(p.bio)}</p>` : mine ? `<p class="pf-bio" style="opacity:.6">${bi("أضف نبذة عنك من «تعديل الملف».", "Add a short bio from “Edit profile”.")}</p>` : ""}
       ${strength(p, mine)}${shareBox(p, mine)}
@@ -498,7 +498,7 @@
     openId = id; PEER = p; if (window.MHKMedia && MHKMedia.dropReply) MHKMedia.dropReply(); document.querySelectorAll(".ch-it").forEach(x => x.classList.toggle("on", x.dataset.u === other));
     let exists = false; try { exists = (await ref.get()).exists; } catch (e) {}
     const pane = $("ch-pane"); if (!pane) return;
-    pane.innerHTML = `<div class="ch-top">${avatar(p, 40)}<div style="flex:1;min-width:0"><b>${lvName(p)}</b> ${badge(p.role)}
+    pane.innerHTML = `<div class="ch-top">${avatar(p, 40)}<div style="flex:1;min-width:0"><b>${lvName(p)}</b> ${badge(p.crd ? "crd" : p.role)}
         <div style="font-size:.85em;opacity:.75"><a href="?u=${encodeURIComponent(p.handle || "")}" class="pf-h">@${esc(p.handle || "")}</a> · ${ago(p.lastSeen)}</div></div></div>
       <div class="ch-msgs" id="ch-msgs">${exists ? "" : `<p style="opacity:.6;text-align:center;margin:auto">${canStart() ? bi("اكتب أول رسالة.", "Write the first message.") : bi("لا تستطيع بدء محادثة قبل توثيق حسابك.", "You can't start a chat before your account is approved.")}</p>`}</div>
       <div class="ch-send"><textarea id="ch-txt" rows="2" maxlength="2000" placeholder="${document.documentElement.dataset.lang === "en" ? "Message…" : "اكتب رسالتك…"}"${!exists && !canStart() ? " disabled" : ""}></textarea>

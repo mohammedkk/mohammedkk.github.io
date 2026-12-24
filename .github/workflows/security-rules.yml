@@ -23,4 +23,4 @@ jobs:
       - run: cmp firestore.exam.rules firestore.exam.deploy.rules
       - run: npm install --prefix tests --no-audit --no-fund
       - run: cp firestore.exam.rules tests/.emulator.rules
-      - run: tests/node_modules/.bin/firebase emulators:exec --project demo-eehub-security --config tests/firebase.emulator.json --only firestore "node --test --test-concurrency=1 tests/firestore-security.test.mjs tests/lab-rules.test.mjs tests/schedule-rules.test.mjs tests/message-status.test.mjs"
+      - run: tests/node_modules/.bin/firebase emulators:exec --project demo-eehub-security --config tests/firebase.emulator.json --only firestore "node --test --test-concurrency=1 tests/firestore-security.test.mjs tests/lab-rules.test.mjs tests/coordinator-rules.test.mjs tests/schedule-rules.test.mjs tests/message-status.test.mjs"
