@@ -309,6 +309,11 @@ test('Teacher academic page: only the verified teacher writes it; every verified
   await assertFails(setDoc(doc(T,'teacherPages/prof'),card({email:'other@example.test'})));
   await assertFails(setDoc(doc(T,'teacherPages/prof'),card({links:{orcid:'javascript:alert(1)'}})));
   await assertFails(setDoc(doc(T,'teacherPages/prof'),card({links:{site:'x'}})));
+  await assertSucceeds(setDoc(doc(T,'teacherPages/prof'),card({links:{baheth:'staff.uowasit.edu.iq/some.one'}})));
+  await assertFails(setDoc(doc(T,'teacherPages/prof'),card({links:{baheth:'evilauiqplatform.com/x'}})));
+  await assertFails(setDoc(doc(T,'teacherPages/prof'),card({links:{baheth:'staff.edu.iq.evil.com/x'}})));
+  await assertSucceeds(setDoc(doc(T,'teacherPages/prof/data/works'),works({rp:{title:'T',courses:['c'],at:Timestamp.now()}})));
+  await assertFails(setDoc(doc(T,'teacherPages/prof/data/works'),works({rp:{phone:'0'}})));
   await assertFails(setDoc(doc(T,'teacherPages/prof/data/works'),works({pubs:Array(151).fill({t:'x'})})));
   await assertFails(deleteDoc(doc(S,'teacherPages/prof')));
 });

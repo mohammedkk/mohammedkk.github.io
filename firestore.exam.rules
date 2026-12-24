@@ -539,7 +539,8 @@ service cloud.firestore {
     // publications and books. Read by every verified user; written only by the teacher it belongs to.
     match /teacherPages/{uid} {
       function mineT() { return teacher() && request.auth.uid == uid; }
-      function lnk(l) { return l is map && l.keys().hasOnly(['orcid', 'scholar', 'researchgate', 'scopus', 'wos', 'openalex'])
+      function lnk(l) { return l is map && l.keys().hasOnly(['baheth', 'orcid', 'scholar', 'researchgate', 'scopus', 'wos', 'openalex'])
+        && l.get('baheth', '').matches('^((([a-z0-9-]+[.]){1,4}edu[.]iq|([a-z0-9-]+[.])?auiqplatform[.]com)/[A-Za-z0-9_.-]{1,60})?$')
         && l.get('orcid', '').matches('^([0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X])?$') && l.get('scholar', '').matches('^[A-Za-z0-9_-]{0,12}$')
         && l.get('researchgate', '').matches('^[A-Za-z0-9_.-]{0,80}$') && l.get('scopus', '').matches('^[0-9]{0,13}$')
         && l.get('wos', '').matches('^[A-Z0-9-]{0,14}$') && l.get('openalex', '').matches('^(A[0-9]{6,12})?$'); }
@@ -552,7 +553,8 @@ service cloud.firestore {
       allow delete: if owner() || mineT();
       match /data/works {
         allow read: if verified();
-        allow create, update: if mineT() && request.resource.data.keys().hasOnly(['name', 'about', 'kw', 'emp', 'edu', 'pubs', 'man', 'books', 'hide', 'at'])
+        allow create, update: if mineT() && request.resource.data.keys().hasOnly(['name', 'about', 'kw', 'emp', 'edu', 'pubs', 'man', 'books', 'hide', 'at', 'rp'])
+          && (!('rp' in request.resource.data) || (request.resource.data.rp is map && request.resource.data.rp.keys().hasOnly(['title', 'degree', 'gen', 'spec', 'courses', 'edu', 'ints', 'awards', 'at'])))
           && request.resource.data.about is string && request.resource.data.about.size() <= 2000
           && request.resource.data.pubs is list && request.resource.data.pubs.size() <= 150 && request.resource.data.man is list && request.resource.data.man.size() <= 150
           && request.resource.data.books is list && request.resource.data.books.size() <= 40 && request.resource.data.hide is list && request.resource.data.hide.size() <= 200;
