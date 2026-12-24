@@ -495,7 +495,7 @@
   function lvName(p) { const SN = window.SiteNav, e = esc(p.name || ""); return SN && SN.nameHTML && (p.role === "stu" || p.role === "tch") && p.lv >= 2 ? SN.nameHTML(p.name || "", p.role, Math.min(+p.lv, 5), e) : e; }
   async function openChatWith(other, known) {
     const id = chatId(ME.uid, other), ref = db.collection("chats").doc(id), p = known || await profOf(other);
-    openId = id; document.querySelectorAll(".ch-it").forEach(x => x.classList.toggle("on", x.dataset.u === other));
+    openId = id; PEER = p; if (window.MHKMedia && MHKMedia.dropReply) MHKMedia.dropReply(); document.querySelectorAll(".ch-it").forEach(x => x.classList.toggle("on", x.dataset.u === other));
     let exists = false; try { exists = (await ref.get()).exists; } catch (e) {}
     const pane = $("ch-pane"); if (!pane) return;
     pane.innerHTML = `<div class="ch-top">${avatar(p, 40)}<div style="flex:1;min-width:0"><b>${lvName(p)}</b> ${badge(p.role)}
@@ -512,7 +512,8 @@
       $("ch-snd").disabled = true;
       try {
         if (!exists) { const m = [ME.uid, other].sort(); await ref.set({members: m, last: "", at: FV.serverTimestamp(), by: ME.uid, unread: {[m[0]]: 0, [m[1]]: 0}}); exists = true; listenMsgs(ref); }
-        await ref.collection("m").add({from: ME.uid, text: t, at: FV.serverTimestamp()});
+        const rp = window.MHKMedia && MHKMedia.takeReply ? MHKMedia.takeReply() : null;
+        await ref.collection("m").add(Object.assign({from: ME.uid, text: t, at: FV.serverTimestamp()}, rp ? {rp} : {}));
         await ref.update({last: t.slice(0, 120), at: FV.serverTimestamp(), by: ME.uid, ["unread." + other]: FV.increment(1)});
         $("ch-txt").value = "";
       } catch (e) { alert(e.code || e.message || e); }
@@ -545,7 +546,7 @@
   }
   // ---------- message status: sent ✓ · delivered ✓✓ · seen ✓✓ (blue), with the time of each, for both sides ----------
   // chats/{cid}.dlv.<uid> = when that member's app last received the chat; .seen.<uid> = when they last had it open on screen
-  let CHAT = {}, MSGS = [];
+  let CHAT = {}, MSGS = [], PEER = null;
   const tx = (a, e) => document.documentElement.dataset.lang === "en" ? e : a;
   const ms = t => { const d = toD(t); return d ? d.getTime() : 0; };
   function stampChat(ref) {
@@ -584,8 +585,11 @@
       const box = $("ch-msgs"); if (!box) return;
       MSGS = q.docs.map(d => d.data({serverTimestamps: "none"})); const MH = window.MHKMedia;
       box.innerHTML = MSGS.map((m, i) => { const me = m.from === ME.uid, my = (m.r || {})[ME.uid] || "";
-        return `<div class="ch-b ${me ? "me" : "them"}" data-i="${i}" data-mid="${esc(q.docs[i].id)}" data-myrx="${esc(my)}">${m.att && MH ? MH.view(m.att) : ""}${esc(m.text || "")}<small>${fmtTime(m.at)}</small>${MH && MH.rxHTML ? MH.rxHTML(m.r, ME.uid) : ""}</div>`; }).join("");
-      if (MH && MH.rxWire) MH.rxWire(box, mid => ref.collection("m").doc(mid), ME.uid);
+        return `<div class="ch-b ${me ? "me" : "them"}" data-i="${i}" data-mid="${esc(q.docs[i].id)}" data-myrx="${esc(my)}">${m.rp && MH && MH.quote ? MH.quote(m.rp) : ""}${m.att && MH ? MH.view(m.att) : ""}${esc(m.text || "")}<small>${fmtTime(m.at)}</small>${MH && MH.rxHTML ? MH.rxHTML(m.r, ME.uid) : ""}</div>`; }).join("");
+      if (MH && MH.rxWire) MH.rxWire(box, mid => ref.collection("m").doc(mid), ME.uid, {
+        msg: mid => { const i = q.docs.findIndex(d => d.id === mid), m = MSGS[i]; if (!m) return null;
+          return {text: m.text || "", att: m.att && MH.label ? MH.label(m.att) : "", name: m.from === ME.uid ? (MYP && MYP.name) || bi("أنت", "You") : (PEER && PEER.name) || ""}; },
+        reply: rp => { const s = $("ch-txt"); if (s && MH.replyTo) MH.replyTo(s.closest(".ch-send") || s, s, rp); }});
       stampChat(ref); markSeen(ref);
       if (window.MHKMedia) MHKMedia.hydrate(box, ref.collection("f"));
       box.scrollTop = box.scrollHeight;

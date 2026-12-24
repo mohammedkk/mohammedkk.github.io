@@ -66,3 +66,13 @@ test('Reactions: group message',async()=>{
   await no(updateDoc(doc(sdb('sara'),M),{text:'changed'}));
   await no(updateDoc(doc(sdb('zed'),M),{'r.zed':'👍'}));
 });
+// Replies: a message may quote the one it answers ({id, t ≤140, n ≤60}); nothing else may ride along.
+test('Replies: private chat and group',async()=>{
+  const rp={id:'m1',t:'السلام عليكم',n:'علي'};
+  await yes(setDoc(doc(xdb('sara'),CH+'/m/r1'),{from:'sara',text:'وعليكم السلام',at:now(),rp}));
+  await no(setDoc(doc(xdb('sara'),CH+'/m/r2'),{from:'sara',text:'x',at:now(),rp:{id:'m1',t:'a'.repeat(141)}}));
+  await no(setDoc(doc(xdb('sara'),CH+'/m/r3'),{from:'sara',text:'x',at:now(),rp:{id:'m1',extra:1}}));
+  await no(setDoc(doc(xdb('sara'),CH+'/m/r4'),{from:'sara',text:'x',at:now(),rp:'m1'}));
+  await yes(setDoc(doc(sdb('sara'),'groups/g1/msgs/r1'),{uid:'sara',name:'sara',text:'تمام',at:now(),rp}));
+  await no(setDoc(doc(sdb('sara'),'groups/g1/msgs/r2'),{uid:'sara',name:'sara',text:'x',at:now(),rp:{id:''}}));
+});

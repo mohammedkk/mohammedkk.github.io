@@ -610,6 +610,11 @@ service cloud.firestore {
     // Private chats between two users (id = the two uids sorted and joined by "_"). Approved students, teachers
     // and the owner may open one; both members read it and write in it.
     // a chat attachment (picture, voice note or file): its description in the message; the bytes in the chat's files
+    // a reply quotes the message it answers: {id, t: up to 140 characters of its text, n: its sender's name}
+    function rpOk(r) {
+      return r is map && r.keys().hasOnly(['id', 't', 'n']) && r.id is string && r.id.size() > 0 && r.id.size() <= 40
+        && r.get('t', '') is string && r.get('t', '').size() <= 140 && r.get('n', '') is string && r.get('n', '').size() <= 60;
+    }
     function attOk(a) {
       return a is map && a.keys().hasOnly(['k', 'fid', 'name', 'type', 'size', 'dur', 'w', 'h', 'n'])
         && a.k in ['img', 'aud', 'file'] && a.fid is string && a.fid.size() > 0 && a.fid.size() <= 40
@@ -652,7 +657,7 @@ service cloud.firestore {
       match /m/{mid} {
         allow read: if verified() && request.auth.uid in mem();
         allow create: if verified() && request.auth.uid in mem() && request.resource.data.from == request.auth.uid
-          && request.resource.data.keys().hasOnly(['from', 'text', 'at', 'att']) && request.resource.data.text is string
+          && request.resource.data.keys().hasOnly(['from', 'text', 'at', 'att', 'rp']) && (!('rp' in request.resource.data) || rpOk(request.resource.data.rp)) && request.resource.data.text is string
           && request.resource.data.text.size() <= 2000 && (request.resource.data.text.size() > 0 || 'att' in request.resource.data)
           && (!('att' in request.resource.data) || attOk(request.resource.data.att));
         // a reaction: each member sets or removes only their own emoji, from the fixed set

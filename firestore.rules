@@ -80,6 +80,11 @@ service cloud.firestore {
     // Work groups: opened by someone with an hour or more in the app (or the owner); members join with the invite code,
     // chat, and see each other's online dot (members/{uid}.lastSeen, written only by that member).
     // a chat attachment (picture, voice note or file): its description in the message; the bytes in the chat's files
+    // a reply quotes the message it answers: {id, t: up to 140 characters of its text, n: its sender's name}
+    function rpOk(r) {
+      return r is map && r.keys().hasOnly(['id', 't', 'n']) && r.id is string && r.id.size() > 0 && r.id.size() <= 40
+        && r.get('t', '') is string && r.get('t', '').size() <= 140 && r.get('n', '') is string && r.get('n', '').size() <= 60;
+    }
     function attOk(a) {
       return a is map && a.keys().hasOnly(['k', 'fid', 'name', 'type', 'size', 'dur', 'w', 'h', 'n'])
         && a.k in ['img', 'aud', 'file'] && a.fid is string && a.fid.size() > 0 && a.fid.size() <= 40
@@ -127,7 +132,7 @@ service cloud.firestore {
       match /msgs/{id} {
         allow read: if member(g) || admin();
         allow create: if notBlocked() && member(g) && request.resource.data.uid == request.auth.uid
-          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'at', 'att'])
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'at', 'att', 'rp']) && (!('rp' in request.resource.data) || rpOk(request.resource.data.rp))
           && request.resource.data.text is string && request.resource.data.text.size() <= 1000
           && (request.resource.data.text.size() > 0 || 'att' in request.resource.data)
           && (!('att' in request.resource.data) || attOk(request.resource.data.att))
