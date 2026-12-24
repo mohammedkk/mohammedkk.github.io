@@ -480,8 +480,54 @@ service cloud.firestore {
       allow update: if admin() || (verified() && resource.data.usedBy == null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy', 'usedAt'])
         && request.resource.data.usedBy == request.auth.token.email.lower() && request.resource.data.usedAt == request.time
-        && getAfter(/databases/$(database)/documents/subs/$(request.auth.token.email.lower())).data.code == code
-        && getAfter(/databases/$(database)/documents/subs/$(request.auth.token.email.lower())).data.at == request.time);
+        && (('units' in resource.data)
+          ? (getAfter(/databases/$(database)/documents/credits/$(request.auth.token.email.lower())).data.code == code
+            && getAfter(/databases/$(database)/documents/credits/$(request.auth.token.email.lower())).data.topAt == request.time)
+          : (getAfter(/databases/$(database)/documents/subs/$(request.auth.token.email.lower())).data.code == code
+            && getAfter(/databases/$(database)/documents/subs/$(request.auth.token.email.lower())).data.at == request.time)));
+    }
+    // A person's request to the developer: units paid for (usd) and the simulators they want to use them in. One at a time;
+    // the developer alone answers it, and in the same step adds the units and the simulators to credits/{email}.
+    match /creditReqs/{em} {
+      function mine() { return verified() && request.auth.token.email != null && request.auth.token.email.lower() == em; }
+      function shape() {
+        return request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'usd', 'sims', 'ref', 'status', 'at'])
+          && request.resource.data.uid == request.auth.uid && request.resource.data.email == em
+          && request.resource.data.name is string && request.resource.data.name.size() <= 80
+          && request.resource.data.usd is int && request.resource.data.usd >= 0 && request.resource.data.usd <= 100
+          && request.resource.data.sims is list && request.resource.data.sims.size() >= 1 && request.resource.data.sims.size() <= 30
+          && request.resource.data.ref is string && request.resource.data.ref.size() <= 200
+          && request.resource.data.status == 'new' && request.resource.data.at == request.time;
+      }
+      allow get: if admin() || mine();
+      allow list: if admin();
+      allow create: if mine() && shape();
+      allow update: if admin() || (mine() && resource.data.status != 'new' && shape());
+      allow delete: if admin() || (mine() && resource.data.status == 'new');
+    }
+    // Simulator credit by email, in units (a unit is one minute of work): the person reads their own. "bought" grows only by the
+    // units of an unused activation code, in the same write that marks the code used; "used" only goes up, and never past "bought".
+    match /credits/{em} {
+      function mine() { return verified() && request.auth.token.email != null && request.auth.token.email.lower() == em; }
+      function code() { return /databases/$(database)/documents/vouchers/$(request.resource.data.code); }
+      function topUp(bought, used) {
+        return request.resource.data.keys().hasOnly(['bought', 'used', 'code', 'by', 'topAt', 'at', 'sims'])
+          && request.resource.data.get('sims', []) == (resource == null ? [] : resource.data.get('sims', []))
+          && request.resource.data.code is string && request.resource.data.code.size() >= 10
+          && exists(code()) && get(code()).data.usedBy == null && get(code()).data.units is int
+          && getAfter(code()).data.usedBy == em && getAfter(code()).data.usedAt == request.time
+          && request.resource.data.bought == bought + get(code()).data.units && request.resource.data.used == used
+          && request.resource.data.by == 'code' && request.resource.data.topAt == request.time && request.resource.data.at == request.time;
+      }
+      function spend() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'at'])
+          && request.resource.data.used is int && request.resource.data.used > resource.data.used
+          && request.resource.data.used <= resource.data.bought && request.resource.data.at == request.time;
+      }
+      allow read: if admin() || mine();
+      allow create: if admin() || (mine() && topUp(0, 0));
+      allow update: if admin() || (mine() && (spend() || topUp(resource.data.bought, resource.data.used)));
+      allow delete: if admin();
     }
 
     // Accounts the owner has banned: they can no longer write anything.

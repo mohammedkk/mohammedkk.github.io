@@ -78,7 +78,7 @@
     const u = typeof EXA !== "undefined" ? EXA.auth().currentUser : null, owner = u && X.isAdmin(u);
     if (ADMIN && !owner) { if (window.MHKA) MHKA.send("intrude", "/exam/teacher.html?admin"); setTimeout(() => location.replace(location.pathname), 400); return; }
     const C = {new: card($("f-new")), past: card($("h-rows")), banks: card($("b-rows")), bed: $("c-bed"), mine: $("c-mine"), inbox: $("c-inbox"),
-      users: $("c-users"), sys: $("c-sys"), match: $("c-match"), alerts: $("c-alerts"), sims: $("c-sims"), view: ADMIN ? viewCard(home) : null, stu: $("c-stu"), staff: $("c-staff"), qr: $("c-qr"), crd: $("c-crd"), head: $("c-head"), roles: $("c-roles"), tchs: $("c-tchs"), crs: $("c-crs"), insp: $("c-insp")};
+      users: $("c-users"), sys: $("c-sys"), match: $("c-match"), alerts: $("c-alerts"), sims: $("c-sims"), credit: $("c-credit"), view: ADMIN ? viewCard(home) : null, stu: $("c-stu"), staff: $("c-staff"), qr: $("c-qr"), crd: $("c-crd"), head: $("c-head"), roles: $("c-roles"), tchs: $("c-tchs"), crs: $("c-crs"), insp: $("c-insp")};
     if (ADMIN) home.prepend(C.roles);   // «people» and «permissions» of a role stand above its own settings
     const tabs = ADMIN ? [
       ["req", ["📥 الطلبات", "📥 Requests"], [C.inbox]],
@@ -93,7 +93,8 @@
       ["own", ["🛡️ المطور وصلاحياته", "🛡️ Developer and permissions"], [C.roles]],
       ["crs", ["🏫 المقررات والشُّعب", "🏫 Courses and sections"], [C.crs]],
       ["qr", ["📷 باركود التسجيل", "📷 Sign-up QR"], [C.qr]],
-      ["sims", ["🎮 المحاكيات والاشتراك والأكواد", "🎮 Simulators, subscriptions, codes"], [C.sims]],
+      ["credit", ["💳 طلبات الرصيد والموافقات", "💳 Credit requests"], [C.credit]],
+      ["sims", ["🎮 المحاكيات وأكواد الرصيد", "🎮 Simulators and credit codes"], [C.sims]],
       ["view", ["👁️ معاينة الصفحات", "👁️ Preview pages"], [C.view]]
     ] : [
       ["new", ["📝 امتحان جديد", "📝 New exam"], [C.new]],

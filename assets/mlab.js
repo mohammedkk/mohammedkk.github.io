@@ -822,6 +822,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('mtabs').addEventListener('click', async e => { const b = e.target.closest('[data-tr]'); if (!b) return;
     const t = TRAINERS.find(x => x.id === b.dataset.tr);
     if (t !== TRAINERS[0] && window.mhkSimGate && !(await window.mhkSimGate('vlab/machines:' + t.id))) return;   // panels after the first may be paid
+    if (t === TRAINERS[0] && window.mhkPanelFree) window.mhkPanelFree();
     load(t); });
   $('mexp').addEventListener('change', e => { E = T.exps.find(x => x.id === e.target.value); save(); renderAll(); if (window.XLABR) window.XLABR.onExp(); });
   $('mpanel').addEventListener('pointerdown', e => {

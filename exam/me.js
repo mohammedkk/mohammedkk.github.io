@@ -85,32 +85,12 @@
     };
   }
 
-  // an activation code, redeemed in the portal project with the app account (same as on simulator pages)
-  const redeem = async code => {
-    const su = await X.siteUser; if (!su || !su.email) throw new Error("signin");
-    code = String(code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, ""); if (code.length < 10) throw new Error("bad");
-    const fs = firebase.firestore(), em = su.email.toLowerCase(), vref = fs.collection("vouchers").doc(code), sref = fs.collection("subs").doc(em);
-    let until = 0;
-    await fs.runTransaction(async tx => {
-      const v = await tx.get(vref); if (!v.exists) throw new Error("bad"); if (v.data().usedBy) throw new Error("used");
-      const s = await tx.get(sref), cur = s.exists && s.data().until ? s.data().until.toMillis() : 0;
-      until = Math.max(cur, Date.now()) + (v.data().months || 1) * 30 * 864e5;
-      tx.set(sref, {until: firebase.firestore.Timestamp.fromMillis(until), code, by: "code", at: firebase.firestore.FieldValue.serverTimestamp()});
-      tx.update(vref, {usedBy: em, usedAt: firebase.firestore.FieldValue.serverTimestamp()});
-    });
-    try { localStorage.setItem("mhk-sub:" + em, JSON.stringify(until)); } catch (e) {}
-    return until;
-  };
-  const redeemErr = e => ({signin: bi("سجّل الدخول في التطبيق أولاً.", "Sign in to the app first."), bad: bi("الكود غير صحيح.", "Wrong code."), used: bi("هذا الكود مستعمل من قبل.", "This code was already used.")}[e && e.message] || bi("تعذّر التفعيل: ", "Could not activate: ") + esc((e && (e.code || e.message)) || ""));
-  // simulator subscription (portal project) shown on every profile
+  // simulator credit (portal project) shown on every profile; topping up and the details are on /credit/
   const subLine = async () => {
     try { const su = await X.siteUser; if (!su || !su.email) return "";
-      const s = await firebase.firestore().collection("subs").doc(su.email.toLowerCase()).get(), until = s.exists && s.data().until ? s.data().until.toMillis() : 0;
-      return card(`<h2 style="margin-top:0">🎮 ${bi("اشتراك المحاكيات", "Simulator subscription")}</h2>` + (until > Date.now()
-        ? `<p class="msg ok" style="margin:0">${bi("فعّال حتى", "Active until")} <b>${new Date(until).toLocaleDateString(document.documentElement.dataset.lang === "en" ? "en-GB" : "ar-IQ")}</b></p>`
-        : `<p style="margin:0">${bi("غير مشترك. المحاكيات المجانية متاحة لك، والمدفوعة بـ 1$ شهرياً.", "Not subscribed. Free simulators are open to you; the paid ones are $1 a month.")} <a class="btn" target="_blank" rel="noopener" href="https://wa.me/9647809908166?text=${encodeURIComponent("أرغب بالاشتراك في محاكيات بوابة الهندسة الكهربائية (1$ شهرياً). بريدي: " + su.email)}">${bi("اشترك عبر واتساب", "Subscribe on WhatsApp")}</a></p>`)
-        + `<p style="margin:12px 0 4px">${bi("عندك كود تفعيل؟ (بعد الدفع عبر كي كارد يصلك على واتساب)", "Have an activation code? (sent on WhatsApp after a Qi Card payment)")}</p>
-          <div class="row"><input id="me-vc" dir="ltr" maxlength="14" placeholder="XXXXXXXXXX" style="text-transform:uppercase;letter-spacing:2px"><button class="btn" type="button" id="me-vcb">${bi("تفعيل", "Activate")}</button></div><p class="msg" id="me-vcm" hidden></p>`);
+      const s = await firebase.firestore().collection("credits").doc(su.email.toLowerCase()).get(), d = s.exists ? s.data() : {}, left = Math.max(0, (d.bought || 0) - (d.used || 0));
+      return card(`<h2 style="margin-top:0">🔋 ${bi("رصيد المحاكيات", "Simulator credit")}</h2><p class="msg${left ? " ok" : ""}" style="margin:0 0 10px">${left ? bi(`المتبقي: <b>${left}</b> وحدة`, `<b>${left}</b> units left`) : bi("لا رصيد في حسابك. المحاكيات المجانية لا تحتاج رصيداً.", "No credit. The free simulators do not need any.")}</p>
+        <div class="row"><a class="btn" href="/credit/#pay">💳 ${bi("اشحن رصيدك", "Top up")}</a> <a class="btn ghost" href="/credit/#balance">${bi("تفاصيل الرصيد", "Credit details")}</a></div>`);
     } catch (e) { return ""; }
   };
   let OFF = false;   // showing what this device kept, with no connection
@@ -136,10 +116,7 @@
       Promise.all(["studentRequests", "teacherRequests"].map(c => db.collection(c).where("status", "==", "pending").get().then(q => q.size)))
         .then(([a, b]) => { const n = a + b, el = $("me-req"); if (el) { el.textContent = n; if (!n) el.style.color = "#1f7a5a"; } }).catch(() => { const el = $("me-req"); if (el) el.remove(); });
       return; }
-    subLine().then(h => { $("me-sub").innerHTML = h; const b = $("me-vcb"); if (!b) return;
-      b.onclick = async () => { const m = $("me-vcm"); m.hidden = false;
-        try { const t = await redeem($("me-vc").value); m.className = "msg ok"; m.innerHTML = bi(`✅ فُعّل اشتراكك حتى ${new Date(t).toLocaleDateString("ar-IQ")}.`, `✅ Subscribed until ${new Date(t).toLocaleDateString("en-GB")}.`); }
-        catch (e) { m.className = "msg err"; m.innerHTML = redeemErr(e); } }; });
+    subLine().then(h => { $("me-sub").innerHTML = h; });
     // the approval records, kept on this device: with no connection a student or teacher still sees their own page, never the request forms
     const KR = "mhk-appr:" + em, doc = x => ({exists: !!x, data: () => x});
     let t, a;
