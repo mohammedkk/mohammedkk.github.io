@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=a114a750"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=930c671b"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=522db52c"; s.async = true; document.head.appendChild(s); })();
 // the engineering assistant that steps in after repeated tries (assets/helper.js); HELP reports an obstacle met on this page
 (() => { if (window.MHKHelp || document.querySelector('script[src^="/assets/helper.js"]')) return; const s = document.createElement("script"); s.src = "/assets/helper.js?v=9fc2dc11"; s.async = true; document.head.appendChild(s); })();
 const HELP = c => { (window.MHKHQ = window.MHKHQ || []).push([c]); };
@@ -492,10 +492,10 @@ async function logoutAll() {
   await auth.signOut();
   // Never delete unsent exam drafts or offline exam records; they require explicit backup/export.
   try {
-    Object.keys(localStorage).filter(k => /^mhk-(prof|marks|cls-html|appr|me|gwait|role|sub|pname|groups|ph|lvl)(:|$)/.test(k)
+    Object.keys(localStorage).filter(k => /^mhk-(prof|marks|cls-html|appr|me|gwait|role|sub|pname|groups|ph|lvl|parts)(:|$)/.test(k)
       || k.startsWith("exam-me") || k.startsWith("exam-adm:")).forEach(k => localStorage.removeItem(k));
     localStorage.removeItem("mhk-signed");
-    Object.keys(sessionStorage).filter(k => /^mhk-(prof|marks|cls-html|appr|me|gwait|role|sub|pname|groups|ph|lvl)(:|$)/.test(k)
+    Object.keys(sessionStorage).filter(k => /^mhk-(prof|marks|cls-html|appr|me|gwait|role|sub|pname|groups|ph|lvl|parts)(:|$)/.test(k)
       || k.startsWith("exam-me") || k.startsWith("exam-adm:")).forEach(k => sessionStorage.removeItem(k));
   } catch (_) {}
 }
@@ -858,7 +858,7 @@ function labPage() {
     c.querySelector("input").addEventListener("change", async e => {
       if (!user) { e.target.checked = false; location.href = loginHref(); return; }
       done[li.dataset.k] = e.target.checked; if (!e.target.checked) delete done[li.dataset.k]; bar();
-      try { await progRef().set({done, total: items.length, updated: TS()}, {mergeFields: ["done", "total", "updated"]}); } catch (x) { $("pmsg").innerHTML = errMsg(x); } }); });
+      try { await progRef().set({done, total: items.length, updated: TS()}, {mergeFields: ["done", "total", "updated"]}); partsDrop(user.uid); } catch (x) { $("pmsg").innerHTML = errMsg(x); } }); });
   const bar = () => { const n = Object.keys(done).length, t = items.length; if (!t) return;
     $("pbar").style.width = (100 * n / t) + "%"; $("ptxt").innerHTML = bi(`أنجزت ${n} من ${t} تجربة`, `${n} of ${t} experiments done`);
     items.forEach(li => { const i = li.querySelector(".dn input"); i.checked = !!done[li.dataset.k]; li.classList.toggle("isdone", i.checked); }); };
@@ -912,7 +912,7 @@ function labPage() {
     const once = q && q.uid !== user.uid && !all.some(x => x.id === q.id + "_" + user.uid) ? q.id + "_" + user.uid : null, ref = once ? C.doc(once) : C.doc();
     const put = async count => { const b = db.batch(); b.set(ref, c); if (count) b.set(db.collection("talk").doc(user.uid), count); if (q && q.uid !== user.uid) b.set(db.collection("pings").doc(q.uid), {k: "r", id: ref.id, lab, name: base.name, at: TS()}); await b.commit(); };
     let count = null; if (text.length >= 15 && (!q || once)) { try { const t = await talk(user.uid), d = day(), n = t.d === d ? t.c + 1 : 1; if (n <= 6) count = {...t, n: t.n + 1, d, c: n, last: ref.id}; } catch (x) {} }
-    try { await put(count); } catch (x) { if (!denied(x)) throw x;
+    try { await put(count); partsDrop(user.uid); } catch (x) { if (!denied(x)) throw x;
       if (count) try { await put(null); return; } catch (y) { if (!denied(y)) throw y; }
       if (q) throw x; await C.add(base); }   // the rules before this feature take a plain comment only
   }
@@ -1306,19 +1306,36 @@ function labTimer(u) {
 if (LAB_KEY && firebase.auth) firebase.auth().onAuthStateChanged(u => { if (u) labTimer(u); });
 
 // the level score: app time + time in the labs + 30 min for each experiment marked done + an hour for each evaluation point (Plus) + a promotion's minutes (hours: 5 / 15 / 30 / 50)
-async function labScore(uid, email) {
-  const d = firebase.firestore(), em = (email || "").toLowerCase();
-  const [us, lt, pg, rd, mt, tk] = await Promise.all([d.collection("users").doc(uid).get().then(x => x.data() || {}).catch(() => ({})),
-    d.collection("labtime").doc(em).collection("labs").get().catch(() => null), d.collection("users").doc(uid).collection("progress").get().catch(() => null),
-    d.collection("labtime").doc(em).collection("read").get().catch(() => null),
-    d.collection("merits").doc(em).get().then(x => x.data() || {}).catch(() => ({})),   // evaluation points and promotion (assets/merit.js)
-    d.collection("talk").doc(uid).get().then(x => x.data() || {}).catch(() => ({}))]);   // questions, answers to classmates, answers found helpful (lab pages)
-  const app = us.usageMin || 0, lab = lt ? lt.docs.reduce((a, x) => a + (x.data().total || 0), 0) / 60 : 0;
-  const done = pg ? pg.docs.reduce((a, x) => a + Object.values((x.data() || {}).done || {}).filter(Boolean).length, 0) : 0;
+// The time in the app moves every 2 minutes, and each move used to read all the lab, experiment and library records again. A person's own
+// records are now kept for 15 minutes (in this browser) and read again at once when an experiment is marked or a question is written.
+// now = what a listener already holds: {app: minutes in the app, mt: the merits record}.
+const PARTS_MIN = 15, PARTS = {}, partsKey = uid => "mhk-parts:" + uid;
+const partsDrop = uid => { delete PARTS[uid]; try { localStorage.removeItem(partsKey(uid)); } catch (e) {} };
+function labParts(uid, em, own) {
+  if (own) { if (PARTS[uid]) { if (Date.now() - PARTS[uid].t < PARTS_MIN * 6e4) return PARTS[uid].p; delete PARTS[uid]; }
+    try { const k = JSON.parse(localStorage.getItem(partsKey(uid)) || "null"); if (k && k.em === em && Date.now() - k.t < PARTS_MIN * 6e4 && k.t <= Date.now()) return Promise.resolve(k.v); } catch (e) {} }
+  const d = firebase.firestore(), t = Date.now(); let whole = true; const miss = () => { whole = false; return null; }, rows = q => q ? q.docs.map(x => x.data() || {}) : [];
+  const p = Promise.all([d.collection("labtime").doc(em).collection("labs").get().catch(miss), d.collection("users").doc(uid).collection("progress").get().catch(miss),
+    d.collection("labtime").doc(em).collection("read").get().catch(miss),
+    d.collection("merits").doc(em).get().then(x => x.data() || {}).catch(miss),   // evaluation points and promotion (assets/merit.js)
+    d.collection("talk").doc(uid).get().then(x => x.data() || {}).catch(miss)])   // questions, answers to classmates, answers found helpful (lab pages)
+    .then(([lt, pg, rd, mt, tk]) => { const sum = q => rows(q).reduce((a, x) => a + (x.total || 0), 0);
+      const v = {lab: sum(lt), read: sum(rd), done: rows(pg).reduce((a, x) => a + Object.values(x.done || {}).filter(Boolean).length, 0),
+        plus: (mt || {}).plus || 0, boost: (mt || {}).boost || 0, n: (tk || {}).n || 0, h: (tk || {}).h || 0};
+      if (own && PARTS[uid] && PARTS[uid].p === p) { if (whole) try { localStorage.setItem(partsKey(uid), JSON.stringify({t, em, v})); } catch (e) {} else delete PARTS[uid]; }
+      return v; });
+  if (own) PARTS[uid] = {t, p}; return p;
+}
+async function labScore(uid, email, now) {
+  const d = firebase.firestore(), em = (email || "").toLowerCase(), self = firebase.auth().currentUser, own = !!self && self.uid === uid && (self.email || "").toLowerCase() === em; now = now || {};
+  const [app, k] = await Promise.all([now.app !== undefined ? now.app : d.collection("users").doc(uid).get().then(x => (x.data() || {}).usageMin || 0).catch(() => 0), labParts(uid, em, own)]);
+  if (own && now.mt && (k.plus !== (now.mt.plus || 0) || k.boost !== (now.mt.boost || 0))) { k.plus = now.mt.plus || 0; k.boost = now.mt.boost || 0;   // a new evaluation point stays in the kept copy
+    try { const o = JSON.parse(localStorage.getItem(partsKey(uid)) || "null"); if (o) { o.v = k; localStorage.setItem(partsKey(uid), JSON.stringify(o)); } } catch (e) {} }
+  const lab = k.lab / 60, done = k.done;
   // reading time in the library (labtime/{email}/read), in minutes, kept within the time in the app like the lab time
-  const read = Math.min(rd ? Math.round(rd.docs.reduce((a, x) => a + (x.data().total || 0), 0) / 60) : 0, app + 10);
+  const read = Math.min(Math.round(k.read / 60), app + 10);
   const labM = Math.min(Math.round(lab), app + 10), r = {app, lab: labM, read, done};
-  const plus = mt.plus || 0, boost = mt.boost || 0, talk = (tk.n || 0) * 5 + (tk.h || 0) * 30;
+  const mt = now.mt || k, plus = mt.plus || 0, boost = mt.boost || 0, talk = k.n * 5 + k.h * 30;
   r.points = app + labM + read + done * 30 + plus * 60 + boost + talk;   // the rule checks this sum exactly
   if (plus) r.plus = plus; if (boost) r.boost = boost; if (talk) r.talk = talk;
   // the level score card for lists (developer, teachers): labtime/{email} = {uid, app, lab, done, points}
@@ -1342,7 +1359,7 @@ async function labTimeHTML(email) {
     return `<details style="margin:4px 0"><summary style="cursor:pointer"><b>${esc2(l.title)}</b> · <span dir="ltr">${hms(l.total)}</span></summary>
       <table style="border-collapse:collapse;margin:6px 0 8px;font-size:.92em">${ex.map(([k, v]) => `<tr><td style="padding:3px 10px;border-bottom:1px solid rgba(127,127,127,.2)">${esc2(v.t || k)}</td><td dir="ltr" style="padding:3px 10px;border-bottom:1px solid rgba(127,127,127,.2)">${hms(v.s)}</td></tr>`).join("")}</table></details>`; }).join("");
 }
-window.MHKLab = {score: labScore, html: labTimeHTML, hms};
+window.MHKLab = {score: labScore, fresh: partsDrop, html: labTimeHTML, hms};
 // my own lab time on "My page"
 if (PATH === "/account.html" && firebase.auth) firebase.auth().onAuthStateChanged(async u => { if (!u || document.getElementById("my-labtime")) return;
   const host = document.querySelector("main") || document.body, box = document.createElement("section"); box.id = "my-labtime"; box.className = "card"; box.style.marginTop = "14px";
