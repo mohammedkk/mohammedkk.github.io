@@ -417,7 +417,7 @@ service cloud.firestore {
 
     // Owner alerts (assets/alerts.js): any signed-in visitor's page files one about itself; only the owner reads,
     // marks as read or deletes them. Banned accounts can still file one (that is one of the alerts).
-    function alertKind(k) { return k in ['req','treq','capture','devtools','deny','intrude','banned','phone','auto','exam','test']; }
+    function alertKind(k) { return k in ['req','treq','capture','devtools','deny','intrude','banned','phone','auto','exam','test','help','helpask','helpok']; }
     function alertLedger(uid, kind) { return /databases/$(database)/documents/alertQuota/$(uid)/kinds/$(kind); }
     match /alertQuota/{uid}/kinds/{kind} {
       function newAlert() { return /databases/$(database)/documents/alerts/$(request.resource.data.alertId); }
