@@ -288,7 +288,14 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     const own = OWN.includes(low(SU.email)), h = `📥<b>${n > 99 ? "99+" : n}</b>`; rqb.href = own ? "/exam/teacher.html?admin#tab=req" : "/exam/teacher.html#requests";
     rqb.title = en() ? `${n} request(s) waiting for you` : `طلبات بانتظارك: ${n}`; rqb.setAttribute("aria-label", rqb.title); if (rqb.dataset.h !== h) { rqb.dataset.h = h; rqb.innerHTML = h; }
     if (bell.nextSibling !== rqb) bell.after(rqb); }
-  function placeBell() { placeBell0(); placeRq(); placeMsg(); }
+  function placeBell() { placeBell0(); placeRq(); placeMsg(); placeEdit(); }
+  // «تعديل الملف» beside the messages on every page, for every signed-in person whatever their role
+  let edb = null;
+  function placeEdit() {
+    if (!SU || !msb) { if (edb) edb.remove(); edb = null; return; }
+    if (!edb) { edb = document.createElement("a"); edb.className = "mhk-bell mhk-edit"; edb.style.textDecoration = "none"; edb.href = "/account.html#edit"; edb.textContent = "✏️"; }
+    edb.title = en() ? "Edit profile" : "تعديل الملف"; edb.setAttribute("aria-label", edb.title);
+    if (msb.nextSibling !== edb) msb.after(edb); }
   // «الرسائل» beside the bell on every page: the number of chats with unread messages, plus those waiting for my reply
   let msb = null;
   function placeMsg() {

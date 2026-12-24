@@ -372,7 +372,7 @@
   const deptPost = p => { try { return JSON.parse(localStorage.getItem("mhk-post:" + low(p.email)) || "{}").k || ""; } catch (e) { return ""; } };
   function drawCard(el, p, mine) {
     // my own card carries my name and photo: the account card above keeps only email, badges and sign-out
-    if (mine) { const h = document.querySelector(".ahead"); if (h) h.classList.add("ahead-slim"); document.body.classList.toggle("pf-tch", p.role === "tch"); }
+    if (mine) { const h = document.querySelector(".ahead"); if (h) h.classList.add("ahead-slim"); if ($("a-edit")) $("a-edit").hidden = true; document.body.classList.toggle("pf-tch", p.role === "tch"); }
     el.innerHTML = `<div class="card"><div class="pf-head">${avatar(p, 92)}<div style="flex:1;min-width:200px">
       <h2 style="margin:0">${lvName(p)} ${badge(p.crd ? "crd" : p.role, p.email)}${p.crd ? ` <small>${bi("المستوى", "Level")} ${+p.crd}</small>` : ""}</h2>
       <div class="pf-h">@${esc(p.handle || "—")}</div>
@@ -839,11 +839,21 @@
     if (h && low(h) !== MYP.handle) return showOther(h);
     drawCard(prof, MYP, true); drawTeam();
     if (location.hash === "#scan") { history.replaceState(null, "", location.pathname + location.search); scanAny(); }
-    if (location.hash === "#edit") { editDlg(MYP); setTimeout(() => $("pf-dlg").scrollIntoView({block: "start", behavior: "smooth"}), 150); }   // from the reminder (assets/bell.js)
+    if (location.hash === "#edit") { history.replaceState(null, "", location.pathname + location.search); openEdit(); }   // from the header, the account card or the reminder (assets/bell.js)
     const w = qp.get("chat"); if (w) { const d = await db.collection("handles").doc(low(w)).get().catch(() => null); if (d && d.exists) showChat(d.data().uid); else openLog("conv"); }
     else if (location.hash === "#me-chat") openLog("conv");
   }
-  addEventListener("hashchange", () => { if (location.hash === "#me-chat" && ME && MYP) { history.replaceState(null, "", location.pathname + location.search); openLog("conv"); return; }
+  // «تعديل الملف» from anywhere: opens the form; while the profile is not open yet it opens the account first and then the form
+  function openEdit() {
+    const see = id => { const e = $(id); if (e) e.scrollIntoView({block: "start", behavior: "smooth"}); };
+    if (ME && MYP) { if (!$("pf-edit")) return; $("pf-edit").click(); setTimeout(() => see("pf-dlg"), 150); return; }
+    if (location.hash !== "#edit") history.replaceState(null, "", location.pathname + location.search + "#edit");   // start() opens the form
+    const g = document.querySelector('#me-auth [data-a="g"]'); see(document.querySelector("#a-send") ? "a-ver" : "me-wrap");
+    if (g) g.click(); else { const pw = document.querySelector('#me-auth [data-a="pw"]'); if (pw) pw.focus({preventScroll: true}); }
+  }
+  document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href="/account.html#edit"]'); if (!a || !/^\/account(\.html)?$/.test(location.pathname) || qp.get("u") || qp.get("id")) return; e.preventDefault(); openEdit(); });
+  addEventListener("hashchange", () => { if (location.hash === "#edit" && ME && MYP) { history.replaceState(null, "", location.pathname + location.search); openEdit(); return; }
+    if (location.hash === "#me-chat" && ME && MYP) { history.replaceState(null, "", location.pathname + location.search); openLog("conv"); return; }
     if (location.hash === "#scan" && ME && MYP) { history.replaceState(null, "", location.pathname + location.search); scanAny(); } });
   auth.onAuthStateChanged(async u => {
     if (unsubChats) unsubChats(); if (unsubMsgs) unsubMsgs(); if (unsubChat) unsubChat(); unsubChat = null; clearInterval(seenT); unsubChats = unsubMsgs = null;
