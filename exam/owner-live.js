@@ -138,7 +138,7 @@
     const box = $("al-setup-b");
     box.innerHTML = `
       <h3 style="margin:4px 0">${bi("التنبيهات الخارجية", "External alerts")}</h3>
-      <p class="note">${bi("أوقف الإرسال الخارجي المباشر لحماية الخصوصية. التنبيهات الداخلية مستمرة. إن كنت نشرت سكربتاً عاماً سابقاً، أوقف نشره من لوحة Apps Script؛ إعادة تفعيل البريد تتطلب وسيطاً موثوقاً.", "Direct external delivery is disabled for privacy. In-app alerts continue. Retire previously published public Apps Script deployments; email delivery requires a trusted relay.")}</p>
+      <p class="note">${bi("لا يُرسَل إلى بريدك أي طلب أو تنبيه عادي؛ كلها هنا وفي الجرس. رسالة البريد (وواتساب إن أُعدّ) لمحاولات الاختراق فقط: فتح صفحة المطور 3 مرات أو أكثر، أو إصرار حساب محظور، أو 5 إجراءات ممنوعة متتالية. يرسلها سكربت خاص داخل حسابك في Google يفحص السجل كل 10 دقائق.", "No request or ordinary alert is emailed; they are all here and in the bell. Email (and WhatsApp when set up) is for break-in attempts only: the developer page opened 3 times or more, a banned account that insists, or 5 refused actions in a row. A private script in your own Google account checks the list every 10 minutes.")} <a href="/assets/alerts-mailer.gs" target="_blank" rel="noopener">${bi("نص السكربت", "Script text")}</a></p>
       <h3 style="margin:4px 0">💻 ${bi("هذا الجهاز", "This device")}</h3>
       <button class="btn ghost" type="button" id="al-perm">🔔 ${bi("تفعيل إشعارات هذا الجهاز", "Turn on notifications on this device")}</button>
       <span id="al-pst" style="margin-inline-start:8px;font-size:.9em"></span>

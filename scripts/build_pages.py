@@ -517,9 +517,8 @@ def login_page():
 <div style="display:flex;gap:8px;margin:14px 0"><button class="tbtn" type="button" id="lt-in">{bi('تسجيل الدخول', 'Sign in')}</button><button class="tbtn ghost" type="button" id="lt-up">{bi('حساب جديد', 'New account')}</button></div>
 <form id="lf" class="lfm" novalidate>
 <div id="lnmw" hidden><label for="lnm">{bi('الاسم الكامل', 'Full name')}</label><input id="lnm" autocomplete="name" maxlength="60"></div>
-<label for="lem">{bi('البريد الإلكتروني', 'Email')} <small class="lup" hidden>{bi('(إلزامي)', '(required)')}</small></label><input id="lem" type="email" autocomplete="email" required dir="ltr">
+<label for="lem">{bi('البريد الإلكتروني', 'Email')} <small class="lup" hidden>{bi('(إلزامي)', '(required)')}</small></label><input id="lem" name="username" type="email" autocomplete="username" required dir="ltr">
 <label for="lpw">{bi('كلمة السر (6 أحرف على الأقل)', 'Password (at least 6 characters)')}</label><input id="lpw" type="password" autocomplete="current-password" minlength="6" required dir="ltr">
-<div id="lphw" hidden><label for="lph">{bi('رقم الهاتف أو الواتساب', 'Phone or WhatsApp number')} <small>{bi('(اختياري)', '(optional)')}</small></label><input id="lph" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" dir="ltr" placeholder="07XX XXX XXXX"><p class="sso-n" style="text-align:start;margin:0">{bi('اختياري: بعد إنشاء الحساب تستطيع توثيقه برقمك عبر رسالة SMS أو واتساب، أو تتخطّى ذلك وتوثّقه لاحقاً من «صفحتي». الدخول يبقى بالبريد وكلمة السر.', 'Optional: after creating the account you can confirm it with your number by SMS or WhatsApp, or skip and do it later from “My page”. You still sign in with email and password.')}</p></div>
 <button class="tbtn" type="submit" id="lsub" style="width:100%;justify-content:center;margin-top:6px">{bi('دخول', 'Sign in')}</button>
 <button class="lnk" type="button" id="lfg">{bi('نسيت كلمة السر؟', 'Forgot password?')}</button>
 </form>
@@ -543,7 +542,10 @@ def account_page(teach):
 <button class="tbtn ghost aout" type="button" id="a-signout">{bi('تسجيل الخروج', 'Sign out')}</button></div>
 <div class="ex" id="me-wrap"><div id="me-qrjoin"></div><div id="me-auth"></div><div id="me-body"></div><div id="me-sub"></div></div>
 <div class="card own-only" style="margin-top:14px"><h2 style="margin-top:0">{bi('تقدّمي في المختبرات', 'My lab progress')}</h2><p id="a-sum" style="font-weight:700;margin:0 0 6px"></p><div class="prb" style="height:12px;margin-bottom:14px"><i id="a-sumbar" style="width:0"></i></div><div id="a-prog" class="prl"></div><button class="tbtn ghost" type="button" id="a-more" hidden style="margin-top:10px"></button></div>
-<div class="card own-only" style="margin-top:14px"><h2 style="margin-top:0">{bi('ملاحظاتي', 'My notes')}</h2><a class="tbtn ghost" href="/library.html#notebook">📝 {bi('سجل ملاحظاتك في المكتبة', 'My reading notebook')}</a><div id="a-notes"></div></div>
+<div class="card own-only" id="mylib" style="margin-top:14px"><h2 style="margin-top:0">📚 {bi('مكتبتي', 'My library')}</h2><div class="ml-t" role="tablist"></div><div class="ml-c"></div>
+<div class="ml-lab" hidden><h3 style="margin:14px 0 4px">🧪 {bi('ملاحظات المختبرات', 'Lab notes')}</h3><div id="a-notes"></div></div>
+<div class="ta" style="margin-top:10px"><a class="tbtn ghost" href="/library.html#refs">📚 {bi('المكتبة الرئيسية', 'Main library')}</a><a class="tbtn ghost" href="/library.html#notebook">📝 {bi('دفتر الملاحظات', 'Notebook')}</a></div></div>
+<script defer src="/assets/mylib.js?v={ver('assets/mylib.js')}"></script>
 </div></div>
 <script>window.LABS={json.dumps(labs, ensure_ascii=False)};</script>
 <script defer src="/exam/exam-core.js?v={ver('exam/exam-core.js')}"></script>
@@ -783,6 +785,7 @@ def course_refs():
 <script>window.LIB_HOSTED={json.dumps(HOSTED, ensure_ascii=False)};</script>
 <script defer src="/assets/library-store.js?v={ver('assets/library-store.js')}"></script>
 <script defer src="/assets/library-reader.js?v={ver('assets/library-reader.js')}"></script>
+<script defer src="/assets/mylib.js?v={ver('assets/mylib.js')}"></script>
 <input id="lb-q" type="search" placeholder="🔎 ابحث باسم المقرر أو الكتاب أو المؤلف أو الرمز · Search course, book, author or code" style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;margin:6px 0 10px">
 <div class="lb-f" id="lb-fy" role="group" aria-label="المرحلة الدراسية">{"".join(f'<button type="button" class="tbtn ghost" data-v="{v}" aria-pressed="{"true" if not v else "false"}">{bi(a, e)}</button>' for v, a, e in [("", "كل المراحل", "All stages"), ("1", "المرحلة الأولى", "Stage 1"), ("2", "المرحلة الثانية", "Stage 2"), ("3", "المرحلة الثالثة", "Stage 3"), ("4", "المرحلة الرابعة", "Stage 4")])}</div>
 <div class="lb-f" id="lb-fg" role="group" aria-label="نوع المرجع">{"".join(f'<button type="button" class="tbtn ghost" data-v="{v}" aria-pressed="{"true" if not v else "false"}">{bi(a, e)}</button>' for v, a, e in [("", "كل الأنواع", "All types"), ("book", "الكتب", "Textbooks"), ("notes", "المحاضرات", "Lecture notes"), ("qa", "الأسئلة والحلول", "Questions and solutions"), ("exam", "الامتحانات", "Exams")])}</div>
@@ -801,6 +804,9 @@ q.addEventListener('input',run);if(location.hash.startsWith('#c-')){{const e=doc
 
 
 def library_page(teach):
+    # book names by id, for «مكتبتي» on the profile (assets/mylib.js)
+    _b = json.loads(re.search(r"const books=(\[.*?\]);", (ROOT / "assets" / "library-reader.js").read_text(encoding="utf-8"), re.S).group(1))
+    (ROOT / "assets" / "library-titles.json").write_text(json.dumps({x["id"]: x["title"] for x in _b}, ensure_ascii=False), encoding="utf-8")
     SECT = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95]; IZ = [19.5, 27, 36, 46, 63, 85, 112, 138, 168, 213, 258]
     BRK = [16, 25, 32, 40, 63, 80, 100, 125, 160, 200, 250]
     USE = ["إنارة", "مآخذ", "مكيف · سخان", "مطبخ كهربائي", "تغذية لوحة فرعية", "تغذية بيت", "", "", "", "", ""]
@@ -993,7 +999,7 @@ def write_sw(teach):
     imgs += [u for u in ("/icons/favicon-48.png",) if (ROOT / u.lstrip("/")).exists()]
     assets += imgs
     # exam system: scripts, QR libraries and the encrypted question packs (questions only, no answers)
-    assets += ["/assets/alerts.js", "/exam/exam.css", "/exam/exam-core.js", "/exam/simtasks.js", "/exam/sim.js", "/exam/exam-fb.js", "/exam/me.js", "/exam/profile-lists.js", "/exam/profile.js", "/exam/teacher-ui.js", "/exam/owner-live.js", "/exam/student.js", "/exam/teacher.js", "/exam/lib/qrcode.min.js", "/exam/lib/jsQR.min.js"]
+    assets += ["/assets/library-titles.json", "/assets/alerts.js", "/exam/exam.css", "/exam/exam-core.js", "/exam/simtasks.js", "/exam/sim.js", "/exam/exam-fb.js", "/exam/me.js", "/exam/profile-lists.js", "/exam/profile.js", "/exam/teacher-ui.js", "/exam/owner-live.js", "/exam/student.js", "/exam/teacher.js", "/exam/lib/qrcode.min.js", "/exam/lib/jsQR.min.js"]
     assets += sorted("/" + str(q.relative_to(ROOT)).replace("\\", "/") for q in (ROOT / "exam" / "banks").glob("*.pack.json"))
     if (ROOT / "hub" / "index.html").exists():
         pages.append("/hub/")

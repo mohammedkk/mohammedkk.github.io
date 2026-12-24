@@ -134,8 +134,6 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
     detOn = true;
     try {
       const ref = db.collection("profiles").doc(eu.uid), p = await ref.get({source: "server"}), a = await db.collection(tch ? "teachers" : "approved").doc(em).get();
-      let ph = !!(SU && SU.phoneNumber);
-      if (!ph && SU) try { const x = window.MHKPhoneRec ? await window.MHKPhoneRec(SU) : (await firebase.firestore().collection("phones").doc(SU.uid).get()).data(); ph = !!x && x.status === "ok"; } catch (e) { ph = null; }   // unread is not "missing"
       const old = p.exists ? p.data() : {}, rec = a.exists ? a.data() : {}, raw = k => String(old[k] || rec[k] || "").trim(), sc = raw("section");
       const F = tch ? {title: [["اللقب العلمي", "Academic title"], [["مدرس مساعد", "Assistant Lecturer"], ["مدرس", "Lecturer"], ["أستاذ مساعد", "Assistant Professor"], ["أستاذ", "Professor"], ["مهندس", "Engineer"], ["مهندس أقدم", "Senior Engineer"], ["مدرب", "Trainer"]]]} : {stage: [["المرحلة", "Year"], [["الأولى", "1st"], ["الثانية", "2nd"], ["الثالثة", "3rd"], ["الرابعة", "4th"], ["الخامسة", "5th"], ["ماجستير", "MSc"], ["دكتوراه", "PhD"]]],
         section: [["الشعبة", "Section"], [["أ", "A"], ["ب", "B"], ["ج", "C"], ["د", "D"], ["هـ", "E"], ["و", "F"], ["بدون شعبة", "No sections"]]],
@@ -154,7 +152,6 @@ html[data-theme=dark] .mhk-np{background:#16232d;color:#e8eef2}
       need(raw("univ") || rec.inst || rec.institution, tch ? ["الجامعة أو المؤسسة", "University or institution"] : ["الجامعة", "University"], ["اخترها من القائمة في «معلوماتك الدراسية».", "Choose it from the list under “Your academic details”."]);
       need(raw("dept"), ["القسم", "Department"], ["اختره من القائمة في «معلوماتك الدراسية».", "Choose it from the list under “Your academic details”."]);
       need(raw("spec"), ["التخصص", "Specialisation"], ["اختره من القائمة في «معلوماتك الدراسية».", "Choose it from the list under “Your academic details”."]);
-      if (ph === false) need(false, ["توثيق رقم الهاتف", "Phone verification"], ["اضغط «توثيق الرقم» في «صفحتي»، ثم اتبع الخطوات.", "Press “Verify phone” on My page and follow the steps."], "/account.html#a-phone");
       const total = () => (three ? Object.keys(F).filter(k => !V[k]).length || 1 : 0) + rest.length;
       if (!three && !rest.length) { ls.set(K, "ok"); SRC.det = []; merge("det"); clearInterval(detT); return; }
       const first = nm.split(/\s+/)[0] || "";
@@ -347,12 +344,12 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     return r;
   };
   window.MHKJoin = {judge: joinJudge, label: classLabel};
-  const SRC = {sys: [], chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: [], feed: [], gm: [], creq: [], add: [], det: [], flt: [], prp: [], vreq: [], preq: [], alr: []};
+  const SRC = {sys: [], chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: [], feed: [], gm: [], creq: [], add: [], det: [], flt: [], prp: [], vreq: [], preq: [], alr: [], phn: []};
   const t0 = x => x && x.toMillis ? x.toMillis() : 0;
   const PRIMED = {};   // a source rings only from its second reading on: what was already waiting shows as a count, without a burst of sounds
   function merge(src) {
     const old = new Set(items.filter(i => i.nw).map(i => i.key)); let loud = !src || PRIMED[src]; if (src) PRIMED[src] = true;
-    items = [].concat(SRC.sys, SRC.chat, SRC.mark, SRC.cls, SRC.rank, SRC.grp, SRC.req, SRC.sim, SRC.upd, SRC.feed, SRC.creq, SRC.add, SRC.gm, SRC.det, SRC.flt, SRC.prp, SRC.vreq, SRC.preq, SRC.alr.filter(i => !(linked && i.viaReq))).sort((a, b) => b.at - a.at);
+    items = [].concat(SRC.sys, SRC.chat, SRC.mark, SRC.cls, SRC.rank, SRC.grp, SRC.req, SRC.sim, SRC.upd, SRC.feed, SRC.creq, SRC.add, SRC.gm, SRC.det, SRC.flt, SRC.prp, SRC.vreq, SRC.preq, SRC.phn, SRC.alr.filter(i => !(linked && i.viaReq))).sort((a, b) => b.at - a.at);
     let fresh = items.filter(i => i.nw && !old.has(i.key));
     // a waiting request rings the first time this device sees it, also when it arrived while the site was closed
     if (src === "vreq" || src === "preq") { const seen = ls.get("mhk-rqseen", {}), k = i => i.key + "@" + i.at, nu = SRC[src].filter(i => !seen[k(i)]);
@@ -493,6 +490,11 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     const em = low(eu.email), K = "mhk-rank:" + em, KN = "mhk-rank-new:" + em, R = {own: null, tch: null, stu: null, ban: null, use: null}, AT = {tch: 0, stu: 0, ban: 0};
     const RT = {own: ["المطور", "Developer"], tch: ["أستاذ موثّق", "Verified teacher"], stu: ["طالب موثّق", "Verified student"], sub: ["مستخدم", "User"], ban: ["محظور", "Banned"]};
     const OWN = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
+    // from level 3 a confirmed phone number opens the wider permissions: one standing note in the bell until it is confirmed
+    let phAsked = false;
+    const phoneAsk = async (role, n) => { const SN = window.SiteNav; if (phAsked || !SN || !SU || n < SN.PHONE_FROM || (role !== "stu" && role !== "tch") || !window.MHKPhoneRec) return; phAsked = true;
+      try { const x = await window.MHKPhoneRec(SU); SRC.phn = x && (x.status === "ok" || x.status === "pending") ? [] : [{key: "ph3:" + em, nw: !ls.get("mhk-ph3:" + em, 0), at: Date.now(), em: "📱", title: en() ? `Level ${n}: confirm your phone number` : `بلغت المستوى ${n}: وثّق رقم هاتفك`,
+        body: en() ? "Your permissions are wider now. Confirm your number on My page to open them." : "صلاحياتك صارت أوسع. وثّق رقمك من «صفحتي» لتُفتح لك.", url: "/account.html#a-phone"}]; ls.set("mhk-ph3:" + em, 1); merge("phn"); } catch (e) { phAsked = false; } };
     const rankNow = () => {
       if ([R.tch, R.stu, R.ban, R.use].some(v => v === null)) return;   // wait until every part has been read once
       const role = OWN.includes(em) ? "own" : R.ban ? "ban" : R.tch ? "tch" : R.stu ? "stu" : "sub";
@@ -500,7 +502,8 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
       // a device that has not met this person yet still tells of an approval of the last 14 days
       const recent = (role === "stu" || role === "tch") && AT[role] > Date.now() - 14 * 864e5;
       const cur = {role, lv: lv ? lv.n : 0}, old = ls.get(K, null) || (recent ? {role: "sub", lv: 0} : null), add = [];
-      try { const was = localStorage.getItem("mhk-lvl"), now = JSON.stringify({role, n: cur.lv}); if (was !== now) { localStorage.setItem("mhk-lvl", now); paint(); } } catch (e) {}
+      try { const was = localStorage.getItem("mhk-lvl"), now = JSON.stringify({role, n: cur.lv}); if (was !== now) { localStorage.setItem("mhk-lvl", now); paint(); dispatchEvent(new CustomEvent("mhk-level")); } } catch (e) {}
+      phoneAsk(role, cur.lv);
       if (old && old.role !== role) {
         const up = {sub: 0, ban: -1, stu: 1, tch: 2, own: 3}, better = (up[role] || 0) > (up[old.role] || 0);
         add.push({key: "r:" + role + ":" + Date.now(), em: role === "ban" ? "⛔" : better ? "🎉" : "🔄",

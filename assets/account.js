@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=214f4529"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=f1654607"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=930e935d"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
@@ -340,10 +340,10 @@ async function logoutAll() {
   await auth.signOut();
   // Never delete unsent exam drafts or offline exam records; they require explicit backup/export.
   try {
-    Object.keys(localStorage).filter(k => /^mhk-(prof|marks|cls-html|appr|me|gwait|role|sub|pname|groups)(:|$)/.test(k)
+    Object.keys(localStorage).filter(k => /^mhk-(prof|marks|cls-html|appr|me|gwait|role|sub|pname|groups|ph|lvl)(:|$)/.test(k)
       || k.startsWith("exam-me") || k.startsWith("exam-adm:")).forEach(k => localStorage.removeItem(k));
     localStorage.removeItem("mhk-signed");
-    Object.keys(sessionStorage).filter(k => /^mhk-(prof|marks|cls-html|appr|me|gwait|role|sub|pname|groups)(:|$)/.test(k)
+    Object.keys(sessionStorage).filter(k => /^mhk-(prof|marks|cls-html|appr|me|gwait|role|sub|pname|groups|ph|lvl)(:|$)/.test(k)
       || k.startsWith("exam-me") || k.startsWith("exam-adm:")).forEach(k => sessionStorage.removeItem(k));
   } catch (_) {}
 }
@@ -469,8 +469,8 @@ const callNote = (p, code) => `<p class="msg ok" style="margin:10px 0 6px">📞 
 function phonePanel(host, u, o = {}) {
   host.hidden = false;
   host.innerHTML = `<div class="phv">
-<h2 style="margin:0 0 4px;font-size:21px">📱 ${bi("توثيق الحساب برقم الهاتف", "Confirm your account with a phone number")} <small style="font-weight:500;color:var(--mute)">${bi("(اختياري)", "(optional)")}</small></h2>
-<p class="sub" style="margin:0 0 10px">${bi("خطوة اختيارية تزيد موثوقية حسابك. البريد الإلكتروني يبقى إلزامياً وهو طريقة الدخول. اختر رسالة SMS أو واتساب أو مكالمة هاتفية.", "An optional step that makes your account more trusted. Email stays required and is how you sign in. Choose SMS, WhatsApp or a phone call.")}</p>
+<h2 style="margin:0 0 4px;font-size:21px">📱 ${bi("توثيق الحساب برقم الهاتف", "Confirm your account with a phone number")}</h2>
+<p class="sub" style="margin:0 0 10px">${bi("يبقى الدخول بالبريد الإلكتروني. لتوثيق رقمك اختر رسالة SMS أو واتساب أو مكالمة هاتفية.", "An optional step that makes your account more trusted. Email stays required and is how you sign in. Choose SMS, WhatsApp or a phone call.")}</p>
 <form class="lfm" novalidate onsubmit="return false">
 <label for="ph-n">${bi("رقم الهاتف", "Phone number")}</label><input id="ph-n" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" dir="ltr" placeholder="07XX XXX XXXX">
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px"><button class="tbtn" type="button" id="ph-sms" style="justify-content:center">📩 ${bi("رمز برسالة SMS", "Code by SMS")}</button><button class="tbtn" type="button" id="ph-wa" style="justify-content:center;background:#1f8a4c;border-color:#1f8a4c">🟢 ${bi("عبر واتساب", "Via WhatsApp")}</button><button class="tbtn ghost" type="button" id="ph-call" style="justify-content:center;grid-column:1/-1">📞 ${bi("ليس لدي واتساب: توثيق بمكالمة هاتفية", "No WhatsApp: confirm by a phone call")}</button></div>
@@ -531,45 +531,101 @@ ${o.skip ? `<button class="lnk" type="button" id="ph-skip">${o.skip}</button>` :
   const s = q("ph-skip"); if (s) s.onclick = () => o.done && o.done();
 }
 
+/* ---------- saved sign-in and fingerprint ----------
+   After a sign-in the person is asked once whether to keep the details on this device. "Yes": the browser's own password
+   manager is offered the email and password (this site never stores a password), the account stays signed in here, and the
+   email and way of signing in are remembered for next time. "No, a shared device": nothing is kept past this visit.
+   A device left unused for IDLE_DAYS asks for a confirmation: the fingerprint / face / device lock (WebAuthn, checked by the
+   device itself), or signing in again. The fingerprint opens an account that is still signed in on this device; after
+   "Sign out" the email or Google is needed, because the server cannot accept a fingerprint by itself. */
+const IDLE_DAYS = 7, LSG = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }, LSS = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))), unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0)), rnd = n => crypto.getRandomValues(new Uint8Array(n));
+const BIO = {
+  can: async () => { try { return !!window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (e) { return false; } },
+  of: u => { const x = LSG("mhk-bio"); return x && u && x.u === u.uid ? x : null; },
+  add: async u => { const c = await navigator.credentials.create({publicKey: {challenge: rnd(32), rp: {name: "Electrical Engineering Hub", id: location.hostname}, user: {id: new TextEncoder().encode(u.uid), name: u.email || u.uid, displayName: nameOf(u)},
+      pubKeyCredParams: [{type: "public-key", alg: -7}, {type: "public-key", alg: -257}], authenticatorSelection: {authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged"}, timeout: 60000, attestation: "none"}});
+    LSS("mhk-bio", {u: u.uid, id: b64(c.rawId)}); },
+  ask: async u => { const x = BIO.of(u); if (!x) return false;
+    const ch = rnd(32), r = await navigator.credentials.get({publicKey: {challenge: ch, rpId: location.hostname, allowCredentials: [{type: "public-key", id: unb64(x.id), transports: ["internal"]}], userVerification: "required", timeout: 60000}});
+    const cd = JSON.parse(new TextDecoder().decode(r.response.clientDataJSON)), want = b64(ch).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return b64(r.rawId) === x.id && cd.challenge === want && cd.origin === location.origin && (new Uint8Array(r.response.authenticatorData)[32] & 4) === 4; }
+};
+const bioErr = x => x && x.name === "NotAllowedError" ? bi("أُلغي التأكيد أو انتهى وقته. حاول مرة أخرى.", "It was cancelled or timed out. Try again.") : x && x.name === "InvalidStateError" ? bi("البصمة مفعّلة مسبقاً على هذا الجهاز.", "The fingerprint is already on for this device.") : bi("تعذّر استعمال البصمة على هذا الجهاز.", "The fingerprint could not be used on this device.");
+function askBox(id, html) { gateCss(); const o = document.createElement("div"); o.className = "mhk-ov"; o.id = id; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.innerHTML = `<div class="mhk-card">${html}</div>`; document.body.appendChild(o); const b = o.querySelector("button"); if (b) b.focus(); return o; }
+async function keepHere(u, pw) {   // "yes, keep my details on this device"
+  try { localStorage.setItem("mhk-trusted-device", "1"); } catch (e) {}
+  LSS("mhk-last", {e: u.email || "", n: nameOf(u), p: pw ? "password" : ((u.providerData[0] || {}).providerId || "password")}); LSS("mhk-seen", {u: u.uid, t: Date.now()});
+  const LOCAL = firebase.auth.Auth.Persistence.LOCAL; await auth.setPersistence(LOCAL).catch(() => {}); try { const ea = examApp(); if (ea) await ea.auth().setPersistence(LOCAL); } catch (e) {}
+  if (pw && window.PasswordCredential) try { await navigator.credentials.store(new PasswordCredential({id: u.email, password: pw, name: nameOf(u)})); } catch (e) {}
+}
+const forgetHere = async () => { ["mhk-trusted-device", "mhk-last", "mhk-seen", "mhk-bio"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  const S = firebase.auth.Auth.Persistence.SESSION; await auth.setPersistence(S).catch(() => {}); try { const ea = examApp(); if (ea) await ea.auth().setPersistence(S); } catch (e) {} };
+function offerBio(u) { return new Promise(async done => { if (BIO.of(u) || !(await BIO.can())) return done();
+  const o = askBox("mhk-askb", `<div class="mhk-ic">👆</div><h2>${bi("تفعيل البصمة على هذا الجهاز؟", "Turn on the fingerprint on this device?")}</h2><p>${bi(`إذا تركت التطبيق ${IDLE_DAYS} أيام أو أكثر، تؤكد هويتك بالبصمة أو الوجه أو قفل الجهاز بدل كتابة البريد وكلمة السر. لا تخرج بصمتك من جهازك.`, `If you leave the app for ${IDLE_DAYS} days or more, you confirm with your fingerprint, face or device lock instead of typing. Your fingerprint never leaves your device.`)}</p><p data-m role="status"></p><div class="mhk-bt"><button class="mhk-go" type="button" data-y>${bi("تفعيل البصمة", "Turn on")}</button><button class="mhk-lt" type="button" data-n>${bi("لاحقاً", "Later")}</button></div>`);
+  const end = () => { o.remove(); done(); }; o.querySelector("[data-n]").onclick = end;
+  o.querySelector("[data-y]").onclick = async () => { try { await BIO.add(u); end(); } catch (x) { o.querySelector("[data-m]").innerHTML = bioErr(x); } }; }); }
+// asked after a sign-in; resolves when the person has answered
+function askKeep(u, pw) { return new Promise(done => { const last = LSG("mhk-last");
+  if (trustedDevice() && last && last.e === u.email) { keepHere(u, pw).then(() => offerOnce(u)).then(done); return; }
+  const o = askBox("mhk-keep", `<div class="mhk-ic">💾</div><h2>${bi("هل تريد حفظ بيانات الدخول؟", "Keep your sign-in details?")}</h2><p>${bi("على جهازك الشخصي: يبقى حسابك مفتوحاً، ويُملأ البريد وكلمة السر تلقائياً عند الدخول مرة أخرى.", "On your own device: you stay signed in, and your email and password are filled in next time.")}</p><p style="font-size:14px">🔒 ${bi("على حاسبة المختبر أو جهاز شخص آخر اختر «لا».", "On a lab computer or someone else's device choose “No”.")}</p><div class="mhk-bt"><button class="mhk-go" type="button" data-y>${bi("نعم، احفظ البيانات", "Yes, keep them")}</button><button class="mhk-lt" type="button" data-n>${bi("لا، جهاز مشترك", "No, shared device")}</button></div>`);
+  o.querySelector("[data-y]").onclick = async () => { o.remove(); await keepHere(u, pw); await offerBio(u); LSS("mhk-bio-asked", u.uid); done(); };
+  o.querySelector("[data-n]").onclick = async () => { o.remove(); await forgetHere(); done(); }; }); }
+const offerOnce = async u => { if (LSG("mhk-bio-asked") === u.uid) return; await offerBio(u); LSS("mhk-bio-asked", u.uid); };
+// a trusted device not used for a week or more: confirm who is using it
+let idleOn = false;
+function idleLock(u) {
+  if (!u || !trustedDevice() || idleOn || window.MHKV) return; const s = LSG("mhk-seen"), now = Date.now();
+  if (!s || s.u !== u.uid || now - s.t < IDLE_DAYS * 864e5) { LSS("mhk-seen", {u: u.uid, t: now}); return; }
+  idleOn = true; document.documentElement.classList.add("mhk-locked"); const bio = !!BIO.of(u);
+  const o = askBox("mhk-idle", `<div class="mhk-ic">${bio ? "👆" : "🔐"}</div><h2>${bi("مرحباً بعودتك", "Welcome back")}</h2><p><b>${esc(nameOf(u))}</b><br><bdi dir="ltr">${esc(u.email || "")}</bdi></p><p>${bi("مضى أسبوع أو أكثر على آخر استعمال. أكّد هويتك لتعود إلى بياناتك وملاحظاتك ومكتبتك.", "It has been a week or more. Confirm it is you to return to your data, notes and library.")}</p><p data-m role="status"></p><div class="mhk-bt">${bio ? `<button class="mhk-go" type="button" data-y>👆 ${bi("تأكيد بالبصمة", "Use fingerprint")}</button>` : ""}<button class="${bio ? "mhk-lt" : "mhk-go"}" type="button" data-n>✉️ ${bi("تأكيد بتسجيل الدخول", "Sign in again")}</button></div>`);
+  const y = o.querySelector("[data-y]"); if (y) y.onclick = async () => { try { if (!(await BIO.ask(u))) throw {}; LSS("mhk-seen", {u: u.uid, t: Date.now()}); idleOn = false; o.remove(); if (!document.querySelector(".mhk-ov")) document.documentElement.classList.remove("mhk-locked"); } catch (x) { o.querySelector("[data-m]").innerHTML = bioErr(x); } };
+  o.querySelector("[data-n]").onclick = async () => { LSS("mhk-seen", null); await logoutAll(); location.href = loginHref(); };
+}
+auth.onAuthStateChanged(u => { if (u && !$("login-root")) idleLock(u); });
+addEventListener("visibilitychange", () => { const u = auth.currentUser; if (u && document.visibilityState === "visible" && !$("login-root")) idleLock(u); });
+// "Quick sign-in" on My page: what this device keeps, and the fingerprint switch
+async function quickCard(u) {
+  let c = $("a-quick"); const r = $("a-phone") || document.querySelector(".ahead"); if (!r) return;
+  if (!c) { c = document.createElement("div"); c.className = "card own-only"; c.id = "a-quick"; c.style.marginTop = "14px"; (document.querySelector("#mylib") || r).after(c); }
+  const t = trustedDevice(), bio = !!BIO.of(u), can = await BIO.can();
+  c.innerHTML = `<h2 style="margin-top:0">🔑 ${bi("الدخول السريع على هذا الجهاز", "Quick sign-in on this device")}</h2>
+    <p style="margin:0 0 8px">${t ? "✅ " + bi("بيانات الدخول محفوظة، ويبقى حسابك مفتوحاً على هذا الجهاز.", "Your details are kept; you stay signed in here.") : "⚪ " + bi("بيانات الدخول غير محفوظة: ينتهي الدخول عند إغلاق المتصفح.", "Not kept: you are signed out when the browser closes.")}
+    <button class="tbtn ghost" type="button" data-k style="margin-inline-start:8px">${t ? bi("إلغاء الحفظ", "Stop keeping") : bi("حفظ البيانات", "Keep them")}</button></p>
+    ${t ? `<p style="margin:0">${bio ? "✅ " + bi("البصمة مفعّلة.", "The fingerprint is on.") : can ? "⚪ " + bi("البصمة غير مفعّلة.", "The fingerprint is off.") : bi("هذا الجهاز أو المتصفح لا يدعم البصمة.", "This device or browser has no fingerprint support.")}
+    ${bio || can ? `<button class="tbtn ghost" type="button" data-b style="margin-inline-start:8px">${bio ? bi("إيقاف البصمة", "Turn off") : bi("تفعيل البصمة", "Turn on")}</button>` : ""}</p>` : ""}<p data-m role="status" style="margin:8px 0 0"></p>`;
+  c.querySelector("[data-k]").onclick = async () => { if (t) await forgetHere(); else await keepHere(u, ""); quickCard(u); };
+  const b = c.querySelector("[data-b]"); if (b) b.onclick = async () => { try { if (bio) LSS("mhk-bio", null); else await BIO.add(u); quickCard(u); } catch (x) { c.querySelector("[data-m]").innerHTML = bioErr(x); } };
+}
+
 /* ---------- login page ---------- */
 function loginPage() {
   const r = $("login-root"); if (!r) return;
-  // Generate the trusted-device choice here so regenerated login pages cannot silently omit it.
-  if (!$("l-trusted") && $("lsub")) {
-    const lab=document.createElement("label"); lab.style.cssText="display:flex;align-items:center;gap:9px;margin-top:12px;text-align:start;font-weight:600";
-    lab.innerHTML=`<input type="checkbox" id="l-trusted" style="width:20px;height:20px;flex:none"><span>${bi("هذا جهازي الشخصي — أبقِ حسابي مسجلاً","This is my personal device — keep me signed in")}</span>`;
-    $("lsub").before(lab);
-  }
   let mode = new URLSearchParams(location.search).get("mode") === "up" ? "up" : "in";
-  const selectPersistence = async () => {
-    const remember = !!$("l-trusted")?.checked;
-    try { if (remember) localStorage.setItem("mhk-trusted-device","1"); else localStorage.removeItem("mhk-trusted-device"); } catch (_) {}
-    await auth.setPersistence(authPersistence());
-  };
+  // kept only for the person who chose it here; anyone else starts with a sign-in that ends with the browser
+  const selectPersistence = async em => { const last = LSG("mhk-last"), P = firebase.auth.Auth.Persistence; await auth.setPersistence(trustedDevice() && last && last.e && (!em || last.e.toLowerCase() === em.toLowerCase()) ? P.LOCAL : P.SESSION); };
   const say = (h, ok) => { const m = $("lmsg"); m.innerHTML = h || ""; m.style.color = ok ? "var(--pet)" : "var(--cu)"; };
   const setMode = m => { mode = m; $("lt-in").className = "tbtn" + (m === "in" ? "" : " ghost"); $("lt-up").className = "tbtn" + (m === "up" ? "" : " ghost");
     $("lnmw").hidden = m !== "up"; if ($("lphw")) $("lphw").hidden = m !== "up"; document.querySelectorAll(".lup").forEach(x => x.hidden = m !== "up"); $("lfg").hidden = m !== "in"; $("lpw").autocomplete = m === "up" ? "new-password" : "current-password";
     $("lsub").innerHTML = m === "up" ? bi("إنشاء الحساب", "Create account") : bi("دخول", "Sign in");
     if ($("lh1")) $("lh1").innerHTML = m === "up" ? bi("إنشاء حساب جديد", "Create a new account") : bi("تسجيل الدخول", "Sign in"); say(""); };
   $("lt-in").onclick = () => setMode("in"); $("lt-up").onclick = () => setMode("up"); setMode(mode);
-  // the optional phone step, offered once right after a new account is made (email or a trusted provider)
-  let phoneOn = false;
-  const phoneStep = (u, ph) => { const h = $("lphone"); if (!h || !u) { location.href = nextUrl(); return; }
-    phoneOn = true; $("lform").hidden = true; $("lsigned").hidden = true;
-    phonePanel(h, u, {phone: ph || "", skip: bi("تخطٍّ الآن، وثّقه لاحقاً من «صفحتي» ←", "Skip for now; do it later from “My page” →"), done: () => location.href = nextUrl()}); };
+  // after any sign-in: the question about keeping the details, then on to the page the person came from
+  let busy = false;
+  const enter = async (u, pw, wait) => { busy = true; $("lsigned").hidden = true; await askKeep(u, pw); setTimeout(() => location.href = nextUrl(), wait || 0); };
   $("lf").addEventListener("submit", async e => {
     e.preventDefault(); const em = $("lem").value.trim(), pw = $("lpw").value; say(bi("جارٍ التنفيذ…", "Working…"), true);
     try {
-      await selectPersistence();
+      await selectPersistence(em); busy = true;
       if (mode === "up") {
         const c = await auth.createUserWithEmailAndPassword(em, pw); const nm = $("lnm").value.trim();
         if (nm) await c.user.updateProfile({displayName: nm});
         await c.user.sendEmailVerification({url: location.origin + "/account.html"});
         await linkExamSoon(em, pw);
-        say(bi("تم إنشاء حسابك. أرسلنا رسالة تأكيد إلى بريدك (إلزامية)؛ افتحها واضغط الرابط لتتمكن من التعليق.", "Account created. We sent a confirmation email (required); open it and tap the link so you can comment."), true);
-        phoneStep(c.user, $("lph") ? $("lph").value.trim() : "");
-      } else { const c = await auth.signInWithEmailAndPassword(em, pw); await linkExamSoon(em, pw); const had = !!pending; await linkPending(c.user); setTimeout(() => location.href = nextUrl(), had ? 2200 : 0); }
-    } catch (x) { say(errMsg(x) + (mode === "in" && x && /invalid-credential|user-not-found/.test(x.code || "") ?
+        say("✅ " + bi("تم إنشاء حسابك. بقيت خطوة واحدة إلزامية: افتح رسالة التأكيد التي وصلت إلى بريدك (وانظر في البريد غير المرغوب أيضاً) واضغط الرابط.", "Your account is ready. One required step is left: open the confirmation email we sent (check spam too) and tap the link."), true);
+        await enter(c.user, pw, 5000);
+      } else { const c = await auth.signInWithEmailAndPassword(em, pw); await linkExamSoon(em, pw); const had = !!pending; await linkPending(c.user); await enter(c.user, pw, had ? 2200 : 0); }
+    } catch (x) { busy = false; say(errMsg(x) + (mode === "in" && x && /invalid-credential|user-not-found/.test(x.code || "") ?
         "<br>" + bi("إذا كانت هذه أول مرة لك، اضغط «حساب جديد» في الأعلى.", "First time here? Choose “New account” above.") : "")); }
   });
   $("lfg").onclick = async () => { const em = $("lem").value.trim();
@@ -597,10 +653,10 @@ function loginPage() {
     try { await u.linkWithCredential(pc.cred); say(bi("تم ربط حساب " + pc.n + " بحسابك. من الآن تستطيع الدخول بأيٍّ منهما.", "Your " + pc.n + " account is now linked; you can sign in with either."), true); } catch (x) { if (x && x.code !== "auth/provider-already-linked") say(errMsg(x)); } };
   const go = async k => {
     const p = SSO[k][1](); say(bi("جارٍ فتح نافذة " + NAME[k] + "…", "Opening " + NAME[k] + "…"), true);
-    try { await selectPersistence(); const c = await auth.signInWithPopup(p); await linkExamGoogleSoon(c); const had = !!pending; await linkPending(c.user);
-      if (c.additionalUserInfo && c.additionalUserInfo.isNewUser && !c.user.phoneNumber) { say(bi("أهلاً بك! تم إنشاء حسابك.", "Welcome! Your account is ready."), true); phoneStep(c.user); return; }
-      setTimeout(() => location.href = nextUrl(), had ? 2200 : 0); }
-    catch (x) {
+    try { await selectPersistence(); const last = LSG("mhk-last"); if (k === "google" && last && last.p === "google.com" && last.e) p.setCustomParameters({login_hint: last.e}); busy = true; const c = await auth.signInWithPopup(p); await linkExamGoogleSoon(c); const had = !!pending; await linkPending(c.user);
+      if (c.additionalUserInfo && c.additionalUserInfo.isNewUser) { say(bi("أهلاً بك! تم إنشاء حسابك.", "Welcome! Your account is ready."), true); }
+      await enter(c.user, "", had ? 2200 : 0); }
+    catch (x) { busy = false;
       const code = x && x.code;
       if (code === "auth/popup-blocked") { try { await auth.signInWithRedirect(p); } catch (y) { say(errMsg(y)); } }
       else if (code === "auth/account-exists-with-different-credential") {
@@ -616,10 +672,17 @@ function loginPage() {
     }
   };
   btns.forEach(b => b.onclick = () => go(b.dataset.p));
-  auth.getRedirectResult().then(async c => { if (!c || !c.user) return; await linkExamGoogleSoon(c); await linkPending(c.user);
-    if (c.additionalUserInfo && c.additionalUserInfo.isNewUser && !c.user.phoneNumber) phoneStep(c.user); }).catch(x => { if (x && x.code) say(errMsg(x)); });
-  auth.onAuthStateChanged(u => { $("lsigned").hidden = !u || phoneOn; $("lform").hidden = !!u; if (u) $("lwho").textContent = nameOf(u) + " · " + (u.email || ""); });
+  auth.getRedirectResult().then(async c => { if (!c || !c.user) return; await linkExamGoogleSoon(c); await linkPending(c.user); await enter(c.user, ""); }).catch(x => { if (x && x.code) say(errMsg(x)); });
+  auth.onAuthStateChanged(u => { $("lsigned").hidden = !u || busy; $("lform").hidden = !!u; if (u) $("lwho").textContent = nameOf(u) + " · " + (u.email || ""); });
   $("lout").onclick = () => logoutAll();
+  // somebody who kept their details here: greet them, fill in the email, and let the browser fill in the saved password
+  const last = LSG("mhk-last"); if (last && last.e && mode === "in") { $("lem").value = last.e; const g = document.createElement("div"); g.id = "l-back"; g.className = "msg ok"; g.style.cssText = "margin:0 0 12px;padding:12px;border-radius:12px";
+    const pw = last.p === "password", canFill = pw && !!window.PasswordCredential, N = Object.keys(SSO).find(k => SSO[k][0] === last.p);
+    g.innerHTML = `👋 ${bi(`مرحباً بعودتك، <b>${esc(last.n)}</b>`, `Welcome back, <b>${esc(last.n)}</b>`)}${canFill || N ? `<br><button class="tbtn" type="button" id="l-quick" style="margin-top:8px">${pw ? "🔑 " + bi("الدخول بالبيانات المحفوظة", "Sign in with saved details") : bi("المتابعة بحساب " + NAME[N], "Continue with " + NAME[N])}</button>` : ""} <button class="lnk" type="button" id="l-other">${bi("حساب آخر", "Another account")}</button>`;
+    $("lform").prepend(g); $("l-other").onclick = () => { LSS("mhk-last", null); g.remove(); $("lem").value = ""; $("lem").focus(); };
+    if ($("l-quick")) $("l-quick").onclick = async () => { if (N) return go(N);
+      try { const c = await navigator.credentials.get({password: true, mediation: "optional"}); if (c && c.password) { $("lem").value = c.id; $("lpw").value = c.password; $("lf").requestSubmit(); return; } } catch (e) {}
+      $("lpw").focus(); say(bi("اختر كلمة السر المحفوظة من لوحة المفاتيح أو اكتبها.", "Pick the saved password from your keyboard, or type it."), true); }; }
 }
 
 /* ---------- lab page: progress, notes, comments ---------- */
@@ -705,7 +768,8 @@ function accountPage() {
     $("a-ver").innerHTML = canWrite(u) ? `<span class="chip">${bi("البريد مؤكَّد ✓", "Email verified ✓")}</span>`
       : `<span class="chip" style="color:var(--mute);border-color:var(--line)">${bi("البريد غير مؤكَّد", "Email not verified")}</span> <button class="tbtn ghost" type="button" id="a-send">${bi("أرسل رسالة التأكيد", "Send confirmation email")}</button>`;
     const s = $("a-send"); if (s) s.onclick = async () => { try { await u.sendEmailVerification({url: location.href}); s.outerHTML = `<span class="note">${bi("أُرسلت. افتح بريدك.", "Sent. Check your inbox.")}</span>`; } catch (x) { s.insertAdjacentHTML("afterend", errMsg(x)); } };
-    phoneCard(u); linkedCard(u);
+    phoneCard(u); linkedCard(u); quickCard(u);
+    if (!accountPage.lv) { accountPage.lv = 1; addEventListener("mhk-level", () => auth.currentUser && phoneCard(auth.currentUser)); }
     if (!db) return;
     try {
       const [ps, ns] = await Promise.all([db.collection("users").doc(u.uid).collection("progress").get(), db.collection("users").doc(u.uid).collection("notes").get()]);
@@ -722,7 +786,7 @@ function accountPage() {
       $("a-prog").innerHTML = withX.map((l, i) => { const n = Math.min(P[l.id] || 0, l.n), pc = Math.round(100 * n / l.n);
         const qz = QZ[l.id] ? ` <span class="chip" style="font-size:12px">${bi("الاختبار", "Quiz")} ${QZ[l.id].best}/${QZ[l.id].n}</span>` : "";
         return `<a class="pr" href="/labs/${l.id}.html"${i >= SHOW ? " hidden" : ""}><span>${bi(esc(l.ar), esc(l.en))}${qz}</span><span class="prb"><i style="width:${pc}%"></i></span><b>${n}/${l.n}</b></a>`; }).join("");
-      const notes = []; ns.forEach(d => { if (["library","libraryInk","libraryBookmark"].includes(d.data().kind) || /^(bk|bi|bm)-[a-f0-9]{16}$/.test(d.id)) return; const t = (d.data().text || "").trim(); if (t) notes.push([d.id, t]); });
+      const notes = []; ns.forEach(d => { if (["library","libraryInk","libraryBookmark","libraryShelf"].includes(d.data().kind) || /^(bk|bi|bm|bs)-[a-f0-9]{16}$/.test(d.id)) return; const t = (d.data().text || "").trim(); if (t) notes.push([d.id, t]); });
       $("a-notes").innerHTML = notes.length ? notes.map(([id, t]) => { const l = LABS.find(x => x.id === id) || {ar: id, en: id};
         return `<div class="card" style="margin-bottom:10px"><a href="/labs/${id}.html#mynotes" style="font-weight:700;color:var(--cu);text-decoration:none">${bi(esc(l.ar), esc(l.en))}</a><p style="margin:6px 0 0;white-space:pre-wrap">${esc(t.slice(0, 600))}${t.length > 600 ? "…" : ""}</p></div>`; }).join("")
         : `<p class="note">${bi("لم تكتب ملاحظات بعد. افتح أي مختبر واكتب ملاحظاتك في قسم «ملاحظاتي».", "No notes yet. Open any lab and write in “My notes”.")}</p>`;
@@ -786,7 +850,8 @@ async function linkedCard(u) {
 // this person's phone check: the record of the account, or (an account made again) an accepted one kept under the same
 // confirmed email. The rules let "ok" be written only for an SMS-confirmed number or by the developer, so "ok" is enough.
 // A failed read throws: callers must never take that for "not verified".
-async function phoneRec(u) {
+async function phoneRec(u) { const x = await phoneRead(u); try { if (x && x.status === "ok") localStorage.setItem("mhk-ph", "1"); else localStorage.removeItem("mhk-ph"); } catch (e) {} return x; }
+async function phoneRead(u) {
   if (u.phoneNumber) return {status: "ok", via: "sms", phone: u.phoneNumber};
   const col = db.collection("phones"), d = await col.doc(u.uid).get(), x = d.exists ? d.data() : null;
   if (x && x.status === "ok") return x;
@@ -794,10 +859,17 @@ async function phoneRec(u) {
   return x;
 }
 window.MHKPhoneRec = phoneRec;
+// Asked for from level 3 on (SiteNav.phoneDue). Before that the card is not shown, unless a number was already sent or accepted.
 function phoneCard(u) {
+  const due = !!(window.SiteNav && SiteNav.phoneDue && SiteNav.phoneDue());
+  if (!due) { if (!db) return; const c0 = $("a-phone"); if (c0) c0.remove();
+    phoneRec(u).then(x => { if (x && (x.status === "ok" || x.status === "pending")) phoneCardShow(u); }).catch(() => {}); return; }
+  phoneCardShow(u);
+}
+function phoneCardShow(u) {
   let c = $("a-phone");
   if (!c) { const r = document.querySelector(".ahead"); if (!r) return; c = document.createElement("div"); c.className = "card"; c.id = "a-phone"; c.style.marginTop = "14px"; r.after(c); }
-  const H = `<h2 style="margin-top:0">📱 ${bi("توثيق الحساب برقم الهاتف", "Phone number")} <small style="font-weight:500;color:var(--mute)">${bi("(اختياري)", "(optional)")}</small></h2>`;
+  const H = `<h2 style="margin-top:0">📱 ${bi("توثيق الحساب برقم الهاتف", "Phone number")} </h2><p class="note" style="margin:0 0 8px">${bi("بلغت مستوى صلاحياته أوسع. وثّق رقمك مرة واحدة لتُفتح لك صلاحيات المستوى الثالث وما بعده.", "Your level has wider permissions. Confirm your number once to open those of level 3 and above.")}</p>`;
   const chip = h => { const v = $("a-ver"); if (v) { const o = v.querySelector(".phchip"); if (o) o.remove(); v.insertAdjacentHTML("beforeend", ` <span class="chip phchip">${h}</span>`); } };
   const open = (pre, note) => { phonePanel(c, u, {phone: pre || "", ok: v => { if (!v) setTimeout(() => phoneCard(u), 1500); }}); if (note) c.insertAdjacentHTML("afterbegin", note); };
   // confirmed: no card, the "Phone verified" chip beside the email says it; the number is changed from "Edit profile"
@@ -821,6 +893,7 @@ window.MHKPhone = {async row(el) {
   const u = auth.currentUser; if (!u || !el) return;
   let cur = u.phoneNumber || "", st = cur ? "ok" : "";
   if (!cur && db) try { const x = await phoneRec(u); if (x) { cur = x.phone || ""; st = x.status || ""; } } catch (e) {}
+  if (!cur && !(window.SiteNav && SiteNav.phoneDue && SiteNav.phoneDue())) { el.innerHTML = ""; return; }
   const state = st === "ok" ? `<span style="color:#1f8a4c">✓ ${bi("موثَّق", "verified")}</span>` : st === "pending" ? `⏳ ${bi("قيد التوثيق", "being checked")}` : st === "no" ? bi("لم يُقبل", "not accepted") : "";
   el.innerHTML = `<div class="row" style="margin-top:14px;align-items:center;flex-wrap:wrap;gap:8px"><b style="flex:1">📱 ${bi("رقم الهاتف", "Phone number")} <small style="font-weight:500;opacity:.75">${bi("(اختياري)", "(optional)")}</small>: ${cur ? `<bdi dir="ltr">${esc(cur)}</bdi> ${state}` : bi("لا يوجد", "none")}</b>
     <button class="btn ghost" type="button" id="pf-phb" style="flex:none">${cur ? bi("تغيير الرقم", "Change number") : bi("إضافة رقم وتوثيقه", "Add and confirm a number")}</button></div>
@@ -1070,6 +1143,7 @@ async function levelCard(u, host) {
   const role = await roleOf(u).catch(() => "sub"); if (role !== "stu") return;
   const em = (u.email || "").toLowerCase(), sc = await labScore(u.uid, em).catch(() => null), min = sc ? sc.points : 0, lv = SN.level("stu", min), L = SN.LEVELS.stu;
   try { localStorage.setItem("mhk-lvl", JSON.stringify({role: "stu", n: lv.n})); } catch (e) {}
+  dispatchEvent(new CustomEvent("mhk-level"));
   const box = document.createElement("section"); box.id = "my-level"; box.className = "card"; box.style.marginTop = "14px";
   const next = L[lv.n], left = lv.next ? lv.next - min : 0, from = SN.LEVEL_MIN[lv.n - 1], pct = lv.next ? Math.round((min - from) / (lv.next - from) * 100) : 100;
   const row = (x, i) => `<li style="margin:3px 0">${i < lv.n ? "✅" : "🔒"} ${bi(x[0], x[1])}${i < lv.n ? "" : ` <small style="opacity:.7">(${bi("المستوى", "level")} ${i + 1})</small>`}</li>`;
