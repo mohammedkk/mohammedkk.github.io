@@ -45,7 +45,7 @@ function boot() {
     T.tname = T.role === "owner" ? (u.displayName || em) : null;
     if (T.role === "teacher") { try { const d = await T.db.collection("teachers").doc(em).get(); const x = d.data() || {}; T.tname = ((x.title || "") + " " + (x.name || em)).trim(); } catch (e) { T.tname = em; } }
     $("c-mine").hidden = false; $("c-bed").hidden = false; $("c-users").hidden = T.role !== "owner"; $("c-sims").hidden = T.role !== "owner";
-    if (T.role === "owner") { usersUI(); simsUI(); vouchersUI(); directoryUI(); }
+    if (T.role === "owner") { usersUI(); simsUI(); vouchersUI(); directoryUI(); inspectUI(); }
     ready(); staffUI(); mineUI(); joinQrUI(); lobResume();
   });
 }
@@ -539,6 +539,75 @@ function usersUI() {
   const load5 = () => { at = Date.now(); return load(); };
   $("us-load").onclick = load5;
   setInterval(() => { const c = $("c-users"); if (Date.now() - at >= 5 * 60e3 && document.visibilityState === "visible" && c && c.offsetParent && !(at && c.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName))) load5(); }, 1000);
+}
+
+// ---------- «فحص حساب مستخدم»: everything about one account, for the developer ----------
+// Read only (nothing is written, the person is not told). Reads: the profiles once (for the search), then for the person
+// chosen: the site record, the approval / teacher / blocked records, the level card with its labs and reading, classes
+// and their membership, work groups, and the notices the system sent. Private chats are left out on purpose.
+// Link: /exam/teacher.html?admin#tab=insp&em=<email>
+function inspectUI() {
+  const box = $("c-insp"); if (!box) return; box.hidden = false;
+  let P = null; const sdb = firebase.firestore();
+  const ms = x => x && x.toMillis ? x.toMillis() : x && x.seconds ? x.seconds * 1000 : 0;
+  const when = t => t ? fmtDate(t) : "—";
+  const hm = min => { min = Math.round(min || 0); return window.SiteNav && SiteNav.hmText ? SiteNav.hmText(min, !ar()) : min + " min"; };
+  const row = (k, v) => `<tr><th style="text-align:start;white-space:nowrap;vertical-align:top;padding:4px 8px">${k}</th><td style="padding:4px 8px">${v}</td></tr>`;
+  const sec = (t, body) => `<div class="card" style="margin:10px 0;padding:12px"><h3 style="margin:0 0 6px">${t}</h3>${body}</div>`;
+  async function profiles() { if (P) return P; const q = await T.db.collection("profiles").get(); return P = q.docs.map(d => Object.assign({uid: d.id}, d.data())); }
+  async function search(v) {
+    const f = lowE(v).replace(/^@/, ""), out = $("in-res"); if (f.length < 2) { out.innerHTML = ""; return; }
+    const L = (await profiles()).filter(p => [p.name, p.email, p.handle].some(x => lowE(x).includes(f))).slice(0, 12);
+    let extra = "";
+    if (!L.length && /@/.test(f)) { try { const q = await sdb.collection("users").where("email", "==", f).limit(1).get(); if (!q.empty) extra = `<button type="button" class="btn ghost" data-em="${esc(f)}" style="justify-content:flex-start">${esc(f)} <small style="opacity:.7">(${tx("بلا ملف شخصي بعد", "no profile yet")})</small></button>`; } catch (e) {} }
+    out.innerHTML = L.map(p => `<button type="button" class="btn ghost" data-em="${esc(lowE(p.email))}" style="justify-content:flex-start;text-align:start">${p.photo ? `<img src="${esc(p.photo)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover;margin-inline-end:6px">` : ""}<b>${esc(p.name || "—")}</b>&nbsp;<small dir="ltr">${esc(p.email || "")}${p.handle ? " · @" + esc(p.handle) : ""}</small></button>`).join("") + extra
+      || `<p style="opacity:.7;margin:4px 0">${bi("لا توجد نتائج.", "No results.")}</p>`;
+    out.querySelectorAll("[data-em]").forEach(b => b.onclick = () => { out.innerHTML = ""; $("in-q").value = b.dataset.em; show(b.dataset.em); });
+  }
+  async function show(em) {
+    em = lowE(em); const out = $("in-out"); out.innerHTML = `<p>⏳ ${bi("جارٍ جمع معلومات الحساب…", "Gathering the account…")}</p>`;
+    try { history.replaceState(null, "", location.pathname + location.search + "#tab=insp&em=" + encodeURIComponent(em)); } catch (e) {}
+    const p = (await profiles().catch(() => [])).find(x => lowE(x.email) === em) || null;
+    const g = (pr, d) => pr.catch(() => d);
+    const [su, ap, tc, bl, card, labs, reads, cls, nts] = await Promise.all([
+      g(sdb.collection("users").where("email", "==", em).limit(1).get().then(q => q.empty ? null : Object.assign({uid: q.docs[0].id}, q.docs[0].data())), null),
+      g(T.db.collection("approved").doc(em).get().then(d => d.exists ? d.data() : null), null), g(T.db.collection("teachers").doc(em).get().then(d => d.exists ? d.data() : null), null),
+      g(T.db.collection("blocked").doc(em).get().then(d => d.exists ? d.data() : null), null),
+      g(sdb.collection("labtime").doc(em).get().then(d => d.exists ? d.data() : null), null), g(sdb.collection("labtime").doc(em).collection("labs").get().then(q => q.docs.map(d => d.data())), []),
+      g(sdb.collection("labtime").doc(em).collection("read").get().then(q => q.docs.map(d => d.data())), []), g(T.db.collection("classes").get().then(q => q.docs.map(d => ({id: d.id, ...d.data()}))), []),
+      p ? g(T.db.collection("notices").doc(p.uid).collection("n").orderBy("at", "desc").limit(10).get().then(q => q.docs.map(d => d.data())), []) : Promise.resolve([])]);
+    const mem = p ? (await Promise.all(cls.map(c => T.db.collection("classes").doc(c.id).collection("members").doc(p.uid).get().then(d => d.exists ? Object.assign({c}, d.data()) : null).catch(() => null)))).filter(Boolean) : [];
+    const grp = su && (su.groups || []).length ? await Promise.all(su.groups.slice(0, 12).map(id => sdb.collection("groups").doc(id).get().then(d => ({id, name: d.exists ? d.data().name : tx("(مجموعة محذوفة)", "(deleted)")})).catch(() => ({id, name: id})))) : [];
+    const role = bl ? `⛔ ${tx("محظور", "Blocked")}` : tc ? `👨‍🏫 ${tx("أستاذ موثّق", "Verified teacher")}` : ap ? `🎓 ${tx("طالب موثّق", "Verified student")}` : su ? `👤 ${tx("مستخدم", "User")}` : tx("لا يوجد حساب بهذا البريد", "No account with this email");
+    const miss = p ? remMissing(p) : [], labMin = Math.round(labs.reduce((a, l) => a + (l.total || 0), 0) / 60), readMin = Math.round(reads.reduce((a, r) => a + (r.total || 0), 0) / 60);
+    const pts = card ? card.points : (su ? su.usageMin || 0 : 0), lr = (p && p.role) || (tc ? "tch" : ap ? "stu" : ""), lv = window.SiteNav && (lr === "stu" || lr === "tch") ? SiteNav.level(lr, pts) : null;
+    const on = su && Date.now() - ms(su.lastSeen) < 5 * 60e3;
+    const h = [];
+    h.push(`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">${p && p.photo ? `<img src="${esc(p.photo)}" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover">` : ""}<div style="flex:1;min-width:200px"><h3 style="margin:0">${esc((p && p.name) || (su && su.name) || em)}</h3>
+      <div dir="ltr" style="opacity:.8">${esc(em)}${p && p.handle ? " · @" + esc(p.handle) : ""}</div><div>${role}${lv ? " · " + SiteNav.levelBadge(lr, pts) : ""} · ${on ? `🟢 ${tx("متصل الآن", "online now")}` : tx("آخر ظهور: ", "Last seen: ") + when(ms(su && su.lastSeen))}</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${p ? `<a class="btn ghost" href="/account.html?id=${encodeURIComponent(p.uid)}">👤 ${tx("ملفه", "Profile")}</a>` : ""}${p && p.handle ? `<a class="btn ghost" href="/account.html?chat=${encodeURIComponent(p.handle)}#me-chat">✉️ ${tx("مراسلته", "Message")}</a>` : ""}<a class="btn ghost" href="#tab=users">👥 ${tx("تغيير الصفة أو التوثيق من «المستخدمون»", "Change role or verification in “Users”")}</a></div></div>`);
+    h.push(sec(`📋 ${tx("الملف الشخصي", "Profile")} ${p ? (miss.length ? `<small style="color:#d32f2f">(${tx(`${miss.length} نواقص`, `${miss.length} missing`)})</small>` : `<small style="color:#16a34a">✅ ${tx("مكتمل", "complete")}</small>`) : ""}`,
+      p ? `<table>${row(tx("الجامعة / الكلية / القسم", "University / college / dept."), esc([p.univ, p.college, p.dept].filter(Boolean).join(" · ") || "—"))}${row(tx("التخصص", "Specialisation"), esc(p.spec || "—"))}
+        ${row(tx("المرحلة / الشعبة / الدراسة", "Year / section / study"), esc([p.stage, p.section, p.shift].filter(Boolean).join(" · ") || "—"))}${row(tx("انضم في", "Joined"), when(ms(p.joined)))}</table>
+        ${miss.length ? `<p style="margin:8px 0 0">🔴 <b>${tx("ينقصه:", "Missing:")}</b> ${miss.map(esc).join("، ")}</p>` : ""}`
+      : `<p style="margin:0">⚠️ ${bi("لم يُنشأ له ملف شخصي بعد: يُنشأ تلقائياً أول ما يفتح أي صفحة وهو مسجّل الدخول.", "No profile yet: it is made the first time they open any page signed in.")}</p>`));
+    h.push(sec(`🔐 ${tx("الحساب والتوثيق", "Account and verification")}`, `<table>${row(tx("الصفة", "Role"), role)}
+      ${row(tx("التوثيق كطالب", "Student approval"), ap ? `✅ ${when(ms(ap.at))}${ap.by ? ` · ${tx("بواسطة", "by")} <span dir="ltr">${esc(ap.by)}</span>` : ""}` : "—")}
+      ${row(tx("صلاحية الأستاذ", "Teacher access"), tc ? `✅ ${esc((tc.banks || []).join("، ") || tx("بلا بنوك", "no banks"))}` : "—")}
+      ${row(tx("الحظر", "Blocked"), bl ? `⛔ ${when(ms(bl.at))}` : tx("غير محظور", "not blocked"))}</table>`));
+    h.push(sec(`📈 ${tx("المستوى ومكوّناته", "Level and what makes it")}`, `<table>${row(tx("الرصيد", "Total"), `<b>${hm(pts)}</b>${lv && lv.next ? ` · ${tx("بقي للمستوى التالي:", "left to the next level:")} ${hm(lv.next - pts)}` : ""}`)}
+      ${row("📱 " + tx("وقت التطبيق", "App time"), hm(su ? su.usageMin || 0 : 0))}${row("🧪 " + tx("وقت المختبرات", "Lab time"), hm(labMin))}${row("📚 " + tx("وقت المكتبة", "Library time"), hm(readMin))}${row("✅ " + tx("التجارب المنجزة", "Experiments done"), card ? card.done || 0 : "—")}</table>
+      ${labs.length ? `<details style="margin-top:6px"><summary>${tx("التفصيل حسب المختبر", "By lab")} (${labs.length})</summary><ul>${labs.sort((a, b) => (b.total || 0) - (a.total || 0)).map(l => `<li>${esc(l.title || "")}: ${hm((l.total || 0) / 60)}</li>`).join("")}</ul></details>` : ""}
+      ${reads.length ? `<details><summary>${tx("التفصيل حسب المصدر في المكتبة", "By library source")} (${reads.length})</summary><ul>${reads.map(r => `<li>${esc(r.title || r.book || "")}: ${hm((r.total || 0) / 60)} · ${tx("بدأ في", "since")} ${when(ms(r.start))}</li>`).join("")}</ul></details>` : ""}`));
+    h.push(sec(`🏫 ${tx("الشُّعب الدراسية والمجاميع", "Class sections and groups")}`, `${mem.length ? `<ul style="margin:0">${mem.map(m => `<li>${esc(m.c.name || "")} · ${esc(m.c.subjectName || "")} · ${m.status === "pending" ? `⏳ ${tx("بانتظار القبول", "waiting")}` : m.status === "rejected" ? `❌ ${tx("مرفوض", "rejected")}` : `✅ ${tx("مقبول", "accepted")}`} <a href="/exam/section.html#c=${encodeURIComponent(m.c.id)}">📊</a></li>`).join("")}</ul>` : `<p style="margin:0">${tx("ليس عضواً في أي شعبة.", "Not in any section.")}</p>`}
+      ${grp.length ? `<p style="margin:8px 0 0">👥 ${tx("المجاميع:", "Groups:")} ${grp.map(x => esc(x.name)).join("، ")}</p>` : ""}`));
+    h.push(sec(`📢 ${tx("رسائل النظام إليه", "System notices to them")} (${nts.length})`, nts.length ? `<ul style="margin:0">${nts.map(n => `<li>${n.read ? "👁️" : "📩"} <b>${esc(n.title || "")}</b> · <small>${when(ms(n.at))}</small></li>`).join("")}</ul>` : `<p style="margin:0">${tx("لم يرسل له النظام أي رسالة بعد.", "No system notices yet.")}</p>`));
+    out.innerHTML = h.join("");
+  }
+  let tm = 0; $("in-q").oninput = () => { clearTimeout(tm); const v = $("in-q").value; tm = setTimeout(() => search(v), 250); };
+  $("in-q").onkeydown = e => { if (e.key === "Enter" && /@/.test($("in-q").value)) { e.preventDefault(); $("in-res").innerHTML = ""; show($("in-q").value); } };
+  const fromHash = () => { const m = location.hash.match(/em=([^&]+)/); if (m && /tab=insp/.test(location.hash)) { const em = decodeURIComponent(m[1]); $("in-q").value = em; show(em); } };
+  fromHash(); addEventListener("hashchange", fromHash);
 }
 
 // ---------- the developer's lists of every teacher and of every course and section ----------

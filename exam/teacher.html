@@ -269,6 +269,13 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 .rl-lv{border:1px solid var(--line);border-inline-start:6px solid var(--lc);border-radius:12px;margin:10px 0;padding:8px 14px}.rl-lv summary{cursor:pointer;font-weight:700;font-size:17px;padding:4px 0}.rl-lv summary small{font-weight:400;opacity:.8}.rl-lv table{width:100%;border-collapse:collapse;margin-top:6px}.rl-lv td{padding:7px 6px;border-top:1px solid var(--line);font-size:15px}.rl-lv td:first-child{width:34px;opacity:.6}.rl-lv td:last-child{text-align:end;white-space:nowrap;font-size:13.5px;opacity:.85}
 @media(max-width:560px){.rl-lv .rl-c{display:none}}</style>
 </div>
+<div class="card" id="c-insp" hidden>
+<h2 style="margin-top:0">🔎 <span lang="ar">فحص حساب مستخدم</span><span lang="en">Inspect an account</span></h2>
+<p class="lead"><span lang="ar">ابحث بالاسم أو البريد أو اسم المستخدم، ثم اختر الشخص لترى كل ما يخص حسابه: الصفة والتوثيق، ونواقص الملف، والمستوى ومكوّناته، والمختبرات والمكتبة، والشُّعب والمجاميع، وآخر نشاط، والرسائل التي أرسلها له النظام. الرسائل الخاصة لا تُعرض.</span><span lang="en">Search by name, email or username, then pick the person to see everything about their account. Private messages are not shown.</span></p>
+<div class="row" style="flex-wrap:wrap"><input type="search" id="in-q" placeholder="🔎" style="flex:1 1 260px" autocomplete="off"></div>
+<div id="in-res" style="display:flex;flex-direction:column;gap:4px;margin-top:6px"></div>
+<div id="in-out" style="margin-top:12px"></div>
+</div>
 <div class="card" id="c-tchs" hidden>
 <h2 style="margin-top:0">👨‍🏫 <span lang="ar">كل الأساتذة</span><span lang="en">All teachers</span> (<span id="tl-n">…</span>)</h2>
 <p class="lead"><span lang="ar">كل أستاذ موثّق في البوابة: لقبه واسمه وجهته، ومقرراته وشُعبه وعدد طلابه، وآخر ظهور له. لتعديل صلاحياته افتح «الأساتذة والصلاحيات».</span><span lang="en">Every verified teacher: title, name, institution, their courses, sections and students, and when they were last seen. To change their permissions open “Teachers and permissions”.</span></p>
@@ -312,12 +319,12 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <script src="/exam/profile-lists.js?v=361ddffa"></script>
 <script src="/exam/crd-core.js?v=b9f66aef"></script>
 <script src="/assets/merit.js"></script>
-<script src="/exam/teacher.js?v=c55b818d"></script>
+<script src="/exam/teacher.js?v=0daae86e"></script>
 <script src="/exam/match-admin.js?v=1ff2c529"></script>
 <script src="/exam/role-perms.js?v=5bdeb589"></script>
 <script src="/exam/roles-admin.js?v=e16c52f0"></script>
 <script src="/exam/owner-live.js?v=d8cee597"></script>
-<script src="/exam/teacher-ui.js?v=7cd49e50"></script>
+<script src="/exam/teacher-ui.js?v=f9982d11"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
 b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>
