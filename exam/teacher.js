@@ -1558,7 +1558,7 @@ const MSG = [
 // texts: the developer's saved one (site config/letters) or the original; fields: what may be written between { } in this kind
 let TPL = {};
 const msgFields = m => ({...SiteNav.LETTER_FIELDS, ...(m.k === "complete" ? {"بيان الاستعمال": "صفته ووقته في التطبيق والمختبرات", "حالة الملف": "النواقص مرقّمة، أو الشكر لمن اكتمل ملفه"} : {})});
-MSG.forEach(m => { const P = r => ({name: r.miss.some(x => /الاسم/.test(x)) ? "" : r.name, role: r.role, app: r.inf.use, lab: r.inf.lab, done: r.inf.done});
+MSG.forEach(m => { const P = r => ({name: r.miss.some(x => /الاسم/.test(x)) ? "" : r.name, role: r.role, app: r.inf.use, lab: r.inf.lab, done: r.inf.done, ...r.inf.ex});
   m.base = () => TPL[m.k] && TPL[m.k].b ? TPL[m.k] : SiteNav.LETTER_TPL[m.k];
   m.tag = r => "sys:" + m.k + (m.k === "levelup" ? ":" + r.lv : "");
   m.title = (r, tpl) => SiteNav.letterTitle(m.k, P(r), false, tpl || m.base());
@@ -1583,7 +1583,7 @@ async function remindUI() {
     noprof = new Set([...A, ...Tc, ...Object.keys(US)].filter(e => !has.has(e) && !X.ADMINS.includes(e))).size;
     rows = p.docs.map(d => ({uid: d.id, ...d.data()})).map(x => ({...x, em: lowE(x.email)})).filter(x => x.em && x.uid !== me.uid && !X.ADMINS.includes(x.em) && !Bl.has(x.em))
       .map(x => ({...x, role: Tc.has(x.em) ? "tch" : A.has(x.em) ? "stu" : "sub", joined: ms(x.joined), sent: {}, on: false}));
-    await Promise.all(rows.map(async r => { const u = US[r.em] || {}, c = CD[r.em] || {}; r.miss = remMissing(r); r.inf = {use: u.usageMin || 0, seen: ms(u.lastSeen), labs: [], done: c.done || 0};
+    await Promise.all(rows.map(async r => { const u = US[r.em] || {}, c = CD[r.em] || {}; r.miss = remMissing(r); r.inf = {use: u.usageMin || 0, seen: ms(u.lastSeen), labs: [], done: c.done || 0, ex: {read: c.read || 0, plus: c.plus || 0, boost: c.boost || 0, talk: c.talk || 0}};
       await Promise.all([sdb.collection("labtime").doc(r.em).collection("labs").get().then(q => q.forEach(d => r.inf.labs.push(d.data()))).catch(() => {}),
         // what the information system already sent to this person, from any device
         db.collection("notices").doc(r.uid).collection("n").orderBy("at", "desc").limit(30).get().then(q => { r.old = q.docs.map(d => d.data()); }).catch(() => { r.old = []; })]);

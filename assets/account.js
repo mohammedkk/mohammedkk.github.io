@@ -709,12 +709,12 @@ function labPage() {
       $("nst").innerHTML = bi("حُفظت ✓", "Saved ✓"); } catch (x) { $("nst").innerHTML = errMsg(x); } }, 800); });
 
   // questions about the lab or one of its experiments, and classmates' answers (rules: comments, talk, pings)
-  const list = $("cmlist"), form = $("cmf"), expT = Object.fromEntries(items.map((li, i) => [li.dataset.k, [i + 1, li.querySelector(".el") || li]]));
-  const expOf = k => { const x = expT[k]; if (!x) return ""; const t = l => { const e = x[1].querySelector(`[lang=${l}]`); return (e ? e.textContent : x[1].textContent).trim().slice(0, 70); }; return [t("ar"), t("en")]; };
+  const list = $("cmlist"), form = $("cmf"), expT = Object.fromEntries(items.map((li, i) => [li.dataset.k, [i + 1, li]]));
+  const expOf = k => { const x = expT[k]; if (!x) return ""; const t = l => { const e = [...x[1].querySelectorAll(`:scope > span:not(.ev) [lang=${l}]`)].map(y => y.textContent.trim()).filter(Boolean); return ((/\d/.test(e[0] || "") ? "" : x[0] + ". ") + e.slice(0, 2).join(": ")).slice(0, 80); }; return [t("ar"), t("en")]; };
   const tch = () => user && localStorage.getItem("mhk-role:" + (user.email || "").toLowerCase()) === "tch", fmtT = t => t ? new Intl.DateTimeFormat(ar() ? "ar-IQ" : "en-GB", {dateStyle: "medium", timeStyle: "short"}).format(t.toDate()) : "…";
   let all = [], show = "", openR = "", drafts = {};
   $("cmhint").innerHTML = bi("اسأل عن أي تجربة، وأجب عن أسئلة زملائك أو وضّحها لهم. كل سؤال أو إجابة تضيف 5 دقائق إلى رصيد مستواك، والإجابة التي يعدّها صاحب السؤال أو الأستاذ مفيدة تضيف نصف ساعة.", "Ask about any experiment, and answer or explain to your classmates. Each question or answer adds 5 minutes to your level; an answer the asker or a teacher finds helpful adds half an hour.");
-  const opt = () => items.map(li => { const e = expOf(li.dataset.k); return `<option value="${esc(li.dataset.k)}">${expT[li.dataset.k][0]}. ${esc(ar() ? e[0] : e[1])}</option>`; }).join("");
+  const opt = () => items.map(li => { const e = expOf(li.dataset.k); return `<option value="${esc(li.dataset.k)}">${esc(ar() ? e[0] : e[1])}</option>`; }).join("");
   const sel = $("cmexp"), flt = $("cmflt");
   const fillSel = () => { const a = sel.value, b = flt.value; sel.innerHTML = `<option value="">${ar() ? "سؤال عام عن المختبر" : "About the lab in general"}</option>` + opt(); flt.innerHTML = `<option value="">${ar() ? "كل الأسئلة" : "All questions"}</option>` + opt(); sel.value = a; flt.value = b; $("cmt").placeholder = ar() ? "اكتب سؤالك أو تعليقك…" : "Write your question or comment…"; };
   fillSel(); new MutationObserver(() => { fillSel(); render(); }).observe(document.documentElement, {attributes: true, attributeFilter: ["data-lang"]});
@@ -725,7 +725,7 @@ function labPage() {
   function one(c, q) {
     const mine = user && (c.uid === user.uid || isAdmin(user)), mark = q && user && canWrite(user) && !c.ok && c.uid !== user.uid && (q.uid === user.uid || tch() || isAdmin(user)), e = !q && c.exp && expOf(c.exp);
     return `<div class="cmh"><span class="cav">${esc((c.name || "?")[0].toUpperCase())}</span><b>${esc(c.name)}</b>${c.admin ? `<span class="chip" style="font-size:12px">${bi("المطور", "Author")}</span>` : c.tch ? `<span class="chip" style="font-size:12px">${bi("أستاذ موثّق", "Verified teacher")}</span>` : ""}<time>${fmtT(c.created)}</time>${mine ? `<button type="button" class="cmdel" data-id="${c.id}">${bi("حذف", "Delete")}</button>` : ""}</div>
-      ${e ? `<small class="cme">🧪 ${expT[c.exp][0]}. ${bi(esc(e[0]), esc(e[1]))}</small>` : ""}<p>${esc(c.text).replace(/\n/g, "<br>")}</p>${c.ok ? `<small class="cmok">✅ ${bi("إجابة مفيدة", "Helpful answer")}</small>` : mark ? `<button type="button" class="cmact" data-ok="${c.id}">👍 ${bi("إجابة مفيدة", "Helpful")}</button>` : ""}`;
+      ${e ? `<small class="cme">🧪 ${bi(esc(e[0]), esc(e[1]))}</small>` : ""}<p>${esc(c.text).replace(/\n/g, "<br>")}</p>${c.ok ? `<small class="cmok">✅ ${bi("إجابة مفيدة", "Helpful answer")}</small>` : mark ? `<button type="button" class="cmact" data-ok="${c.id}">👍 ${bi("إجابة مفيدة", "Helpful")}</button>` : ""}`;
   }
   function render() {
     const f = document.activeElement, keep = f && f.matches && f.matches("[data-rt]") ? [f.selectionStart, f.selectionEnd] : null, at = c => c.created?.toMillis?.() ?? 9e15;
