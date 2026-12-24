@@ -240,7 +240,6 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 </div>
 <div id="ap-reg" style="margin-top:14px"></div>
 </div>
-<<<<<<< ours
 <div class="card" id="c-crd" hidden>
 <h2 style="margin-top:0">🗂️ <span lang="ar">المقررون (منسقو الأقسام)</span><span lang="en">Department coordinators</span> (<span id="cr-n0">…</span>)</h2>
 <p class="lead"><span lang="ar">مقرر القسم يدير الشؤون الإدارية: قوائم الطلبة ونقلهم، والجداول والقاعات، والامتحانات والمقاعد، والإجازات، والنتائج. له أربعة مستويات، وأنت من يعيّنه ويعتمد ترقيته.</span><span lang="en">The coordinator runs the department's administration: lists and transfers, timetables and halls, exams and seats, leave and results. There are four levels; you appoint and promote.</span></p>
@@ -251,7 +250,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div class="tnav" id="rl-tabs"></div>
 <div class="row"><label><span lang="ar">بحث بالاسم أو البريد</span><span lang="en">Search by name or email</span><input type="search" id="rl-q"></label><button class="btn ghost" type="button" id="rl-csv" style="align-self:end">⬇️ <span lang="ar">تصدير (Excel)</span><span lang="en">Export (Excel)</span></button></div>
 <div id="rl-body"></div>
-=======
+</div>
 <div class="card" id="c-tchs" hidden>
 <h2 style="margin-top:0">👨‍🏫 <span lang="ar">كل الأساتذة</span><span lang="en">All teachers</span> (<span id="tl-n">…</span>)</h2>
 <p class="lead"><span lang="ar">كل أستاذ موثّق في البوابة: لقبه واسمه وجهته، ومقرراته وشُعبه وعدد طلابه، وآخر ظهور له. لتعديل صلاحياته افتح «الأساتذة والصلاحيات».</span><span lang="en">Every verified teacher: title, name, institution, their courses, sections and students, and when they were last seen. To change their permissions open “Teachers and permissions”.</span></p>
@@ -259,11 +258,10 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div class="tblw"><table class="tbl"><thead><tr><th><span lang="ar">الأستاذ</span><span lang="en">Teacher</span></th><th><span lang="ar">الجهة</span><span lang="en">Institution</span></th><th><span lang="ar">المقررات</span><span lang="en">Courses</span></th><th><span lang="ar">الشُّعب والطلاب</span><span lang="en">Sections, students</span></th><th><span lang="ar">آخر ظهور</span><span lang="en">Last seen</span></th><th></th></tr></thead><tbody id="tl-rows"></tbody></table></div>
 </div>
 <div class="card" id="c-crs" hidden>
-<h2 style="margin-top:0">🏫 <span lang="ar">كل المقررات الدراسية والشُّعب</span><span lang="en">All courses and class sections</span> (<span id="cr-n">…</span>)</h2>
+<h2 style="margin-top:0">🏫 <span lang="ar">كل المقررات الدراسية والشُّعب</span><span lang="en">All courses and class sections</span> (<span id="crs-n">…</span>)</h2>
 <p class="lead"><span lang="ar">كل مقرر مسجّل في البوابة مع أستاذه وشُعبه: المرحلة والشعبة والدراسة ورمز الانضمام وعدد الطلاب المقبولين والطلبات المنتظرة، ورابط لوحة كل شعبة.</span><span lang="en">Every course in the portal with its teacher and sections: year, section, study, join code, accepted students and waiting requests, and a link to each section's dashboard.</span></p>
-<input type="search" id="cr-q" placeholder="🔎" style="width:100%;max-width:360px;margin-bottom:8px">
-<div id="cr-rows"></div>
->>>>>>> theirs
+<input type="search" id="crs-q" placeholder="🔎" style="width:100%;max-width:360px;margin-bottom:8px">
+<div id="crs-rows"></div>
 </div>
 <div class="card" id="c-staff" hidden>
 <h2 style="margin-top:0">👥 <span lang="ar">الأساتذة وصلاحياتهم</span><span lang="en">Teachers and their subjects</span></h2>
@@ -294,18 +292,12 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <script src="/assets/bell.js?v=311bb0df"></script>
 <script src="/exam/courses.js?v=f1a02080"></script>
 <script src="/exam/profile-lists.js?v=361ddffa"></script>
-<<<<<<< ours
 <script src="/exam/crd-core.js?v=d786ed10"></script>
 <script src="/assets/merit.js"></script>
-<script src="/exam/teacher.js?v=8d7cfa23"></script>
+<script src="/exam/teacher.js?v=110727b7"></script>
 <script src="/exam/roles-admin.js?v=27ff55e0"></script>
 <script src="/exam/owner-live.js?v=d8cee597"></script>
-<script src="/exam/teacher-ui.js?v=c70e806c"></script>
-=======
-<script src="/exam/teacher.js?v=8d7cfa23"></script>
-<script src="/exam/owner-live.js?v=d8cee597"></script>
-<script src="/exam/teacher-ui.js?v=c70e806c"></script>
->>>>>>> theirs
+<script src="/exam/teacher-ui.js?v=31b98e05"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
 b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>

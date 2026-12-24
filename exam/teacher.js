@@ -577,12 +577,12 @@ function directoryUI() {
       || `<tr><td colspan="6">${bi("لا يوجد أساتذة بهذا الشرط.", "No teachers match.")}</td></tr>`;
   }
   function drawC() {
-    const f = lowE($("cr-q").value), tname = em => { const t = D.teachers.find(x => x.em === lowE(em)) || {}, p = D.prof[lowE(em)] || {}; return [t.title, t.name || p.name].filter(Boolean).join(" ") || em || "—"; };
+    const f = lowE($("crs-q").value), tname = em => { const t = D.teachers.find(x => x.em === lowE(em)) || {}, p = D.prof[lowE(em)] || {}; return [t.title, t.name || p.name].filter(Boolean).join(" ") || em || "—"; };
     const groups = D.subjects.map(s => ({s, cls: D.classes.filter(c => c.subjectId === s.id)}));
     const loose = D.classes.filter(c => !D.subjects.some(s => s.id === c.subjectId)); if (loose.length) groups.push({s: {name: tx("شُعب بلا مقرر مسجّل", "Sections without a registered course"), loose: true}, cls: loose});
     const ok = g => !f || [g.s.name, g.s.stage, g.s.dept, tname(g.s.ownerEmail), ...g.cls.map(c => [c.name, c.section, c.code, tname(c.ownerEmail)].join(" "))].some(x => lowE(x).includes(f));
-    $("cr-n").textContent = `${D.subjects.length} ${tx("مقرر", "courses")} · ${D.classes.length} ${tx("شعبة", "sections")}`;
-    $("cr-rows").innerHTML = groups.filter(ok).map(g => `<details class="card" style="margin:8px 0;padding:10px" ${f ? "open" : ""}><summary style="cursor:pointer"><b>📘 ${esc(g.s.name)}</b> <small>${esc([g.s.stage && tx("المرحلة ", "Year ") + g.s.stage, g.s.dept].filter(Boolean).join(" · "))}</small>${g.s.loose ? "" : ` · <small>👨‍🏫 ${esc(tname(g.s.ownerEmail))}</small>`} · <small>${tx(`${g.cls.length} شعبة · ${g.cls.reduce((a, c) => a + (c.ok || 0), 0)} طالب`, `${g.cls.length} sections · ${g.cls.reduce((a, c) => a + (c.ok || 0), 0)} students`)}</small></summary>
+    $("crs-n").textContent = `${D.subjects.length} ${tx("مقرر", "courses")} · ${D.classes.length} ${tx("شعبة", "sections")}`;
+    $("crs-rows").innerHTML = groups.filter(ok).map(g => `<details class="card" style="margin:8px 0;padding:10px" ${f ? "open" : ""}><summary style="cursor:pointer"><b>📘 ${esc(g.s.name)}</b> <small>${esc([g.s.stage && tx("المرحلة ", "Year ") + g.s.stage, g.s.dept].filter(Boolean).join(" · "))}</small>${g.s.loose ? "" : ` · <small>👨‍🏫 ${esc(tname(g.s.ownerEmail))}</small>`} · <small>${tx(`${g.cls.length} شعبة · ${g.cls.reduce((a, c) => a + (c.ok || 0), 0)} طالب`, `${g.cls.length} sections · ${g.cls.reduce((a, c) => a + (c.ok || 0), 0)} students`)}</small></summary>
       ${g.cls.length ? `<div class="tblw" style="margin-top:8px"><table class="tbl"><thead><tr><th>${tx("الشعبة", "Section")}</th><th>${tx("الأستاذ", "Teacher")}</th><th>${tx("المرحلة / الدراسة", "Year / study")}</th><th>${tx("رمز الانضمام", "Join code")}</th><th>${tx("الطلاب", "Students")}</th><th></th></tr></thead><tbody>
         ${g.cls.map(c => `<tr><td><b>${esc(c.name || "")}</b>${c.section ? ` <small>(${esc(c.section)})</small>` : ""}</td><td><small>${esc(tname(c.ownerEmail))}</small></td><td><small>${esc([c.stage, c.shift].filter(Boolean).join(" · ") || "—")}</small></td><td><b dir="ltr" style="letter-spacing:1px">${esc(c.code || "")}</b></td>
           <td>${c.ok || 0}${c.wait ? ` <small style="color:#b45309">+${c.wait} ${tx("بانتظار القبول", "waiting")}</small>` : ""}</td><td><a class="btn ghost" style="min-height:30px;padding:2px 10px;white-space:nowrap" href="/exam/section.html#c=${encodeURIComponent(c.id)}">📊 ${tx("لوحة الشعبة", "Section dashboard")}</a></td></tr>`).join("")}</tbody></table></div>`
@@ -590,9 +590,9 @@ function directoryUI() {
       || `<p style="opacity:.7">${bi("لا توجد مقررات بهذا الشرط.", "No courses match.")}</p>`;
   }
   const show = async force => { if (!(ct.offsetParent || cc.offsetParent)) return; if (D && !force && Date.now() - at < 60000) return;
-    if (!D) { $("tl-rows").innerHTML = `<tr><td colspan="6">…</td></tr>`; $("cr-rows").innerHTML = "…"; }
-    try { await load(); drawT(); drawC(); } catch (e) { $("tl-rows").innerHTML = `<tr><td colspan="6">${esc(e.code || String(e))}</td></tr>`; $("cr-rows").innerHTML = esc(e.code || String(e)); } };
-  $("tl-q").oninput = () => D && drawT(); $("cr-q").oninput = () => D && drawC();
+    if (!D) { $("tl-rows").innerHTML = `<tr><td colspan="6">…</td></tr>`; $("crs-rows").innerHTML = "…"; }
+    try { await load(); drawT(); drawC(); } catch (e) { $("tl-rows").innerHTML = `<tr><td colspan="6">${esc(e.code || String(e))}</td></tr>`; $("crs-rows").innerHTML = esc(e.code || String(e)); } };
+  $("tl-q").oninput = () => D && drawT(); $("crs-q").oninput = () => D && drawC();
   setInterval(() => { if (document.visibilityState === "visible") show(false); }, 1500);
 }
 
