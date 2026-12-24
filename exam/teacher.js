@@ -547,6 +547,7 @@ function usersUI() {
 function directoryUI() {
   const ct = $("c-tchs"), cc = $("c-crs"); if (!ct || !cc) return; ct.hidden = false; cc.hidden = false;
   let D = null, at = 0;
+  const nS = n => window.SiteNav && SiteNav.arN ? SiteNav.arN(n, "شعبة واحدة", "شعبتان", "شُعب", "شعبة") : n + " شعبة", nT = n => window.SiteNav && SiteNav.arN ? SiteNav.arN(n, "طالب واحد", "طالبان", "طلاب", "طالباً") : n + " طالب";
   const ms = x => x && x.toMillis ? x.toMillis() : x && x.seconds ? x.seconds * 1000 : 0;
   const ago = t => { if (!t) return "—"; const m = Math.round((Date.now() - t) / 60000); return m < 5 ? `🟢 ${tx("متصل الآن", "online")}` : m < 60 ? tx(`قبل ${m} دقيقة`, `${m} min ago`) : m < 1440 ? tx(`قبل ${Math.round(m / 60)} ساعة`, `${Math.round(m / 60)} h ago`) : fmtDate(t).split(",")[0]; };
   async function load() {
@@ -571,7 +572,7 @@ function directoryUI() {
     $("tl-rows").innerHTML = rows.map(r => `<tr><td>${r.p.photo ? `<img src="${esc(r.p.photo)}" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-inline-end:6px">` : ""}<b>${esc([r.t.title, r.t.name || r.p.name].filter(Boolean).join(" ") || r.t.em)}</b>${r.t.extra ? ` <small style="opacity:.7">(${tx("مالك مقرر", "course owner")})</small>` : ""}<br><small dir="ltr">${esc(r.t.em)}</small>${r.p.handle ? ` <small dir="ltr">@${esc(r.p.handle)}</small>` : ""}</td>
       <td><small>${esc([r.t.inst || r.p.univ, r.t.dept || r.p.dept, r.t.spec || r.p.spec].filter(Boolean).join(" · ") || "—")}</small></td>
       <td>${r.sj.length ? r.sj.map(s => `<div><small>${esc(s.name)}${s.stage ? " · " + esc(s.stage) : ""}</small></div>`).join("") : "—"}</td>
-      <td>${r.cls.length ? `${tx(`${r.cls.length} شعبة · ${r.stu} طالب`, `${r.cls.length} sections · ${r.stu} students`)}` : "—"}</td>
+      <td>${r.cls.length ? `${tx(`${nS(r.cls.length)} · ${nT(r.stu)}`, `${r.cls.length} sections · ${r.stu} students`)}` : "—"}</td>
       <td style="white-space:nowrap"><small>${ago(r.seen)}</small></td>
       <td style="white-space:nowrap">${r.p.uid ? `<a class="btn ghost" style="min-height:30px;padding:2px 10px" href="/account.html?id=${encodeURIComponent(r.p.uid)}" title="${tx("الملف الشخصي", "Profile")}">👤</a>` : ""}${r.p.handle ? ` <a class="btn ghost" style="min-height:30px;padding:2px 10px" href="/account.html?chat=${encodeURIComponent(r.p.handle)}#me-chat" title="${tx("مراسلة", "Message")}">✉️</a>` : ""}</td></tr>`).join("")
       || `<tr><td colspan="6">${bi("لا يوجد أساتذة بهذا الشرط.", "No teachers match.")}</td></tr>`;
@@ -581,8 +582,8 @@ function directoryUI() {
     const groups = D.subjects.map(s => ({s, cls: D.classes.filter(c => c.subjectId === s.id)}));
     const loose = D.classes.filter(c => !D.subjects.some(s => s.id === c.subjectId)); if (loose.length) groups.push({s: {name: tx("شُعب بلا مقرر مسجّل", "Sections without a registered course"), loose: true}, cls: loose});
     const ok = g => !f || [g.s.name, g.s.stage, g.s.dept, tname(g.s.ownerEmail), ...g.cls.map(c => [c.name, c.section, c.code, tname(c.ownerEmail)].join(" "))].some(x => lowE(x).includes(f));
-    $("crs-n").textContent = `${D.subjects.length} ${tx("مقرر", "courses")} · ${D.classes.length} ${tx("شعبة", "sections")}`;
-    $("crs-rows").innerHTML = groups.filter(ok).map(g => `<details class="card" style="margin:8px 0;padding:10px" ${f ? "open" : ""}><summary style="cursor:pointer"><b>📘 ${esc(g.s.name)}</b> <small>${esc([g.s.stage && tx("المرحلة ", "Year ") + g.s.stage, g.s.dept].filter(Boolean).join(" · "))}</small>${g.s.loose ? "" : ` · <small>👨‍🏫 ${esc(tname(g.s.ownerEmail))}</small>`} · <small>${tx(`${g.cls.length} شعبة · ${g.cls.reduce((a, c) => a + (c.ok || 0), 0)} طالب`, `${g.cls.length} sections · ${g.cls.reduce((a, c) => a + (c.ok || 0), 0)} students`)}</small></summary>
+    $("crs-n").textContent = `${D.subjects.length} ${tx("مقرر", "courses")} · ${tx(nS(D.classes.length), D.classes.length + " sections")}`;
+    $("crs-rows").innerHTML = groups.filter(ok).map(g => `<details class="card" style="margin:8px 0;padding:10px" ${f ? "open" : ""}><summary style="cursor:pointer"><b>📘 ${esc(g.s.name)}</b> <small>${esc([g.s.stage && tx("المرحلة ", "Year ") + g.s.stage, g.s.dept].filter(Boolean).join(" · "))}</small>${g.s.loose ? "" : ` · <small>👨‍🏫 ${esc(tname(g.s.ownerEmail))}</small>`} · <small>${tx(`${nS(g.cls.length)} · ${nT(g.cls.reduce((a, c) => a + (c.ok || 0), 0))}`, `${g.cls.length} sections · ${g.cls.reduce((a, c) => a + (c.ok || 0), 0)} students`)}</small></summary>
       ${g.cls.length ? `<div class="tblw" style="margin-top:8px"><table class="tbl"><thead><tr><th>${tx("الشعبة", "Section")}</th><th>${tx("الأستاذ", "Teacher")}</th><th>${tx("المرحلة / الدراسة", "Year / study")}</th><th>${tx("رمز الانضمام", "Join code")}</th><th>${tx("الطلاب", "Students")}</th><th></th></tr></thead><tbody>
         ${g.cls.map(c => `<tr><td><b>${esc(c.name || "")}</b>${c.section ? ` <small>(${esc(c.section)})</small>` : ""}</td><td><small>${esc(tname(c.ownerEmail))}</small></td><td><small>${esc([c.stage, c.shift].filter(Boolean).join(" · ") || "—")}</small></td><td><b dir="ltr" style="letter-spacing:1px">${esc(c.code || "")}</b></td>
           <td>${c.ok || 0}${c.wait ? ` <small style="color:#b45309">+${c.wait} ${tx("بانتظار القبول", "waiting")}</small>` : ""}</td><td><a class="btn ghost" style="min-height:30px;padding:2px 10px;white-space:nowrap" href="/exam/section.html#c=${encodeURIComponent(c.id)}">📊 ${tx("لوحة الشعبة", "Section dashboard")}</a></td></tr>`).join("")}</tbody></table></div>`
