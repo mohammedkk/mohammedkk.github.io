@@ -483,6 +483,7 @@
         syncName(ME, name);
         Object.assign(MYP, {name, handle: h, bio, photo}, ac); Object.keys(ac).forEach(k => { if (!ac[k]) delete MYP[k]; });
         if (!photo) delete MYP.photo;
+        try { localStorage.removeItem("mhk-cfc:" + ME.uid); } catch (e) {}   // the bell compares new sections with these details
         keepProf(ME.uid, MYP); drawCard(prof, MYP, true);
         const o = $("pf-dlg"); if (o) o.innerHTML = `<p class="msg ${numNote ? "err" : "ok"}" id="pf-saved">✅ ${bi("حُفظت معلومات ملفك.", "Your profile was saved.")}${numNote}</p>`;
       } catch (e) { sb.disabled = false; sb.innerHTML = sl; say(e.message === "taken" ? bi("اسم المستخدم هذا مأخوذ. جرّب غيره.", "That username is taken.") : why(e)); }
