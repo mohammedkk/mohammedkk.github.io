@@ -83,3 +83,36 @@ test('training examples and policy claims are qualified',()=>{
  assert.match(source,/ليست ذكاءً اصطناعياً/);assert.match(source,/النسبة وحدها ليست حكماً/);
  assert.match(a.sections.find(x=>x[0]==='indexes')[2],/لا يحوّل رتبة Scopus إلى مئين CiteScore/);
 });
+
+test('DOI lookup accepts a public identifier, DOI label or official resolver URL only',()=>{
+ for(const x of ['10.1038/nphys1170','doi: 10.1038/nphys1170','https://doi.org/10.1038/nphys1170'])assert.equal(a.normalizeLookupDoi(x),'10.1038/nphys1170');
+ assert.equal(a.normalizeLookupDoi('https://doi.org/10.1234/a%23b'),'10.1234/a#b');
+ for(const x of ['','email@example.com','https://example.com/10.1234/test','https://doi.org.evil.test/10.1234/a','https://user:pass@doi.org/10.1234/a','10.1234/a b','10.1234/a/../b','10.1234/<script>','https://doi.org/10.1234/a?email=x','10.1234/\\a'])assert.throws(()=>a.normalizeLookupDoi(x));
+});
+test('DOI lookup sends only identifier to fixed Crossref endpoint and no credentials/referrer',async()=>{
+ const result=await a.lookupDoi('10.1234/a?#b',async(url,opts)=>{
+  assert.equal(url,'https://api.crossref.org/works/10.1234/a%3F%23b');assert.equal(opts.credentials,'omit');assert.equal(opts.referrerPolicy,'no-referrer');assert.equal(opts.method,'GET');
+  return {ok:true,status:200,json:async()=>({message:{DOI:'10.1234/A?#B',title:['Example'],author:[{given:'A',family:'Ali'},{name:'Research Group'}],published:{'date-parts':[[2025,1]]},'container-title':['Journal'],publisher:'Publisher',type:'journal-article'}})};
+ });assert.equal(result.kind,'found');assert.equal(result.metadata.year,'2025');assert.deepEqual(result.metadata.authors,['A Ali','Research Group']);assert.equal(result.metadata.title,'Example');
+});
+test('DOI status distinguishes not found, rate limiting, unavailable, mismatched response and timeout',async()=>{
+ for(const [status,kind] of [[404,'notfound'],[429,'limited'],[500,'unavailable']])assert.equal((await a.lookupDoi('10.1234/test',async()=>({status,ok:false}))).kind,kind);
+ assert.equal((await a.lookupDoi('10.1234/test',async()=>{throw Error('offline')})).kind,'unavailable');
+ assert.equal((await a.lookupDoi('10.1234/test',async()=>({status:200,ok:true,json:async()=>({message:{DOI:'10.1234/other'}})}))).kind,'unavailable');
+ assert.equal((await a.lookupDoi('10.1234/test',async(url,opts)=>new Promise((resolve,reject)=>opts.signal.addEventListener('abort',()=>reject(Error('aborted')))),5)).kind,'timeout');
+ let called=false;await assert.rejects(a.lookupDoi('bad',async()=>{called=true}));assert.equal(called,false);
+});
+test('metadata does not invent missing fields and the displayed data is rendered as text',()=>{
+ let m=a.crossrefMetadata({DOI:'10.1234/test',title:['<img src=x onerror=alert(1)>']},'10.1234/test');
+ assert.equal(m.title,'<img src=x onerror=alert(1)>');assert.equal(m.year,'');assert.deepEqual(m.authors,[]);
+ const src=read('assets/writing-academic.js');assert.match(src,/doiDetails\.textContent=/);assert.doesNotMatch(src,/doiDetails\.innerHTML/);
+ assert.match(a.sections.find(x=>x[0]==='references')[2],/wa-doi-verify/);
+});
+test('writing-only exemption is applied after simulator enforcement, not as an authorization change',()=>{
+ const s=read('assets/account.js'),line=s.match(/const NO_NAG = (.*);/)[1];
+ const noNag=PATH=>Function('PATH','return '+line)(PATH);
+ for(const p of ['/writing','/writing/','/writing/index.html'])assert(noNag(p));
+ for(const p of ['/writing-other/','/writing/private.html','/vlab/fund/','/sim/example.html','/library.html'])assert.equal(noNag(p),false);
+ const gate=s.slice(s.indexOf('function gate(u)'),s.indexOf('/* ---------- full-screen button'));
+ assert(gate.indexOf('if (SIM)')<gate.indexOf('if (NO_NAG)'));assert.match(gate,/lockSim\("out"\)/);
+});
