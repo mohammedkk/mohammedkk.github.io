@@ -257,7 +257,19 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div id="rl-perms" hidden></div>
 <style>.rl-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0 14px}.rl-two button{font:inherit;font-weight:700;font-size:17px;text-align:start;padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:transparent;color:inherit;cursor:pointer;display:flex;gap:10px;align-items:center}.rl-two button.on{border-color:#0b4f6c;background:color-mix(in srgb,#0b4f6c 12%,transparent)}.rl-two b{margin-inline-start:auto;font-size:20px}
 .rl-lv{border:1px solid var(--line);border-inline-start:6px solid var(--lc);border-radius:12px;margin:10px 0;padding:8px 14px}.rl-lv summary{cursor:pointer;font-weight:700;font-size:17px;padding:4px 0}.rl-lv summary small{font-weight:400;opacity:.8}.rl-lv table{width:100%;border-collapse:collapse;margin-top:6px}.rl-lv td{padding:7px 6px;border-top:1px solid var(--line);font-size:15px}.rl-lv td:first-child{width:34px;opacity:.6}.rl-lv td:last-child{text-align:end;white-space:nowrap;font-size:13.5px;opacity:.85}
-@media(max-width:560px){.rl-lv td:last-child{white-space:normal;width:34%}}</style>
+@media(max-width:560px){.rl-lv .rl-c{display:none}}</style>
+</div>
+<div class="card" id="c-tchs" hidden>
+<h2 style="margin-top:0">👨‍🏫 <span lang="ar">كل الأساتذة</span><span lang="en">All teachers</span> (<span id="tl-n">…</span>)</h2>
+<p class="lead"><span lang="ar">كل أستاذ موثّق في البوابة: لقبه واسمه وجهته، ومقرراته وشُعبه وعدد طلابه، وآخر ظهور له. لتعديل صلاحياته افتح «الأساتذة والصلاحيات».</span><span lang="en">Every verified teacher: title, name, institution, their courses, sections and students, and when they were last seen. To change their permissions open “Teachers and permissions”.</span></p>
+<input type="search" id="tl-q" placeholder="🔎" style="width:100%;max-width:360px;margin-bottom:8px">
+<div class="tblw"><table class="tbl"><thead><tr><th><span lang="ar">الأستاذ</span><span lang="en">Teacher</span></th><th><span lang="ar">الجهة</span><span lang="en">Institution</span></th><th><span lang="ar">المقررات</span><span lang="en">Courses</span></th><th><span lang="ar">الشُّعب والطلاب</span><span lang="en">Sections, students</span></th><th><span lang="ar">آخر ظهور</span><span lang="en">Last seen</span></th><th></th></tr></thead><tbody id="tl-rows"></tbody></table></div>
+</div>
+<div class="card" id="c-crs" hidden>
+<h2 style="margin-top:0">🏫 <span lang="ar">كل المقررات الدراسية والشُّعب</span><span lang="en">All courses and class sections</span> (<span id="crs-n">…</span>)</h2>
+<p class="lead"><span lang="ar">كل مقرر مسجّل في البوابة مع أستاذه وشُعبه: المرحلة والشعبة والدراسة ورمز الانضمام وعدد الطلاب المقبولين والطلبات المنتظرة، ورابط لوحة كل شعبة.</span><span lang="en">Every course in the portal with its teacher and sections: year, section, study, join code, accepted students and waiting requests, and a link to each section's dashboard.</span></p>
+<input type="search" id="crs-q" placeholder="🔎" style="width:100%;max-width:360px;margin-bottom:8px">
+<div id="crs-rows"></div>
 </div>
 <div class="card" id="c-staff" hidden>
 <h2 style="margin-top:0">👥 <span lang="ar">الأساتذة وصلاحياتهم</span><span lang="en">Teachers and their subjects</span></h2>
@@ -284,20 +296,20 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=1dac0f4a"></script>
 <script src="/assets/alerts.js?v=214f4529"></script>
-<script src="/exam/exam-fb.js?v=290fc878"></script>
+<script src="/exam/exam-fb.js?v=2f1b4116"></script>
 <script src="/assets/bell.js?v=325b2469"></script>
 <script src="/exam/courses.js?v=f1a02080"></script>
 <script src="/exam/profile-lists.js?v=361ddffa"></script>
 <script src="/exam/crd-core.js?v=b9f66aef"></script>
 <script src="/assets/merit.js"></script>
-<script src="/exam/teacher.js?v=b0abf119"></script>
-<script src="/exam/role-perms.js?v=33c0176f"></script>
-<script src="/exam/roles-admin.js?v=cd7e7fac"></script>
+<script src="/exam/teacher.js?v=d7db9609"></script>
+<script src="/exam/role-perms.js?v=5bdeb589"></script>
+<script src="/exam/roles-admin.js?v=e16c52f0"></script>
 <script src="/exam/owner-live.js?v=d8cee597"></script>
-<script src="/exam/teacher-ui.js?v=c53a0e99"></script>
+<script src="/exam/teacher-ui.js?v=6b3a9289"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
 b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>
-<script src="/assets/sitenav.js?v=7aa1ce4e"></script>
+<script src="/assets/sitenav.js?v=006224f6"></script>
 </body>
 </html>

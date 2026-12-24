@@ -45,7 +45,7 @@ function boot() {
     T.tname = T.role === "owner" ? (u.displayName || em) : null;
     if (T.role === "teacher") { try { const d = await T.db.collection("teachers").doc(em).get(); const x = d.data() || {}; T.tname = ((x.title || "") + " " + (x.name || em)).trim(); } catch (e) { T.tname = em; } }
     $("c-mine").hidden = false; $("c-bed").hidden = false; $("c-users").hidden = T.role !== "owner"; $("c-sims").hidden = T.role !== "owner";
-    if (T.role === "owner") { usersUI(); simsUI(); vouchersUI(); }
+    if (T.role === "owner") { usersUI(); simsUI(); vouchersUI(); directoryUI(); }
     ready(); staffUI(); mineUI(); joinQrUI(); lobResume();
   });
 }
@@ -539,6 +539,62 @@ function usersUI() {
   const load5 = () => { at = Date.now(); return load(); };
   $("us-load").onclick = load5;
   setInterval(() => { const c = $("c-users"); if (Date.now() - at >= 5 * 60e3 && document.visibilityState === "visible" && c && c.offsetParent && !(at && c.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName))) load5(); }, 1000);
+}
+
+// ---------- the developer's lists of every teacher and of every course and section ----------
+// Read when the tab is opened (and once a minute while it stays open): teachers, teacherDir-like records in profiles,
+// subjects, classes and each class's members. Nothing is written.
+function directoryUI() {
+  const ct = $("c-tchs"), cc = $("c-crs"); if (!ct || !cc) return; ct.hidden = false; cc.hidden = false;
+  let D = null, at = 0;
+  const nS = n => window.SiteNav && SiteNav.arN ? SiteNav.arN(n, "شعبة واحدة", "شعبتان", "شُعب", "شعبة") : n + " شعبة", nT = n => window.SiteNav && SiteNav.arN ? SiteNav.arN(n, "طالب واحد", "طالبان", "طلاب", "طالباً") : n + " طالب";
+  const ms = x => x && x.toMillis ? x.toMillis() : x && x.seconds ? x.seconds * 1000 : 0;
+  const ago = t => { if (!t) return "—"; const m = Math.round((Date.now() - t) / 60000); return m < 5 ? `🟢 ${tx("متصل الآن", "online")}` : m < 60 ? tx(`قبل ${m} دقيقة`, `${m} min ago`) : m < 1440 ? tx(`قبل ${Math.round(m / 60)} ساعة`, `${Math.round(m / 60)} h ago`) : fmtDate(t).split(",")[0]; };
+  async function load() {
+    const [tq, pq, sq, cq] = await Promise.all([T.db.collection("teachers").get(), T.db.collection("profiles").where("role", "==", "tch").get().catch(() => ({docs: []})),
+      T.db.collection("subjects").get(), T.db.collection("classes").get()]);
+    const prof = {}; pq.docs.forEach(d => { const p = d.data(); if (p.email) prof[lowE(p.email)] = Object.assign({uid: d.id}, p); });
+    const classes = cq.docs.map(d => ({id: d.id, ...d.data()}));
+    await Promise.all(classes.map(async c => { try { const m = await T.db.collection("classes").doc(c.id).collection("members").get();
+      c.ok = m.docs.filter(x => (x.data().status || "approved") === "approved").length; c.wait = m.docs.filter(x => x.data().status === "pending").length; } catch (e) { c.ok = c.wait = 0; } }));
+    const teachers = tq.docs.map(d => ({em: d.id, ...d.data()}));
+    // the developer and anyone who owns a course or section count as teachers here too
+    const seen = new Set(teachers.map(t => t.em));
+    [...sq.docs.map(d => d.data().ownerEmail), ...classes.map(c => c.ownerEmail)].forEach(e => { e = lowE(e); if (e && !seen.has(e)) { seen.add(e); teachers.push({em: e, name: (prof[e] || {}).name || "", extra: true}); } });
+    D = {teachers, prof, subjects: sq.docs.map(d => ({id: d.id, ...d.data()})), classes}; at = Date.now();
+  }
+  function drawT() {
+    const f = lowE($("tl-q").value), rows = D.teachers.map(t => { const p = D.prof[t.em] || {}, cls = D.classes.filter(c => lowE(c.ownerEmail) === t.em), sj = D.subjects.filter(s => lowE(s.ownerEmail) === t.em);
+      return {t, p, cls, sj, stu: cls.reduce((a, c) => a + (c.ok || 0), 0), seen: ms(p.lastSeen)}; })
+      .filter(r => !f || [r.t.name, r.p.name, r.t.em, r.t.inst, r.t.dept, r.p.handle, ...r.sj.map(s => s.name)].some(x => lowE(x).includes(f)))
+      .sort((a, b) => b.seen - a.seen);
+    $("tl-n").textContent = D.teachers.length;
+    $("tl-rows").innerHTML = rows.map(r => `<tr><td>${r.p.photo ? `<img src="${esc(r.p.photo)}" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-inline-end:6px">` : ""}<b>${esc([r.t.title, r.t.name || r.p.name].filter(Boolean).join(" ") || r.t.em)}</b>${r.t.extra ? ` <small style="opacity:.7">(${tx("مالك مقرر", "course owner")})</small>` : ""}<br><small dir="ltr">${esc(r.t.em)}</small>${r.p.handle ? ` <small dir="ltr">@${esc(r.p.handle)}</small>` : ""}</td>
+      <td><small>${esc([r.t.inst || r.p.univ, r.t.dept || r.p.dept, r.t.spec || r.p.spec].filter(Boolean).join(" · ") || "—")}</small></td>
+      <td>${r.sj.length ? r.sj.map(s => `<div><small>${esc(s.name)}${s.stage ? " · " + esc(s.stage) : ""}</small></div>`).join("") : "—"}</td>
+      <td>${r.cls.length ? `${tx(`${nS(r.cls.length)} · ${nT(r.stu)}`, `${r.cls.length} sections · ${r.stu} students`)}` : "—"}</td>
+      <td style="white-space:nowrap"><small>${ago(r.seen)}</small></td>
+      <td style="white-space:nowrap">${r.p.uid ? `<a class="btn ghost" style="min-height:30px;padding:2px 10px" href="/account.html?id=${encodeURIComponent(r.p.uid)}" title="${tx("الملف الشخصي", "Profile")}">👤</a>` : ""}${r.p.handle ? ` <a class="btn ghost" style="min-height:30px;padding:2px 10px" href="/account.html?chat=${encodeURIComponent(r.p.handle)}#me-chat" title="${tx("مراسلة", "Message")}">✉️</a>` : ""}</td></tr>`).join("")
+      || `<tr><td colspan="6">${bi("لا يوجد أساتذة بهذا الشرط.", "No teachers match.")}</td></tr>`;
+  }
+  function drawC() {
+    const f = lowE($("crs-q").value), tname = em => { const t = D.teachers.find(x => x.em === lowE(em)) || {}, p = D.prof[lowE(em)] || {}; return [t.title, t.name || p.name].filter(Boolean).join(" ") || em || "—"; };
+    const groups = D.subjects.map(s => ({s, cls: D.classes.filter(c => c.subjectId === s.id)}));
+    const loose = D.classes.filter(c => !D.subjects.some(s => s.id === c.subjectId)); if (loose.length) groups.push({s: {name: tx("شُعب بلا مقرر مسجّل", "Sections without a registered course"), loose: true}, cls: loose});
+    const ok = g => !f || [g.s.name, g.s.stage, g.s.dept, tname(g.s.ownerEmail), ...g.cls.map(c => [c.name, c.section, c.code, tname(c.ownerEmail)].join(" "))].some(x => lowE(x).includes(f));
+    $("crs-n").textContent = `${D.subjects.length} ${tx("مقرر", "courses")} · ${tx(nS(D.classes.length), D.classes.length + " sections")}`;
+    $("crs-rows").innerHTML = groups.filter(ok).map(g => `<details class="card" style="margin:8px 0;padding:10px" ${f ? "open" : ""}><summary style="cursor:pointer"><b>📘 ${esc(g.s.name)}</b> <small>${esc([g.s.stage && tx("المرحلة ", "Year ") + g.s.stage, g.s.dept].filter(Boolean).join(" · "))}</small>${g.s.loose ? "" : ` · <small>👨‍🏫 ${esc(tname(g.s.ownerEmail))}</small>`} · <small>${tx(`${nS(g.cls.length)} · ${nT(g.cls.reduce((a, c) => a + (c.ok || 0), 0))}`, `${g.cls.length} sections · ${g.cls.reduce((a, c) => a + (c.ok || 0), 0)} students`)}</small></summary>
+      ${g.cls.length ? `<div class="tblw" style="margin-top:8px"><table class="tbl"><thead><tr><th>${tx("الشعبة", "Section")}</th><th>${tx("الأستاذ", "Teacher")}</th><th>${tx("المرحلة / الدراسة", "Year / study")}</th><th>${tx("رمز الانضمام", "Join code")}</th><th>${tx("الطلاب", "Students")}</th><th></th></tr></thead><tbody>
+        ${g.cls.map(c => `<tr><td><b>${esc(c.name || "")}</b>${c.section ? ` <small>(${esc(c.section)})</small>` : ""}</td><td><small>${esc(tname(c.ownerEmail))}</small></td><td><small>${esc([c.stage, c.shift].filter(Boolean).join(" · ") || "—")}</small></td><td><b dir="ltr" style="letter-spacing:1px">${esc(c.code || "")}</b></td>
+          <td>${c.ok || 0}${c.wait ? ` <small style="color:#b45309">+${c.wait} ${tx("بانتظار القبول", "waiting")}</small>` : ""}</td><td><a class="btn ghost" style="min-height:30px;padding:2px 10px;white-space:nowrap" href="/exam/section.html#c=${encodeURIComponent(c.id)}">📊 ${tx("لوحة الشعبة", "Section dashboard")}</a></td></tr>`).join("")}</tbody></table></div>`
+        : `<p style="opacity:.7;margin:8px 0 0">${bi("لا توجد شُعب لهذا المقرر بعد.", "No sections for this course yet.")}</p>`}</details>`).join("")
+      || `<p style="opacity:.7">${bi("لا توجد مقررات بهذا الشرط.", "No courses match.")}</p>`;
+  }
+  const show = async force => { if (!(ct.offsetParent || cc.offsetParent)) return; if (D && !force && Date.now() - at < 60000) return;
+    if (!D) { $("tl-rows").innerHTML = `<tr><td colspan="6">…</td></tr>`; $("crs-rows").innerHTML = "…"; }
+    try { await load(); drawT(); drawC(); } catch (e) { $("tl-rows").innerHTML = `<tr><td colspan="6">${esc(e.code || String(e))}</td></tr>`; $("crs-rows").innerHTML = esc(e.code || String(e)); } };
+  $("tl-q").oninput = () => D && drawT(); $("crs-q").oninput = () => D && drawC();
+  setInterval(() => { if (document.visibilityState === "visible") show(false); }, 1500);
 }
 
 // ---------- my subjects, classes and question banks (owner and approved teachers) ----------

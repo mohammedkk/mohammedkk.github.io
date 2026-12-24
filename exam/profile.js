@@ -374,8 +374,9 @@
         : `<button class="btn" type="button" id="pf-msg">💬 ${bi("مراسلة", "Message")}</button><button class="btn ghost" type="button" id="pf-grp">➕ ${bi("إضافة إلى مجموعة", "Add to a group")}</button>`}</div></div>
       ${p.bio ? `<p class="pf-bio">${esc(p.bio)}</p>` : mine ? `<p class="pf-bio" style="opacity:.6">${bi("أضف نبذة عنك من «تعديل الملف».", "Add a short bio from “Edit profile”.")}</p>` : ""}
       ${strength(p, mine)}${shareBox(p, mine)}
-      <div id="pf-dlg"></div></div>`;
+      <div id="pf-dlg"></div></div>${p.role === "tch" ? `<div id="pf-sch"></div>` : ""}`;
     showVisits(p, mine); wireShare(el, p);
+    if (p.role === "tch" && window.MHKScholar && !p.offline) MHKScholar.show($("pf-sch"), Object.assign({}, p, {uid: p.uid || ME.uid}), mine).catch(e => console.warn("scholar", e));
     if (mine) { cacheMe(p);
       const fx = $("pf-fix"); if (fx) fx.onclick = () => editDlg(p);
       $("pf-edit").onclick = () => editDlg(p);
