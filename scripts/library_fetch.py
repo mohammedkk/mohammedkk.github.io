@@ -96,8 +96,16 @@ def ocw(slug, kind):
     for k in seg: seg[k] = re.split(r'id="resource-list-container-', seg[k])[0]
     items = []
     for c in KIND[kind][1]:
-        for href, txt in re.findall(r'<a[^>]+href="([^"]*/resources/[^"]+)"[^>]*>(.*?)</a>', seg.get(c, ""), re.S):
-            if (t := strip(txt)) and href not in [x[0] for x in items]: items.append((href, t, c))
+        if c not in seg: continue
+        pages = [seg[c]]   # the download page shows ten files of a kind; the kind's own page lists them all
+        for n in range(1, 12):
+            try: q = get(base + f"resources/{c}/" + (f"page/{n}/" if n > 1 else "")).decode("utf-8", "replace")
+            except Exception: break
+            pages.append(q[q.find("<main"):] if "<main" in q else q)
+            if f"resources/{c}/page/{n + 1}/" not in q: break
+        for href, txt in re.findall(r'<a[^>]+href="([^"]*/resources/[^"]+)"[^>]*>(.*?)</a>', " ".join(pages), re.S):
+            if re.search(r"/resources/[a-z-]+/page/", href) or href.rstrip("/").endswith("/resources/" + c): continue
+            if (t := strip(txt)) and href.rstrip("/") not in [x[0].rstrip("/") for x in items]: items.append((href, t, c))
     def one(it):
         try:
             time.sleep(0.3); p = get(urllib.parse.urljoin(base, it[0])).decode("utf-8", "replace")
@@ -130,7 +138,8 @@ def make(name, f):
     def label(n, d):
         try:
             x = [" ".join(l.split()) for l in (PdfReader(io.BytesIO(d)).pages[0].extract_text() or "").splitlines() if len(l.strip()) > 3]
-            return next((l for l in x if not re.search(r"modular electronics|copyright|kuphaldt|creative", l, re.I)), n)
+            i = next((i for i, l in enumerate(x) if l.startswith("©")), 0)   # a module's name stands just above its copyright line
+            return x[i - 1] if i else next((l for l in x if not re.search(r"modular electronics|copyright|kuphaldt|creative", l, re.I)), n)
         except Exception: return n
     used, cut = bundle(f, t, "Tony R. Kuphaldt", f"{IB}socratic/{kind}/", "Creative Commons BY 4.0 (creativecommons.org/licenses/by/4.0)", [(label(n, d), d) for n, d in parts], "Changes: separate PDF files were joined into this one.")
     return {"title": t, "by": "Tony R. Kuphaldt", "url": f"{IB}socratic/{kind}/", "parts": len(used), "cut": cut}
@@ -146,7 +155,7 @@ for name, v in BOOKS.items():
     print("==", name, flush=True)
     try:
         extra = {}
-        if v is None: extra = make(name, f); u = extra["url"]; size = f.stat().st_size; print("  ", extra)
+        if v is None: extra = make(name, f); u = extra["url"]; size = f.stat().st_size; print("  ", extra, flush=True)
         else:
             u = address(v); print("  ", u); b = get(u)
             if b[:1024].find(b"%PDF-") < 0: raise ValueError("not a PDF: " + repr(b[:60]))
