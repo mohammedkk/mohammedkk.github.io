@@ -379,12 +379,12 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     const tchRec = () => TR || (TR = db.collection("teachers").doc(low(eu.email)).get());   // asked once a page
     const MINE = new Set(); let feedDraw = null;   // the sections I am in or asked for (from the listener below)
     // notices from the portal's information system (sent by the developer from the dashboard): notices/{uid}/n/{id}
-    un.push(db.collection("notices").doc(eu.uid).collection("n").where("read", "==", false).onSnapshot(q => {
+    un.push(db.collection("notices").doc(eu.uid).collection("n").where("read", "==", false).live(q => {
       SRC.sys = q.docs.map(d => { const x = d.data(); return {key: "n:" + d.id, nw: true, at: t0(x.at), em: "📢",
         title: (en() ? "Portal information system · " : "نظام معلومات البوابة · ") + (x.title || ""), body: String(x.text || "").split("\n").filter(Boolean).slice(0, 2).join(" · ").slice(0, 140),
         url: location.pathname + location.search + "#notice=" + d.id}; });
       merge("sys"); noticeFromHash(); }, () => {}));
-    un.push(db.collection("chats").where("members", "array-contains", eu.uid).onSnapshot(async q => {
+    un.push(db.collection("chats").where("members", "array-contains", eu.uid).live(async q => {
       const IGN = ls.get("mhk-ign:" + eu.uid, {});
       // delivered: this device now has the newest message of each chat (the sender sees ✓✓)
       q.docs.forEach(d => { const c = d.data(), at = t0(c.at), k = d.id + ":" + at;
@@ -405,7 +405,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
       merge("chat"); }, () => {}));
     const CN = {};
     const clsName = cid => !cid ? Promise.resolve("") : CN[cid] || (CN[cid] = db.collection("classes").doc(cid).get().then(c => c.exists ? c.data().name || "" : "").catch(() => ""));
-    un.push(db.collection("examResults").doc(eu.uid).collection("r").orderBy("at", "desc").limit(8).onSnapshot(async q => {
+    un.push(db.collection("examResults").doc(eu.uid).collection("r").orderBy("at", "desc").limit(8).live(async q => {
       const seen = ls.get("exam-seen-msgs", {});
       SRC.mark = (await Promise.all(q.docs.filter(d => !seen[d.id]).map(async d => { const r = d.data(), t = r.title || {}; const nm = (en() ? t.en : t.ar) || t.ar || t.en || "", cn = await clsName(r.classId), gn = !cn && r.groupName || "";
         return {key: "m:" + d.id, nw: true, at: t0(r.at), em: "📝",
@@ -436,7 +436,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     (async () => { try {
       const em = low(eu.email); if (!(await tchRec()).exists && !OWN.includes(em)) return;
       const cs = await db.collection("classes").where("ownerEmail", "==", em).get(), per = {};
-      cs.docs.forEach(c => un.push(c.ref.collection("members").where("status", "==", "pending").onSnapshot(q => {
+      cs.docs.forEach(c => un.push(c.ref.collection("members").where("status", "==", "pending").live(q => {
         if (!q.empty) window.MHKRoster.run(db, {id: c.id, ...c.data()}, em, e => roleCard(db, e, "stu")).then(n => { if (n) dispatchEvent(new Event("mhk-roster")); }).catch(() => {});   // names in the section's list go in by themselves
         per[c.id] = q.docs.map(m => { const x = m.data();
           return {key: "p:" + c.id + ":" + m.id, nw: true, at: t0(x.at), em: "🙋", cm: [c.id, m.id], x,
@@ -454,13 +454,13 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
         await acceptReq(db, k === "s", id, em, "auto").catch(e => console.warn("auto", e.code || e)); } };
       const hold = (k, w) => per[k].filter(i => !(own && V.on(w) && raw[k].some(([id, r]) => i.key.endsWith(":" + id) && !(k === "s" && r.to) && !V.why(w, r, id).length)));   // about to be accepted: no ringing
       const put = () => { if (own && !V.cfg) return; SRC.vreq = hold("s", "stu").concat(hold("t", "tch")); merge("vreq"); auto(); };
-      if (own) un.push(firebase.firestore().collection("config").doc("verify").onSnapshot(d => { V.cfg = d.exists ? d.data() : {}; put(); }, () => { V.cfg = V.cfg || {}; put(); }));
-      un.push((own ? db.collection("studentRequests").where("status", "==", "pending") : db.collection("studentRequests").where("to", "==", em).where("status", "==", "pending")).onSnapshot(q => {
+      if (own) un.push(firebase.firestore().collection("config").doc("verify").live(d => { V.cfg = d.exists ? d.data() : {}; put(); }, () => { V.cfg = V.cfg || {}; put(); }));
+      un.push((own ? db.collection("studentRequests").where("status", "==", "pending") : db.collection("studentRequests").where("to", "==", em).where("status", "==", "pending")).live(q => {
         raw.s = q.docs.map(d => [d.id, d.data()]); per.s = q.docs.map(d => { const r = d.data(); return {key: "sr:" + d.id, nw: true, at: t0(r.at), em: "🎓",
           title: en() ? `${r.name || d.id} asks to become a verified student` : `${r.name || d.id} يطلب التوثيق كطالب`,
           body: [r.univ, r.college, r.dept, r.stage, r.section, d.id].filter(Boolean).join(" · "), url: "/exam/teacher.html#requests",
           acts: [["sok", d.id, en() ? "Accept" : "قبول"], ["sno", d.id, en() ? "Refuse" : "رفض"]]}; }); put(); }, () => {}));
-      if (own) un.push(db.collection("teacherRequests").where("status", "==", "pending").onSnapshot(q => {
+      if (own) un.push(db.collection("teacherRequests").where("status", "==", "pending").live(q => {
         raw.t = q.docs.map(d => [d.id, d.data()]); per.t = q.docs.map(d => { const r = d.data(), W = {crd: ["مقرراً للقسم", "the department's coordinator", "🗂️"], head: ["رئيساً للقسم", "head of department", "🏛️"]}[r.want];
           // a coordinator or head is appointed from the requests panel, where the department and level are set
           if (W) return {key: "tr:" + d.id, nw: true, at: t0(r.at), em: W[2], title: `${[r.title, r.name].filter(Boolean).join(" ") || d.id} ${en() ? "asks to become " + W[1] : "يطلب تعيينه " + W[0]}`, body: [r.inst, r.dept, d.id].filter(Boolean).join(" · "), url: "/exam/teacher.html?admin#tab=req", acts: [["tno", d.id, en() ? "Refuse" : "رفض"]]};
@@ -473,10 +473,10 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     (async () => { try { await 0;
       const em = low(eu.email), CK = "mhk-crd:" + em; let role = ""; try { role = localStorage.getItem("mhk-role:" + em) || ""; } catch (e) {}
       if (role === "tch" && !window.MHKV) { let stop = null;
-        un.push(db.collection("coordinators").doc(em).onSnapshot(d => { const c = d.exists ? d.data() : null, was = +ls.get(CK, 0) || 0; if (stop) { stop(); stop = null; } per.p = []; per.c = [];
+        un.push(db.collection("coordinators").doc(em).live(d => { const c = d.exists ? d.data() : null, was = +ls.get(CK, 0) || 0; if (stop) { stop(); stop = null; } per.p = []; per.c = [];
           if (!c) { try { localStorage.removeItem(CK); } catch (e) {} return put(); } ls.set(CK, c.level);
           if (c.level !== was) per.p = [{key: "cl:" + c.level + ":" + t0(c.levelAt), nw: true, at: t0(c.levelAt) || Date.now(), em: "🗂️", title: was ? (en() ? `Coordinator: you are now at level ${c.level}` : `المقرر: صرت في المستوى ${c.level}`) : (en() ? "You are now the department's coordinator" : "تم تعيينك مقرراً للقسم"), body: en() ? "Open your dashboard to see your permissions" : "افتح لوحة المقرر لترى صلاحياتك", url: "/exam/coordinator.html"}]; put();
-          stop = db.collection("depts").doc(c.did).collection("cases").where("status", "==", "new").limit(30).onSnapshot(q => { per.c = q.docs.map(x => { const r = x.data(); return {key: "dc:" + x.id, keep: 1, nw: true, at: t0(r.at), em: "📨", title: en() ? `${r.n} sent the coordinator a request` : `طلب إلى المقرر من ${r.n}`, body: r.text || "", url: "/exam/coordinator.html#tab=cases"}; }); put(); }, () => {}); }, () => {}));
+          stop = db.collection("depts").doc(c.did).collection("cases").where("status", "==", "new").limit(30).live(q => { per.c = q.docs.map(x => { const r = x.data(); return {key: "dc:" + x.id, keep: 1, nw: true, at: t0(r.at), em: "📨", title: en() ? `${r.n} sent the coordinator a request` : `طلب إلى المقرر من ${r.n}`, body: r.text || "", url: "/exam/coordinator.html#tab=cases"}; }); put(); }, () => {}); }, () => {}));
         un.push(() => stop && stop()); }
       // the head of the department and the coordinator's deputy: looked up at most every 30 minutes
       if (role === "tch" && !window.MHKV) (async () => { await 0; const PK = "mhk-post:" + em; let c = ls.get(PK, null);
@@ -495,10 +495,10 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     // lab equipment faults: new reports on my devices (all of them for the developer), and news of the ones I sent
     (async () => { try { await 0;   // OWN is declared further down
       const em = low(eu.email), own = OWN.includes(em), per = {a: [], b: []}, put = () => { SRC.flt = per.a.concat(per.b); merge("flt"); };
-      if (own || (await tchRec()).exists) un.push((own ? db.collection("faults").where("st", "==", "new") : db.collection("faults").where("ownerEmail", "==", em)).onSnapshot(q => {
+      if (own || (await tchRec()).exists) un.push((own ? db.collection("faults").where("st", "==", "new") : db.collection("faults").where("ownerEmail", "==", em)).live(q => {
         per.a = q.docs.filter(d => d.data().st === "new").map(d => { const x = d.data(); return {key: "ft:" + d.id + ":" + t0(x.at), nw: true, at: t0(x.at), em: x.kind === "hot" ? "🔥" : "🚨",
           title: en() ? `Fault report: ${x.devName}` : `بلاغ عطل: ${x.devName}`, body: [x.lab, x.text, x.name].filter(Boolean).join(" · "), url: "/exam/devices.html"}; }); put(); }, () => {}));
-      un.push(db.collection("faults").where("uid", "==", eu.uid).onSnapshot(q => {
+      un.push(db.collection("faults").where("uid", "==", eu.uid).live(q => {
         per.b = q.docs.filter(d => d.data().st !== "new" && t0(d.data().upd) > Date.now() - 3 * 864e5).map(d => { const x = d.data(); return {key: "fm:" + d.id + ":" + x.st, nw: ls.get("mhk-flt:" + d.id, "") !== x.st + t0(x.upd), fl: [d.id, x.st + t0(x.upd)], at: t0(x.upd), em: x.st === "done" ? "✅" : "🛠️",
           title: x.st === "done" ? (en() ? `Resolved: ${x.devName}` : `عولج عطل الجهاز: ${x.devName}`) : (en() ? `In progress: ${x.devName}` : `بدأت معالجة عطل: ${x.devName}`), body: x.reply || "", url: "/exam/devices.html"}; }); put(); }, () => {}));
     } catch (e) {} })();
@@ -519,7 +519,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
           const key = (v ? "bd:" : "bk:") + x.id, w = at ? new Intl.DateTimeFormat(en() ? "en-GB" : "ar-IQ", {weekday: "long", hour: "numeric", minute: "2-digit", timeZone: "Asia/Baghdad"}).format(new Date(at)) : "";
           out.push({key, nw: !ls.get("mhk-prp:" + key, 0), at: v ? n0 : t0(r.at), em: v ? "⏰" : "🗓️", title: v ? (en() ? `Your lab booking: board ${v.b}` : `موعد حجزك في المختبر: اللوحة ${v.b}`) : (en() ? "Lab board booking is open" : "فُتح حجز لوحات المختبر"), body: [r.title, w].filter(Boolean).join(" · "), url: "/exam/booking.html"}); } } catch (e) {} }));
       ls.set(PQ, {t: Date.now(), sig, L: out}); show(out); };
-    un.push(db.collectionGroup("members").where("uid", "==", eu.uid).onSnapshot(async q => {
+    un.push(db.collectionGroup("members").where("uid", "==", eu.uid).live(async q => {
       prepOf(q.docs); MINE.clear(); q.docs.forEach(d => MINE.add(d.ref.parent.parent.id)); if (feedDraw) feedDraw();
       const k = "mhk-cls:" + eu.uid, first = ls.get(k, null) == null, seen = ls.get(k, {});
       if (first) { q.docs.forEach(d => seen[d.ref.parent.parent.id] = d.data().status); ls.set(k, seen); }
@@ -584,15 +584,15 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
       SRC.rank = pend; merge("rank");
       if (old && old.role !== role) dispatchEvent(new CustomEvent("mhk-role", {detail: role}));   // the open page follows (exam/me.js)
     };
-    const watch = (ref, k, f) => un.push(ref.onSnapshot(d => { R[k] = f(d); AT[k] = d.exists ? t0(d.data({serverTimestamps: "estimate"}).at) : 0; rankNow(); }, () => { ERR[k] = true; R[k] = R[k] === null ? false : R[k]; rankNow(); }));
+    const watch = (ref, k, f) => un.push(ref.live(d => { R[k] = f(d); AT[k] = d.exists ? t0(d.data({serverTimestamps: "estimate"}).at) : 0; rankNow(); }, () => { ERR[k] = true; R[k] = R[k] === null ? false : R[k]; rankNow(); }));
     watch(db.collection("teachers").doc(em), "tch", d => d.exists);
     watch(db.collection("approved").doc(em), "stu", d => d.exists);
     watch(db.collection("blocked").doc(em), "ban", d => d.exists);
     // the level score (app time + lab time + done experiments), refreshed whenever the app time moves
-    try { un.push(firebase.firestore().collection("users").doc(SU.uid).onSnapshot(async d => { const base = (d.data() || {}).usageMin || 0;
+    try { un.push(firebase.firestore().collection("users").doc(SU.uid).live(async d => { const base = (d.data() || {}).usageMin || 0;
       try { R.use = window.MHKLab ? (await window.MHKLab.score(SU.uid, SU.email, {app: base})).points : base; } catch (e) { R.use = base; } rankNow(); }, () => { R.use = R.use || 0; rankNow(); })); } catch (e) { R.use = 0; }
     // an evaluation point (Plus) from a teacher, or a promotion: the level follows at once, and each new point is told with its reason
-    try { const d0 = firebase.firestore(), KP = "mhk-plus:" + low(SU.email); un.push(d0.collection("merits").doc(low(SU.email)).onSnapshot(async x => { if (!x.exists) return; const n = x.data().plus || 0, old = ls.get(KP, 0);
+    try { const d0 = firebase.firestore(), KP = "mhk-plus:" + low(SU.email); un.push(d0.collection("merits").doc(low(SU.email)).live(async x => { if (!x.exists) return; const n = x.data().plus || 0, old = ls.get(KP, 0);
       if (R.use !== null && window.MHKLab) { try { R.use = (await window.MHKLab.score(SU.uid, SU.email, {mt: x.data()})).points; rankNow(); } catch (e) {} }
       if (n <= old) { ls.set(KP, n); SRC.pls = []; merge("pls"); return; }
       const q = await d0.collection("plus").where("em", "==", low(SU.email)).get().catch(() => null); if (!q) return;
@@ -611,19 +611,19 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     const d = firebase.firestore(), un = [], em = low(u.email), FV = firebase.firestore.FieldValue;
     let inv = [], mine = [], toMe = [];
     // (developer) WhatsApp number checks: verify or refuse right from the bell
-    if (OWN.includes(em)) un.push(d.collection("phones").where("status", "==", "pending").onSnapshot(q => {
+    if (OWN.includes(em)) un.push(d.collection("phones").where("status", "==", "pending").live(q => {
       SRC.preq = q.docs.map(x => { const r = x.data(); return {key: "ph:" + x.id + ":" + t0(r.at), nw: true, at: t0(r.at), em: "📱",
         title: en() ? `${r.name || r.email} asks to verify the number ${r.phone}` : `${r.name || r.email} يطلب توثيق الرقم ${r.phone}`,
         body: (/^9/.test(r.code || "") ? (en() ? "Asked for a phone call, code " : "طلب مكالمة، الرمز ") : (en() ? "WhatsApp code " : "رمز واتساب ")) + (r.code || "") + " · " + (r.email || "") + (/^9/.test(r.code || "") ? (en() ? " · call the number, ask for the code, verify if it is the same" : " · اتصل بالرقم واسأله عن الرمز، ووثّقه إذا طابق") : en() ? " · verify only if the code reached you from this number" : " · وثّقه فقط إذا وصلك الرمز من هذا الرقم نفسه"),
         url: "/exam/teacher.html#requests", acts: [["pok", x.id, en() ? "Verify" : "توثيق"], ["pno", x.id, en() ? "Refuse" : "رفض"]]}; }); merge("preq"); }, () => {}));
     // (developer) dangers, and requests where the exam project is not signed in on this device
-    if (OWN.includes(em)) un.push(d.collection("alerts").where("seen", "==", false).limit(60).onSnapshot(q => {
+    if (OWN.includes(em)) un.push(d.collection("alerts").where("seen", "==", false).limit(60).live(q => {
       const T = {help: ["🤖", "مستخدم يواجه مشكلة ولم يصل إلى حل", "A user is stuck"], helpask: ["💬", "مستخدم يطلب مساعدة", "A user asks for help"], helpok: ["✅", "حُلّت مشكلة مستخدم", "A user's problem was solved"], intrude: ["🚨", "محاولة دخول صفحة المطور", "Developer page opened by someone else"], banned: ["🚫", "حساب محظور يحاول الدخول", "Banned account active"], deny: ["⛔", "محاولة إجراء غير مسموح", "Refused action"], req: ["🎓", "طلب توثيق طالب جديد", "New student request"], treq: ["👨‍🏫", "طلب توثيق أستاذ جديد", "New teacher request"]};
       SRC.alr = q.docs.map(x => { const r = x.data(), k = T[r.kind]; if (!k || t0(r.at) < Date.now() - 14 * 864e5) return null; const rq = /req$/.test(r.kind);
         return {key: "al:" + x.id, nw: true, at: t0(r.at), em: k[0], viaReq: rq, title: k[en() ? 2 : 1], body: [r.name, r.detail].filter(Boolean).join(" · "), url: "/exam/teacher.html?admin#tab=" + (rq ? "req" : "alerts")}; }).filter(Boolean);
       merge("alr"); }, () => {}));
     const redo = () => { SRC.grp = inv.concat(toMe); SRC.req = mine; merge("grp"); };
-    un.push(d.collection("invites").doc(em).collection("g").onSnapshot(q => {
+    un.push(d.collection("invites").doc(em).collection("g").live(q => {
       inv = q.docs.map(x => { const v = x.data(), gid = x.id;
         if (v.add) return null;   // a direct add is taken up on its own (sitenav autoJoin)
         return v.offer ? {key: "o:" + gid, nw: true, at: t0(v.at) || Date.now(), em: "👥",
@@ -636,7 +636,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     // the newest message of each of my work groups (an exam sent by the teacher, a student's reply, or a plain message)
     const KG = "mhk-gmsg:" + u.uid, GMS = {};
     ls.get("mhk-groups:" + u.uid, []).slice(-8).forEach(gid => { let nm = null;
-      un.push(d.collection("groups").doc(gid).collection("msgs").orderBy("at", "desc").limit(1).onSnapshot(async q => {
+      un.push(d.collection("groups").doc(gid).collection("msgs").orderBy("at", "desc").limit(1).live(async q => {
         const x = q.docs[0], m = x && x.data(), at = m && t0(m.at), seen = ls.get(KG, {});
         // delivered in the group: my member record says when my device last received its messages
         if (m && at && m.uid !== u.uid && !DLV["g:" + gid + ":" + at]) { DLV["g:" + gid + ":" + at] = 1;
@@ -649,7 +649,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
             body: ex || rp ? t.split("\n")[0] : m.name + ": " + t.slice(0, 80), url: "/team/?open=" + gid}; }
         SRC.gm = Object.values(GMS); merge("gm"); }, () => {})); });
     // my requests: accepted / refused (shown once)
-    un.push(d.collection("joinReqs").where("uid", "==", u.uid).onSnapshot(q => {
+    un.push(d.collection("joinReqs").where("uid", "==", u.uid).live(q => {
       const seen = ls.get("mhk-jr:" + u.uid, {});
       mine = q.docs.map(x => { const r = x.data(); if (r.status === "pending" || seen[x.id] === r.status) return null;
         return {key: "j:" + x.id + ":" + r.status, nw: true, at: t0(r.done) || t0(r.at), em: r.status === "ok" ? "✅" : "❌", jr: x.id, st: r.status,
@@ -657,13 +657,13 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
           body: r.makerName || "", url: "/team/"}; }).filter(Boolean);
       redo(); }, () => {}));
     // requests to my groups (teachers and group makers)
-    un.push(d.collection("joinReqs").where("maker", "==", u.uid).where("status", "==", "pending").onSnapshot(q => {
+    un.push(d.collection("joinReqs").where("maker", "==", u.uid).where("status", "==", "pending").live(q => {
       toMe = q.docs.map(x => { const r = x.data();
         return {key: "q:" + x.id, nw: true, at: t0(r.at), em: "🙋", title: en() ? `${r.name} asks to join “${r.gname}”` : `${r.name} يطلب الانضمام إلى «${r.gname}»`,
           body: r.email || "", url: "/team/", acts: [["ok", x.id, en() ? "Accept" : "قبول"], ["no", x.id, en() ? "Refuse" : "رفض"]], r}; });
       redo(); }, () => {}));
     // my simulator requests: approved / declined by the developer
-    un.push(d.collection("simReqs").where("by", "==", u.uid).onSnapshot(q => {
+    un.push(d.collection("simReqs").where("by", "==", u.uid).live(q => {
       const seen = ls.get("mhk-sr:" + u.uid, {});
       SRC.sim = q.docs.map(x => { const r = x.data(); if (!r.status || r.status === "new" || seen[x.id] === r.status) return null; const ok = /^(ok|approved|done|yes)$/.test(r.status);
         return {key: "s:" + x.id + ":" + r.status, nw: true, at: t0(r.done) || t0(r.at), em: ok ? "🧪" : "❌", sr: x.id, st: r.status,
@@ -671,25 +671,25 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
           body: (en() ? "Group: " : "المجموعة: ") + (r.gname || ""), url: "/team/"}; }).filter(Boolean);
       merge("sim"); }, () => {}));
     // a classmate answered my question on a lab page, or my answer was found helpful
-    un.push(d.collection("pings").doc(u.uid).onSnapshot(x => { const r = x.data(), at = r && t0(r.at); if (!at || at <= ls.get("mhk-png:" + u.uid, 0)) { SRC.png = []; merge("png"); return; }
+    un.push(d.collection("pings").doc(u.uid).live(x => { const r = x.data(), at = r && t0(r.at); if (!at || at <= ls.get("mhk-png:" + u.uid, 0)) { SRC.png = []; merge("png"); return; }
       SRC.png = [{key: "pg:" + r.id + ":" + r.k, nw: true, at, em: r.k === "ok" ? "👍" : "💬", title: r.k === "ok" ? (en() ? `${r.name} found your answer helpful` : `عدّ ${r.name} إجابتك مفيدة`) : (en() ? `${r.name} answered your question` : `أجاب ${r.name} عن سؤالك`),
         body: r.k === "ok" ? (en() ? "Helpful answers raise your level" : "الإجابات المفيدة ترفع مستواك") : (en() ? "Open to read the answer" : "افتح لقراءة الإجابة"), url: "/labs/" + encodeURIComponent(r.lab) + ".html#c-" + r.id}]; merge("png"); }, () => {}));
     // promotion requests: the developer decides from the bell; the teacher who asked is told the decision
     const prq = r => ({at: t0(r.done) || t0(r.at) || Date.now(), nw: true, body: [r.cls, r.reason].filter(Boolean).join(" · ")});
-    if (OWN.includes(em)) un.push(d.collection("promoReqs").where("status", "==", "new").onSnapshot(q => {
+    if (OWN.includes(em)) un.push(d.collection("promoReqs").where("status", "==", "new").live(q => {
       SRC.pmr = q.docs.map(x => { const r = x.data(); return {...prq(r), key: "pm:" + x.id + ":" + t0(r.at), pmid: x.id, em: "⬆️", title: en() ? `${r.byName} asks to promote ${r.name} to level ${r.lv}` : `${r.byName} يطلب ترقية الطالب ${r.name} إلى المستوى ${r.lv}`, url: "/account.html", acts: [["pmy", x.id, en() ? "Promote" : "موافقة وترقية"], ["pmn", x.id, en() ? "Decline" : "رفض"]]}; }); merge("pmr"); }, () => {}));
-    else un.push(d.collection("promoReqs").where("by", "==", u.uid).onSnapshot(q => { const seen = ls.get("mhk-pm:" + u.uid, {});
+    else un.push(d.collection("promoReqs").where("by", "==", u.uid).live(q => { const seen = ls.get("mhk-pm:" + u.uid, {});
       SRC.pmd = q.docs.map(x => { const r = x.data(), k = r.status + t0(r.done); if (r.status === "new" || seen[x.id] === k) return null; const ok = r.status === "ok";
         return {...prq(r), key: "pd:" + x.id + ":" + k, pd: [x.id, k], em: ok ? "✅" : "❌", title: ok ? (en() ? `${r.name} was promoted to level ${r.lv}` : `وافق المطوّر على ترقية ${r.name} إلى المستوى ${r.lv}`) : (en() ? `Promotion of ${r.name} was declined` : `لم يوافق المطوّر على ترقية ${r.name}`), url: "/exam/teacher.html"}; }).filter(Boolean); merge("pmd"); }, () => {}));
     // credit: a new request reaches the developer; the person hears the answer (listening only while a request waits, to save reads)
-    if (OWN.includes(em)) un.push(d.collection("creditReqs").where("status", "==", "new").onSnapshot(q => {
+    if (OWN.includes(em)) un.push(d.collection("creditReqs").where("status", "==", "new").live(q => {
       SRC.cqr = q.docs.map(x => { const r = x.data(), n = (window.SiteNav && window.SiteNav.simNames && window.SiteNav.simNames().filter(y => r.sims.includes(y[0])).map(y => y[en() ? 3 : 2]).join("، ")) || "";
         return {key: "cq:" + x.id + ":" + t0(r.at), nw: true, at: t0(r.at) || Date.now(), em: "💳", title: r.usd ? (en() ? `${r.name} paid $${r.usd} and asks for approval` : `${r.name} دفع ${r.usd}$ وينتظر موافقتك`) : (en() ? `${r.name} asks to use a simulator with credit` : `${r.name} يطلب استخدام محاكاة برصيده`), body: n, url: "/exam/teacher.html?admin#tab=credit"}; }); merge("cqr"); }, () => {}));
-    else if (ls.get("mhk-creq:" + em, 0)) un.push(d.collection("creditReqs").doc(em).onSnapshot(x => { const r = x.data(); if (!r || r.status === "new") return; const ok = r.status === "ok"; if (ok && r.left != null) ls.set("mhk-cleft", {u: u.uid, n: r.left});
+    else if (ls.get("mhk-creq:" + em, 0)) un.push(d.collection("creditReqs").doc(em).live(x => { const r = x.data(); if (!r || r.status === "new") return; const ok = r.status === "ok"; if (ok && r.left != null) ls.set("mhk-cleft", {u: u.uid, n: r.left});
       SRC.cqd = [{key: "cd:" + t0(r.done), nw: true, cqd: 1, at: t0(r.done) || Date.now(), em: ok ? "🔋" : "❌", title: ok ? (r.units ? (en() ? `Your account was topped up with $${r.paid}` : `تم شحن رصيدك بمبلغ ${r.paid}$`) : (en() ? "Your simulator request was approved" : "وافق المطور على طلبك، وانفتحت المحاكاة")) : (en() ? "Your credit request was declined" : "لم يوافق المطور على طلب الرصيد"),
         body: ok ? (r.units ? (en() ? `${r.units} units added. Your credit is now ${r.left} units` : `أُضيفت ${r.units} وحدة، وأصبح رصيدك ${r.left} وحدة`) : "") : r.note || "", url: "/credit/#balance"}]; merge("cqd"); }, () => {}));
     // added to a group (by the teacher, or by accepting): users/{uid}.groups grows
-    un.push(d.collection("users").doc(u.uid).onSnapshot(async x => { const gs = (x.data() || {}).groups || [], k = "mhk-gseen:" + u.uid, seen = ls.get(k, null);
+    un.push(d.collection("users").doc(u.uid).live(async x => { const gs = (x.data() || {}).groups || [], k = "mhk-gseen:" + u.uid, seen = ls.get(k, null);
       if (seen == null) { ls.set(k, gs); return; }
       SRC.add = (await Promise.all(gs.filter(g => !seen.includes(g)).map(async g => { const v = await d.collection("groups").doc(g).get().then(y => y.data() || {}).catch(() => ({}));
         return {key: "a:" + g, nw: true, at: t0(v.at) || Date.now(), em: "👥", gid: g, title: en() ? `You were added to “${v.name || ""}”` : `أُضفت إلى مجموعة «${v.name || ""}»`,
@@ -800,7 +800,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     const p = $("mhk-perm"); if (p) p.onclick = async () => { unlock(); try { await Notification.requestPermission(); } catch (e) {} drawPanel(); };
   }
   function toggle() {
-    unlock();
+    unlock(); dispatchEvent(new Event("mhk-live-now"));   // the panel is opened: ask the server now
     if (panel) { panel.remove(); panel = null; return; }
     panel = document.createElement("div"); panel.className = "mhk-np"; panel.setAttribute("role", "dialog");
     panel.onclick = e => e.stopPropagation();
@@ -850,7 +850,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
   }
   function siteRole(em) {
     if (OWN0.includes(em) || window.MHKV) return () => {};
-    return firebase.firestore().collection("roles").doc(em).onSnapshot(d => { const r = d.exists ? d.data().r : ""; if (!/^(stu|tch|sub)$/.test(r)) return;
+    return firebase.firestore().collection("roles").doc(em).live(d => { const r = d.exists ? d.data().r : ""; if (!/^(stu|tch|sub)$/.test(r)) return;
       const K = "mhk-rank:" + em, was = localStorage.getItem("mhk-role:" + em) || "sub"; if (was === r) return;
       localStorage.setItem("mhk-role:" + em, r); ls.set(K, {role: r, lv: (ls.get(K, null) || {}).lv || 0});
       if (r !== "sub") { const pend = ls.get("mhk-rank-new:" + em, []).concat({key: "r:" + r + ":" + Date.now(), em: "🎉", nw: true, at: Date.now(), title: r === "stu" ? (en() ? "Your account is now a verified student" : "تم توثيق حسابك: طالب موثّق ومعتمد") : (en() ? "Your account is now a verified teacher" : "تم توثيق حسابك: أستاذ موثّق ومعتمد"), body: en() ? "Open My page to complete your details." : "افتح «صفحتي» لإكمال بياناتك.", url: "/account.html"}).slice(-10); ls.set("mhk-rank-new:" + em, pend); SRC.rank = pend; merge("rank"); }
@@ -872,6 +872,8 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
       const c = ls.get("mhk-me:" + em, null);
       setMe(c && c.label || shortName(u.displayName || em.split("@")[0]), (c && c.photo) || gPhoto(u));
       if (!firebase.firestore) return;
+      // .live = a listener that starts from what the last page knew (assets/db.js); without that file, an ordinary one
+      [firebase.firestore.Query, firebase.firestore.DocumentReference].forEach(c => { if (c && !c.prototype.live) c.prototype.live = function () { return this.onSnapshot.apply(this, arguments); }; });
       const stopSite = listenSite(u); stop = stopSite;
       const ea = examApp(); if (!ea) return;
       const exU = () => new Promise(res => { const off = ea.auth().onAuthStateChanged(x => { off(); res(x); }, () => res(null)); });

@@ -23,7 +23,7 @@
     C.get = function (o) { const m = MIN[this.path], k = m && !(o && o.source) && K(this); if (!k) return raw.apply(this, arguments);
       if (mem[k] && Date.now() - mem[k].t < m * 6e4) return mem[k].p;
       try { const s = JSON.parse(sessionStorage.getItem(k) || "null"); if (s && Date.now() - s.t < m * 6e4) { const p = Promise.resolve(snap(this, s.L)); mem[k] = {t: s.t, p}; return p; } } catch (e) {}
-      const t = Date.now(), p = raw.call(this).then(q => { if (q.metadata && q.metadata.fromCache) { delete mem[k]; return q; }
+      const t = Date.now(), p = (window.MHKDB && MHKDB.sync ? MHKDB.sync(this, raw) : raw.call(this)).then(q => { if (q.metadata && q.metadata.fromCache) { delete mem[k]; return q; }
         const L = q.docs.map(d => [d.id, enc(d.data())]), put = l => sessionStorage.setItem(k, JSON.stringify({t, L: l}));
         if (mem[k] && mem[k].p === p) try { put(L); } catch (e) { try { put(L.map(([i, x]) => [i, {...x, photo: ""}])); } catch (x) {} }
         return q; });

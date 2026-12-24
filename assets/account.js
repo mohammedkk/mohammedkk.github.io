@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=a114a750"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=d0eea7c5"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=bfaae410"; s.async = true; document.head.appendChild(s); })();
 // the engineering assistant that steps in after repeated tries (assets/helper.js); HELP reports an obstacle met on this page
 (() => { if (window.MHKHelp || document.querySelector('script[src^="/assets/helper.js"]')) return; const s = document.createElement("script"); s.src = "/assets/helper.js?v=9fc2dc11"; s.async = true; document.head.appendChild(s); })();
 const HELP = c => { (window.MHKHQ = window.MHKHQ || []).push([c]); };
@@ -484,7 +484,7 @@ try { firebase.app(); } catch (e) { firebase.initializeApp(CFG); }
   })();
 const auth = firebase.auth(); auth.useDeviceLanguage();
 const db = firebase.firestore ? firebase.firestore() : null;
-// Sensitive Firestore snapshots use memory only. Never enable persistent IndexedDB on shared lab computers.
+// The database keeps its copy on personal devices only (assets/db.js); on shared lab computers it uses memory only.
 const trustedDevice = () => { try { return localStorage.getItem("mhk-trusted-device") === "1"; } catch (_) { return false; } };
 const authPersistence = () => trustedDevice() ? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION;
 async function logoutAll() {
