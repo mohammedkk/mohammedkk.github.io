@@ -86,8 +86,8 @@ $("lib-notes").onclick=openNotes;document.querySelectorAll("button.lib-read[data
 
 // a hosted book's row: its size, and keep / remove the copy on this device
 async function hostedRow(b,status){
-  const paint=async()=>{const has=await LIBSTORE.bookHas(b.pdf);status.textContent=has?L("✅ محفوظ على جهازك، يعمل بلا إنترنت","✅ On your device, works offline"):L("📥 PDF داخل الموقع · ","📥 PDF on this site · ")+mb(b.bytes)};
-  b.paint=paint;await paint();
+  const paint=async()=>{const has=await LIBSTORE.bookHas(b.pdf);const tx=has?L("✅ محفوظ على جهازك، يعمل بلا إنترنت","✅ On your device, works offline"):L("📥 PDF داخل الموقع · ","📥 PDF on this site · ")+mb(b.bytes);document.querySelectorAll('[data-book-status="'+b.id+'"]').forEach(e=>{e.textContent=tx})};
+  if(b.paint)return;b.paint=paint;clearTimeout(hostedRow.t);(hostedRow.q=hostedRow.q||[]).push(paint);hostedRow.t=setTimeout(async()=>{for(const f of hostedRow.q)await f()},0);
 }
 async function saveView(){const b=$("lr-save");if(!book?.hosted||!LIBSTORE.canSave()){b.hidden=true;return}const id=book.id,has=await LIBSTORE.bookHas(book.pdf);if(book?.id!==id||b.dataset.busy)return;b.hidden=false;b.dataset.has=has?"1":"";b.textContent=has?L("🗑 احذفه من الجهاز","🗑 Remove from device"):L("💾 احفظ على الجهاز","💾 Save on device")+" ("+mb(book.bytes)+")"}
 $("lr-save").onclick=async()=>{const b=$("lr-save"),k=book;if(!k?.hosted||b.dataset.busy)return;b.dataset.busy="1";b.disabled=true;
