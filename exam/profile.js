@@ -73,10 +73,17 @@
   // ---------- my role, worked out from the lists the rules check ----------
   async function myRole(u) {
     if (X.isAdmin(u)) return "own";
-    const em = low(u.email), g = c => db.collection(c).doc(em).get().then(x => x.exists).catch(() => false);
+    const em = low(u.email), g = c => db.collection(c).doc(em).get().then(x => x.exists).catch(() => null);
     const [t, a] = await Promise.all([g("teachers"), g("approved")]);
-    return t ? "tch" : a ? "stu" : "sub";
+    return t ? "tch" : a ? "stu" : t === null || a === null ? null : "sub";   // null: could not be read. Never taken as "not verified"
   }
+  // The server may give no answer (weak connection, the free daily quota used up): Firestore then keeps a write waiting with no
+  // error, and the button looked dead. After 12 seconds the person is told.
+  const inTime = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error("slow"), {code: "slow"})), 12000))]);
+  const why = e => { const c = String((e && e.code) || (e && e.message) || e);
+    return /resource-exhausted/.test(c) ? bi("بلغ الموقع حدّه اليومي من الاستخدام. أعد المحاولة لاحقاً، ومعلوماتك المحفوظة سليمة.", "The site has reached its daily usage limit. Try again later; what you saved is safe.")
+      : /slow|unavailable|deadline|network|offline/.test(c) ? bi("الخادم لا يستجيب الآن. تحقق من الإنترنت ثم أعد المحاولة بعد قليل.", "The server is not answering. Check your connection and try again shortly.")
+      : /permission-denied/.test(c) ? bi("رفض الخادم العملية. حدّث الصفحة ثم أعد المحاولة، وإن تكرر ذلك فأبلغ المطور من «الدعم التقني».", "The server refused this. Reload and try again; if it repeats, tell the developer from “Support”.") : esc(c); };
   async function claimHandle(uid, want) {
     for (let i = 0; i < 6; i++) {
       const h = i ? (want.slice(0, 15) + Math.floor(Math.random() * 9000 + 1000)).slice(0, 20) : want;
@@ -145,7 +152,7 @@
   }
   const keptProf = u => { let c = null; try { c = JSON.parse(profileStore().getItem(KP(u.uid)) || "null"); } catch (e) {}
     if (c) { c.joined = c.joined ? new Date(c.joined) : null; c.lastSeen = new Date(); c.offline = true; return c; }
-    return {email: low(u.email), name: u.displayName || low(u.email).split("@")[0], handle: "", bio: "", role: "sub", offline: true}; };
+    return {email: low(u.email), name: u.displayName || low(u.email).split("@")[0], handle: "", bio: "", role: "sub", unk: true, offline: true}; };   // unk: the role is not known, not "unverified"
   const keepProf = (uid, p) => { const c = Object.assign({}, p, {joined: (toD(p.joined) || new Date()).getTime(), lastSeen: Date.now()});
     delete c.sno; try { if(!trusted()) localStorage.removeItem(KP(uid)); profileStore().setItem(KP(uid), JSON.stringify(c)); } catch (e) { try { delete c.photo; profileStore().setItem(KP(uid), JSON.stringify(c)); } catch (x) {} } };
   // the name on the profile is THE name: the app account (users/{uid}.name, read by the owner's lists and dashboards) follows it
@@ -157,7 +164,8 @@
     // unreadable (offline): writing now would replace the saved profile (bio, @username, photo) with an empty one once back online
     if (d === "x") return keptProf(u);
     const old = d && d.exists ? d.data() : null;
-    const role = await myRole(u), su = await X.siteUser.catch(() => null);
+    const role = await myRole(u) || (old && old.role) || (keptProf(u).unk ? "" : keptProf(u).role), su = await X.siteUser.catch(() => null);
+    if (!role) return keptProf(u);
     let name = (old && old.name) || "";
     if (!name) { const em = low(u.email);
       const src = role === "tch" ? await db.collection("teachers").doc(em).get().catch(() => null) : role === "stu" ? await db.collection("approved").doc(em).get().catch(() => null) : null;
@@ -376,8 +384,14 @@
     showVisits(p, mine); wireShare(el, p);
     if (p.role === "tch" && window.MHKScholar && !p.offline) MHKScholar.show($("pf-sch"), Object.assign({}, p, {uid: p.uid || ME.uid}), mine).catch(e => console.warn("scholar", e));
     if (mine) { cacheMe(p);
-      const fx = $("pf-fix"); if (fx) fx.onclick = () => editDlg(p);
-      $("pf-edit").onclick = () => editDlg(p);
+      // shown from a kept copy: read the saved profile first, so an edit never starts from missing details
+      const edit = async () => { if (!p.offline) return editDlg(p);
+        const o = $("pf-dlg"), me = ME; o.innerHTML = `<p class="msg">⏳ ${bi("جارٍ فتح ملفك…", "Opening your profile…")}</p>`;
+        const q = await inTime(ensureMine(me)).catch(() => null); if (ME !== me) return;
+        if (q && !q.offline) { MYP = q; drawCard(prof, MYP, true); return editDlg(MYP); }
+        o.innerHTML = `<p class="msg err">${why({code: "slow"})}</p>`; };
+      const fx = $("pf-fix"); if (fx) fx.onclick = edit;
+      $("pf-edit").onclick = edit;
       privacyPanel(p);
     } else { $("pf-msg").onclick = () => toChat(p); $("pf-grp").onclick = () => window.MHKScan.groupDialog(p, MYP && MYP.name); }
   }
@@ -436,35 +450,45 @@
     $("pf-save").onclick = async () => {
       const name = $("pf-name").value.trim().slice(0, 80), h = low($("pf-handle").value), bio = $("pf-bio").value.trim().slice(0, 300);
       if (!name) return say(bi("اكتب اسمك.", "Type your name."));
-      if (!HANDLE.test(h)) return say(bi("اسم المستخدم من 3 إلى 20: أحرف إنجليزية صغيرة وأرقام و _ و . فقط.", "Username: 3–20 of a–z, 0–9, _ and ."));
+      if (h !== low(p.handle) && !HANDLE.test(h)) return say(bi("اسم المستخدم من 3 إلى 20: أحرف إنجليزية صغيرة وأرقام و _ و . فقط.", "Username: 3–20 of a–z, 0–9, _ and ."));
+      const sb = $("pf-save"), sl = sb.innerHTML; sb.disabled = true; sb.innerHTML = `⏳ ${bi("جارٍ الحفظ…", "Saving…")}`;
       try {
-        if (h !== p.handle) {
+        if (h !== low(p.handle)) {
           const nref = db.collection("handles").doc(h);
-          await db.runTransaction(async tx => { const d = await tx.get(nref); if (d.exists && d.data().uid !== ME.uid) throw new Error("taken"); tx.set(nref, {uid: ME.uid}); });
+          await inTime(db.runTransaction(async tx => { const d = await tx.get(nref); if (d.exists) { if (d.data().uid !== ME.uid) throw new Error("taken"); return; } tx.set(nref, {uid: ME.uid}); }));
           if (p.handle) db.collection("handles").doc(p.handle).delete().catch(() => {});
         }
         const upd = {name, handle: h, bio, lastSeen: FV.serverTimestamp()}, ac = {};
         document.querySelectorAll("#pf-dlg [data-ac]").forEach(i => { const v = i.value.trim().slice(0, 100); ac[i.dataset.ac] = v; upd[i.dataset.ac] = v || FV.delete(); });
         upd.photo = photo ? photo : FV.delete();
-        const ref=db.collection("profiles").doc(ME.uid), batch=db.batch();
-        // A private field is edited separately from the public profile.
-        if(Object.prototype.hasOwnProperty.call(ac,"sno")){
-          await moveNumber(ME.uid);
-          delete upd.sno;
-          batch.set(privateRef(ME.uid),{sno:ac.sno,at:FV.serverTimestamp()});
-        }
-        batch.update(ref,upd);
-        await batch.commit();
+        const ref = db.collection("profiles").doc(ME.uid); let numNote = "";
+        // The student number lives in a private record. It is saved on its own: a problem with it never stops the other details.
+        if (Object.prototype.hasOwnProperty.call(ac, "sno")) { delete upd.sno;
+          if (ac.sno !== String(p.sno || "")) try {
+            await inTime(db.runTransaction(async tx => { const d = await tx.get(ref), o = d.exists ? d.data() : {};
+              if (typeof o.sno === "string") { tx.set(privateRef(ME.uid), {sno: o.sno, at: FV.serverTimestamp()}); tx.update(ref, {sno: FV.delete()}); } }));
+            await inTime(privateRef(ME.uid).set({sno: ac.sno, at: FV.serverTimestamp()}));
+          } catch (x) { console.warn("number", x.code || x); ac.sno = p.sno || ""; numNote = " " + bi("لكن تعذّر حفظ الرقم الجامعي، أعد كتابته لاحقاً.", "The student number could not be saved; enter it again later."); } }
+        await inTime(ref.update(upd)).catch(async x => { if (!/permission-denied|not-found/.test(x.code || "")) throw x;
+          // an old record with a leftover field or an outdated role is refused as a whole: put those right and save once more
+          const OK = ["email", "name", "handle", "bio", "photo", "role", "joined", "lastSeen", "univ", "college", "dept", "spec", "stage", "section", "shift", "sno", "title", "lv", "hrs", "crd"];
+          const d = await inTime(ref.get({source: "server"})), o = d.exists ? d.data() : {}, fix = {email: low(ME.email), role: await myRole(ME) || o.role || p.role};
+          Object.keys(o).forEach(k => { if (!OK.includes(k)) fix[k] = FV.delete(); });
+          if ("lv" in o && !(Number.isInteger(o.lv) && o.lv >= 0 && o.lv <= 5)) fix.lv = FV.delete();
+          if ("hrs" in o && !Number.isInteger(o.hrs)) fix.hrs = FV.delete();
+          ["univ", "college", "dept", "spec", "stage", "section", "shift", "title"].forEach(k => { if (k in o && !(k in upd) && (typeof o[k] !== "string" || o[k].length > 100)) fix[k] = FV.delete(); });
+          await inTime(ref.set({...upd, ...fix, ...(d.exists ? {} : {joined: new Date()})}, {merge: true})); });
         syncName(ME, name);
         Object.assign(MYP, {name, handle: h, bio, photo}, ac); Object.keys(ac).forEach(k => { if (!ac[k]) delete MYP[k]; });
         if (!photo) delete MYP.photo;
-        drawCard(prof, MYP, true);
-      } catch (e) { say(e.message === "taken" ? bi("اسم المستخدم هذا مأخوذ. جرّب غيره.", "That username is taken.") : esc(e.code || e.message || String(e))); }
+        keepProf(ME.uid, MYP); drawCard(prof, MYP, true);
+        const o = $("pf-dlg"); if (o) o.innerHTML = `<p class="msg ${numNote ? "err" : "ok"}" id="pf-saved">✅ ${bi("حُفظت معلومات ملفك.", "Your profile was saved.")}${numNote}</p>`;
+      } catch (e) { sb.disabled = false; sb.innerHTML = sl; say(e.message === "taken" ? bi("اسم المستخدم هذا مأخوذ. جرّب غيره.", "That username is taken.") : why(e)); }
     };
   }
 
   // ---------- private messages ----------
-  const canStart = () => MYP && MYP.role !== "sub";
+  const canStart = () => MYP && (MYP.role !== "sub" || !!MYP.unk);
   const PCACHE = {};
   const profOf = async uid => PCACHE[uid] || (PCACHE[uid] = db.collection("profiles").doc(uid).get().then(d => d.exists ? Object.assign({uid}, d.data()) : {uid, name: "?"}).catch(() => ({uid, name: "?"})));
   function drawChatShell() {
@@ -522,7 +546,7 @@
     const pane = $("ch-pane"); if (!pane) return;
     pane.innerHTML = `<div class="ch-top">${avatar(p, 40)}<div style="flex:1;min-width:0"><b>${lvName(p)}</b> ${badge(p.crd ? "crd" : p.role)}
         <div style="font-size:.85em;opacity:.75"><a href="?u=${encodeURIComponent(p.handle || "")}" class="pf-h">@${esc(p.handle || "")}</a> · ${ago(p.lastSeen)}</div></div></div>
-      <div class="ch-msgs" id="ch-msgs">${exists ? "" : `<p style="opacity:.6;text-align:center;margin:auto">${canStart() ? bi("اكتب أول رسالة.", "Write the first message.") : bi("لا تستطيع بدء محادثة قبل توثيق حسابك.", "You can't start a chat before your account is approved.")}</p>`}</div>
+      <div class="ch-msgs" id="ch-msgs">${exists ? "" : `<p style="opacity:.6;text-align:center;margin:auto">${canStart() ? bi("اكتب أول رسالة.", "Write the first message.") : bi("تبدأ المحادثات بعد توثيق حسابك: انضم إلى شعبتك برمز أستاذك من «صفحتي» وانتظر موافقته. وتستطيع الآن الرد على من يراسلك.", "You can start chats once your account is verified: join your section with your teacher's code on “My page”. You can already answer anyone who writes to you.")}</p>`}</div>
       <div class="ch-send"><textarea id="ch-txt" rows="2" maxlength="2000" placeholder="${document.documentElement.dataset.lang === "en" ? "Message…" : "اكتب رسالتك…"}"${!exists && !canStart() ? " disabled" : ""}></textarea>
         <button class="btn" type="button" id="ch-snd"${!exists && !canStart() ? " disabled" : ""}>${bi("إرسال", "Send")}</button></div>`;
     const wrap = pane.closest(".ch-wrap"); if (wrap) wrap.classList.add("conv");
@@ -531,15 +555,19 @@
     if (exists) { listenMsgs(ref); ref.update({["unread." + ME.uid]: 0}).catch(() => {}); }
     const send = async () => {
       const t = $("ch-txt").value.trim().slice(0, 2000); if (!t) return;
-      $("ch-snd").disabled = true;
+      $("ch-snd").disabled = true; const old = $("ch-why"); if (old) old.remove();
+      const tell = h => { const o = document.createElement("p"); o.id = "ch-why"; o.className = "msg err"; o.style.margin = "6px 10px"; o.innerHTML = h; const b = $("ch-snd"); if (b) b.parentElement.before(o); }; let kept = false;
       try {
-        if (!exists) { const m = [ME.uid, other].sort(); await ref.set({members: m, last: "", at: FV.serverTimestamp(), by: ME.uid, unread: {[m[0]]: 0, [m[1]]: 0}}); exists = true; listenMsgs(ref); }
+        if (!exists) { const m = [ME.uid, other].sort(); await inTime(ref.set({members: m, last: "", at: FV.serverTimestamp(), by: ME.uid, unread: {[m[0]]: 0, [m[1]]: 0}})); exists = true; listenMsgs(ref); }
         const rp = window.MHKMedia && MHKMedia.takeReply ? MHKMedia.takeReply() : null;
-        await ref.collection("m").add(Object.assign({from: ME.uid, text: t, at: FV.serverTimestamp()}, rp ? {rp} : {}));
-        await ref.update({last: t.slice(0, 120), at: FV.serverTimestamp(), by: ME.uid, ["unread." + other]: FV.increment(1)});
-        $("ch-txt").value = "";
-      } catch (e) { alert(e.code || e.message || e); }
-      $("ch-snd").disabled = false; $("ch-txt").focus();
+        const w = ref.collection("m").add(Object.assign({from: ME.uid, text: t, at: FV.serverTimestamp()}, rp ? {rp} : {}));
+        const w2 = w.then(() => ref.update({last: t.slice(0, 120), at: FV.serverTimestamp(), by: ME.uid, ["unread." + other]: FV.increment(1)})); w2.catch(() => {});
+        kept = true; await inTime(w); $("ch-txt").value = ""; kept = false; await inTime(w2).catch(() => {});
+      } catch (e) {
+        // the message waits in this page and goes by itself: the box is emptied so it is not sent twice
+        if (kept && e.code === "slow") { if ($("ch-txt")) $("ch-txt").value = ""; tell(bi("الخادم لا يستجيب الآن. رسالتك محفوظة في هذه الصفحة وتُرسل وحدها حين يستجيب، فأبقِ الصفحة مفتوحة ولا تعد إرسالها.", "The server is not answering. Your message is kept in this page and will go by itself: leave the page open and don't send it again.")); }
+        else tell(why(e)); }
+      if ($("ch-snd")) { $("ch-snd").disabled = false; $("ch-txt").focus(); }
     };
     $("ch-snd").onclick = send;
     // suggested replies when the other person wrote last and nothing was answered yet (tap to send; «تجاهل» sets it aside)
@@ -561,7 +589,7 @@
     // 📎 picture or file, 🎤 voice note (the chat is made first if it is new)
     if (window.MHKMedia && window.MHKMedia.emoji && (exists || canStart())) $("ch-txt").before(MHKMedia.emoji($("ch-txt")));
     if (window.MHKMedia && (exists || canStart())) $("ch-snd").before(MHKMedia.tools({files: ref.collection("f"), uid: ME.uid, send: async att => {
-      if (!exists) { const m = [ME.uid, other].sort(); await ref.set({members: m, last: "", at: FV.serverTimestamp(), by: ME.uid, unread: {[m[0]]: 0, [m[1]]: 0}}); exists = true; listenMsgs(ref); }
+      if (!exists) { const m = [ME.uid, other].sort(); await inTime(ref.set({members: m, last: "", at: FV.serverTimestamp(), by: ME.uid, unread: {[m[0]]: 0, [m[1]]: 0}})); exists = true; listenMsgs(ref); }
       await ref.collection("m").add({from: ME.uid, text: "", att, at: FV.serverTimestamp()});
       await ref.update({last: MHKMedia.label(att).slice(0, 120), at: FV.serverTimestamp(), by: ME.uid, ["unread." + other]: FV.increment(1)}); }}));
     $("ch-txt").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && matchMedia("(pointer:fine)").matches) { e.preventDefault(); send(); } };
@@ -667,8 +695,8 @@
     const id = chatId(ME.uid, other), ref = db.collection("chats").doc(id);
     let exists = CHATS.some(c => c.id === id);
     if (!exists) { try { exists = (await ref.get()).exists; } catch (e) { if (e.code !== "permission-denied") throw e; } }   // a chat that does not exist yet cannot be read
-    if (!exists) { const m = [ME.uid, other].sort(); await ref.set({members: m, last: "", at: FV.serverTimestamp(), by: ME.uid, unread: {[m[0]]: 0, [m[1]]: 0}}); }
-    await ref.collection("m").add({from: ME.uid, text: t, at: FV.serverTimestamp()});
+    if (!exists) { const m = [ME.uid, other].sort(); await inTime(ref.set({members: m, last: "", at: FV.serverTimestamp(), by: ME.uid, unread: {[m[0]]: 0, [m[1]]: 0}})); }
+    await inTime(ref.collection("m").add({from: ME.uid, text: t, at: FV.serverTimestamp()}));
     await ref.update({last: t.slice(0, 120), at: FV.serverTimestamp(), by: ME.uid, ["unread." + other]: FV.increment(1)});
   }
   function compose(d) {
