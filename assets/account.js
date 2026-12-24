@@ -3,9 +3,14 @@
    Data lives in Cloud Firestore (project ee-hub-59690); see firestore.rules. */
 (() => {
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
-(() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=214f4529"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=a114a750"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=5313cc28"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=82d79149"; s.async = true; document.head.appendChild(s); })();
+// the engineering assistant that steps in after repeated tries (assets/helper.js); HELP reports an obstacle met on this page
+(() => { if (window.MHKHelp || document.querySelector('script[src^="/assets/helper.js"]')) return; const s = document.createElement("script"); s.src = "/assets/helper.js?v=baff7e8d"; s.async = true; document.head.appendChild(s); })();
+const HELP = c => { (window.MHKHQ = window.MHKHQ || []).push([c]); };
+// one sign-in for the portal and the exam system (assets/link.js); LINK resolves to it, or to null when it cannot load
+const LINK = new Promise(res => { if (window.MHKLink) return res(window.MHKLink); const s = document.createElement("script"); s.src = "/assets/link.js?v=36bda63b"; s.async = true; s.onload = () => res(window.MHKLink || null); s.onerror = () => res(null); setTimeout(() => res(window.MHKLink || null), 5000); document.head.appendChild(s); });
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
@@ -129,21 +134,33 @@ async function groupHasSim(u, key) {
     return gs.some(g => (g.sims || []).includes(id));
   } catch (e) { return false; }
 }
+// is this sign-in's email confirmed? Asks the server again when the device still says no (the link is often tapped in another
+// browser), and renews the sign-in token when it was issued before the confirmation: the database rules read the token
+async function emailOk(u) {
+  const ok = () => u.emailVerified || (u.providerData || []).some(p => p.providerId === "google.com");
+  if (!ok()) await u.reload().catch(() => {});
+  if (!ok()) return false;
+  try { const c = (await u.getIdTokenResult()).claims; if (!c.email_verified && !(c.firebase && c.firebase.sign_in_provider === "google.com")) await u.getIdToken(true); } catch (e) {}
+  return true;
+}
 async function simAccess(u, key = SIM_KEY) {
   if (!key) return {ok: true};
   if (!navigator.onLine || !db) return {ok: false, need: "offline"};
-  const em = (u.email || "").toLowerCase(), ver = u.emailVerified || (u.providerData || []).some(p => p.providerId === "google.com");
-  if (!ver || !em) return {ok: false, need: "sub"};
+  const em = (u.email || "").toLowerCase();
+  if (!em) return {ok: false, need: "sub"};
+  const ver = await emailOk(u);
   const blocked = await db.collection("blocked").doc(em).get({source:"server"});
   if (blocked.exists) return {ok:false, need:"ban"};
-  if (OWNERS.includes(em)) return {ok: true};
-  const sd = await db.collection("subs").doc(em).get({source:"server"});
-  const until = sd.exists && sd.data().until ? sd.data().until.toMillis() : 0;
+  if (ver && OWNERS.includes(em)) return {ok: true};
+  const sd = ver ? await db.collection("subs").doc(em).get({source:"server"}) : null;
+  const until = sd && sd.exists && sd.data().until ? sd.data().until.toMillis() : 0;
   if (until > Date.now()) return {ok: true};
   let r = "sub";
   const eapp = examApp(), eu = eapp && await new Promise(resolve => { const stop = eapp.auth().onAuthStateChanged(u => { stop(); resolve(u); }, () => resolve(null)); });
   let known = false;
-  if (eu && (eu.email || "").toLowerCase() === em) try {
+  // signing up sends two confirmation emails, one from each project; a person who tapped only the exam one has still proved
+  // the address is theirs, so a role read with that sign-in counts even while this project says "not confirmed"
+  if (eu && (eu.email || "").toLowerCase() === em && await emailOk(eu)) try {
     const ed = eapp.firestore();
     const [b,t,a] = await Promise.all(["blocked","teachers","approved"].map(c=>ed.collection(c).doc(em).get({source:"server"})));
     if (b.exists) return {ok:false, need:"ban"};
@@ -151,7 +168,9 @@ async function simAccess(u, key = SIM_KEY) {
   } catch (e) {}   // an exam account whose email is not yet confirmed cannot read: the site copy of the role below decides
   // the site keeps a copy of every role the developer or a teacher gave (roles/{email}, staff/{email}), so a verified student
   // or teacher is recognised on any device, with or without an exam sign-in
-  if (!known) r = await siteRole(em).catch(() => r) || r;
+  if (!known && ver) r = await siteRole(em).catch(() => r) || r;
+  // no confirmed email in either project: say exactly that, and never offer verification or a subscription instead
+  if (!ver && r !== "stu") return {ok: false, need: "mail"};
   // a teacher has no simulator by default: each one opens through a request from inside a work group, approved by the developer
   if (r === "tch") return (await groupHasSim(u, key)) ? {ok: true} : {ok: false, until, need: "tgrp"};
   if (r !== "stu") return {ok: false, until, need: r, linked: roleLinked};
@@ -159,7 +178,7 @@ async function simAccess(u, key = SIM_KEY) {
   const rc = raw.data() || {}, cfg = {paid:rc.paid || [],trial:rc.trial || {},locked:rc.locked || [],all:!!rc.all,open:rc.open || []};
   // locked by the developer (config/sims.locked, or all but config/sims.open): a student opens it only through a work group it was approved for
   const sid = simId(key), lockd = cfg.all ? !(cfg.open || []).includes(sid) : (cfg.locked || []).includes(sid);
-  if (lockd) return (await groupHasSim(u, key)) ? {ok: true} : {ok: false, until, need: "tgrp", stu: true};
+  if (lockd) return !ver ? {ok: false, need: "mail"} : (await groupHasSim(u, key)) ? {ok: true} : {ok: false, until, need: "tgrp", stu: true};
   const paid = (cfg.paid || []).includes(key), hours = (cfg.trial || {})[key];
   if (!paid && !hours) return {ok: true};
   if (hours) { const used = await usedSec(u, key), limit = hours * 3600;
@@ -167,8 +186,27 @@ async function simAccess(u, key = SIM_KEY) {
     return {ok: false, until, trialOver: true, hours}; }
   return {ok: false, until};
 }
+// the email is not confirmed yet: send the link again, then check and open without signing out
+function lockMail(u) {
+  overlay(`<div class="mhk-ic">✉️</div><h2>${bi("بقي تأكيد بريدك الإلكتروني", "Confirm your email first")}</h2>
+    <p>${bi(`المحاكيات المتاحة للطلبة الموثّقين مجانية، ولا تحتاج إلى اشتراك ولا إلى طلب توثيق جديد. يلزم فقط تأكيد أن هذا البريد لك:`, "The simulators for verified students are free: no subscription and no new verification request. Only confirm that this email is yours:")}<br><b dir="ltr">${esc(u.email || "")}</b></p>
+    <p style="font-size:14px">${bi("١. اضغط «أرسل رسالة التأكيد».<br>٢. افتح بريدك، وانظر في «غير المرغوب» (Spam) أيضاً، واضغط الرابط في أحدث رسالة.<br>٣. ارجع إلى هنا واضغط «أكّدتُ بريدي».", "1. Press “Send confirmation email”.<br>2. Open your inbox (check Spam too) and tap the link in the newest message.<br>3. Come back and press “I confirmed it”.")}</p>
+    <div class="mhk-bt"><button type="button" class="mhk-go" id="mhk-msend">${bi("أرسل رسالة التأكيد", "Send confirmation email")}</button><button type="button" class="mhk-go" id="mhk-mok">${bi("أكّدتُ بريدي", "I confirmed it")}</button><a class="mhk-lt" href="/">${bi("الرئيسية", "Home")}</a></div>
+    <p id="mhk-mmsg" role="status" style="font-size:14px;margin:8px 0 0"></p>`);
+  const say = (h, ok) => { const m = document.getElementById("mhk-mmsg"); if (m) { m.style.color = ok ? "#1f7a5a" : "#b3261e"; m.innerHTML = h; } };
+  const s = document.getElementById("mhk-msend"), k = document.getElementById("mhk-mok");
+  s.onclick = async () => { s.disabled = true;
+    try { await u.sendEmailVerification({url: location.origin + "/account.html"}); say(bi("✅ أُرسلت. افتح أحدث رسالة في بريدك.", "✅ Sent. Open the newest message in your inbox."), true); setTimeout(() => { s.disabled = false; }, 60000); }
+    catch (e) { s.disabled = false; say((e && e.code) === "auth/too-many-requests" ? bi("أُرسلت رسائل كثيرة قبل قليل. افتح أحدث رسالة في بريدك، أو انتظر بضع دقائق.", "Several emails were just sent. Open the newest one, or wait a few minutes.") : bi("تعذّر الإرسال. تأكد من الاتصال بالإنترنت.", "Could not send. Check your connection.")); } };
+  k.onclick = async () => { k.disabled = true; say(bi("جارٍ التحقق…", "Checking…"), true);
+    const eu = examApp() && examApp().auth().currentUser;
+    if (await emailOk(u) || (eu && (eu.email || "").toLowerCase() === (u.email || "").toLowerCase() && await emailOk(eu))) { location.reload(); return; }
+    k.disabled = false; say(bi("لم يصلنا التأكيد بعد. اضغط الرابط في أحدث رسالة ثم أعد المحاولة.", "Not confirmed yet. Tap the link in the newest message, then try again.")); };
+}
 function lockPaid(u, until, o = {}) {
   document.documentElement.classList.add("mhk-locked");
+  if (o.need !== "ban") HELP("sim-" + (o.need || ""));
+  if (o.need === "mail") return lockMail(u);
   const em = u.email || "", msg = encodeURIComponent(`أرغب بالاشتراك في محاكيات بوابة الهندسة الكهربائية (${PRICE[0]}). بريدي في التطبيق: ${em}`);
   const need = o.need === "offline" ? bi("يلزم اتصال بالإنترنت للتحقق من صلاحية فتح المحاكي.", "An internet connection is required to verify simulator access.") : o.need === "tgrp" && o.stu ? bi("هذا المحاكي مقفل من المطوّر. يُفتح لك حين يضيفه أستاذك إلى مجموعتكم في «مجاميع العمل»، أو إذا اشتركت.", "This simulator is locked by the developer. It opens once your teacher adds it to your work group, or with a subscription.")
     : o.need === "tgrp" ? bi("المحاكيات للأستاذ تُفتح بطلب: أنشئ مجموعة عمل باسم المختبر، ومن داخلها اطلب هذا المحاكي من المطوّر. حين يوافق ينفتح لك ولطلبة المجموعة.", "Simulators open for teachers on request: make a work group for the lab and request this simulator inside it. Once the developer approves, it opens for you and the group's students.")
@@ -215,7 +253,7 @@ window.mhkRedeemErr = redeemErr;
 window.mhkSimGate = async key => {
   const u = await new Promise(res => { const off = auth.onAuthStateChanged(x => { off(); res(x); }); });
   if (!u) return true;                                   // the page's own sign-in gate handles visitors
-  const a = await simAccess(u, key).catch(() => ({ok: false, need: "sub"}));
+  const a = await simAccess(u, key).catch(() => ({ok: false, need: "offline"}));
   if (!a.ok) lockPaid(u, a.until, {panel: !a.need, trialOver: a.trialOver, hours: a.hours, need: a.need, linked: a.linked});
   return a.ok;
 };
@@ -281,7 +319,7 @@ if (document.body) siteMark(); else document.addEventListener("DOMContentLoaded"
 function gate(u) {
   try { if (u) localStorage.setItem(SEEN, "1"); else if (navigator.onLine) localStorage.removeItem(SEEN); } catch (e) {}
   if (SIM) { if (!u) { lockSim("out"); return; }
-    simAccess(u).then(a => { if (!a.ok) return lockPaid(u, a.until, a); closeOverlay(); if (!OWNERS.includes((u.email || "").toLowerCase()) || /[?&]guard=1/.test(location.search)) simGuard(u); if (a.trial) trackUse(u, SIM_KEY, a.trial.used, a.trial.limit); }).catch(() => lockSim("nofb")); return; }
+    simAccess(u).then(a => { if (!a.ok) return lockPaid(u, a.until, a); closeOverlay(); if (SIM_KEY) HELP("ok:sim"); if (!OWNERS.includes((u.email || "").toLowerCase()) || /[?&]guard=1/.test(location.search)) simGuard(u); if (a.trial) trackUse(u, SIM_KEY, a.trial.used, a.trial.limit); }).catch(() => lockSim("nofb")); return; }
   if (NO_NAG) return;
   if (u) nagStop(); else if (!nagT && !nagOn) nagSchedule(NAG_FIRST);
 }
@@ -366,7 +404,7 @@ const ERR = {
   "permission-denied": ["لا تملك صلاحية لهذا الإجراء. تأكد من تأكيد بريدك.", "You don't have permission. Make sure your email is verified."],
   "unavailable": ["الخدمة غير متاحة الآن. حاول بعد قليل.", "The service is unavailable right now. Try again shortly."],
 };
-const errMsg = x => { const m = ERR[x && x.code]; return m ? bi(m[0], m[1]) : bi("حدث خطأ: ", "Error: ") + esc(x && (x.code || x.message)); };
+const errMsg = x => { if (x && x.code) HELP("err:" + x.code); const m = ERR[x && x.code]; return m ? bi(m[0], m[1]) : bi("حدث خطأ: ", "Error: ") + esc(x && (x.code || x.message)); };
 const nextUrl = () => { const n = new URLSearchParams(location.search).get("next"); return n && n.startsWith("/") && !n.startsWith("//") ? n : "/account.html"; };
 const loginHref = () => "/login.html?next=" + encodeURIComponent(location.pathname + location.hash);
 
@@ -391,7 +429,10 @@ async function linkExam(em, pw) {
   await a.setPersistence(authPersistence());
   try { await a.signInWithEmailAndPassword(em, pw); return; }
   catch (e) { if (!/invalid-credential|user-not-found|invalid-login/.test((e && e.code) || "")) return; }
-  try { const c = await a.createUserWithEmailAndPassword(em, pw); await c.user.sendEmailVerification({url: location.origin + "/account.html"}).catch(() => {}); } catch (e) {}
+  // one confirmation email only, the portal's: the exam account is confirmed from it (assets/link.js). The exam project writes to
+  // the person itself only while that service is not set up
+  const L = await LINK, one = !!L && await L.on();
+  try { const c = await a.createUserWithEmailAndPassword(em, pw); if (!one) await c.user.sendEmailVerification({url: location.origin + "/account.html"}).catch(() => {}); } catch (e) {}
 }
 // Google: the same Google access token signs in the exam account too, so the person has one sign-in and a profile page from the start
 async function linkExamGoogle(c) {
@@ -617,7 +658,7 @@ function loginPage() {
   $("lt-in").onclick = () => setMode("in"); $("lt-up").onclick = () => setMode("up"); setMode(mode);
   // after any sign-in: the question about keeping the details, then on to the page the person came from
   let busy = false;
-  const enter = async (u, pw, wait) => { busy = true; $("lsigned").hidden = true; await askKeep(u, pw); setTimeout(() => location.href = nextUrl(), wait || 0); };
+  const enter = async (u, pw, wait) => { busy = true; HELP("ok:login"); $("lsigned").hidden = true; await askKeep(u, pw); setTimeout(() => location.href = nextUrl(), wait || 0); };
   $("lf").addEventListener("submit", async e => {
     e.preventDefault(); const em = $("lem").value.trim(), pw = $("lpw").value; say(bi("جارٍ التنفيذ…", "Working…"), true);
     try {
@@ -815,9 +856,10 @@ function accountPage() {
     $("a-name").textContent = nameOf(u); $("a-mail").textContent = u.email || "";
     const av = $("a-av"); if (av) { av.textContent = ""; if (u.photoURL) { const im = new Image(); im.alt = ""; im.referrerPolicy = "no-referrer"; im.src = u.photoURL; av.appendChild(im); } else av.textContent = (nameOf(u)[0] || "?").toUpperCase(); }
     roleCard(u);
+    if (!canWrite(u) && navigator.onLine) await emailOk(u);
     $("a-ver").innerHTML = canWrite(u) ? `<span class="chip">${bi("البريد مؤكَّد ✓", "Email verified ✓")}</span>`
       : `<span class="chip" style="color:var(--mute);border-color:var(--line)">${bi("البريد غير مؤكَّد", "Email not verified")}</span> <button class="tbtn ghost" type="button" id="a-send">${bi("أرسل رسالة التأكيد", "Send confirmation email")}</button>`;
-    const s = $("a-send"); if (s) s.onclick = async () => { try { await u.sendEmailVerification({url: location.href}); s.outerHTML = `<span class="note">${bi("أُرسلت. افتح بريدك.", "Sent. Check your inbox.")}</span>`; } catch (x) { s.insertAdjacentHTML("afterend", errMsg(x)); } };
+    const s = $("a-send"); if (s) s.onclick = async () => { try { await u.sendEmailVerification({url: location.href}); s.outerHTML = `<span class="note">${bi("أُرسلت. افتح أحدث رسالة في بريدك (وانظر في غير المرغوب)، واضغط الرابط، ثم أعد تحميل هذه الصفحة.", "Sent. Open the newest message (check Spam), tap the link, then reload this page.")}</span>`; } catch (x) { s.insertAdjacentHTML("afterend", errMsg(x)); } };
     phoneCard(u); linkedCard(u); quickCard(u);
     if (!accountPage.lv) { accountPage.lv = 1; addEventListener("mhk-level", () => auth.currentUser && phoneCard(auth.currentUser)); }
     if (!db) return;

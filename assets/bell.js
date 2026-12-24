@@ -608,7 +608,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
         url: "/exam/teacher.html#requests", acts: [["pok", x.id, en() ? "Verify" : "توثيق"], ["pno", x.id, en() ? "Refuse" : "رفض"]]}; }); merge("preq"); }, () => {}));
     // (developer) dangers, and requests where the exam project is not signed in on this device
     if (OWN.includes(em)) un.push(d.collection("alerts").where("seen", "==", false).limit(60).onSnapshot(q => {
-      const T = {intrude: ["🚨", "محاولة دخول صفحة المطور", "Developer page opened by someone else"], banned: ["🚫", "حساب محظور يحاول الدخول", "Banned account active"], deny: ["⛔", "محاولة إجراء غير مسموح", "Refused action"], req: ["🎓", "طلب توثيق طالب جديد", "New student request"], treq: ["👨‍🏫", "طلب توثيق أستاذ جديد", "New teacher request"]};
+      const T = {help: ["🤖", "مستخدم يواجه مشكلة ولم يصل إلى حل", "A user is stuck"], helpask: ["💬", "مستخدم يطلب مساعدة", "A user asks for help"], helpok: ["✅", "حُلّت مشكلة مستخدم", "A user's problem was solved"], intrude: ["🚨", "محاولة دخول صفحة المطور", "Developer page opened by someone else"], banned: ["🚫", "حساب محظور يحاول الدخول", "Banned account active"], deny: ["⛔", "محاولة إجراء غير مسموح", "Refused action"], req: ["🎓", "طلب توثيق طالب جديد", "New student request"], treq: ["👨‍🏫", "طلب توثيق أستاذ جديد", "New teacher request"]};
       SRC.alr = q.docs.map(x => { const r = x.data(), k = T[r.kind]; if (!k || t0(r.at) < Date.now() - 14 * 864e5) return null; const rq = /req$/.test(r.kind);
         return {key: "al:" + x.id, nw: true, at: t0(r.at), em: k[0], viaReq: rq, title: k[en() ? 2 : 1], body: [r.name, r.detail].filter(Boolean).join(" · "), url: "/exam/teacher.html?admin#tab=" + (rq ? "req" : "alerts")}; }).filter(Boolean);
       merge("alr"); }, () => {}));
@@ -857,7 +857,9 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
       if (!firebase.firestore) return;
       const stopSite = listenSite(u); stop = stopSite;
       const ea = examApp(); if (!ea) return;
-      const eu = await new Promise(res => { const off = ea.auth().onAuthStateChanged(x => { off(); res(x); }, () => res(null)); });
+      const exU = () => new Promise(res => { const off = ea.auth().onAuthStateChanged(x => { off(); res(x); }, () => res(null)); });
+      let eu = await exU();
+      if ((!eu || low(eu.email) !== em) && window.MHKLink && await MHKLink.ensure()) eu = await exU();   // opened from the portal's sign-in
       if (!eu || low(eu.email) !== em || SU !== u) { placeBell(); if (SU === u) { const off = siteRole(em); stop = () => { stopSite(); off(); }; cardOf(u); activate(u); } return; }
       EU = eu; linked = true;
       try { const pd = await ea.firestore().collection("profiles").doc(eu.uid).get(); if (!pd.exists) makeProfile(ea, eu, u);
