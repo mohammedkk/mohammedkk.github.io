@@ -207,7 +207,7 @@
   }
   // «عرض متطلبات الترقية»: a bar for the way to the next level, and one for each thing that adds to it, with what to do next
   function reqs(p, S, min, cur, nx) {
-    const SN = window.SiteNav, E = SN.LEVEL_MIN, from = E[cur.n - 1], to = E[cur.n], need = to - from, got = Math.max(0, min - from), pc = Math.min(100, Math.round(got / need * 100));
+    const SN = window.SiteNav, E = SN.levelMins(p.role), from = E[cur.n - 1], to = E[cur.n], need = to - from, got = Math.max(0, min - from), pc = Math.min(100, Math.round(got / need * 100));
     const bar = (w, c) => `<div style="height:12px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden;margin:4px 0 2px"><div style="height:100%;width:${Math.max(0, Math.min(100, w))}%;background:${c}"></div></div>`;
     const parts = [["📱", "الوقت في التطبيق", "Time in the app", S.app || 0, "#0284c7", "يُحتسب وأنت تتصفح الملازم والمحاكيات وصفحات البوابة.", "Counts while you use the manuals, simulators and pages."],
       ["🧪", "الوقت في المختبرات", "Time in the labs", S.lab || 0, "#7c3aed", "يُحتسب في صفحات المختبرات والمحاكيات، إضافةً إلى وقت التطبيق.", "Counts on lab and simulator pages, on top of the app time."],
@@ -235,7 +235,7 @@
     let h = "", col = "#0b4f6c", bdg = "";
     if (lv) {
       const L = SN.LEVELS[p.role], min = mine && p.min != null ? p.min : (p.hrs || 0) * 60, cur = mine ? SN.level(p.role, min) : Object.assign({}, SN.level(p.role, min), p.lv ? {n: Math.min(p.lv, L.length)} : {});
-      const E = SN.LEVEL_MIN, seg = i => i === L.length - 1 ? 1 : Math.min(1, Math.max(0, (min - E[i]) / (E[i + 1] - E[i]))), nx = L[cur.n], left = nx ? E[cur.n] - min : 0, S = p.score || {};
+      const E = SN.levelMins(p.role), seg = i => i === L.length - 1 ? 1 : Math.min(1, Math.max(0, (min - E[i]) / (E[i + 1] - E[i]))), nx = L[cur.n], left = nx ? E[cur.n] - min : 0, S = p.score || {};
       col = L[cur.n - 1][3]; bdg = SN.levelBadge(p.role, E[cur.n - 1]);
       h = `<div style="display:grid;grid-template-columns:repeat(${L.length},1fr);gap:4px;margin-top:12px">${L.map((x, i) => `<div><div style="height:10px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden"><div style="height:100%;width:${Math.round((i < cur.n - 1 ? 1 : i === cur.n - 1 ? (mine ? seg(i) : .5) : 0) * 100)}%;background:${x[3]}"></div></div>
         <div style="font-size:.78em;margin-top:3px;text-align:center;line-height:1.35;${i === cur.n - 1 ? "font-weight:700;color:" + x[3] : "opacity:.7"}">${x[0]} ${bi(x[1], x[2])}</div></div>`).join("")}</div>`
@@ -360,15 +360,17 @@
   }
 
   // ---------- the profile card ----------
+  // the head of the department, or the coordinator's deputy (kept by assets/bell.js)
+  const deptPost = p => { try { return JSON.parse(localStorage.getItem("mhk-post:" + low(p.email)) || "{}").k || ""; } catch (e) { return ""; } };
   function drawCard(el, p, mine) {
     // my own card carries my name and photo: the account card above keeps only email, badges and sign-out
     if (mine) { const h = document.querySelector(".ahead"); if (h) h.classList.add("ahead-slim"); document.body.classList.toggle("pf-tch", p.role === "tch"); }
     el.innerHTML = `<div class="card"><div class="pf-head">${avatar(p, 92)}<div style="flex:1;min-width:200px">
-      <h2 style="margin:0">${lvName(p)} ${badge(p.crd ? "crd" : p.role)}${p.crd ? ` <small>${bi("المستوى", "Level")} ${+p.crd}</small>` : ""}</h2>
+      <h2 style="margin:0">${lvName(p)} ${badge(p.crd ? "crd" : p.role, p.email)}${p.crd ? ` <small>${bi("المستوى", "Level")} ${+p.crd}</small>` : ""}</h2>
       <div class="pf-h">@${esc(p.handle || "—")}</div>
       <div class="pf-meta"><span>🗓️ ${bi("سجّل في التطبيق:", "Joined:")} <b>${fmtDay(p.joined)}</b></span><span>🟢 ${bi("آخر ظهور:", "Last seen:")} <b>${ago(p.lastSeen)}</b></span><span id="pf-visits"></span></div>
       ${acad(p) ? `<div class="pf-meta" style="margin-top:4px">🎓 ${esc(acad(p))}</div>` : ""}${mine && p.role === "tch" ? `<div class="pf-meta" style="margin-top:4px" id="pf-subj">${window.MHKSubj ? `${bi("المادة:", "Subject:")} <b>${esc(window.MHKSubj)}</b>` : ""}</div>` : ""}</div>
-      <div class="row" style="gap:8px">${mine ? `${p.role === "tch" ? `<a class="btn" href="/exam/teacher.html">👨‍🏫 ${bi("لوحة الأستاذ", "Teacher dashboard")}</a><a class="btn ghost" href="/exam/teacher.html#requests">📥 ${bi("طلبات الطلاب", "Student requests")}</a>` : ""}${p.crd || (window.MHKV === "crd") ? `<a class="btn" href="/exam/coordinator.html">🗂️ ${bi("لوحة المقرر", "Coordinator dashboard")}</a>` : ""}${p.role === "tch" || p.role === "stu" ? `<a class="btn ghost" href="/exam/dept.html">🏛️ ${bi("خدمات القسم: الجداول والامتحانات والطلبات", "Department services")}</a>` : ""}<button class="btn ghost" type="button" id="pf-edit">✏️ ${bi("تعديل الملف", "Edit profile")}</button>`
+      <div class="row" style="gap:8px">${mine ? `${p.role === "tch" ? `<a class="btn" href="/exam/teacher.html">👨‍🏫 ${bi("لوحة الأستاذ", "Teacher dashboard")}</a><a class="btn ghost" href="/exam/teacher.html#requests">📥 ${bi("طلبات الطلاب", "Student requests")}</a>` : ""}${p.crd || window.MHKV === "crd" || window.MHKV === "head" || deptPost(p) ? `<a class="btn" href="/exam/coordinator.html">🗂️ ${deptPost(p) === "head" || window.MHKV === "head" ? bi("لوحة رئيس القسم", "Head of department's dashboard") : bi("لوحة المقرر", "Coordinator dashboard")}</a>` : ""}${p.role === "tch" || p.role === "stu" ? `<a class="btn ghost" href="/exam/dept.html">🏛️ ${bi("خدمات القسم: الجداول والامتحانات والطلبات", "Department services")}</a>` : ""}<button class="btn ghost" type="button" id="pf-edit">✏️ ${bi("تعديل الملف", "Edit profile")}</button>`
         : `<button class="btn" type="button" id="pf-msg">💬 ${bi("مراسلة", "Message")}</button><button class="btn ghost" type="button" id="pf-grp">➕ ${bi("إضافة إلى مجموعة", "Add to a group")}</button>`}</div></div>
       ${p.bio ? `<p class="pf-bio">${esc(p.bio)}</p>` : mine ? `<p class="pf-bio" style="opacity:.6">${bi("أضف نبذة عنك من «تعديل الملف».", "Add a short bio from “Edit profile”.")}</p>` : ""}
       ${strength(p, mine)}${shareBox(p, mine)}

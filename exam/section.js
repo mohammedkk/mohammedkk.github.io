@@ -64,6 +64,8 @@ async function board(C, u, owner) {
   const L = lq.docs.map(d => ({id: d.id, ...d.data()})).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : ms(a.startAt) - ms(b.startAt)));
   await Promise.all(L.map(async l => { const [i, p] = await Promise.all([cref.collection("lectures").doc(l.id).collection("in").get().catch(() => ({docs: []})), cref.collection("lectures").doc(l.id).collection("prep").get().catch(() => ({docs: []}))]);
     l.in = Object.fromEntries(i.docs.map(d => [d.id, d.data()])); l.prep = Object.fromEntries(p.docs.map(d => [d.id, d.data()])); }));
+  // granted leave (the coordinator) counts as excused by itself, and the coordinator gets the count of absences
+  if (window.CRD) await CRD.syncClass(db, u, C, ok.map(m => ({uid: m.id, email: m.email || (P[m.id] || {}).email, name: nm(m), at: m.at})), L).catch(() => 0);
   // reports, marks, lab time
   const R = {}, MK = {}, LT = {};
   await Promise.all(ok.map(async m => {
@@ -217,8 +219,21 @@ function tabExp(S, el) {
     save(i.dataset.rm, v == null ? {m: null} : {m: v, w, s: "g"}).then(() => tabExp(S, el)); });
 }
 
+// the final mark of the course, sent to the department's coordinator (depts/{did}/marks/{class}): out of 100, open to change until
+// the coordinator releases the results
+async function finalMarks(S, el) {
+  if (!window.CRD || low(S.C.ownerEmail) !== low(S.u.email)) return; const {did} = await CRD.mine(db, S.u); if (!did || S.tab !== "mk") return;
+  const ref = db.collection("depts").doc(did).collection("marks").doc(cid), old = await ref.get().then(d => d.data()).catch(() => null), lock = old && old.st === "lock", R = (old && old.rows) || {}, box = document.createElement("div"); if (S.tab !== "mk") return;
+  box.innerHTML = card(`<h3 style="margin-top:0">🎓 ${bi("الدرجة النهائية وإرسالها إلى مقرر القسم", "Final marks for the department's coordinator")}</h3><p class="muted">${lock ? "🔒 " + bi("اعتمد المقرر هذه الدرجات وأُعلنت النتائج، فلا تُعدَّل. للتصحيح راجع المقرر.", "The results are released, so these are closed. See the coordinator for a correction.") : bi("اكتب درجة كل طالب من 100. تستطيع التعديل وإعادة الإرسال حتى تُعلن النتائج. لا يراها الطلبة قبل الإعلان.", "Out of 100. You can change and send again until the results are released; students do not see them before.")}${old && old.at ? ` · ${bi("آخر إرسال:", "Last sent:")} ${new Date(ms(old.at)).toLocaleString(ar() ? "ar-IQ" : "en-GB", {dateStyle: "short", timeStyle: "short"})}` : ""}</p>
+    <div class="tw"><table><thead><tr><th>#</th><th>${bi("الطالب", "Student")}</th><th>${bi("المعدل في البوابة", "Average here")}</th><th>${bi("الدرجة النهائية /100", "Final mark /100")}</th></tr></thead><tbody>${S.ok.map((m, i) => { const a = marksOf(S, m).avg; return `<tr><td>${i + 1}</td><td>${lvName(S, m)}</td><td>${a == null ? "—" : a + "%"}</td><td><input type="number" min="0" max="100" step="0.5" data-fm="${esc(m.id)}" value="${(R[m.id] || {}).m ?? ""}" style="width:90px"${lock ? " disabled" : ""}></td></tr>`; }).join("")}</tbody></table></div>
+    ${lock ? "" : `<p><button class="btn" type="button" id="fm-ok">📤 ${bi("إرسال إلى المقرر", "Send to the coordinator")}</button></p>`}`); el.appendChild(box);
+  const b = box.querySelector("#fm-ok"); if (b) b.onclick = async () => { const rows = {}; let none = 0, bad = 0; S.ok.forEach(m => { const v = box.querySelector(`[data-fm="${CSS.escape(m.id)}"]`).value, n = v === "" ? null : +v; if (n === null) none++; else if (!(n >= 0 && n <= 100)) bad++; rows[m.id] = {n: String(S.nm(m)).slice(0, 80), e: low(m.email || (S.P[m.id] || {}).email), m: n}; });
+    if (bad) return say("الدرجة بين 0 و100.", "Marks go from 0 to 100.", true); if (none && !confirm(tx(`${none} طالباً بلا درجة. الإرسال مع ذلك؟`, `${none} without a mark. Send anyway?`))) return; b.disabled = true;
+    try { await ref.set({subject: S.C.subjectName || S.C.name || "", teacher: tname(S.C), te: low(S.u.email), stage: S.C.stage || "", section: S.C.section || "", shift: S.C.shift || "", ay: X.acadYear(), rows, st: "sent", at: FV.serverTimestamp()}); say("أُرسلت الدرجات إلى مقرر القسم.", "Sent to the coordinator."); } catch (e) { fail(e); } b.disabled = false; };
+}
 // 6 · marks: exams of this section and graded reports in one sheet
 function tabMarks(S, el) {
+  setTimeout(() => finalMarks(S, el).catch(() => {}));
   const rows = S.ok.map(m => ({m, k: marksOf(S, m)})), cols = new Map(); rows.forEach(r => r.k.all.forEach(x => { if (!cols.has(x.id)) cols.set(x.id, x); }));
   const keys = [...cols.values()].sort((a, b) => a.at - b.at).map(x => x.id), titles = keys.map(id => cols.get(id).t);
   el.innerHTML = titles.length ? `<div class="tw"><table><thead><tr><th>${bi("الطالب", "Student")}</th>${titles.map(t => `<th>${esc(t)}</th>`).join("")}<th>${bi("المعدل", "Average")}</th></tr></thead><tbody>

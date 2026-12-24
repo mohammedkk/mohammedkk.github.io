@@ -152,11 +152,12 @@
       if (!draft) draft = fill((data[sem] || {}).rows); const b = $(".sd-b");
       b.innerHTML = `<div class="tg-step"><h3>🏛️ ${bi("القاعات ومواقعها", "Halls and positions")}</h3><div class="sd-hl"></div></div>
         <details class="tg-step" data-ph><summary><b>📸 ${bi("املأ الجدول من صورة (لوحة الإعلانات أو ورقة)", "Fill in from a photo (noticeboard or paper)")}</b></summary><div class="sd-ph" style="margin-top:10px"></div></details>
+        <div class="tg-step" data-dep hidden></div>
         <details class="tg-step"><summary><b>⚡ ${bi("تعبئة سريعة: محاضرة كل أسبوع في اليوم نفسه", "Quick fill: one lecture a week on the same day")}</b></summary><div class="sd-f" style="margin-top:10px"><label>${bi("تاريخ المحاضرة الأولى", "First lecture's date")}<input type="date" data-q="d"></label><label>${bi("من الساعة", "From")}<input type="time" data-q="s"></label><label>${bi("إلى الساعة", "To")}<input type="time" data-q="e"></label><label>${bi("القاعة", "Hall")}<select data-q="hid" data-h>${opts({})}</select></label><button class="tbtn" type="button" data-qgo>${bi("تعبئة", "Fill")}</button></div><p class="note" style="margin:8px 0 0">${bi(`تُطبَّق الحقول التي تملؤها فقط على المحاضرات الـ${N}، ولا تتغير العناوين. تستطيع تعديل أي محاضرة بعدها.`, `Only the fields you fill in are applied to all ${N} lectures; titles do not change. You can edit any lecture afterwards.`)}</p></details>
         <div class="sd-left" role="status" hidden></div>
         ${draft.map((r, i) => `<div class="sd-e" data-i="${i}"><span class="sd-n">${i + 1}</span><label class="a">${bi("عنوان المحاضرة", "Lecture title")}<input data-k="t" maxlength="160" value="${esc(r.t)}"></label><label class="b d">${bi("التاريخ", "Date")}<input type="date" data-k="d" value="${esc(r.d)}"></label><label class="b">${bi("من", "From")}<input type="time" data-k="s" value="${esc(r.s)}"></label><label class="b">${bi("إلى", "To")}<input type="time" data-k="e" value="${esc(r.e)}"></label><label class="b h">${bi("القاعة", "Hall")}<select data-k="hid" data-h>${opts(r)}</select></label></div>`).join("")}
         <div class="sd-save"><button class="tbtn" type="button" data-ok>💾 ${bi("حفظ الجدول ونشره للمجموعة", "Save and publish to the group")}</button><button class="tbtn ghost" type="button" data-no>${bi("إغلاق", "Close")}</button><span class="sd-st" role="status"></span></div>`;
-      drawHalls($(".sd-hl")); setDirty(dirty); drawPhoto($(".sd-ph")); mark();
+      drawDept($("[data-dep]")); drawHalls($(".sd-hl")); setDirty(dirty); drawPhoto($(".sd-ph")); mark();
       const put = (i, k, v) => { if (k === "hid" && v === "~") return; draft[i][k] = v; if (k === "hid") draft[i].room = (halls.find(h => h.id === v) || {}).name || ""; };
       b.querySelectorAll(".sd-e [data-k]").forEach(x => x.oninput = () => { put(+x.closest(".sd-e").dataset.i, x.dataset.k, x.value); setDirty(true); mark(); });
       $("[data-qgo]").onclick = () => { const v = {}; b.querySelectorAll("[data-q]").forEach(x => { if (x.value) v[x.dataset.q] = x.value; }); if (!Object.keys(v).length) return;
@@ -172,6 +173,24 @@
         say(msg(`✅ ${bi("حُفظ الجدول ويظهر الآن لأعضاء المجموعة.", "Saved. The group's members can see it now.")}`, true) + (a || h || d ? `<p class="note">⚠️ ${[a && bi(`محاضرات بلا عنوان: ${a}`, `No title: ${a}`), h && bi(`بلا قاعة: ${h}`, `No hall: ${h}`), d && bi(`بلا تاريخ: ${d}`, `No date: ${d}`)].filter(Boolean).join("<br>")}</p>` : "")); };
     }
 
+    // the lectures the department's coordinator put in this teacher's name (exam project, depts/{did}/tt): one press fills the dates,
+    // the time and the hall of all the lectures; titles stay as they are
+    let DEP = null;
+    async function deptCells() {
+      const EX = {apiKey: "AIzaSyC3b99ygVIeJUlly9amj1MCodZhj5eA4iA", authDomain: "exam-test2026.firebaseapp.com", projectId: "exam-test2026"}; let ea; try { ea = firebase.app("exam"); } catch (e) { ea = firebase.initializeApp(EX, "exam"); }
+      const u = await new Promise(r => { const off = ea.auth().onAuthStateChanged(x => { off(); r(x); }, () => r(null)); }); if (!u) return [];
+      if (!window.CRD) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "/exam/crd-core.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+      const x = ea.firestore(), {did} = await CRD.mine(x, u); if (!did) return []; const D = x.collection("depts").doc(did), [d, q] = await Promise.all([D.get(), D.collection("tt").where("pub", "==", true).get()]), slots = (d.data() || {}).slots || CRD.dept0.slots, em = String(u.email || "").toLowerCase();
+      return q.docs.flatMap(t => { const T = t.data(); return T.cells.filter(c => c.te === em).map(c => ({...c, g: CRD.rname(T, !ar()), tm: CRD.times((slots[T.shift] || [])[c.s] || "")})); });
+    }
+    async function drawDept(box) {
+      if (!box) return; try { DEP = DEP || await deptCells(); } catch (e) { return; } if (!DEP.length || !box.isConnected) return; box.hidden = false;
+      const wd = c => (c.d + 6) % 7, near = c => { const n = new Date(Date.now() + 3 * 36e5); n.setUTCDate(n.getUTCDate() + (wd(c) - n.getUTCDay() + 7) % 7); return n.toISOString().slice(0, 10); };
+      box.innerHTML = `<b>🗓️ ${bi("من جدول مقرر القسم", "From the coordinator's timetable")}</b><div class="sd-f" style="margin-top:8px"><label>${bi("محاضرتك", "Your lecture")}<select data-dc>${DEP.map((c, i) => `<option value="${i}">${esc(`${c.c} · ${c.g} · ${tx(CRD.DAYS[c.d], CRD.DAYS_EN[c.d])} ${c.tm ? c.tm.join("–") : ""}${c.h ? " · " + c.h : ""}`)}</option>`).join("")}</select></label><label>${bi("تاريخ المحاضرة الأولى", "First lecture's date")}<input type="date" data-dd></label><button class="tbtn" type="button" data-dg>${bi("تعبئة المواعيد والقاعة", "Fill dates and hall")}</button></div>`;
+      const s = box.querySelector("[data-dc]"), dd = box.querySelector("[data-dd]"), set = () => dd.value = near(DEP[+s.value]); set(); s.onchange = set;
+      box.querySelector("[data-dg]").onclick = () => { const c = DEP[+s.value], h = halls.find(q => nrm(q.name) === nrm(c.h)); if (!dd.value) return; if (new Date(dd.value + "T12:00:00Z").getUTCDay() !== wd(c) && !confirm(tx("هذا التاريخ ليس في يوم المحاضرة حسب جدول القسم. المتابعة؟", "That date is not on the lecture's day. Continue?"))) return;
+        draft.forEach((r, i) => { r.d = addDays(dd.value, 7 * i); if (c.tm) [r.s, r.e] = c.tm; if (c.h) { r.hid = h ? h.id : ""; r.room = h ? h.name : c.h; } }); dirty = true; draw(); };
+    }
     // what is still empty after a photo filled the form, marked in red until the teacher completes it
     function mark() {
       const box = $(".sd-left"); if (!box || !draft) return; const miss = {t: [], d: [], s: [], e: [], hid: []};

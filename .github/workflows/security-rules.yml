@@ -19,7 +19,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - run: node --test scripts/firestore-backup.test.mjs tests/exam-integrity.test.mjs tests/technical-support.test.cjs tests/ai-safety.test.cjs
+      - run: node --test scripts/firestore-backup.test.mjs tests/exam-integrity.test.mjs tests/technical-support.test.cjs tests/ai-safety.test.cjs tests/role-perms.test.cjs
       - run: cmp firestore.exam.rules firestore.exam.deploy.rules
       - run: npm install --prefix tests --no-audit --no-fund
       - run: cp firestore.exam.rules tests/.emulator.rules

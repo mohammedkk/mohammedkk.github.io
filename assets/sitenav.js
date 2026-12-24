@@ -331,13 +331,14 @@ function updates() {
 // ---------- levels: students and teachers rise with a score in hours (window.MHKLab.score): time in the app + time in
 // the labs + half an hour for each experiment marked done.
 // 1 new · 2 active (5 h) · 3 advanced (15 h) · 4 expert (30 h) · 5 distinguished (50 h). From level 2 a student may open a work group.
-const LEVEL_MIN = [0, 300, 900, 1800, 3000];
+const LEVEL_MIN = [0, 300, 900, 1800, 3000];   // students
+const levelMins = role => (role === "tch" ? [0, 300, 900, 1800] : LEVEL_MIN);   // teachers have four levels: new, active (5 h), advanced (15 h), distinguished (30 h)
 const PLUS_MIN = 60;   // one evaluation point (Plus) from a teacher = an hour on the total (assets/merit.js; the rules hold the same number)
 const LEVELS = {
   stu: [["◽", "طالب جديد", "New student", "#64748b"], ["🌱", "طالب نشِط", "Active student", "#16a34a"], ["⚡", "طالب متقدّم", "Advanced student", "#2563eb"], ["🔷", "طالب خبير", "Expert student", "#7c3aed"], ["👑", "طالب مميّز", "Distinguished student", "#c58a00"]],
-  tch: [["◽", "أستاذ جديد", "New teacher", "#64748b"], ["🌱", "أستاذ نشِط", "Active teacher", "#16a34a"], ["⚡", "أستاذ متقدّم", "Advanced teacher", "#2563eb"], ["🔷", "أستاذ خبير", "Expert teacher", "#7c3aed"], ["👑", "أستاذ مميّز", "Distinguished teacher", "#c58a00"]]
+  tch: [["◽", "أستاذ جديد", "New teacher", "#64748b"], ["🌱", "أستاذ نشِط", "Active teacher", "#16a34a"], ["⚡", "أستاذ متقدّم", "Advanced teacher", "#2563eb"], ["👑", "أستاذ مميّز", "Distinguished teacher", "#c58a00"]]
 };
-// what each student level adds (each level keeps the ones below it); teachers have their panel's permissions whatever the level
+// what each student level adds (each level keeps the ones below it); a teacher's are in exam/role-perms.js
 const PERKS = [[],
   [["إنشاء مجموعة عمل وإضافة الزملاء إليها", "Create a work group and add classmates"]],
   [["3 مجاميع عمل بدل مجموعة واحدة", "3 work groups instead of 1"], ["المساعد الذكي: 80 سؤالاً يومياً بدل 40", "Smart assistant: 80 questions a day instead of 40"], ["أولوية حجز لوحات المختبر: تحجز قبل غيرك بيوم", "Lab board booking priority: you book a day before the others"]],
@@ -351,15 +352,15 @@ const phoneOk = () => { try { return localStorage.getItem("mhk-ph") === "1"; } c
 const perkN = n => (n >= PHONE_FROM && !phoneOk() ? PHONE_FROM - 1 : n);
 const phoneDue = () => { try { const x = JSON.parse(localStorage.getItem("mhk-lvl") || "null"); return !!x && x.n >= PHONE_FROM; } catch (e) { return false; } };
 // the signed-in person's level as the bell last worked it out ({role, n}); 0 when unknown
-const myLevel = () => { try { const x = JSON.parse(localStorage.getItem("mhk-lvl") || "null"); if (!x || !x.n) return {role: "", n: 0}; return {...x, raw: x.n, n: x.role === "stu" ? perkN(x.n) : x.n}; } catch (e) { return {role: "", n: 0}; } };
+const myLevel = () => { try { const x = JSON.parse(localStorage.getItem("mhk-lvl") || "null"); if (!x || !x.n) return {role: "", n: 0}; return {...x, raw: x.n, n: x.role === "stu" ? perkN(x.n) : Math.min(x.n, (LEVELS[x.role] || []).length || x.n)}; } catch (e) { return {role: "", n: 0}; } };
 const aiCap = n => (n >= 4 ? 120 : n >= 3 ? 80 : 40);
 const groupCap = n => (n >= 3 ? 3 : n >= 2 ? 1 : 0);
 // a name in its level's colour with the level's sign (level 1 stays plain); level 5 shines gold
-const nameHTML = (name, role, n, escd) => { const L = LEVELS[role], x = L && n >= 2 && L[n - 1]; if (!x) return escd;
-  return `<span class="lvl-name lvl-${n}" title="${x[1]}" style="color:${x[3]};font-weight:800${n >= 5 ? ";text-shadow:0 0 8px rgba(197,138,0,.45)" : ""}">${escd}</span> <span aria-hidden="true">${x[0]}</span>`; };
-const levelOf = min => LEVEL_MIN.reduce((l, m, i) => (min || 0) >= m ? i : l, 0);
-const level = (role, min) => { const L = LEVELS[role]; if (!L) return null; const i = levelOf(min), x = L[i];
-  return {n: i + 1, icon: x[0], ar: x[1], en: x[2], color: x[3], next: LEVEL_MIN[i + 1] || null, min: min || 0}; };
+const nameHTML = (name, role, n, escd) => { const L = LEVELS[role]; if (L) n = Math.min(n, L.length); const x = L && n >= 2 && L[n - 1]; if (!x) return escd;
+  return `<span class="lvl-name lvl-${n}" title="${x[1]}" style="color:${x[3]};font-weight:800${n >= L.length ? ";text-shadow:0 0 8px rgba(197,138,0,.45)" : ""}">${escd}</span> <span aria-hidden="true">${x[0]}</span>`; };
+const levelOf = (min, role) => levelMins(role).reduce((l, m, i) => (min || 0) >= m ? i : l, 0);
+const level = (role, min) => { const L = LEVELS[role]; if (!L) return null; const i = levelOf(min, role), x = L[i];
+  return {n: i + 1, icon: x[0], ar: x[1], en: x[2], color: x[3], next: levelMins(role)[i + 1] || null, min: min || 0}; };
 const usageText = min => { min = Math.round(min || 0); const h = Math.floor(min / 60), m = min % 60;
   return h ? bi(`${h} ساعة${m ? ` و${m} د` : ""}`, `${h} h${m ? ` ${m} min` : ""}`) : bi(`${m} دقيقة`, `${m} min`); };
 const levelBadge = (role, min) => { const l = level(role, min); if (!l) return "";
@@ -429,7 +430,7 @@ function letterTitle(kind, p, en, tpl) {
 }
 function levelLines(p, en) {
   const T = (a, e) => en ? e : a, pts = letterPts(p), lv = level(p.role, pts), L = []; if (!lv) return L;
-  L.push(T(`مستواك الحالي: المستوى ${lv.n} من 5 (${lv.icon} ${lv.ar}).`, `Your level now: ${lv.n} of 5 (${lv.icon} ${lv.en}).`),
+  L.push(T(`مستواك الحالي: المستوى ${lv.n} من ${LEVELS[p.role].length} (${lv.icon} ${lv.ar}).`, `Your level now: ${lv.n} of ${LEVELS[p.role].length} (${lv.icon} ${lv.en}).`),
     T(`رصيدك: ${hmText(pts)}، ويتكوّن من:`, `Your total: ${hmText(pts, 1)}, made of:`),
     T(`• وقتك في التطبيق: ${p.app ? hmText(p.app) : "لا يوجد بعد"}`, `• time in the app: ${hmText(p.app, 1)}`),
     T(`• وقتك في المختبرات: ${p.lab ? hmText(p.lab) : "لا يوجد بعد"}`, `• time in the labs: ${hmText(p.lab, 1)}`),
@@ -449,7 +450,7 @@ function levelLines(p, en) {
     if (lv.n + 1 === PHONE_FROM) L.push("", T("عند بلوغ المستوى 3 توثّق رقم هاتفك من «صفحتي» لتُفتح لك صلاحياته.", "At level 3 you confirm your phone number on “My page” to open its permissions."));
     const pk = perk(lv.n + 1); if (pk.length) L.push("", T("ما يضيفه لك المستوى التالي:", "What the next level adds:"), ...pk);
   } else L.push("", T("بلغت أعلى مستوى في التطبيق.", "You have reached the top level."));
-  if (p.role === "tch") L.push("", T("صلاحياتك أستاذاً ثابتة ولا تتغير بتغيّر المستوى.", "Your permissions as a teacher stay the same at every level."));
+  if (p.role === "tch") L.push("", T("صلاحيات التدريس كاملة من المستوى الأول. يضيف المستوى 2 طلب ترقية طالب، والمستوى 3 ترشيح الطالب المساعد، والمستوى 4 شهادة التميّز وتجربة الميزات الجديدة.", "Teaching permissions are complete from level 1. Level 2 adds asking for a student's promotion, level 3 naming a student assistant, level 4 the certificate and new features first."));
   return L;
 }
 // The Arabic texts are general, with {fields} filled in for each person; the developer edits them in the dashboard and may
@@ -514,9 +515,9 @@ if (typeof document !== "undefined" && typeof location !== "undefined") {
   addEventListener("hashchange", g); addEventListener("DOMContentLoaded", g); if (document.readyState !== "loading") setTimeout(g, 0);
   document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href="#guide"]'); if (a) { e.preventDefault(); closeAll && closeAll(); guide(); } });
 }
-window.SiteNav = {PLUS_MIN, PHONE_FROM, perkN, phoneDue, phoneOk, LETTER_TPL, LETTER_FIELDS, fieldsIn, arN, hmText, letter, letterTitle, letterPts, LETTER_KINDS, MENU, html, wire, mount, closeAll, LEVELS, LEVEL_MIN, level, levelBadge, usageText, SIMS, guide, PERKS, perksUpTo, myLevel, aiCap, groupCap, nameHTML, beta: () => myLevel().n >= 5};
-// new features under trial carry data-beta: level-5 students see them first
-if (typeof document !== "undefined") addEventListener("DOMContentLoaded", () => { if (myLevel().n < 5) document.querySelectorAll("[data-beta]").forEach(e => { e.hidden = true; }); });
+window.SiteNav = {PLUS_MIN, PHONE_FROM, perkN, phoneDue, phoneOk, LETTER_TPL, LETTER_FIELDS, fieldsIn, arN, hmText, letter, letterTitle, letterPts, LETTER_KINDS, MENU, html, wire, mount, closeAll, LEVELS, LEVEL_MIN, levelMins, topLevel: r => LEVELS[r] ? LEVELS[r].length : 0, level, levelBadge, usageText, SIMS, guide, PERKS, perksUpTo, myLevel, aiCap, groupCap, nameHTML, beta: () => { const m = myLevel(); return !!LEVELS[m.role] && m.n >= LEVELS[m.role].length; }};
+// new features under trial carry data-beta: the top level (students 5, teachers 4) sees them first
+if (typeof document !== "undefined") addEventListener("DOMContentLoaded", () => { const ml = myLevel(); if (!LEVELS[ml.role] || ml.n < LEVELS[ml.role].length) document.querySelectorAll("[data-beta]").forEach(e => { e.hidden = true; }); });
 if (typeof document !== "undefined") {
   const go = () => { mountSupport(); mountHomeSupport(); const links = document.getElementById("navlinks");
     if (links) { if (!links.querySelector("[data-about]")) links.insertAdjacentHTML("beforeend", `<a href="#about-app" data-about>${bi("ℹ️ حول التطبيق", "ℹ️ About")}</a>`); wire(links); } else mount(); };
@@ -524,6 +525,6 @@ if (typeof document !== "undefined") {
   addEventListener("hashchange",mountSupport);
   updates(); presence();
   // the owner's preview goes on over pages that do not load it themselves (the hub)
-  try { if (sessionStorage.getItem("mhk-viewas") && !window.MHKVIEWAS) { const s = document.createElement("script"); s.src = "/assets/viewas.js?v=5f0e2fc9"; document.head.appendChild(s); } } catch (e) {}
+  try { if (sessionStorage.getItem("mhk-viewas") && !window.MHKVIEWAS) { const s = document.createElement("script"); s.src = "/assets/viewas.js?v=1dac0f4a"; document.head.appendChild(s); } } catch (e) {}
 }
 })();
