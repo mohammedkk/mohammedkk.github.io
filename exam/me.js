@@ -6,6 +6,8 @@
   const X = window.EXAM, $ = id => document.getElementById(id), bi = X.bi, esc = X.esc;
   const low = s => (s || "").trim().toLowerCase();
   const ar = () => document.documentElement.dataset.lang !== "en";
+  // an <option> shows plain text only: one language, not both
+  const ot = (a, e) => document.documentElement.dataset.lang === "en" ? e : a;
   const STAGES = [["الأولى", "1st"], ["الثانية", "2nd"], ["الثالثة", "3rd"], ["الرابعة", "4th"], ["الخامسة", "5th"], ["ماجستير", "MSc"], ["دكتوراه", "PhD"]];
   const SR = [["name", "الاسم الرباعي", "Full name", "text", 1], ["univ", "الجامعة", "University", "text", 1], ["college", "الكلية", "College", "text", 1],
     ["dept", "القسم", "Department", "text", 1], ["spec", "التخصص / الفرع", "Specialisation / branch", "text", 1], ["stage", "المرحلة", "Year", "sel", 1], ["section", "الشعبة", "Section", "sel", 1], ["shift", "الدراسة", "Study", "sel", 1], ["sno", "الرقم الجامعي (إن وُجد)", "Student number (if any)", "text", 0], ["phone", "رقم الهاتف (اختياري)", "Phone (optional)", "tel", 0]];
@@ -71,9 +73,9 @@
     $("me-qrjoin").innerHTML = card(`<h2 style="margin-top:0">🎓 ${bi("التسجيل طالباً موثّقاً", "Sign up as an approved student")}</h2>
       <p class="lead">${bi("باركود", "QR")}: <b>${esc(x.label || "")}</b>${x.byName ? ` · ${bi("من", "from")} ${esc(x.byName)}` : ""}</p>
       <form id="jf"><div class="row" style="flex-wrap:wrap">${F.map(([k, a, e, r]) => `<label style="flex:1 1 220px"><span>${bi(a, e)}${r ? " *" : ""}</span><input data-k="${k}" value="${v(k)}"${r ? " required" : ""} maxlength="120"></label>`).join("")}
-      <label style="flex:1 1 160px"><span>${bi("المرحلة *", "Year *")}</span><select data-k="stage">${STAGES.map(([a, e]) => `<option value="${esc(a)}"${(x.stage || old.stage) === a ? " selected" : ""}>${bi(a, e)}</option>`).join("")}</select></label>
-      <label style="flex:1 1 140px"><span>${bi("الشعبة *", "Section *")}</span><select data-k="section" required><option value="">${bi("— اختر —", "— choose —")}</option>${SECTIONS.map(([a, e]) => `<option value="${esc(a)}"${(x.section || old.section) === a ? " selected" : ""}>${bi(a, e)}</option>`).join("")}</select></label>
-      <label style="flex:1 1 140px"><span>${bi("الدراسة *", "Study *")}</span><select data-k="shift" required><option value="">${bi("— اختر —", "— choose —")}</option>${SHIFTS.map(([a, e]) => `<option value="${esc(a)}"${(x.shift || old.shift) === a ? " selected" : ""}>${bi(a, e)}</option>`).join("")}</select></label></div>
+      <label style="flex:1 1 160px"><span>${bi("المرحلة *", "Year *")}</span><select data-k="stage">${STAGES.map(([a, e]) => `<option value="${esc(a)}"${(x.stage || old.stage) === a ? " selected" : ""}>${ot(a, e)}</option>`).join("")}</select></label>
+      <label style="flex:1 1 140px"><span>${bi("الشعبة *", "Section *")}</span><select data-k="section" required><option value="">${ot("— اختر —", "— choose —")}</option>${SECTIONS.map(([a, e]) => `<option value="${esc(a)}"${(x.section || old.section) === a ? " selected" : ""}>${ot(a, e)}</option>`).join("")}</select></label>
+      <label style="flex:1 1 140px"><span>${bi("الدراسة *", "Study *")}</span><select data-k="shift" required><option value="">${ot("— اختر —", "— choose —")}</option>${SHIFTS.map(([a, e]) => `<option value="${esc(a)}"${(x.shift || old.shift) === a ? " selected" : ""}>${ot(a, e)}</option>`).join("")}</select></label></div>
       <button class="btn" type="submit">✅ ${bi("تسجيلي طالباً الآن", "Make me a student now")}</button> <button class="btn ghost" type="button" id="jf-x">${bi("إلغاء", "Cancel")}</button><p class="msg" id="jf-m" hidden></p></form>`);
     $("jf-x").onclick = () => { pend.set(""); scanBox(); };
     $("jf").onsubmit = async e => { e.preventDefault();
@@ -270,7 +272,7 @@
       ${pend.length ? `<p class="msg">${pend.map((d, i) => `⏳ ${esc(names[i].name || "")}${names[i].teacher ? " · " + esc(names[i].teacher) : ""}`).join("<br>")}<br>${bi("بانتظار موافقة الأستاذ.", "Waiting for the teacher.")}</p>` : ""}
       <div class="row"><label>${bi("رمز الانضمام", "Join code")}<input type="text" id="cj-code" dir="ltr" maxlength="8" style="text-transform:uppercase"></label>
       <label>${bi("اسمك الرباعي", "Full name")}<input type="text" id="cj-name" maxlength="80" value="${esc(u.displayName || "")}"></label>
-      ${[["stage", "المرحلة", "Year"], ["section", "الشعبة", "Section"], ["shift", "الدراسة", "Study"]].map(([k, a, e]) => `<label>${bi(a, e)}<select id="cj-${k}"><option value="">${bi("— اختر —", "— choose —")}</option>${OPTS[k].map(([x, y]) => `<option value="${esc(x)}"${had[k] === x ? " selected" : ""}>${bi(x, y)}</option>`).join("")}</select></label>`).join("")}
+      ${[["stage", "المرحلة", "Year"], ["section", "الشعبة", "Section"], ["shift", "الدراسة", "Study"]].map(([k, a, e]) => `<label>${bi(a, e)}<select id="cj-${k}"><option value="">${ot("— اختر —", "— choose —")}</option>${OPTS[k].map(([x, y]) => `<option value="${esc(x)}"${had[k] === x ? " selected" : ""}>${ot(x, y)}</option>`).join("")}</select></label>`).join("")}
       <button class="btn" type="button" id="cj-go">${bi("طلب الانضمام", "Ask to join")}</button></div><p class="msg" id="cj-m" hidden></p>`));
     classJoin(u, () => $("cj-name").value, $("cj-code"), $("cj-go"), $("cj-m"), 0, () => ({stage: $("cj-stage").value, section: $("cj-section").value, shift: $("cj-shift").value}));
   }
@@ -358,9 +360,9 @@
   const loadTeachers = async () => { if (TEACHERS) return TEACHERS; try { const q = await db.collection("teacherDir").get(); TEACHERS = q.docs.map(d => ({em: d.id, ...d.data()})); } catch (e) { TEACHERS = []; } return TEACHERS; };
   function reqForm(old) {
     return `<form id="sr-f" style="margin-top:12px" data-to="${esc((old && old.to) || "owner")}"><h3>${bi("طلب توثيق طالب", "Student status request")}</h3>
-      <label style="display:block;margin-bottom:8px"><span>${bi("أرسل الطلب إلى *", "Send the request to *")}</span><select data-k="to" id="sr-to"><option value="owner">${bi("مطور البرنامج", "The app developer")}</option></select></label>
+      <label style="display:block;margin-bottom:8px"><span>${bi("أرسل الطلب إلى *", "Send the request to *")}</span><select data-k="to" id="sr-to"><option value="owner">${ot("مطور البرنامج", "The app developer")}</option></select></label>
       <div class="row" style="flex-wrap:wrap">${SR.map(([k, a, e, t, req]) => `<label style="min-width:220px;flex:1 1 220px"><span>${bi(a, e)}${req ? " *" : ""}</span>${
-      t === "sel" ? `<select data-k="${k}"${req ? " required" : ""}>${k === "stage" ? "" : `<option value="">${bi("— اختر —", "— choose —")}</option>`}${REQ_OPTS[k].map(([x, y]) => `<option value="${esc(x)}"${old && old[k] === x ? " selected" : ""}>${bi(x, y)}</option>`).join("")}</select>`
+      t === "sel" ? `<select data-k="${k}"${req ? " required" : ""}>${k === "stage" ? "" : `<option value="">${ot("— اختر —", "— choose —")}</option>`}${REQ_OPTS[k].map(([x, y]) => `<option value="${esc(x)}"${old && old[k] === x ? " selected" : ""}>${ot(x, y)}</option>`).join("")}</select>`
       : `<input type="${t}" data-k="${k}"${/^(univ|college|dept|spec)$/.test(k) ? ` data-combo="${k}"` : ""} value="${esc((old && old[k]) || "")}"${req ? " required" : ""}${t === "tel" ? ' dir="ltr"' : ""}>`}</label>`).join("")}</div>
       <button class="btn" type="submit">${bi(old ? "تحديث الطلب" : "إرسال الطلب", old ? "Update request" : "Send request")}</button><p class="msg" id="sr-m" hidden></p></form>`;
   }
