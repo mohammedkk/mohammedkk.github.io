@@ -811,6 +811,26 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
   // not signed in to the exam section on this device: the site's copy of the role (roles/{email}) is followed live, so a promotion
   // by the developer shows at once here too
   const OWN0 = ["mhmdhmazahkut@gmail.com"];
+  // the score card (labtime/{email}) for an account with no exam sign-in: the developer's list then shows the same hours as the person's page
+  function cardOf(u) { const k = "mhk-card:" + u.uid; if (!window.MHKLab || Date.now() - ls.get(k, 0) < 30 * 60e3) return; ls.set(k, Date.now()); window.MHKLab.score(u.uid, u.email).catch(() => {}); }
+  // no profile page yet, so no QR and no messages: one step on My page makes them
+  function activate(u) {
+    const k = "mhk-act:" + u.uid; if (/^\/(vlab|exam|account|login)/.test(location.pathname) || window.MHKV || document.getElementById("mhk-act") || Date.now() - ls.get(k, 0) < 864e5) return;
+    if (!(u.emailVerified || (u.providerData || []).some(p => p.providerId === "google.com"))) return;
+    const b = document.createElement("div"); b.id = "mhk-act"; b.setAttribute("role", "status"); b.style.cssText = "background:#fff4e5;color:#4a2b00;border-bottom:1px solid #e8b46a;padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:16px";
+    b.innerHTML = `<span>🔳 ${bi("بقيت خطوة واحدة لتفعيل صفحتك الشخصية وباركودك ورسائلك.", "One step left to switch on your profile page, QR and messages.")}</span><a href="/account.html" style="background:#0b4f6c;color:#fff;border-radius:999px;padding:8px 18px;font-weight:700;text-decoration:none">${bi("تفعيل الآن", "Do it now")}</a><button type="button" style="font:inherit;background:transparent;border:0;color:inherit;cursor:pointer;text-decoration:underline">${bi("لاحقاً", "Later")}</button>`;
+    b.querySelector("button").onclick = () => { ls.set(k, Date.now()); b.remove(); }; const m = document.querySelector("main"); if (m) m.before(b); else document.body.prepend(b);
+  }
+  // once a day per device: the site's record takes the profile's name, and a missing or lost @username is made again
+  async function healMine(ea, eu, su, p) {
+    const k = "mhk-heal:" + eu.uid, day = new Date().toDateString() + "|" + (p.name || "") + "|" + (p.handle || ""); if (ls.get(k, "") === day || window.MHKV) return;
+    try { const db = ea.firestore(), ur = firebase.firestore().collection("users").doc(su.uid), n = String(p.name || "").trim().slice(0, 60), d = await ur.get();
+      if (n && d.exists && d.data().name !== n) await ur.set({name: n}, {merge: true});
+      const cur = p.handle ? await db.collection("handles").doc(p.handle).get() : null;
+      if (!cur || !cur.exists || cur.data().uid !== eu.uid) { const base = autoHandle(low(eu.email)), T = [...(cur && !cur.exists ? [p.handle] : []), base, ...[1, 2, 3, 4].map(() => (base.slice(0, 15) + Math.floor(Math.random() * 9000 + 1000)).slice(0, 20))];
+        for (const h of T) { const r = db.collection("handles").doc(h), x = await r.get(); if (x.exists && x.data().uid !== eu.uid) continue; if (!x.exists) await r.set({uid: eu.uid}); if (h !== p.handle) await db.collection("profiles").doc(eu.uid).update({handle: h}); break; } }
+      ls.set(k, day); } catch (e) {}
+  }
   function siteRole(em) {
     if (OWN0.includes(em) || window.MHKV) return () => {};
     return firebase.firestore().collection("roles").doc(em).onSnapshot(d => { const r = d.exists ? d.data().r : ""; if (!/^(stu|tch|sub)$/.test(r)) return;
@@ -838,11 +858,12 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
       const stopSite = listenSite(u); stop = stopSite;
       const ea = examApp(); if (!ea) return;
       const eu = await new Promise(res => { const off = ea.auth().onAuthStateChanged(x => { off(); res(x); }, () => res(null)); });
-      if (!eu || low(eu.email) !== em || SU !== u) { placeBell(); if (SU === u) { const off = siteRole(em); stop = () => { stopSite(); off(); }; } return; }
+      if (!eu || low(eu.email) !== em || SU !== u) { placeBell(); if (SU === u) { const off = siteRole(em); stop = () => { stopSite(); off(); }; cardOf(u); activate(u); } return; }
       EU = eu; linked = true;
       try { const pd = await ea.firestore().collection("profiles").doc(eu.uid).get(); if (!pd.exists) makeProfile(ea, eu, u);
         const p = pd.data() || {};
         const label = chosen(p.handle, em) ? "@" + p.handle : shortName(p.name || u.displayName || em.split("@")[0]);
+        if (pd.exists) healMine(ea, eu, u, p);
         setMe(label, (typeof p.photo === "string" && /^data:image\//.test(p.photo) ? p.photo : "") || gPhoto(u));
       } catch (e) {}
       const stopEx = listen(ea, eu); stop = () => { stopSite(); stopEx(); }; merge();

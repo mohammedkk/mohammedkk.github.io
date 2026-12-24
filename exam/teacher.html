@@ -163,8 +163,8 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <div class="row"><button class="btn" type="button" onclick="MHKSys()">✉️ <span lang="ar">إرسال رسالة</span><span lang="en">Send a message</span></button><button class="btn blue" type="button" onclick="MHKSys('log')">📜 <span lang="ar">سجل الرسائل المُرسلة</span><span lang="en">Register of sent messages</span></button></div>
 </div>
 <div class="card" id="c-match" hidden>
-<h2 style="margin-top:0">⚖️ <span lang="ar">مطابقة الصفات بين الحسابات</span><span lang="en">Role comparison</span></h2>
-<p class="lead"><span lang="ar">تقارن صفة كل شخص في السجل الرسمي بما هو مكتوب في حسابه، وتصحّح الفرق. تعمل تلقائياً مرة كل يوم عند فتح لوحتك.</span><span lang="en">Compares each person's official role with what their account holds and corrects any difference. Runs once a day by itself.</span></p>
+<h2 style="margin-top:0">⚖️ <span lang="ar">مطابقة بيانات الحسابات</span><span lang="en">Account comparison</span></h2>
+<p class="lead"><span lang="ar">تقارن ما عندك بما في حساب كل شخص: الصفة، والاسم، والجامعة والكلية والقسم والمرحلة والشعبة، والساعات والمستوى، والبريد، والباركود، ثم توحّد المختلف. ما يعدّله الشخص في صفحته هو المعتمد، والصفة تُعتمد من سجلك. تعمل تلقائياً مرة كل يوم، وتصل التعديلات مباشرة ولوحتك مفتوحة.</span><span lang="en">Compares your records with each account: role, name, study details, hours and level, email and QR, and brings them together. What a person edits on their page wins; the role is yours. Runs daily by itself, and edits arrive live while the dashboard is open.</span></p>
 <div class="row"><button class="btn" type="button" id="mt-go">🔍 <span lang="ar">مقارنة الآن</span><span lang="en">Compare now</span></button></div><p class="msg" id="mt-msg" role="status" hidden></p><div id="mt-rows"></div>
 </div>
 <div class="card" id="c-users" hidden>
@@ -306,7 +306,7 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 
 <script src="/exam/lib/qrcode.min.js"></script>
 <script src="/exam/lib/jsQR.min.js"></script>
-<script src="/exam/exam-core.js?v=ead4f90e"></script>
+<script src="/exam/exam-core.js?v=7273bb47"></script>
 <script src="/exam/simtasks.js?v=4477452f"></script>
 <script src="/exam/guard.js?v=330cbbde"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -314,13 +314,13 @@ r.dataset.theme=(m==='dark'||(m==='auto'&&(h<6||h>=17)))?'dark':'light'})()</scr
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=1dac0f4a"></script>
 <script src="/assets/alerts.js?v=214f4529"></script>
 <script src="/exam/exam-fb.js?v=750e84c6"></script>
-<script src="/assets/bell.js?v=ba2eca40"></script>
+<script src="/assets/bell.js?v=d37b8fad"></script>
 <script src="/exam/courses.js?v=f1a02080"></script>
 <script src="/exam/profile-lists.js?v=361ddffa"></script>
 <script src="/exam/crd-core.js?v=b9f66aef"></script>
 <script src="/assets/merit.js"></script>
-<script src="/exam/teacher.js?v=fb26a464"></script>
-<script src="/exam/match-admin.js?v=1ff2c529"></script>
+<script src="/exam/teacher.js?v=752744bb"></script>
+<script src="/exam/match-admin.js?v=699a39a1"></script>
 <script src="/exam/role-perms.js?v=5bdeb589"></script>
 <script src="/exam/roles-admin.js?v=e16c52f0"></script>
 <script src="/exam/owner-live.js?v=d8cee597"></script>
