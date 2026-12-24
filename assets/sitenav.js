@@ -54,18 +54,29 @@ const MENU = [
     ["/#mobility", "السيارات الكهربائية والمسيّرات", "EVs and drones"],
     ["/#grants", "المنح الدراسية", "Scholarships"]]},
   {ar: "قوانين الكهرباء", en: "Laws", href: "/#laws", laws: true},
-  {ar: "ℹ️ حول التطبيق", en: "ℹ️ About", href: "#about-app", about: true}
+  {ar: "ℹ️ حول التطبيق", en: "ℹ️ About", about: true, items: [
+    ["/credit/#pay", "💳 آلية الدفع وشحن الرصيد", "💳 Payment and top-up"],
+    ["/credit/#balance", "🔋 رصيدي المتبقي", "🔋 My remaining credit"],
+    ["#about-app", "🔄 إصدار التطبيق وتحديثه", "🔄 App version and update"]]}
 ];
 const bi = (a, e) => `<span lang="ar">${a}</span><span lang="en">${e}</span>`;
 const here = () => location.pathname.replace(/index\.html$/, "") + location.hash;
-const isCur = h => { const u = new URL(h, location.origin), p = u.pathname.replace(/index\.html$/, ""), cur = location.pathname.replace(/index\.html$/, "");
+const isCur = h => { if (h === "#about-app") return false; const u = new URL(h, location.origin), p = u.pathname.replace(/index\.html$/, ""), cur = location.pathname.replace(/index\.html$/, "");
   if (p !== cur) return false; if (!u.hash) return !location.hash || p !== "/"; if(u.hash==="#assistant" && /^#assistant\?/.test(location.hash) && new URLSearchParams(location.hash.split("?")[1]).get("mode")==="support")return false; return location.hash === u.hash || location.hash.startsWith(u.hash + "?"); };
 // html for the items; home: true leaves out the Home and Laws menus (the home page keeps its own richer ones)
 function html(home) {
-  return MENU.filter(m => !(home && (m.ar === "الرئيسية" || m.laws || m.about))).map((m, i) => m.items
-    ? `<div class="nsub"><button class="ddb" type="button" aria-expanded="false">${bi(m.ar, m.en)} <span aria-hidden="true">▾</span></button><div class="ddm" hidden>${m.items.map(([h, a, e]) => `<a href="${h}">${bi(a, e)}</a>`).join("")}</div></div>`
-    : `<a href="${m.href}"${m.about ? " data-about" : ""}>${bi(m.ar, m.en)}</a>`).join("");
+  return MENU.filter(m => !(home && (m.ar === "الرئيسية" || m.laws || m.about))).map(m => m.items ? dd(m) : `<a href="${m.href}">${bi(m.ar, m.en)}</a>`).join("");
 }
+// the person's remaining units beside «my credit», as last read on this device (0 until the first top-up)
+const creditTag = () => { try { if (localStorage.getItem("mhk-signed") !== "1") return ""; const c = JSON.parse(localStorage.getItem("mhk-cleft") || "null"), n = c ? c.n : 0; return ` <b data-cleft>${bi(`(${n} وحدة)`, `(${n} units)`)}</b>`; } catch (e) { return ""; } };
+// one menu with its items; "#about-app" opens the version window (data-about)
+const dd = m => `<div class="nsub"${m.about ? " data-aboutmenu" : ""}><button class="ddb" type="button" aria-expanded="false">${bi(m.ar, m.en)} <span aria-hidden="true">▾</span></button><div class="ddm" hidden>${m.items.map(([h, a, e]) => `<a href="${h}"${h === "#about-app" ? " data-about" : ""}>${bi(a, e)}</a>`).join("")}</div></div>`;
+// $1 buys this many units; a unit is one minute of actual work in a simulator that needs credit (assets/account.js, /credit/)
+const CREDIT = 60;
+// where payments arrive (Qi Card), until the developer saves another one in the dashboard (config/pay.qi)
+const PAY_QI = "71144578002";
+// every simulator with its id, the calculators too
+const simNames = () => SIMS.concat([["s-engineer", "/sim/engineer.html", "🧮 حاسبات المهندس العملية", "Engineer calculators"], ["s-laws", "/sim/laws.html", "📐 حاسبات قوانين الكهرباء", "Electrical law calculators"], ["s-resistor", "/sim/resistor.html", "🎨 حاسبة ألوان المقاومات", "Resistor colour codes"], ["s-units", "/sim/units.html", "🔁 محوّل الوحدات الهندسية", "Unit converter"]]);
 const CSS = `@media (max-width:760px){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea{font-size:16px!important}}.snav{background:var(--pet,#0b4f6c);border-top:1px solid rgba(255,255,255,.14);color:#fff;position:relative;z-index:30}
 .snav .sw{max-width:1100px;margin:auto;display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:thin;padding:2px max(2vw,10px)}
 .snav a,.snav .ddb{flex:none;font:inherit;font-size:14.5px;font-weight:700;color:#fff;background:transparent;border:0;padding:9px 11px;border-radius:6px;text-decoration:none;cursor:pointer;white-space:nowrap;opacity:.95}
@@ -88,7 +99,7 @@ function wire(root) {
     if (document.documentElement.dir === "rtl") { m.style.right = Math.max(8, Math.min(innerWidth - r.right, innerWidth - w - 8)) + "px"; m.style.left = "auto"; }
     else { m.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px"; m.style.right = "auto"; } };
   all().filter(x => root.contains(x.w) && !x.b.dataset.w).forEach(x => { x.b.dataset.w = 1;
-    x.b.addEventListener("click", e => { e.stopPropagation(); const was = x.m.hidden; closeAll(); if (was) { x.m.hidden = false; place(x); x.b.setAttribute("aria-expanded", "true"); } });
+    x.b.addEventListener("click", e => { e.stopPropagation(); const was = x.m.hidden; closeAll(); const ca = was && x.m.querySelector('a[href="/credit/#balance"]'); if (ca) { const o = ca.querySelector("[data-cleft]"); if (o) o.remove(); ca.insertAdjacentHTML("beforeend", creditTag()); } if (was) { x.m.hidden = false; place(x); x.b.setAttribute("aria-expanded", "true"); } });
     x.m.addEventListener("click", e => { if (e.target.closest("a")) close(x); });
   });
   root.addEventListener("scroll", closeAll, {passive: true});
@@ -273,7 +284,7 @@ function updates() {
   const indicator=()=>{
     let marker=document.getElementById("mhk-update-indicator");
     if(marker || !available) return;
-    const host=document.querySelector('a[data-about]');
+    const host=document.querySelector('[data-aboutmenu] .ddb')||document.querySelector('a[data-about]');
     if(!host) return;
     marker=document.createElement("span");marker.id="mhk-update-indicator";
     marker.setAttribute("role","status");marker.setAttribute("aria-label","Update available");
@@ -516,12 +527,12 @@ if (typeof document !== "undefined" && typeof location !== "undefined") {
   addEventListener("hashchange", g); addEventListener("DOMContentLoaded", g); if (document.readyState !== "loading") setTimeout(g, 0);
   document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href="#guide"]'); if (a) { e.preventDefault(); closeAll && closeAll(); guide(); } });
 }
-window.SiteNav = {PLUS_MIN, PHONE_FROM, perkN, phoneDue, phoneOk, LETTER_TPL, LETTER_FIELDS, fieldsIn, arN, hmText, letter, letterTitle, letterPts, LETTER_KINDS, MENU, html, wire, mount, closeAll, LEVELS, LEVEL_MIN, levelMins, topLevel: r => LEVELS[r] ? LEVELS[r].length : 0, level, levelBadge, usageText, SIMS, guide, PERKS, perksUpTo, myLevel, aiCap, groupCap, nameHTML, beta: () => { const m = myLevel(); return !!LEVELS[m.role] && m.n >= LEVELS[m.role].length; }};
+window.SiteNav = {CREDIT, PAY_QI, simNames, PLUS_MIN, PHONE_FROM, perkN, phoneDue, phoneOk, LETTER_TPL, LETTER_FIELDS, fieldsIn, arN, hmText, letter, letterTitle, letterPts, LETTER_KINDS, MENU, html, wire, mount, closeAll, LEVELS, LEVEL_MIN, levelMins, topLevel: r => LEVELS[r] ? LEVELS[r].length : 0, level, levelBadge, usageText, SIMS, guide, PERKS, perksUpTo, myLevel, aiCap, groupCap, nameHTML, beta: () => { const m = myLevel(); return !!LEVELS[m.role] && m.n >= LEVELS[m.role].length; }};
 // new features under trial carry data-beta: the top level (students 5, teachers 4) sees them first
 if (typeof document !== "undefined") addEventListener("DOMContentLoaded", () => { const ml = myLevel(); if (!LEVELS[ml.role] || ml.n < LEVELS[ml.role].length) document.querySelectorAll("[data-beta]").forEach(e => { e.hidden = true; }); });
 if (typeof document !== "undefined") {
   const go = () => { mountSupport(); mountHomeSupport(); const links = document.getElementById("navlinks");
-    if (links) { if (!links.querySelector("[data-about]")) links.insertAdjacentHTML("beforeend", `<a href="#about-app" data-about>${bi("ℹ️ حول التطبيق", "ℹ️ About")}</a>`); wire(links); } else mount(); };
+    if (links) { if (!links.querySelector("[data-about]")) links.insertAdjacentHTML("beforeend", dd(MENU.find(m => m.about))); wire(links); } else mount(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
   addEventListener("hashchange",mountSupport);
   updates(); presence();

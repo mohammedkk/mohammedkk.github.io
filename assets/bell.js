@@ -344,7 +344,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     return r;
   };
   window.MHKJoin = {judge: joinJudge, label: classLabel};
-  const SRC = {sys: [], chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: [], feed: [], gm: [], creq: [], add: [], det: [], flt: [], prp: [], vreq: [], preq: [], alr: [], phn: [], pls: [], pmr: [], pmd: [], png: [], dep: []};
+  const SRC = {cqr: [], cqd: [], sys: [], chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: [], feed: [], gm: [], creq: [], add: [], det: [], flt: [], prp: [], vreq: [], preq: [], alr: [], phn: [], pls: [], pmr: [], pmd: [], png: [], dep: []};
   const t0 = x => x && x.toMillis ? x.toMillis() : 0;
   const PRIMED = {};   // a source rings only from its second reading on: what was already waiting shows as a count, without a burst of sounds
   function merge(src) {
@@ -671,6 +671,13 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     else un.push(d.collection("promoReqs").where("by", "==", u.uid).onSnapshot(q => { const seen = ls.get("mhk-pm:" + u.uid, {});
       SRC.pmd = q.docs.map(x => { const r = x.data(), k = r.status + t0(r.done); if (r.status === "new" || seen[x.id] === k) return null; const ok = r.status === "ok";
         return {...prq(r), key: "pd:" + x.id + ":" + k, pd: [x.id, k], em: ok ? "✅" : "❌", title: ok ? (en() ? `${r.name} was promoted to level ${r.lv}` : `وافق المطوّر على ترقية ${r.name} إلى المستوى ${r.lv}`) : (en() ? `Promotion of ${r.name} was declined` : `لم يوافق المطوّر على ترقية ${r.name}`), url: "/exam/teacher.html"}; }).filter(Boolean); merge("pmd"); }, () => {}));
+    // credit: a new request reaches the developer; the person hears the answer (listening only while a request waits, to save reads)
+    if (OWN.includes(em)) un.push(d.collection("creditReqs").where("status", "==", "new").onSnapshot(q => {
+      SRC.cqr = q.docs.map(x => { const r = x.data(), n = (window.SiteNav && window.SiteNav.simNames && window.SiteNav.simNames().filter(y => r.sims.includes(y[0])).map(y => y[en() ? 3 : 2]).join("، ")) || "";
+        return {key: "cq:" + x.id + ":" + t0(r.at), nw: true, at: t0(r.at) || Date.now(), em: "💳", title: r.usd ? (en() ? `${r.name} paid $${r.usd} and asks for approval` : `${r.name} دفع ${r.usd}$ وينتظر موافقتك`) : (en() ? `${r.name} asks to use a simulator with credit` : `${r.name} يطلب استخدام محاكاة برصيده`), body: n, url: "/exam/teacher.html?admin#tab=credit"}; }); merge("cqr"); }, () => {}));
+    else if (ls.get("mhk-creq:" + em, 0)) un.push(d.collection("creditReqs").doc(em).onSnapshot(x => { const r = x.data(); if (!r || r.status === "new") return; const ok = r.status === "ok"; if (ok && r.left != null) ls.set("mhk-cleft", {u: u.uid, n: r.left});
+      SRC.cqd = [{key: "cd:" + t0(r.done), nw: true, cqd: 1, at: t0(r.done) || Date.now(), em: ok ? "🔋" : "❌", title: ok ? (r.units ? (en() ? `Your account was topped up with $${r.paid}` : `تم شحن رصيدك بمبلغ ${r.paid}$`) : (en() ? "Your simulator request was approved" : "وافق المطور على طلبك، وانفتحت المحاكاة")) : (en() ? "Your credit request was declined" : "لم يوافق المطور على طلب الرصيد"),
+        body: ok ? (r.units ? (en() ? `${r.units} units added. Your credit is now ${r.left} units` : `أُضيفت ${r.units} وحدة، وأصبح رصيدك ${r.left} وحدة`) : "") : r.note || "", url: "/credit/#balance"}]; merge("cqd"); }, () => {}));
     // added to a group (by the teacher, or by accepting): users/{uid}.groups grows
     un.push(d.collection("users").doc(u.uid).onSnapshot(async x => { const gs = (x.data() || {}).groups || [], k = "mhk-gseen:" + u.uid, seen = ls.get(k, null);
       if (seen == null) { ls.set(k, gs); return; }
@@ -731,7 +738,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     SRC.prp.forEach(i => { ls.set("mhk-prp:" + i.key, 1); i.nw = false; });
     SRC.flt.forEach(i => { if (i.fl) { ls.set("mhk-flt:" + i.fl[0], i.fl[1]); i.nw = false; } });
     if (SU) { const a = ls.get("mhk-jr:" + SU.uid, {}); SRC.req.forEach(i => a[i.jr] = i.st); ls.set("mhk-jr:" + SU.uid, a);
-      const b = ls.get("mhk-sr:" + SU.uid, {}); SRC.sim.forEach(i => b[i.sr] = i.st); ls.set("mhk-sr:" + SU.uid, b);
+      if (SRC.cqd.length) ls.set("mhk-creq:" + low(SU.email), 0); const b = ls.get("mhk-sr:" + SU.uid, {}); SRC.sim.forEach(i => b[i.sr] = i.st); ls.set("mhk-sr:" + SU.uid, b);
       SRC.upd.forEach(i => ls.set("mhk-ver-seen", i.ver));
       const pd = ls.get("mhk-pm:" + SU.uid, {}); SRC.pmd.forEach(i => pd[i.pd[0]] = i.pd[1]); ls.set("mhk-pm:" + SU.uid, pd); if (SRC.png.length) ls.set("mhk-png:" + SU.uid, SRC.png[0].at); if (SRC.pls.length) ls.set("mhk-plus:" + low(SU.email), SRC.pls[0].pl);
       const g = ls.get("mhk-gseen:" + SU.uid, []); SRC.add.forEach(i => { if (!g.includes(i.gid)) g.push(i.gid); }); ls.set("mhk-gseen:" + SU.uid, g);

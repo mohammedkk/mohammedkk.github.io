@@ -5,9 +5,9 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=a114a750"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=82d79149"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=522db52c"; s.async = true; document.head.appendChild(s); })();
 // the engineering assistant that steps in after repeated tries (assets/helper.js); HELP reports an obstacle met on this page
-(() => { if (window.MHKHelp || document.querySelector('script[src^="/assets/helper.js"]')) return; const s = document.createElement("script"); s.src = "/assets/helper.js?v=baff7e8d"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKHelp || document.querySelector('script[src^="/assets/helper.js"]')) return; const s = document.createElement("script"); s.src = "/assets/helper.js?v=9fc2dc11"; s.async = true; document.head.appendChild(s); })();
 const HELP = c => { (window.MHKHQ = window.MHKHQ || []).push([c]); };
 // one sign-in for the portal and the exam system (assets/link.js); LINK resolves to it, or to null when it cannot load
 const LINK = new Promise(res => { if (window.MHKLink) return res(window.MHKLink); const s = document.createElement("script"); s.src = "/assets/link.js?v=36bda63b"; s.async = true; s.onload = () => res(window.MHKLink || null); s.onerror = () => res(null); setTimeout(() => res(window.MHKLink || null), 5000); document.head.appendChild(s); });
@@ -84,11 +84,12 @@ function nagShow() {
 const SEEN = "mhk-signed";
 const seen = () => { try { return localStorage.getItem(SEEN) === "1"; } catch (e) { return false; } };
 /* ---------- simulator subscriptions ----------
-   The owner marks some simulators as paid (config/sims.paid in the portal project). A paid simulator opens for the owner,
-   approved teachers and accounts whose subscription (subs/{email}.until) has not ended; everyone else sees the offer.
-   The list and the subscription are kept on the device, so a subscriber keeps access offline. */
+   A simulator that is not open to this account (paid, locked by the developer, free hours used up, not approved yet) opens with
+   credit: $1 buys SiteNav.CREDIT units (credits/{email}: bought, used), and a unit is one minute of actual work, so the credit
+   has no end date. What is free for the account never uses credit. Payment and balance: /credit/. An older monthly
+   subscription (subs/{email}.until) stays valid until it ends. */
 const SIM_KEY = (() => { const m = PATH.match(/^\/(vlab)\/([^/]+)\//) || PATH.match(/^\/(sim)\/([^/.]+)/); return m ? m[1] + "/" + m[2] : ""; })();
-const WA = "9647809908166", PRICE = ["1$ شهرياً", "$1 a month"];
+const perUsd = () => (window.SiteNav && window.SiteNav.CREDIT) || 60;
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 // config/sims = {paid: [keys], trial: {key: hours}}; a key is "vlab/fund", "sim/units" or a panel inside a page, "vlab/machines:nv7012"
@@ -96,11 +97,6 @@ async function simConfig() {
   let c = lsGet("mhk-simcfg") || {paid: lsGet("mhk-paid") || [], trial: {}};
   if (db && navigator.onLine) { try { const d = await db.collection("config").doc("sims").get(); c = d.exists ? {paid: d.data().paid || [], trial: d.data().trial || {}, locked: d.data().locked || [], all: !!d.data().all, open: d.data().open || []} : {paid: [], trial: {}}; lsSet("mhk-simcfg", c); } catch (e) {} }
   return c;
-}
-async function subUntil(em) {
-  let until = lsGet("mhk-sub:" + em) || 0;
-  if (db && navigator.onLine) { try { const s = await db.collection("subs").doc(em).get(); until = s.exists && s.data().until ? s.data().until.toMillis() : 0; lsSet("mhk-sub:" + em, until); } catch (e) {} }
-  return until;
 }
 // seconds already used on a free-trial simulator: the larger of this device's count and the account's saved count
 const useId = key => key.replace(/[^a-z0-9]+/gi, "-").slice(0, 20);
@@ -118,7 +114,7 @@ function trackUse(u, key, used, limit) {
     if (document.hidden) return;                       // only time spent looking at the simulator counts
     sec += 15; lsSet("mhk-use:" + u.uid + ":" + key, sec);
     if (Date.now() - lastSave > 120000) save();
-    if (sec >= limit) { save(); clearInterval(useTimer); useTimer = null; lockPaid(u, 0, {trialOver: true}); }
+    if (sec >= limit) { save(); clearInterval(useTimer); useTimer = null; enter(u, key, {trialOver: true}); }
   }, 15000);
   addEventListener("pagehide", save);
 }
@@ -128,11 +124,12 @@ function trackUse(u, key, used, limit) {
 //   a registered visitor (no approval yet, or a request still pending): none, until approved or subscribed
 // the simulator id used by work groups (assets/sitenav.js): "vlab/fund" -> "fund", "sim/circuit" -> "s-circuit"
 const simId = key => key.startsWith("vlab/") ? key.slice(5).split(":")[0] : key.startsWith("sim/") ? "s-" + key.slice(4) : key;
-async function groupHasSim(u, key) {
-  try { const d = firebase.firestore(), me = (await d.collection("users").doc(u.uid).get({source:"server"})).data() || {}, id = simId(key);
+async function groupHasSim(u, key) { return (await groupSims(u)).includes(simId(key)); }
+async function groupSims(u) {
+  try { const d = firebase.firestore(), me = (await d.collection("users").doc(u.uid).get({source:"server"})).data() || {};
     const gs = await Promise.all((me.groups || []).slice(0, 20).map(g => d.collection("groups").doc(g).collection("members").doc(u.uid).get({source:"server"}).then(m => m.exists ? d.collection("groups").doc(g).get({source:"server"}).then(x => x.data() || {}) : {}).catch(() => ({}))));
-    return gs.some(g => (g.sims || []).includes(id));
-  } catch (e) { return false; }
+    return gs.flatMap(g => g.sims || []);
+  } catch (e) { return []; }
 }
 // is this sign-in's email confirmed? Asks the server again when the device still says no (the link is often tapped in another
 // browser), and renews the sign-in token when it was issued before the confirmation: the database rules read the token
@@ -144,6 +141,15 @@ async function emailOk(u) {
   return true;
 }
 async function simAccess(u, key = SIM_KEY) {
+  const a = await freeAccess(u, key);
+  if (a.ok || a.need === "offline" || a.need === "ban" || !canWrite(u) || !u.email) return a;
+  // not open to this account by itself: it opens with credit, once the developer has approved this simulator for the person
+  // (config/pay.open = true lifts the approval: any credit opens any simulator)
+  const c = await credit(u), id = simId(key), q = c.req || {}, has = (q.sims || []).includes(id);
+  if (c.left > 0 && (c.open || c.sims.includes(id))) return {ok: true, credit: c};
+  return {...a, left: c.left, spent: c.bought > 0 && !c.left, wait: q.status === "new" && has, no: q.status === "no" && has ? q.note || " " : "", known: !c.open && c.sims.includes(id)};
+}
+async function freeAccess(u, key) {
   if (!key) return {ok: true};
   if (!navigator.onLine || !db) return {ok: false, need: "offline"};
   const em = (u.email || "").toLowerCase();
@@ -203,48 +209,151 @@ function lockMail(u) {
     if (await emailOk(u) || (eu && (eu.email || "").toLowerCase() === (u.email || "").toLowerCase() && await emailOk(eu))) { location.reload(); return; }
     k.disabled = false; say(bi("لم يصلنا التأكيد بعد. اضغط الرابط في أحدث رسالة ثم أعد المحاولة.", "Not confirmed yet. Tap the link in the newest message, then try again.")); };
 }
-function lockPaid(u, until, o = {}) {
+// where the credit is topped up; from = the simulator to come back to
+const payHref = () => "/credit/?from=" + encodeURIComponent(PATH + location.search) + "&sim=" + encodeURIComponent(simId(SIM_KEY)) + "#pay";
+function lockPaid(u, o = {}) {
   document.documentElement.classList.add("mhk-locked");
-  if (o.need !== "ban") HELP("sim-" + (o.need || ""));
+  if (!["ban", "offline"].includes(o.need) && !o.wait && !(o.left > 0)) HELP("sim-" + (o.need || ""));
+  if (o.need === "offline") HELP("sim-offline");
   if (o.need === "mail") return lockMail(u);
-  const em = u.email || "", msg = encodeURIComponent(`أرغب بالاشتراك في محاكيات بوابة الهندسة الكهربائية (${PRICE[0]}). بريدي في التطبيق: ${em}`);
-  const need = o.need === "offline" ? bi("يلزم اتصال بالإنترنت للتحقق من صلاحية فتح المحاكي.", "An internet connection is required to verify simulator access.") : o.need === "tgrp" && o.stu ? bi("هذا المحاكي مقفل من المطوّر. يُفتح لك حين يضيفه أستاذك إلى مجموعتكم في «مجاميع العمل»، أو إذا اشتركت.", "This simulator is locked by the developer. It opens once your teacher adds it to your work group, or with a subscription.")
-    : o.need === "tgrp" ? bi("المحاكيات للأستاذ تُفتح بطلب: أنشئ مجموعة عمل باسم المختبر، ومن داخلها اطلب هذا المحاكي من المطوّر. حين يوافق ينفتح لك ولطلبة المجموعة.", "Simulators open for teachers on request: make a work group for the lab and request this simulator inside it. Once the developer approves, it opens for you and the group's students.")
-    : o.need ? (o.need === "ban" ? bi("هذا الحساب محظور من المطور.", "This account is banned by the developer.")
-    : (o.need === "pst" || o.need === "ptc") ? bi("طلبك قيد المراجعة. تُفتح المحاكيات بعد أن يُعتمد حسابك، أو فوراً إذا اشتركت.", "Your request is under review. The simulators open once your account is approved, or at once with a subscription.")
-    : bi("حسابك تجريبي (مسجّل فقط). لتفتح المحاكيات اجعل حسابك موثّقاً: اطلب من صفحة «ملفي» أن تُعتمد <b>طالباً</b> أو <b>أستاذاً</b>، أو اشترك بـ <b>" + PRICE[0] + "</b>. المختبرات ومقاطعها على يوتيوب مفتوحة لك.", "Your account is a trial (registered only). To open the simulators, get approved as a <b>student</b> or <b>teacher</b> from “My profile”, or subscribe for <b>" + PRICE[1] + "</b>. The labs and their YouTube videos are open to you.")
-      + (o.linked ? "" : "<br><small>" + bi("إذا كان حسابك موثّقاً من قبل، افتح «ملفي» وسجّل الدخول فيه مرة واحدة على هذا الجهاز.", "Already approved? Open “My profile” and sign in there once on this device.") + "</small>")) : "";
-  overlay(`<div class="mhk-ic">🔐</div>${need ? `<h2>${o.need === "tgrp" ? bi("هذا المحاكي غير مضاف لمجموعاتك", "This simulator is not in your groups") : bi("المحاكيات للحسابات الموثّقة", "Simulators are for approved accounts")}</h2><p>${need}</p>
-    <div class="mhk-bt">${o.need === "ban" ? "" : o.need === "tgrp" ? `<a class="mhk-go" href="/team/">${bi("👥 مجاميع العمل", "👥 Work groups")}</a>` : `<a class="mhk-go" href="/account.html">${bi("👤 صفحتي: اطلب التوثيق", "👤 My profile: ask for approval")}</a>`}<a class="mhk-lt" href="/">${bi("المختبرات (الرئيسية)", "Labs (home)")}</a></div>` : ""}<h2${need ? ' style="font-size:1.05em;margin-top:14px"' : ""}>${o.need ? bi("أو اشترك", "Or subscribe") : o.panel ? bi("هذه اللوحة ضمن الاشتراك", "This panel is for subscribers") : bi("هذه المحاكاة ضمن الاشتراك", "This simulator is for subscribers")}</h2>
-    <p>${o.trialOver ? bi(`انتهت ساعاتك المجانية${o.hours ? ` (${o.hours})` : ""} في هذه المحاكاة. اشترك بـ <b>${PRICE[0]}</b> لتكمل.`, `Your free hours here are used up. Subscribe for <b>${PRICE[1]}</b> to continue.`)
-      : until ? bi(`انتهى اشتراكك في ${new Date(until).toLocaleDateString("ar-IQ")}. جدّده لتستمر.`, `Your subscription ended on ${new Date(until).toLocaleDateString("en-GB")}. Renew to continue.`)
-      : o.need ? bi(`الاشتراك <b>${PRICE[0]}</b> ويفتح كل المحاكيات.`, `The subscription is <b>${PRICE[1]}</b> and opens every simulator.`)
-      : bi(`الاشتراك <b>${PRICE[0]}</b> ويفتح كل المحاكيات المدفوعة. بعض المحاكيات مجانية للطلاب الموثّقين.`, `The subscription is <b>${PRICE[1]}</b> and opens every paid simulator. Some simulators are free for approved students.`)}</p>
-    <div class="mhk-bt"><a class="mhk-go" href="https://wa.me/${WA}?text=${msg}" target="_blank" rel="noopener">${bi("اشترك عبر واتساب", "Subscribe on WhatsApp")}</a>
-    ${o.need ? "" : o.panel ? `<button type="button" class="mhk-lt" id="mhk-back">${bi("رجوع إلى الجزء المجاني", "Back to the free part")}</button>` : `<a class="mhk-lt" href="/vlab/">${bi("المحاكيات المجانية", "Free simulators")}</a><a class="mhk-lt" href="/">${bi("الرئيسية", "Home")}</a>`}</div>
-    <p style="font-size:13px;margin:12px 0 6px">${bi("طريقة الاشتراك: حوّل 1$ عبر كي كارد، وأرسل صورة الإيصال على واتساب، فيصلك كود التفعيل. اكتبه هنا:", "How: pay $1 by Qi Card, send the receipt on WhatsApp, and you receive an activation code. Type it here:")}</p>
-    <div class="mhk-bt"><input id="mhk-code" dir="ltr" maxlength="14" placeholder="XXXXXXXXXX" style="font:inherit;font-size:16px;letter-spacing:2px;text-transform:uppercase;padding:8px 10px;border:2px solid #c2571a;border-radius:10px;width:170px;text-align:center">
-    <button type="button" class="mhk-go" id="mhk-redeem">${bi("تفعيل", "Activate")}</button></div><p id="mhk-rmsg" style="font-size:14px;margin:8px 0 0"></p>`);
+  const need = o.need === "offline" ? bi("يلزم اتصال بالإنترنت للتحقق من صلاحية فتح المحاكي.", "An internet connection is required to verify simulator access.")
+    : o.need === "ban" ? bi("هذا الحساب محظور من المطور.", "This account is banned by the developer.")
+    : o.need === "tgrp" && o.stu ? bi("يفتح لك هذا المحاكي مجاناً حين يضيفه أستاذك إلى مجموعتكم في «مجاميع العمل»، أو تطلب استخدامه برصيدك.", "This simulator opens free once your teacher adds it to your work group, or on request with your credit.")
+    : o.need === "tgrp" ? bi("تُفتح المحاكيات للأستاذ بطلب من داخل مجموعة عمل باسم المختبر، وبعد موافقة المطوّر تنفتح لك ولطلبة المجموعة. ويمكنك طلب استخدامها برصيدك.", "Simulators open for teachers on request from inside a work group; once the developer approves, they open for you and the group. You can also request one with credit.")
+    : o.need === "pst" || o.need === "ptc" ? bi("طلب توثيقك قيد المراجعة. تُفتح المحاكيات المجانية بعد اعتماد حسابك.", "Your request is under review. The free simulators open once your account is approved.")
+    : o.need ? bi("لتفتح المحاكيات المجانية اطلب من «صفحتي» توثيق حسابك <b>طالباً</b> أو <b>أستاذاً</b>.", "To open the free simulators, ask to be verified as a <b>student</b> or <b>teacher</b> from “My page”.")
+    : o.trialOver ? bi(`انتهت ساعاتك المجانية${o.hours ? ` (${o.hours})` : ""} في هذه المحاكاة.`, "Your free hours in this simulator are used up.")
+    : bi("المحاكيات المجانية تبقى مفتوحة لك دون رصيد.", "The free simulators stay open to you without credit.");
+  const stop = o.need === "offline" || o.need === "ban", n = perUsd();
+  if (o.wait && !stop) {                                 // the request is with the developer: this page opens by itself on the answer
+    overlay(`<div class="mhk-ic">⏳</div><h2>${bi("انتظر موافقة المطور", "Waiting for the developer's approval")}</h2>
+      <p>${bi("وصل طلبك. يتأكد المطور من وصول المبلغ، ثم يوافق على استخدامك لهذه المحاكاة، فتنفتح هنا تلقائياً ويصلك إشعار.", "Your request was received. The developer checks the payment and approves this simulator; it then opens here by itself and you are notified.")}</p>
+      <div class="mhk-bt"><a class="mhk-go" href="/credit/#balance">${bi("تفاصيل طلبي", "My request")}</a><a class="mhk-lt" href="/vlab/">${bi("كل المختبرات", "All labs")}</a></div>`);
+    const off = db.collection("creditReqs").doc(u.email.toLowerCase()).onSnapshot(s => { if (s.metadata.fromCache) return; if (!s.exists || s.data().status !== "new") { off(); lsSet(K(u, "st"), null); location.reload(); } }, () => {});
+    return;
+  }
+  const ask = o.left > 0;                                // has credit, but this simulator is not approved yet
+  overlay(`<div class="mhk-ic">${stop ? "🔐" : "🔋"}</div><h2>${stop ? bi("تعذّر فتح المحاكاة", "The simulator cannot be opened") : ask ? bi(`رصيدك ${o.left} وحدة، وهذه المحاكاة تحتاج موافقة`, `You have ${o.left} units; this simulator needs approval`) : o.spent ? bi("انتهى رصيدك", "Your credit is used up") : bi("هذه المحاكاة غير مجانية", "This simulator is not free")}</h2>
+    ${o.no ? `<p style="color:#b3261e">${bi("لم يوافق المطور على طلبك السابق.", "Your last request was declined.")} ${esc(o.no)}</p>` : ""}${stop ? "" : ask ? `<p>${bi("أرسل طلب استخدام هذه المحاكاة برصيدك الحالي دون دفع جديد.", "Send a request to use this simulator with your current credit, without paying again.")}</p>` : `<p>${bi(`اشحن حسابك لتكمل: <b>1$ = ${n} وحدة</b>، تكفي نحو ساعة من العمل المستمر، ولا تنتهي بتاريخ.`, `Top up to continue: <b>$1 = ${n} units</b>, enough for about an hour of continuous work, with no end date.`)}</p>`}
+    <p style="font-size:14px">${need}</p>
+    <div class="mhk-bt">${stop ? "" : `<a class="mhk-go" id="mhk-pay" href="${esc(payHref())}">${ask ? bi("📨 اطلب استخدام المحاكاة", "📨 Request this simulator") : bi("💳 اشحن رصيدك", "💳 Top up")}</a>`}
+    ${o.need === "tgrp" ? `<a class="mhk-lt" href="/team/">${bi("👥 مجاميع العمل", "👥 Work groups")}</a>` : o.need && !stop ? `<a class="mhk-lt" href="/account.html">${bi("👤 صفحتي: طلب التوثيق", "👤 My page: ask for approval")}</a>` : ""}
+    ${o.panel ? `<button type="button" class="mhk-lt" id="mhk-back">${bi("رجوع إلى الجزء المجاني", "Back to the free part")}</button>` : `<a class="mhk-lt" href="/vlab/">${bi("كل المختبرات", "All labs")}</a>`}</div>`);
   const b = document.getElementById("mhk-back"); if (b) b.onclick = closeOverlay;
-  document.getElementById("mhk-redeem").onclick = async () => { const m = document.getElementById("mhk-rmsg");
-    try { const t = await window.mhkRedeem(document.getElementById("mhk-code").value); m.style.color = "#1f7a5a"; m.innerHTML = bi(`✅ فُعّل اشتراكك حتى ${new Date(t).toLocaleDateString("ar-IQ")}.`, `✅ Subscribed until ${new Date(t).toLocaleDateString("en-GB")}.`); setTimeout(() => location.reload(), 1200); }
-    catch (e) { m.style.color = "#b3261e"; m.innerHTML = redeemErr(e); } };
 }
-// activation codes: the owner gives one after a Qi Card payment; it adds months to the subscription, once
+
+/* ---------- credit: units bought and used (credits/{email}) ----------
+   Used units wait on the device and are saved every 5 units and when the page is left, so a session costs few writes. */
+const K = (u, k) => "mhk-c" + k + ":" + u.uid, pending = u => lsGet(K(u, "pend")) || 0;
+async function credit(u) {
+  const em = u.email.toLowerCase(), g = (c, i) => db.collection(c).doc(i).get({source: "server"}).then(s => s.data() || {});
+  const [d, req, pay] = await Promise.all([g("credits", em), g("creditReqs", em), g("config", "pay").catch(() => ({}))]);
+  const bought = d.bought || 0, used = Math.min(bought, (d.used || 0) + pending(u));
+  const at = x => x && x.toMillis ? x.toMillis() : 0;
+  lsSet("mhk-cleft", {u: u.uid, n: bought - used});     // shown in the «About» menu
+  lsSet("mhk-creq:" + em, req.status === "new" ? 1 : 0);   // the bell listens for the answer only while a request waits
+  const st = lsGet(K(u, "st")); if (st) lsSet(K(u, "st"), {...st, left: bought - used, bought, sims: d.sims || [], open: pay.open === true, wait: req.status === "new" ? req.sims : []});
+  return {bought, used, left: bought - used, sims: d.sims || [], open: pay.open === true, req: req.status ? {...req, at: at(req.at), done: at(req.done)} : null, topAt: d.topAt ? d.topAt.toMillis() : 0};
+}
+let flushing = null;
+function flushCredit(u) {
+  if (flushing) return flushing; const n = pending(u); if (!n || !db || !navigator.onLine) return Promise.resolve();
+  const ref = db.collection("credits").doc(u.email.toLowerCase());
+  return flushing = db.runTransaction(async tx => { const s = await tx.get(ref); if (!s.exists) return; const d = s.data(), used = Math.min(d.bought || 0, (d.used || 0) + n);
+    if (used > (d.used || 0)) tx.update(ref, {used, at: firebase.firestore.FieldValue.serverTimestamp()}); })
+    .then(() => lsSet(K(u, "pend"), Math.max(0, pending(u) - n))).catch(() => {}).finally(() => { flushing = null; });
+}
+const M = {on: false, panel: false, timer: null, left: 0, act: 0, u: null, el: null};
+["pointerdown", "pointermove", "keydown", "wheel", "touchstart"].forEach(e => addEventListener(e, () => { M.act = Date.now(); }, {passive: true, capture: true}));
+const TICK = 15, IDLE = 120e3;                           // no touch, key or mouse for 2 minutes: the counting pauses
+function meterPaint(paused) {
+  if (!M.el) { M.el = document.createElement("a"); M.el.id = "mhk-meter"; M.el.href = "/credit/#balance"; M.el.target = "_blank";
+    M.el.style.cssText = "position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:9991;padding:6px 14px;border-radius:20px;font:700 14px system-ui,sans-serif;color:#fff;text-decoration:none;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.35)"; }
+  const host = document.fullscreenElement || document.webkitFullscreenElement || document.body; if (M.el.parentNode !== host) host.appendChild(M.el);
+  M.el.style.background = M.left <= 5 ? "#b3261e" : paused ? "#5b6b75" : "#0b4f6c";
+  M.el.innerHTML = (paused ? "⏸️ " : "🔋 ") + bi(`الرصيد المتبقي: ${M.left} وحدة${paused ? " · العدّ متوقف" : ""}`, `${M.left} units left${paused ? " · paused" : ""}`);
+}
+function startMeter(u, c, panel) {
+  if (M.on) return; Object.assign(M, {on: true, panel: !!panel, left: c.left, u, act: Date.now()});
+  meterPaint();
+  M.timer = setInterval(() => {
+    const paused = document.hidden || Date.now() - M.act > IDLE; if (paused) return meterPaint(true);
+    let sec = (lsGet(K(u, "sec")) || 0) + TICK;
+    if (sec >= 60) { sec -= 60; lsSet(K(u, "pend"), pending(u) + 1); M.left--; lsSet("mhk-cleft", {u: u.uid, n: M.left}); const st = lsGet(K(u, "st")); if (st) lsSet(K(u, "st"), {...st, left: M.left}); if (pending(u) >= 5) flushCredit(u); }
+    lsSet(K(u, "sec"), sec); meterPaint();
+    if (M.left <= 0) { stopMeter(); lockPaid(u, {spent: true}); }
+  }, TICK * 1000);
+}
+function stopMeter() { clearInterval(M.timer); M.on = false; if (M.el) M.el.remove(); if (M.u) flushCredit(M.u); }
+document.addEventListener("fullscreenchange", () => { if (M.on) meterPaint(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && M.on) flushCredit(M.u); });
+// before the first unit is used in this visit, the person agrees to it
+const askCredit = (c, panel) => new Promise(res => {
+  try { if (sessionStorage.getItem("mhk-credit-ok")) return res(true); } catch (e) {}
+  document.documentElement.classList.add("mhk-locked");
+  const o = overlay(`<div class="mhk-ic">🔋</div><h2>${bi(`رصيدك: ${c.left} وحدة`, `Your credit: ${c.left} units`)}</h2>
+    <p>${bi("هذه المحاكاة تعمل بالرصيد: وحدة واحدة لكل دقيقة عمل. يتوقف العدّ إذا تركت الصفحة أو توقفت عن العمل دقيقتين.", "This simulator runs on credit: one unit per minute of work. Counting pauses when you leave the page or stop working for two minutes.")}</p>
+    <div class="mhk-bt"><button type="button" class="mhk-go" id="mhk-cgo">${bi("ابدأ العمل", "Start")}</button>${panel ? `<button type="button" class="mhk-lt" id="mhk-cno">${bi("رجوع", "Back")}</button>` : `<a class="mhk-lt" href="/vlab/">${bi("رجوع", "Back")}</a>`}</div>`);
+  o.querySelector("#mhk-cgo").onclick = () => { try { sessionStorage.setItem("mhk-credit-ok", "1"); } catch (e) {} res(true); };
+  const no = o.querySelector("#mhk-cno"); if (no) no.onclick = () => res(false);
+});
+// the free hours ended while working: go on with credit if there is any
+async function enter(u, key, o) {
+  const a = await simAccess(u, key).catch(() => ({ok: false}));
+  if (a.ok && a.credit) { await askCredit(a.credit); closeOverlay(); startMeter(u, a.credit); } else lockPaid(u, {...o, spent: a.spent});
+}
+window.MHKCredit = {read: async u => { await flushCredit(u); lsSet(K(u, "st"), null); return credit(u); }, sims: simConfig,
+  // a request to the developer: usd paid (0 = use the credit already there), the simulators wanted, and how to find the transfer
+  send: async (u, o) => { const em = u.email.toLowerCase();
+    await db.collection("creditReqs").doc(em).set({uid: u.uid, email: em, name: nameOf(u).slice(0, 80), usd: o.usd, sims: o.sims.slice(0, 30), ref: String(o.ref || "").trim().slice(0, 200), status: "new", at: firebase.firestore.FieldValue.serverTimestamp()});
+    lsSet("mhk-creq:" + em, 1); lsSet(K(u, "st"), null); },
+  cancel: async u => { const em = u.email.toLowerCase(); await db.collection("creditReqs").doc(em).delete(); lsSet("mhk-creq:" + em, 0); lsSet(K(u, "st"), null); }};
+/* ---------- the credit button beside the simulators: on every simulator page and on the list of labs (/vlab/) ----------
+   What it needs is read at most once in 10 minutes and kept on the device. */
+async function creditBar(u) {
+  if (!SIM || !u || !u.email || !db || !document.querySelector("main") || window.MHKV) return;
+  const own = OWNERS.includes(u.email.toLowerCase()), list = PATH === "/vlab/" || PATH === "/vlab/index.html"; let s = lsGet(K(u, "st"));
+  if (!own && (!s || Date.now() - s.at > 6e5 || (list && !s.gs))) {
+    if (!canWrite(u) || !navigator.onLine) return;
+    try { const [c, cfg, gs] = await Promise.all([credit(u), simConfig(), list ? groupSims(u) : null]); s = {at: Date.now(), left: c.left, bought: c.bought, sims: c.sims, open: c.open, wait: c.req && c.req.status === "new" ? c.req.sims : [], cfg, gs}; lsSet(K(u, "st"), s); } catch (e) { return; } }
+  const old = document.getElementById("mhk-cbar"); if (old) old.remove();
+  const bar = document.createElement("div"); bar.id = "mhk-cbar"; bar.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px";
+  const btn = (h, t, bg) => `<a href="${h}" style="display:inline-block;padding:8px 16px;border-radius:20px;font-weight:700;text-decoration:none;color:#fff;background:${bg}">${t}</a>`;
+  bar.innerHTML = own ? btn("/exam/teacher.html?admin#tab=credit", bi("🛡️ حساب المطور: كل المحاكيات مفتوحة · طلبات الرصيد", "🛡️ Developer: everything is open · credit requests"), "#7a2fb8")
+    : s.left > 0 ? btn("/credit/#balance", bi(`🔋 رصيدك: ${s.left} وحدة`, `🔋 You have ${s.left} units`), "#1f7a5a")
+    : s.wait.length ? btn("/credit/#balance", bi("⏳ طلبك بانتظار موافقة المطور", "⏳ Your request awaits approval"), "#8a6d1f")
+    : btn("/credit/#pay", bi("🪫 رصيدك: 0 وحدة · اشحن رصيدك", "🪫 Your credit: 0 units · top up"), "#5f6b73");
+  const h = document.querySelector("main h1"); if (h) h.after(bar); else document.querySelector("main").prepend(bar);
+  if (own || !list) return;
+  for (let i = 0; i < 40 && !(window.SiteNav && window.SiteNav.SIMS); i++) await new Promise(r => setTimeout(r, 250));   // the menu file loads on its own
+  const role = localStorage.getItem("mhk-role:" + u.email.toLowerCase()) || "", stu = /^"?stu"?$/.test(role), tch = /^"?tch"?$/.test(role), c = s.cfg || {};
+  ((window.SiteNav && window.SiteNav.SIMS) || []).forEach(([id, href]) => document.querySelectorAll(`main a[href="${href}"]`).forEach(a => {
+    if (a.querySelector(".mhk-cst")) return;
+    const key = id.startsWith("s-") ? "sim/" + id.slice(2) : "vlab/" + id, lock = c.all ? !(c.open || []).includes(id) : (c.locked || []).includes(id);
+    const t = s.gs.includes(id) || (stu && !lock && !(c.paid || []).includes(key)) ? bi("✅ مفتوح لك", "✅ Open") : s.left > 0 && (s.open || s.sims.includes(id)) ? bi("🔋 مفتوح برصيدك", "🔋 Open with credit")
+      : s.wait.includes(id) ? bi("⏳ بانتظار الموافقة", "⏳ Awaiting approval") : !stu && !tch && !lock ? bi("🔒 مجاني للطالب الموثّق فقط", "🔒 Free for verified students only") : s.left > 0 ? bi("🔒 غير مجاني · اطلب الموافقة", "🔒 Not free · ask for approval") : bi("🔒 غير مجاني", "🔒 Not free");
+    a.insertAdjacentHTML("beforeend", ` <small class="mhk-cst" style="font-weight:700;white-space:nowrap">· ${t}</small>`);
+  }));
+}
+// activation codes: the developer gives one after a payment arrives; it adds its units to the credit, once (an older code adds months)
 window.mhkRedeem = async code => {
   const u = auth.currentUser; if (!u || !u.email) throw new Error("signin");
   code = String(code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (code.length < 10) throw new Error("bad");
-  const em = u.email.toLowerCase(), vref = db.collection("vouchers").doc(code), sref = db.collection("subs").doc(em);
-  let until = 0;
+  const em = u.email.toLowerCase(), now = firebase.firestore.FieldValue.serverTimestamp(), vref = db.collection("vouchers").doc(code), sref = db.collection("subs").doc(em), cref = db.collection("credits").doc(em);
+  const out = {};
   await db.runTransaction(async tx => {
     const v = await tx.get(vref); if (!v.exists) throw new Error("bad"); if (v.data().usedBy) throw new Error("used");
-    const s = await tx.get(sref), cur = s.exists && s.data().until ? s.data().until.toMillis() : 0, months = v.data().months || 1;
-    until = Math.max(cur, Date.now()) + months * 30 * 864e5;
-    tx.set(sref, {until: firebase.firestore.Timestamp.fromMillis(until), code, by: "code", at: firebase.firestore.FieldValue.serverTimestamp()});
-    tx.update(vref, {usedBy: em, usedAt: firebase.firestore.FieldValue.serverTimestamp()});
+    const units = v.data().units;
+    if (units) { const s = await tx.get(cref), d = s.exists ? s.data() : {}; out.units = units;
+      tx.set(cref, {bought: (d.bought || 0) + units, used: d.used || 0, code, by: "code", topAt: now, at: now}, {merge: true}); }
+    else { const s = await tx.get(sref), cur = s.exists && s.data().until ? s.data().until.toMillis() : 0;
+      out.until = Math.max(cur, Date.now()) + (v.data().months || 1) * 30 * 864e5;
+      tx.set(sref, {until: firebase.firestore.Timestamp.fromMillis(out.until), code, by: "code", at: now}); }
+    tx.update(vref, {usedBy: em, usedAt: now});
   });
-  lsSet("mhk-sub:" + em, until); return until;
+  if (out.units) out.left = (await credit(u)).left;
+  return out;
 };
 const redeemErr = e => ({signin: bi("سجّل الدخول أولاً.", "Sign in first."), bad: bi("الكود غير صحيح.", "Wrong code."), used: bi("هذا الكود مستعمل من قبل.", "This code was already used.")}[e && e.message] || bi("تعذّر التفعيل: ", "Could not activate: ") + esc((e && (e.code || e.message)) || ""));
 window.mhkRedeemErr = redeemErr;
@@ -254,9 +363,12 @@ window.mhkSimGate = async key => {
   const u = await new Promise(res => { const off = auth.onAuthStateChanged(x => { off(); res(x); }); });
   if (!u) return true;                                   // the page's own sign-in gate handles visitors
   const a = await simAccess(u, key).catch(() => ({ok: false, need: "offline"}));
-  if (!a.ok) lockPaid(u, a.until, {panel: !a.need, trialOver: a.trialOver, hours: a.hours, need: a.need, linked: a.linked});
+  if (!a.ok) lockPaid(u, {...a, panel: !a.need});
+  else if (a.credit && !M.on) { if (!(await askCredit(a.credit, true))) { closeOverlay(); return false; } closeOverlay(); startMeter(u, a.credit, true); }
   return a.ok;
 };
+// back on the free panel of the same page: the credit stops counting
+window.mhkPanelFree = () => { if (M.on && M.panel) stopMeter(); };
 /* ---------- capture guard on simulators: a moving name/email watermark, and a black screen whenever a
    screenshot or recording may be starting (page hidden or out of focus, Win/Cmd key held, Print Screen,
    printing). A web page cannot block the phone's own screenshot, so the watermark names whoever shared it. */
@@ -317,9 +429,11 @@ html.mhk-snap .mhk-sm{opacity:.45}@media print{.mhk-sm{opacity:.3!important}}`;
 if (document.body) siteMark(); else document.addEventListener("DOMContentLoaded", siteMark);
 
 function gate(u) {
+  const cl = lsGet("mhk-cleft"); if (cl && (!u || cl.u !== u.uid)) try { localStorage.removeItem("mhk-cleft"); } catch (e) {}
   try { if (u) localStorage.setItem(SEEN, "1"); else if (navigator.onLine) localStorage.removeItem(SEEN); } catch (e) {}
   if (SIM) { if (!u) { lockSim("out"); return; }
-    simAccess(u).then(a => { if (!a.ok) return lockPaid(u, a.until, a); closeOverlay(); if (SIM_KEY) HELP("ok:sim"); if (!OWNERS.includes((u.email || "").toLowerCase()) || /[?&]guard=1/.test(location.search)) simGuard(u); if (a.trial) trackUse(u, SIM_KEY, a.trial.used, a.trial.limit); }).catch(() => lockSim("nofb")); return; }
+    creditBar(u).catch(() => {});
+    simAccess(u).then(async a => { if (!a.ok) return lockPaid(u, a); if (a.credit) { await askCredit(a.credit); startMeter(u, a.credit); } closeOverlay(); if (SIM_KEY) HELP("ok:sim"); if (!OWNERS.includes((u.email || "").toLowerCase()) || /[?&]guard=1/.test(location.search)) simGuard(u); if (a.trial) trackUse(u, SIM_KEY, a.trial.used, a.trial.limit); }).catch(() => lockSim("nofb")); return; }
   if (NO_NAG) return;
   if (u) nagStop(); else if (!nagT && !nagOn) nagSchedule(NAG_FIRST);
 }
