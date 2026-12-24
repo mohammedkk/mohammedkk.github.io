@@ -315,17 +315,38 @@ service cloud.firestore {
       allow read: if verified() && request.auth.token.email != null && (request.auth.token.email.lower() == em || admin()
         || exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())));
       allow create, update: if verified() && request.auth.token.email.lower() == em
-        && request.resource.data.keys().hasOnly(['uid', 'app', 'lab', 'done', 'points', 'at', 'plus', 'boost'])
+        && request.resource.data.keys().hasOnly(['uid', 'app', 'lab', 'read', 'done', 'points', 'at', 'plus', 'boost', 'talk'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.app == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('usageMin', 0)
         && request.resource.data.lab is int && request.resource.data.lab >= 0 && request.resource.data.lab <= request.resource.data.app + 10
         && request.resource.data.done is int && request.resource.data.done >= 0 && request.resource.data.done <= 400
-        && request.resource.data.points == request.resource.data.app + request.resource.data.lab + request.resource.data.done * 30
-          + request.resource.data.get('plus', 0) * 60 + request.resource.data.get('boost', 0)
+        && request.resource.data.get('read', 0) is int && request.resource.data.get('read', 0) >= 0 && request.resource.data.get('read', 0) <= request.resource.data.app + 10
+        && request.resource.data.points == request.resource.data.app + request.resource.data.lab + request.resource.data.get('read', 0) + request.resource.data.done * 30
+          + request.resource.data.get('plus', 0) * 60 + request.resource.data.get('boost', 0) + request.resource.data.get('talk', 0)
+        && request.resource.data.get('talk', 0) is int && request.resource.data.get('talk', 0) >= 0
+        && request.resource.data.get('talk', 0) <= talkOf(request.auth.uid).n * 5 + talkOf(request.auth.uid).h * 30
         // evaluation points and a promotion's minutes: never more than merits/{em} says
         && request.resource.data.get('plus', 0) is int && request.resource.data.get('plus', 0) >= 0 && request.resource.data.get('plus', 0) <= merit(em).get('plus', 0)
         && request.resource.data.get('boost', 0) is int && request.resource.data.get('boost', 0) >= 0 && request.resource.data.get('boost', 0) <= merit(em).get('boost', 0)
         && request.resource.data.at == request.time;
+      allow delete: if admin();
+    }
+    // time spent reading one source of the library: {book, title, start, total (seconds), at}; same pace as the lab time
+    match /labtime/{em}/read/{b} {
+      allow read: if verified() && request.auth.token.email != null && (request.auth.token.email.lower() == em || admin()
+        || exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())));
+      allow create: if verified() && request.auth.token.email.lower() == em && b.size() <= 40
+        && request.resource.data.keys().hasOnly(['book', 'title', 'start', 'total', 'at'])
+        && request.resource.data.book is string && request.resource.data.book.size() <= 60
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.total is number && request.resource.data.total >= 0 && request.resource.data.total <= 75
+        && request.resource.data.start == request.time && request.resource.data.at == request.time;
+      allow update: if verified() && request.auth.token.email.lower() == em
+        && request.resource.data.keys().hasOnly(['book', 'title', 'start', 'total', 'at'])
+        && request.resource.data.book == resource.data.book && request.resource.data.start == resource.data.start
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.total >= resource.data.total && request.resource.data.total <= resource.data.total + 75
+        && request.resource.data.at == request.time && request.time > resource.data.at + duration.value(50, 's');
       allow delete: if admin();
     }
     match /labtime/{em}/labs/{lab} {
@@ -343,18 +364,55 @@ service cloud.firestore {
 
     // Public comments on lab pages: anyone can read; signed-in students with a
     // confirmed email can post; the author or the site owner can delete.
+    // Questions and answers on the lab pages. A question may name an experiment (exp); an answer names its question (parent) and
+    // that question's author (to). The author of the question, a verified teacher or the developer may mark an answer helpful (ok).
     match /comments/{id} {
+      function d() { return request.resource.data; }
+      function asked() { return get(/databases/$(database)/documents/comments/$(d().parent)).data; }
       allow read: if true;
       allow create: if verified() && notBlocked()
-        && request.resource.data.keys().hasOnly(['lab', 'uid', 'name', 'text', 'admin', 'created'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.lab is string && request.resource.data.lab.size() <= 20
-        && request.resource.data.name is string && request.resource.data.name.size() <= 60
-        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
-        && request.resource.data.created == request.time
-        && (request.resource.data.admin == false || admin());
-      allow update: if false;
+        && d().keys().hasOnly(['lab', 'uid', 'name', 'text', 'admin', 'created', 'exp', 'parent', 'to', 'tch'])
+        && d().uid == request.auth.uid
+        && d().lab is string && d().lab.size() <= 20
+        && d().name is string && d().name.size() <= 60
+        && d().text is string && d().text.size() > 0 && d().text.size() <= 2000
+        && d().created == request.time
+        && (d().admin == false || admin())
+        && (!('tch' in d()) || d().tch == false || staffMe())
+        && (!('exp' in d()) || (d().exp is string && d().exp.size() <= 12))
+        && ('parent' in d() ? (asked().lab == d().lab && !('parent' in asked()) && d().to == asked().uid) : !('to' in d()));
+      allow update: if verified() && 'parent' in resource.data && !('ok' in resource.data) && resource.data.uid != request.auth.uid
+        && d().diff(resource.data).affectedKeys().hasOnly(['ok']) && d().ok == request.auth.uid
+        && (resource.data.to == request.auth.uid || admin() || staffMe());
       allow delete: if active() && (resource.data.uid == request.auth.uid || admin());
+    }
+    // What taking part adds to the level: n questions and answers counted (5 minutes each, at most 6 a day), h answers found
+    // helpful (30 minutes each, at most 3 a day). Each step is tied to the comment written or marked in the same batch.
+    function talkOf(u) { return exists(/databases/$(database)/documents/talk/$(u)) ? get(/databases/$(database)/documents/talk/$(u)).data : {'n': 0, 'd': 0, 'c': 0, 'h': 0, 'hd': 0, 'hc': 0, 'last': '', 'okid': ''}; }
+    match /talk/{u} {
+      function t() { return request.resource.data; }
+      function o() { return talkOf(u); }
+      function today() { return request.time.toMillis() / 86400000; }
+      function now(id) { return getAfter(/databases/$(database)/documents/comments/$(id)).data; }
+      function wrote() { return u == request.auth.uid && t().n == o().n + 1 && t().d == today() && t().c == (o().d == today() ? o().c + 1 : 1) && t().c <= 6
+        && t().h == o().h && t().hd == o().hd && t().hc == o().hc && t().okid == o().okid
+        && !exists(/databases/$(database)/documents/comments/$(t().last)) && now(t().last).uid == u && now(t().last).text.size() >= 15
+        && (!('parent' in now(t().last)) || (now(t().last).to != u && t().last == now(t().last).parent + '_' + u)); }
+      function helped() { return u != request.auth.uid && t().h == o().h + 1 && t().hd == today() && t().hc == (o().hd == today() ? o().hc + 1 : 1) && t().hc <= 3
+        && t().n == o().n && t().d == o().d && t().c == o().c && t().last == o().last && now(t().okid).uid == u && now(t().okid).ok == request.auth.uid
+        && !('ok' in get(/databases/$(database)/documents/comments/$(t().okid)).data); }
+      allow read: if verified();
+      allow create, update: if verified() && t().keys().hasOnly(['n', 'd', 'c', 'h', 'hd', 'hc', 'last', 'okid']) && (wrote() || helped());
+      allow delete: if admin();
+    }
+    // The latest answer to my question, or "helpful" on my answer: one document per person, for the bell.
+    match /pings/{u} {
+      function p() { return request.resource.data; }
+      function cm() { return getAfter(/databases/$(database)/documents/comments/$(p().id)).data; }
+      allow read, delete: if verified() && request.auth.uid == u;
+      allow create, update: if verified() && request.auth.uid != u && p().keys().hasOnly(['k', 'id', 'lab', 'name', 'at']) && p().at == request.time
+        && p().name is string && p().name.size() <= 60 && p().lab == cm().lab
+        && ((p().k == 'r' && cm().to == u && cm().uid == request.auth.uid) || (p().k == 'ok' && cm().uid == u && cm().ok == request.auth.uid));
     }
 
     // Owner alerts (assets/alerts.js): any signed-in visitor's page files one about itself; only the owner reads,

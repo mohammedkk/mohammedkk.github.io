@@ -23,7 +23,7 @@
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-SZJRTMWGZW');</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/sub.css?v=c8b5d4e5">
+<link rel="stylesheet" href="/assets/sub.css?v=d359472b">
 <script>(()=>{const r=document.documentElement;let l='ar',m='auto';try{l=localStorage.getItem('mhk-lang')||'ar';m=localStorage.getItem('mhk-mode')||'auto'}catch(e){}
 r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';
 const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'numeric',hour12:false}).format(new Date());
@@ -61,16 +61,17 @@ render()})()</script>
 <h2 id="mynotes"><span lang="ar">ملاحظاتي</span><span lang="en">My notes</span> <span class="note" style="font-size:14px;font-weight:400"><span lang="ar">(خاصة بك، لا يراها أحد غيرك)</span><span lang="en">(private, only you can see them)</span></span></h2>
 <div id="notes-wrap"><textarea id="note" rows="6" maxlength="5000" placeholder="✍️"></textarea><p id="nst" class="note" style="margin:4px 0 0"></p></div>
 <h2 id="comments"><span lang="ar">الأسئلة والتعليقات</span><span lang="en">Questions and comments</span> (<span id="cmn">0</span>)</h2>
+<p id="cmhint" class="note"></p><p id="cmfltw"><label><span lang="ar">عرض أسئلة:</span><span lang="en">Show:</span> <select id="cmflt"></select></label></p>
 <div id="cmlist"><p class="note">…</p></div>
 <p id="cmlogin" class="mebox"><span lang="ar">لكتابة سؤال أو تعليق </span><span lang="en">To ask a question or comment, </span><a class="tologin" href="/login.html" style="color:var(--cu);font-weight:700"><span lang="ar">سجّل دخولك</span><span lang="en">sign in</span></a>.</p>
 <p id="cmunv" class="mebox" hidden><span lang="ar">لتتمكن من التعليق أكّد بريدك الإلكتروني أولاً.</span><span lang="en">Confirm your email before commenting.</span> <button id="cmverify" class="tbtn ghost" type="button"><span lang="ar">أرسل رسالة التأكيد</span><span lang="en">Send confirmation email</span></button></p>
-<form id="cmf" hidden><textarea id="cmt" rows="3" maxlength="2000" required></textarea><button id="cmsend" class="tbtn" type="submit"><span lang="ar">نشر التعليق</span><span lang="en">Post comment</span></button></form>
+<form id="cmf" hidden><p id="cmexpw" style="margin:12px 0 6px"><label><span lang="ar">سؤالك عن:</span><span lang="en">Your question is about:</span> <select id="cmexp"></select></label></p><textarea id="cmt" rows="3" maxlength="2000" required></textarea><button id="cmsend" class="tbtn" type="submit"><span lang="ar">نشر السؤال أو التعليق</span><span lang="en">Post</span></button></form>
 <p id="cmmsg" class="note"></p>
 <h2><span lang="ar">مختبرات أخرى في المرحلة الأولى</span><span lang="en">More labs in first stage</span></h2><div class="rel"><a href="/labs/fund.html"><span lang="ar">مختبر أسس الهندسة الكهربائية</span><span lang="en">Electrical Fundamentals Lab</span></a><a href="/labs/comp.html"><span lang="ar">مختبر الحاسبات (Word, Excel, PowerPoint)</span><span lang="en">Computer Applications Lab</span></a><a href="/labs/py.html"><span lang="ar">البرمجة بلغة بايثون</span><span lang="en">Python Programming Lab</span></a><a href="/labs/cpp.html"><span lang="ar">البرمجة بلغة ++C</span><span lang="en">C++ Programming Lab</span></a><a href="/labs/dig.html"><span lang="ar">التقنيات الرقمية · لوحة DEL 003</span><span lang="en">Digital Techniques · DEL 003</span></a><a href="/labs/phys.html"><span lang="ar">الفيزياء الإلكترونية I · ملزمة نظرية</span><span lang="en">Electronic Physics I · lecture notes</span></a></div>
 <p style="margin-top:30px"><a class="tbtn ghost" href="/#teaching"><span lang="ar">← كل المختبرات والملازم</span><span lang="en">← All labs and manuals</span></a></p>
 </main>
 <footer><span lang="ar">بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، قسم الهندسة الكهربائية، جامعة واسط</span><span lang="en">Electrical Engineering Hub · by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit</span></footer>
-<script src="/assets/app.js?v=5df50b88"></script>
+<script src="/assets/app.js?v=0cfbf505"></script>
 <script>(()=>{const r=document.documentElement,b=document.getElementById('lng');
 const set=()=>{b.textContent=r.dataset.lang==='ar'?'English':'العربية'};set();
 b.addEventListener('click',()=>{const l=r.dataset.lang==='ar'?'en':'ar';r.dataset.lang=l;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('mhk-lang',l)}catch(e){}set()});
@@ -78,7 +79,7 @@ const s=document.getElementById('shr');if(s)s.addEventListener('click',async()=>
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))})()</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=5dcb98a5"></script>
-<script src="/assets/account.js?v=64a56db6"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=77b44ca6"></script>
+<script src="/assets/account.js?v=f94a1d94"></script>
 </body>
 </html>

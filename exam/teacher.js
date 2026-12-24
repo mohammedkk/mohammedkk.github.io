@@ -1587,7 +1587,7 @@ async function remindUI() {
       await Promise.all([sdb.collection("labtime").doc(r.em).collection("labs").get().then(q => q.forEach(d => r.inf.labs.push(d.data()))).catch(() => {}),
         // what the information system already sent to this person, from any device
         db.collection("notices").doc(r.uid).collection("n").orderBy("at", "desc").limit(30).get().then(q => { r.old = q.docs.map(d => d.data()); }).catch(() => { r.old = []; })]);
-      r.inf.lab = Math.round(r.inf.labs.reduce((t, l) => t + (l.total || 0), 0) / 60); r.inf.pts = SiteNav.letterPts({app: r.inf.use, lab: r.inf.lab, done: r.inf.done});
+      r.inf.lab = Math.round(r.inf.labs.reduce((t, l) => t + (l.total || 0), 0) / 60); r.inf.pts = SiteNav.letterPts({app: r.inf.use, lab: r.inf.lab, done: r.inf.done, read: c.read, plus: c.plus, boost: c.boost, talk: c.talk});
       const L = SiteNav.level(r.role, r.inf.pts); r.L = L; r.lv = L ? L.n : 0;
       MSG.forEach(m => { const o = m.can(r) && r.old.find(x => m.is(x, r)); if (o) r.sent[m.k] = {at: ms(o.at), read: !!o.read}; });
       const was = LS.get("rem-sent:" + r.uid); if (was && !r.sent.complete) r.sent.complete = {at: was}; }));

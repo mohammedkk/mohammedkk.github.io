@@ -16,7 +16,7 @@
   // the student's live total: the score card (written by the student's own device) without its old extras, plus the present ones
   async function state(em) {
     const [c, m] = await Promise.all([db().collection("labtime").doc(em).get().then(d => d.data() || {}).catch(() => ({})), db().collection("merits").doc(em).get().then(d => d.data() || {})]);
-    const M = {...ME0, ...m}, base = (c.app || 0) + (c.lab || 0) + (c.done || 0) * 30; return {M, base, pts: base + M.plus * W() + M.boost, card: c};
+    const M = {...ME0, ...m}, base = Math.max(0, (c.points || 0) - (c.plus || 0) * 60 - (c.boost || 0)); return {M, base, pts: base + M.plus * W() + M.boost, card: c};
   }
   async function give(o, reason) {
     online(); const u = me(), em = low(o.email), id = db().collection("plus").doc().id, ref = db().collection("merits").doc(em), pr = db().collection("plus").doc(id);

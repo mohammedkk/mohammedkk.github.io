@@ -344,12 +344,12 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     return r;
   };
   window.MHKJoin = {judge: joinJudge, label: classLabel};
-  const SRC = {sys: [], chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: [], feed: [], gm: [], creq: [], add: [], det: [], flt: [], prp: [], vreq: [], preq: [], alr: [], phn: [], pls: [], pmr: [], pmd: []};
+  const SRC = {sys: [], chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: [], feed: [], gm: [], creq: [], add: [], det: [], flt: [], prp: [], vreq: [], preq: [], alr: [], phn: [], pls: [], pmr: [], pmd: [], png: []};
   const t0 = x => x && x.toMillis ? x.toMillis() : 0;
   const PRIMED = {};   // a source rings only from its second reading on: what was already waiting shows as a count, without a burst of sounds
   function merge(src) {
     const old = new Set(items.filter(i => i.nw).map(i => i.key)); let loud = !src || PRIMED[src]; if (src) PRIMED[src] = true;
-    items = [].concat(SRC.sys, SRC.chat, SRC.mark, SRC.cls, SRC.rank, SRC.grp, SRC.req, SRC.sim, SRC.upd, SRC.feed, SRC.creq, SRC.add, SRC.gm, SRC.det, SRC.flt, SRC.prp, SRC.vreq, SRC.preq, SRC.pls, SRC.pmr, SRC.pmd, SRC.phn, SRC.alr.filter(i => !(linked && i.viaReq))).sort((a, b) => b.at - a.at);
+    items = [].concat(SRC.sys, SRC.chat, SRC.mark, SRC.cls, SRC.rank, SRC.grp, SRC.req, SRC.sim, SRC.upd, SRC.feed, SRC.creq, SRC.add, SRC.gm, SRC.det, SRC.flt, SRC.prp, SRC.vreq, SRC.preq, SRC.pls, SRC.pmr, SRC.pmd, SRC.png, SRC.phn, SRC.alr.filter(i => !(linked && i.viaReq))).sort((a, b) => b.at - a.at);
     let fresh = items.filter(i => i.nw && !old.has(i.key));
     // a waiting request rings the first time this device sees it, also when it arrived while the site was closed
     if (src === "vreq" || src === "preq" || src === "pmr") { const seen = ls.get("mhk-rqseen", {}), k = i => i.key + "@" + i.at, nu = SRC[src].filter(i => !seen[k(i)]);
@@ -621,6 +621,10 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
           title: ok ? (en() ? `Simulator approved: ${r.simName || r.sim}` : `وافق المطوّر على المحاكي: ${r.simName || r.sim}`) : (en() ? `Simulator request declined: ${r.simName || r.sim}` : `لم يُوافَق على المحاكي: ${r.simName || r.sim}`),
           body: (en() ? "Group: " : "المجموعة: ") + (r.gname || ""), url: "/team/"}; }).filter(Boolean);
       merge("sim"); }, () => {}));
+    // a classmate answered my question on a lab page, or my answer was found helpful
+    un.push(d.collection("pings").doc(u.uid).onSnapshot(x => { const r = x.data(), at = r && t0(r.at); if (!at || at <= ls.get("mhk-png:" + u.uid, 0)) { SRC.png = []; merge("png"); return; }
+      SRC.png = [{key: "pg:" + r.id + ":" + r.k, nw: true, at, em: r.k === "ok" ? "👍" : "💬", title: r.k === "ok" ? (en() ? `${r.name} found your answer helpful` : `عدّ ${r.name} إجابتك مفيدة`) : (en() ? `${r.name} answered your question` : `أجاب ${r.name} عن سؤالك`),
+        body: r.k === "ok" ? (en() ? "Helpful answers raise your level" : "الإجابات المفيدة ترفع مستواك") : (en() ? "Open to read the answer" : "افتح لقراءة الإجابة"), url: "/labs/" + encodeURIComponent(r.lab) + ".html#c-" + r.id}]; merge("png"); }, () => {}));
     // promotion requests: the developer decides from the bell; the teacher who asked is told the decision
     const prq = r => ({at: t0(r.done) || t0(r.at) || Date.now(), nw: true, body: [r.cls, r.reason].filter(Boolean).join(" · ")});
     if (OWN.includes(em)) un.push(d.collection("promoReqs").where("status", "==", "new").onSnapshot(q => {
@@ -689,10 +693,10 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     if (SU) { const a = ls.get("mhk-jr:" + SU.uid, {}); SRC.req.forEach(i => a[i.jr] = i.st); ls.set("mhk-jr:" + SU.uid, a);
       const b = ls.get("mhk-sr:" + SU.uid, {}); SRC.sim.forEach(i => b[i.sr] = i.st); ls.set("mhk-sr:" + SU.uid, b);
       SRC.upd.forEach(i => ls.set("mhk-ver-seen", i.ver));
-      const pd = ls.get("mhk-pm:" + SU.uid, {}); SRC.pmd.forEach(i => pd[i.pd[0]] = i.pd[1]); ls.set("mhk-pm:" + SU.uid, pd); if (SRC.pls.length) ls.set("mhk-plus:" + low(SU.email), SRC.pls[0].pl);
+      const pd = ls.get("mhk-pm:" + SU.uid, {}); SRC.pmd.forEach(i => pd[i.pd[0]] = i.pd[1]); ls.set("mhk-pm:" + SU.uid, pd); if (SRC.png.length) ls.set("mhk-png:" + SU.uid, SRC.png[0].at); if (SRC.pls.length) ls.set("mhk-plus:" + low(SU.email), SRC.pls[0].pl);
       const g = ls.get("mhk-gseen:" + SU.uid, []); SRC.add.forEach(i => { if (!g.includes(i.gid)) g.push(i.gid); }); ls.set("mhk-gseen:" + SU.uid, g);
       const gm = ls.get("mhk-gmsg:" + SU.uid, {}); SRC.gm.forEach(i => gm[i.gid] = i.at); ls.set("mhk-gmsg:" + SU.uid, gm); }
-    SRC.pmd = []; SRC.pls = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.add = []; SRC.gm = []; SRC.det = []; merge();
+    SRC.pmd = []; SRC.pls = []; SRC.png = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.add = []; SRC.gm = []; SRC.det = []; merge();
   }
   // the full text of a notice from the information system, opened from the bell (#notice=<id>)
   async function noticeFromHash() {
@@ -707,7 +711,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     const m = /^#letter=(welcome|promo|levelup|level)$/.exec(location.hash), SN = window.SiteNav; if (!m || !LET || !SU || !SN || !SN.letter || document.getElementById("mhk-ntc")) return;
     if (!/^(sub|stu|tch)$/.test(LET.role) || (LET.role === "sub" && m[1] !== "welcome")) return;
     let sc = {}; try { sc = await window.MHKLab.score(SU.uid, SU.email); } catch (e) {}
-    const pr = EXDB && EXU ? await profOf(EXDB, EXU.uid) : {}, p = {name: pr.name || SU.displayName || "", role: LET.role, app: sc.app || 0, lab: sc.lab || 0, done: sc.done || 0, plus: sc.plus || 0, boost: sc.boost || 0};
+    const pr = EXDB && EXU ? await profOf(EXDB, EXU.uid) : {}, p = {name: pr.name || SU.displayName || "", role: LET.role, app: sc.app || 0, lab: sc.lab || 0, done: sc.done || 0, plus: sc.plus || 0, boost: sc.boost || 0, talk: sc.talk || 0};
     let tpl = null; if (!en()) try { const d = await firebase.firestore().collection("config").doc("letters").get(); tpl = d.exists ? d.data()[m[1]] : null; } catch (e) {}   // the developer's own text, if he saved one
     if (document.getElementById("mhk-ntc") || !location.hash.startsWith("#letter=")) return;
     showNotice(SN.letterTitle(m[1], p, en(), tpl), SN.letter(m[1], p, {en: en(), lv: true, tpl}));
@@ -769,7 +773,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     offBar();
     auth.onAuthStateChanged(async u => {
       if (!u && was) wipeKept(); was = !!u;
-      SU = u; LET = null; if (stop) { stop(); stop = null; } SRC.sys = []; SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; SRC.grp = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.feed = []; SRC.creq = []; SRC.vreq = []; SRC.preq = []; SRC.alr = []; SRC.add = []; SRC.gm = []; SRC.det = []; SRC.flt = []; SRC.prp = []; SRC.pls = []; SRC.pmr = []; SRC.pmd = []; clearInterval(detT); detT = null; detR = ""; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
+      SU = u; LET = null; if (stop) { stop(); stop = null; } SRC.sys = []; SRC.chat = []; SRC.mark = []; SRC.cls = []; SRC.rank = []; SRC.grp = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.feed = []; SRC.creq = []; SRC.vreq = []; SRC.preq = []; SRC.alr = []; SRC.add = []; SRC.gm = []; SRC.det = []; SRC.flt = []; SRC.prp = []; SRC.pls = []; SRC.pmr = []; SRC.pmd = []; SRC.png = []; clearInterval(detT); detT = null; detR = ""; items = []; count = 0; linked = false; EU = null; Object.keys(PRIMED).forEach(k => delete PRIMED[k]);
       if (!u) { placeBell(); return; }
       const em = low(u.email);
       // the sign-up and verification video, once per account on this device: for an account made in the last 7 days,
