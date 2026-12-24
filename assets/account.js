@@ -5,7 +5,7 @@
 // owner alerts (assets/alerts.js): loaded on every page that has accounts; the build stamps its version
 (() => { if (window.MHKA || document.querySelector('script[src^="/assets/alerts.js"]')) return; const s = document.createElement("script"); s.src = "/assets/alerts.js?v=214f4529"; s.async = true; document.head.appendChild(s); })();
 // header photo, @username and the notifications bell (assets/bell.js); the build stamps its version
-(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=930e935d"; s.async = true; document.head.appendChild(s); })();
+(() => { if (window.MHKBell || document.querySelector('script[src^="/assets/bell.js"]')) return; const s = document.createElement("script"); s.src = "/assets/bell.js?v=da40df88"; s.async = true; document.head.appendChild(s); })();
 const MHKA = (...a) => { const go = () => window.MHKA && window.MHKA.send(...a); if (window.MHKA) go(); else setTimeout(go, 1500); };
 const CFG = {apiKey:"AIzaSyDAB8jvnaWjUvURoD-__YdEizhzx_jVDSU",authDomain:"ee-hub-59690.firebaseapp.com",projectId:"ee-hub-59690",storageBucket:"ee-hub-59690.firebasestorage.app",messagingSenderId:"363977167979",appId:"1:363977167979:web:00cfb423c93b0efcdd8d2e"};
 const ADMINS = window.MHKV ? [] : ["mhmdhmazahkut@gmail.com"];
@@ -1099,18 +1099,20 @@ function labTimer(u) {
 }
 if (LAB_KEY && firebase.auth) firebase.auth().onAuthStateChanged(u => { if (u) labTimer(u); });
 
-// the level score: app time + time in the labs + 30 min for each experiment marked done (hours: 5 / 15 / 30 / 50)
+// the level score: app time + time in the labs + 30 min for each experiment marked done + an hour for each evaluation point (Plus) + a promotion's minutes (hours: 5 / 15 / 30 / 50)
 async function labScore(uid, email) {
   const d = firebase.firestore(), em = (email || "").toLowerCase();
-  const [us, lt, pg] = await Promise.all([d.collection("users").doc(uid).get().then(x => x.data() || {}).catch(() => ({})),
-    d.collection("labtime").doc(em).collection("labs").get().catch(() => null), d.collection("users").doc(uid).collection("progress").get().catch(() => null)]);
+  const [us, lt, pg, mt] = await Promise.all([d.collection("users").doc(uid).get().then(x => x.data() || {}).catch(() => ({})),
+    d.collection("labtime").doc(em).collection("labs").get().catch(() => null), d.collection("users").doc(uid).collection("progress").get().catch(() => null),
+    d.collection("merits").doc(em).get().then(x => x.data() || {}).catch(() => ({}))]);   // evaluation points and promotion (assets/merit.js)
   const app = us.usageMin || 0, lab = lt ? lt.docs.reduce((a, x) => a + (x.data().total || 0), 0) / 60 : 0;
   const done = pg ? pg.docs.reduce((a, x) => a + Object.values((x.data() || {}).done || {}).filter(Boolean).length, 0) : 0;
-  const labM = Math.round(lab), r = {app, lab: labM, done, points: app + labM + done * 30};   // the rule checks points = app + lab + 30 × done exactly
+  const labM = Math.round(lab), plus = mt.plus || 0, boost = mt.boost || 0, r = {app, lab: labM, done, points: app + labM + done * 30 + plus * 60 + boost};   // the rule checks this sum exactly
+  if (plus) r.plus = plus; if (boost) r.boost = boost;
   // the level score card for lists (developer, teachers): labtime/{email} = {uid, app, lab, done, points}
   const me = firebase.auth().currentUser;
   // written only when the score changed, and at most once in 10 minutes (the free plan counts every write)
-  if (me && me.uid === uid) { const k = "mhk-score:" + uid, sig = [r.app, r.lab, r.done].join("|"); let was = {}; try { was = JSON.parse(localStorage.getItem(k) || "{}"); } catch (e) {}
+  if (me && me.uid === uid) { const k = "mhk-score:" + uid, sig = [r.app, r.lab, r.done, plus, boost].join("|"); let was = {}; try { was = JSON.parse(localStorage.getItem(k) || "{}"); } catch (e) {}
     if (was.s !== sig && Date.now() - (was.t || 0) > 600000) { const keep = v => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }; keep({s: sig, t: Date.now()});
       d.collection("labtime").doc(em).set(Object.assign({uid}, r, {at: firebase.firestore.FieldValue.serverTimestamp()})).catch(() => keep({s: "", t: Date.now()})); } }
   return r;
@@ -1152,8 +1154,10 @@ async function levelCard(u, host) {
     <div style="height:14px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden"><div style="height:100%;width:${pct}%;background:${L[lv.n - 1][3]}"></div></div>
     <p style="margin:6px 0 10px">${next ? `⬆️ ${bi(`باقي لك <b>${SN.usageText(Math.max(1, left))}</b> لتصل المستوى ${lv.n + 1} «${next[1]}» ${next[0]}`, `<b>${SN.usageText(Math.max(1, left))}</b> to level ${lv.n + 1}, ${next[2]} ${next[0]}`)}` : `👑 ${bi("وصلت أعلى مستوى. أنت من الطلبة المميّزين!", "You reached the top level.")}`}</p>
     <ul style="margin:0;padding-inline-start:20px">${SN.PERKS.map((ps, i) => ps.map(x => row(x, i)).join("")).join("")}</ul>
-    <div id="lv-top" style="margin-top:12px"></div><div id="lv-board" style="margin-top:12px"></div>`;
+    <div id="lv-plus" style="margin-top:12px"></div><div id="lv-top" style="margin-top:12px"></div><div id="lv-board" style="margin-top:12px"></div>`;
   host.appendChild(box);
+  if (sc && sc.plus) db.collection("plus").where("em", "==", em).get().then(q => { const P = q.docs.map(d => d.data()).sort((a, b) => (b.at ? b.at.toMillis() : 0) - (a.at ? a.at.toMillis() : 0));
+    if (P.length) box.querySelector("#lv-plus").innerHTML = `<details><summary style="cursor:pointer"><b>⭐ ${bi(`نقاط التقييم من أساتذتك (${P.length})`, `Evaluation points from your teachers (${P.length})`)}</b></summary>${P.slice(0, 30).map(p => `<p style="margin:6px 0">⭐ ${esc(p.reason)}<br><small style="opacity:.75">${esc(p.byName)}${p.at ? " · " + p.at.toDate().toLocaleDateString(document.documentElement.dataset.lang === "en" ? "en-GB" : "ar-IQ") : ""}</small></p>`).join("")}</details>`; }).catch(() => {});
   const top = box.querySelector("#lv-top"), board = box.querySelector("#lv-board"), ref = db.collection("stars").doc(u.uid);
   if (lv.n >= 5) {
     const on = await ref.get().then(d => d.exists).catch(() => false);
@@ -1174,7 +1178,7 @@ function certificate(name, min) {
   <div class="bar"><button onclick="print()">🖨️ طباعة / حفظ PDF</button></div>
   <div class="c"><div style="font-size:18px">جامعة واسط · كلية الهندسة · قسم الهندسة الكهربائية · بوابة الهندسة الكهربائية</div><h1>👑 شهادة تميّز</h1>
   <div style="font-size:20px">تُمنح هذه الشهادة إلى الطالب</div><div class="n">${esc(name)}</div>
-  <div style="font-size:19px;line-height:1.9">لبلوغه المستوى الخامس «طالب مميّز» في بوابة الهندسة الكهربائية، برصيد ${Math.floor(min / 60)} ساعة من العمل في التطبيق والمختبرات الافتراضية والتجارب المنجزة.</div>
+  <div style="font-size:19px;line-height:1.9">لبلوغه المستوى الخامس «طالب مميّز» في بوابة الهندسة الكهربائية، برصيد ${Math.floor(min / 60)} ساعة من العمل في التطبيق والمختبرات الافتراضية والتجارب المنجزة وتقييمات الأساتذة.</div>
   <div class="s"><div>التاريخ: ${d}<br>رمز الشهادة: <span dir="ltr">${id}</span></div><div>محمد حمزة خضر<br>مطوّر البوابة</div></div></div></body></html>`);
   w.document.close();
 }

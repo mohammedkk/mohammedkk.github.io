@@ -269,16 +269,62 @@ service cloud.firestore {
     // 75 s more per write and one write each 50 s; read by the person, by teachers (staff) and by the developer.
     // The level score card (labtime/{em}): app minutes must equal the person's own app time; lab minutes cannot exceed
     // app minutes (lab time is part of app time); points = app + lab + 30 per experiment done.
+    // Evaluation points (Plus) and promotion (assets/merit.js). merits/{em} is the count, plus/{id} one record per point: written
+    // together or not at all, by a verified teacher, never for one's own account. Only the developer promotes.
+    function merit(em) { return exists(/databases/$(database)/documents/merits/$(em)) ? get(/databases/$(database)/documents/merits/$(em)).data : {'plus': 0, 'boost': 0, 'lv': 0, 'last': '', 'gone': ''}; }
+    function giver(em) { return verified() && (admin() || staffMe()) && request.auth.token.email.lower() != em; }
+    match /merits/{em} {
+      function n() { return request.resource.data; }
+      function given() { return n().plus == merit(em).plus + 1 && n().gone == merit(em).gone && n().last != merit(em).last
+        && !exists(/databases/$(database)/documents/plus/$(n().last)) && getAfter(/databases/$(database)/documents/plus/$(n().last)).data.em == em; }
+      function taken() { return n().plus == merit(em).plus - 1 && n().plus >= 0 && n().last == merit(em).last && n().gone != merit(em).gone
+        && get(/databases/$(database)/documents/plus/$(n().gone)).data.em == em && !existsAfter(/databases/$(database)/documents/plus/$(n().gone)); }
+      function raised() { return admin() && n().plus == merit(em).plus && n().last == merit(em).last && n().gone == merit(em).gone
+        && n().boost >= merit(em).boost && n().boost <= 3000 && n().lv in [2, 3]; }
+      allow read: if verified() && (request.auth.token.email.lower() == em || admin() || staffMe());
+      allow create, update: if giver(em) && n().keys().hasOnly(['uid', 'plus', 'boost', 'lv', 'last', 'gone', 'at']) && n().at == request.time
+        && n().uid is string && n().plus is int && n().boost is int && n().lv is int && (resource == null || n().uid == resource.data.uid)
+        && (raised() || (n().boost == merit(em).boost && n().lv == merit(em).lv && (given() || taken())));
+      allow delete: if admin();
+    }
+    match /plus/{id} {
+      allow read: if verified() && (resource.data.em == request.auth.token.email.lower() || admin() || staffMe());
+      allow create: if giver(request.resource.data.em)
+        && request.resource.data.keys().hasOnly(['em', 'uid', 'name', 'cls', 'reason', 'by', 'byEmail', 'byName', 'at'])
+        && request.resource.data.by == request.auth.uid && request.resource.data.byEmail == request.auth.token.email.lower() && request.resource.data.at == request.time
+        && request.resource.data.name.size() <= 80 && request.resource.data.byName.size() <= 80 && request.resource.data.cls.size() <= 120
+        && request.resource.data.reason is string && request.resource.data.reason.size() > 0 && request.resource.data.reason.size() <= 200
+        && getAfter(/databases/$(database)/documents/merits/$(request.resource.data.em)).data.last == id;
+      allow delete: if verified() && (admin() || (staffMe() && resource.data.by == request.auth.uid))
+        && getAfter(/databases/$(database)/documents/merits/$(resource.data.em)).data.gone == id;
+    }
+    // A teacher asks for a student's promotion to level 2 or 3; the developer decides. One open request per student.
+    match /promoReqs/{em} {
+      allow read: if verified() && (admin() || staffMe());
+      allow create, update: if giver(em) && (resource == null || resource.data.status != 'new')
+        && request.resource.data.keys().hasOnly(['em', 'uid', 'name', 'cls', 'lv', 'reason', 'by', 'byEmail', 'byName', 'status', 'at'])
+        && request.resource.data.em == em && request.resource.data.by == request.auth.uid && request.resource.data.byEmail == request.auth.token.email.lower()
+        && request.resource.data.lv in [2, 3] && request.resource.data.status == 'new' && request.resource.data.at == request.time
+        && request.resource.data.uid is string && request.resource.data.name.size() <= 80 && request.resource.data.byName.size() <= 80 && request.resource.data.cls.size() <= 120
+        && request.resource.data.reason is string && request.resource.data.reason.size() > 0 && request.resource.data.reason.size() <= 300;
+      allow update: if admin() && resource.data.status == 'new' && request.resource.data.status in ['ok', 'no'] && request.resource.data.done == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'done']);
+      allow delete: if admin() || (verified() && resource.data.by == request.auth.uid && resource.data.status == 'new');
+    }
     match /labtime/{em} {
       allow read: if verified() && request.auth.token.email != null && (request.auth.token.email.lower() == em || admin()
         || exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())));
       allow create, update: if verified() && request.auth.token.email.lower() == em
-        && request.resource.data.keys().hasOnly(['uid', 'app', 'lab', 'done', 'points', 'at'])
+        && request.resource.data.keys().hasOnly(['uid', 'app', 'lab', 'done', 'points', 'at', 'plus', 'boost'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.app == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('usageMin', 0)
         && request.resource.data.lab is int && request.resource.data.lab >= 0 && request.resource.data.lab <= request.resource.data.app + 10
         && request.resource.data.done is int && request.resource.data.done >= 0 && request.resource.data.done <= 400
         && request.resource.data.points == request.resource.data.app + request.resource.data.lab + request.resource.data.done * 30
+          + request.resource.data.get('plus', 0) * 60 + request.resource.data.get('boost', 0)
+        // evaluation points and a promotion's minutes: never more than merits/{em} says
+        && request.resource.data.get('plus', 0) is int && request.resource.data.get('plus', 0) >= 0 && request.resource.data.get('plus', 0) <= merit(em).get('plus', 0)
+        && request.resource.data.get('boost', 0) is int && request.resource.data.get('boost', 0) >= 0 && request.resource.data.get('boost', 0) <= merit(em).get('boost', 0)
         && request.resource.data.at == request.time;
       allow delete: if admin();
     }

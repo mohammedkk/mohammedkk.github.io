@@ -344,7 +344,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     return r;
   };
   window.MHKJoin = {judge: joinJudge, label: classLabel};
-  const SRC = {sys: [], chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: [], feed: [], gm: [], creq: [], add: [], det: [], flt: [], prp: [], vreq: [], preq: [], alr: [], phn: []};
+  const SRC = {sys: [], chat: [], mark: [], cls: [], rank: [], grp: [], req: [], sim: [], upd: [], feed: [], gm: [], creq: [], add: [], det: [], flt: [], prp: [], vreq: [], preq: [], alr: [], phn: [], pls: [], pmr: [], pmd: []};
   const t0 = x => x && x.toMillis ? x.toMillis() : 0;
   const PRIMED = {};   // a source rings only from its second reading on: what was already waiting shows as a count, without a burst of sounds
   function merge(src) {
@@ -542,6 +542,13 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     // the level score (app time + lab time + done experiments), refreshed whenever the app time moves
     try { un.push(firebase.firestore().collection("users").doc(SU.uid).onSnapshot(async d => { const base = (d.data() || {}).usageMin || 0;
       try { R.use = window.MHKLab ? (await window.MHKLab.score(SU.uid, SU.email)).points : base; } catch (e) { R.use = base; } rankNow(); }, () => { R.use = R.use || 0; rankNow(); })); } catch (e) { R.use = 0; }
+    // an evaluation point (Plus) from a teacher, or a promotion: the level follows at once, and each new point is told with its reason
+    try { const d0 = firebase.firestore(), KP = "mhk-plus:" + low(SU.email); un.push(d0.collection("merits").doc(low(SU.email)).onSnapshot(async x => { if (!x.exists) return; const n = x.data().plus || 0, old = ls.get(KP, 0);
+      if (R.use !== null && window.MHKLab) { try { R.use = (await window.MHKLab.score(SU.uid, SU.email)).points; rankNow(); } catch (e) {} }
+      if (n <= old) { ls.set(KP, n); SRC.pls = []; merge("pls"); return; }
+      const q = await d0.collection("plus").where("em", "==", low(SU.email)).get().catch(() => null); if (!q) return;
+      SRC.pls = q.docs.map(y => ({id: y.id, ...y.data()})).sort((a, b) => t0(b.at) - t0(a.at)).slice(0, Math.min(5, n - old)).map(p => ({key: "pl:" + p.id, nw: true, at: t0(p.at) || Date.now(), em: "⭐", pl: n,
+        title: en() ? `${p.byName} gave you an evaluation point (+1 hour)` : `منحك ${p.byName} نقطة تقييم (+ساعة إلى رصيدك)`, body: [p.reason, p.cls].filter(Boolean).join(" · "), url: "/account.html"})); merge("pls"); }, () => {})); } catch (e) {}
     return () => un.forEach(f => f());
   }
 
@@ -614,6 +621,13 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
           title: ok ? (en() ? `Simulator approved: ${r.simName || r.sim}` : `وافق المطوّر على المحاكي: ${r.simName || r.sim}`) : (en() ? `Simulator request declined: ${r.simName || r.sim}` : `لم يُوافَق على المحاكي: ${r.simName || r.sim}`),
           body: (en() ? "Group: " : "المجموعة: ") + (r.gname || ""), url: "/team/"}; }).filter(Boolean);
       merge("sim"); }, () => {}));
+    // promotion requests: the developer decides from the bell; the teacher who asked is told the decision
+    const prq = r => ({at: t0(r.done) || t0(r.at) || Date.now(), nw: true, body: [r.cls, r.reason].filter(Boolean).join(" · ")});
+    if (OWN.includes(em)) un.push(d.collection("promoReqs").where("status", "==", "new").onSnapshot(q => {
+      SRC.pmr = q.docs.map(x => { const r = x.data(); return {...prq(r), key: "pm:" + x.id + ":" + t0(r.at), pmid: x.id, em: "⬆️", title: en() ? `${r.byName} asks to promote ${r.name} to level ${r.lv}` : `${r.byName} يطلب ترقية الطالب ${r.name} إلى المستوى ${r.lv}`, url: "/account.html", acts: [["pmy", x.id, en() ? "Promote" : "موافقة وترقية"], ["pmn", x.id, en() ? "Decline" : "رفض"]]}; }); merge("pmr"); }, () => {}));
+    else un.push(d.collection("promoReqs").where("by", "==", u.uid).onSnapshot(q => { const seen = ls.get("mhk-pm:" + u.uid, {});
+      SRC.pmd = q.docs.map(x => { const r = x.data(), k = r.status + t0(r.done); if (r.status === "new" || seen[x.id] === k) return null; const ok = r.status === "ok";
+        return {...prq(r), key: "pd:" + x.id + ":" + k, pd: [x.id, k], em: ok ? "✅" : "❌", title: ok ? (en() ? `${r.name} was promoted to level ${r.lv}` : `وافق المطوّر على ترقية ${r.name} إلى المستوى ${r.lv}`) : (en() ? `Promotion of ${r.name} was declined` : `لم يوافق المطوّر على ترقية ${r.name}`), url: "/exam/teacher.html"}; }).filter(Boolean); merge("pmd"); }, () => {}));
     // added to a group (by the teacher, or by accepting): users/{uid}.groups grows
     un.push(d.collection("users").doc(u.uid).onSnapshot(async x => { const gs = (x.data() || {}).groups || [], k = "mhk-gseen:" + u.uid, seen = ls.get(k, null);
       if (seen == null) { ls.set(k, gs); return; }
@@ -647,6 +661,9 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
         if (kind === "cok" && x.email) await EXDB.collection("approved").doc(x.email).set({name: x.name || "", email: x.email, stage: "", by: em, via: "class", classId: ci, memberUid: mi, at: FV.serverTimestamp()})
           .then(() => roleCard(EXDB, x.email, "stu")).catch(() => {});
         return; }
+      if (kind === "pmy" || kind === "pmn") {
+        if (!window.MHKMerit) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "/assets/merit.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+        await window.MHKMerit.decide(id, kind === "pmy"); SRC.pmr = SRC.pmr.filter(i => i.pmid !== id); merge(); return; }
       if (kind === "pok" || kind === "pno") { await d.collection("phones").doc(id).update({status: kind === "pok" ? "ok" : "no", okAt: FV.serverTimestamp()});
         SRC.preq = SRC.preq.filter(i => !i.key.startsWith("ph:" + id + ":")); merge(); return; }
       if (/^(sok|sno|tok|tno)$/.test(kind)) { if (!EXDB || !EXU) return; const by = low(EXU.email), stu = kind[0] === "s", col = stu ? "studentRequests" : "teacherRequests";
@@ -672,9 +689,10 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     if (SU) { const a = ls.get("mhk-jr:" + SU.uid, {}); SRC.req.forEach(i => a[i.jr] = i.st); ls.set("mhk-jr:" + SU.uid, a);
       const b = ls.get("mhk-sr:" + SU.uid, {}); SRC.sim.forEach(i => b[i.sr] = i.st); ls.set("mhk-sr:" + SU.uid, b);
       SRC.upd.forEach(i => ls.set("mhk-ver-seen", i.ver));
+      const pd = ls.get("mhk-pm:" + SU.uid, {}); SRC.pmd.forEach(i => pd[i.pd[0]] = i.pd[1]); ls.set("mhk-pm:" + SU.uid, pd); if (SRC.pls.length) ls.set("mhk-plus:" + low(SU.email), SRC.pls[0].pl);
       const g = ls.get("mhk-gseen:" + SU.uid, []); SRC.add.forEach(i => { if (!g.includes(i.gid)) g.push(i.gid); }); ls.set("mhk-gseen:" + SU.uid, g);
       const gm = ls.get("mhk-gmsg:" + SU.uid, {}); SRC.gm.forEach(i => gm[i.gid] = i.at); ls.set("mhk-gmsg:" + SU.uid, gm); }
-    SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.add = []; SRC.gm = []; SRC.det = []; merge();
+    SRC.pmd = []; SRC.pls = []; SRC.req = []; SRC.sim = []; SRC.upd = []; SRC.add = []; SRC.gm = []; SRC.det = []; merge();
   }
   // the full text of a notice from the information system, opened from the bell (#notice=<id>)
   async function noticeFromHash() {
@@ -689,7 +707,7 @@ html[data-theme=dark] #mhk-dt form{background:#16232d;color:#e8eef2}#mhk-dt h2{m
     const m = /^#letter=(welcome|promo|levelup|level)$/.exec(location.hash), SN = window.SiteNav; if (!m || !LET || !SU || !SN || !SN.letter || document.getElementById("mhk-ntc")) return;
     if (!/^(sub|stu|tch)$/.test(LET.role) || (LET.role === "sub" && m[1] !== "welcome")) return;
     let sc = {}; try { sc = await window.MHKLab.score(SU.uid, SU.email); } catch (e) {}
-    const pr = EXDB && EXU ? await profOf(EXDB, EXU.uid) : {}, p = {name: pr.name || SU.displayName || "", role: LET.role, app: sc.app || 0, lab: sc.lab || 0, done: sc.done || 0};
+    const pr = EXDB && EXU ? await profOf(EXDB, EXU.uid) : {}, p = {name: pr.name || SU.displayName || "", role: LET.role, app: sc.app || 0, lab: sc.lab || 0, done: sc.done || 0, plus: sc.plus || 0, boost: sc.boost || 0};
     let tpl = null; if (!en()) try { const d = await firebase.firestore().collection("config").doc("letters").get(); tpl = d.exists ? d.data()[m[1]] : null; } catch (e) {}   // the developer's own text, if he saved one
     if (document.getElementById("mhk-ntc") || !location.hash.startsWith("#letter=")) return;
     showNotice(SN.letterTitle(m[1], p, en(), tpl), SN.letter(m[1], p, {en: en(), lv: true, tpl}));
