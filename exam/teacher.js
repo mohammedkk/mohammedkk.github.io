@@ -43,7 +43,7 @@ function boot() {
       /* bank content is not persisted on the browser */
     } catch (e) {}
     if (T.role === "teacher") Object.keys(T.banks).forEach(id => { if (!T.allowed.includes(id)) delete T.banks[id]; });
-    $("b-imp").hidden = T.role !== "owner"; $("c-staff").hidden = T.role !== "owner"; $("c-stu").hidden = false; $("c-inbox").hidden = false; $("ib-tch").hidden = T.role !== "owner"; $("ap-direct").hidden = T.role !== "owner"; $("ap-sync").hidden = T.role !== "owner";
+    $("b-imp").hidden = T.role !== "owner"; $("c-staff").hidden = T.role !== "owner"; $("c-stu").hidden = false; $("c-inbox").hidden = false; $("ib-tch").hidden = T.role !== "owner"; $("ap-direct").hidden = T.role !== "owner";
     T.tname = T.role === "owner" ? (u.displayName || em) : null;
     if (T.role === "teacher") { try { const d = await T.db.collection("teachers").doc(em).get(); const x = d.data() || {}; T.tname = ((x.title || "") + " " + (x.name || em)).trim(); } catch (e) { T.tname = em; } }
     $("c-mine").hidden = false; $("c-bed").hidden = false; $("c-users").hidden = T.role !== "owner"; $("c-sims").hidden = $("c-credit").hidden = T.role !== "owner";
@@ -125,7 +125,7 @@ async function apRegister() {
       return {em: d.id, a, name: v("name"), handle: p.handle || "", stage: v("stage"), section: v("section"), shift: v("shift"), ay: a.ay || "", own: {stage: !!p.stage, section: !!p.section, shift: !!p.shift}}; })
       .sort((x, y) => (x.name || x.em).localeCompare(y.name || y.em, "ar"));
   } catch (e) { box.innerHTML = `<p class="msg err">${esc(e.code || String(e))}</p>`; return; }
-  const YRS = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "ماجستير", "دكتوراه"], SC = ["أ", "ب", "ج", "د", "هـ", "و", "بدون شعبة"], SH = ["صباحي", "مسائي"];
+  const YRS = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "ماجستير", "دكتوراه", "خريج بكالوريوس", "خريج دبلوم", "خريج إعدادية", "بلا مرحلة"], SC = ["أ", "ب", "ج", "د", "هـ", "و", "بدون شعبة"], SH = ["صباحي", "مسائي", "متخرج", "بلا"];
   const AYS = [...new Set(rows.map(r => r.ay).filter(Boolean).concat(X.acadYear()))].sort().reverse();
   const F = {q: "", stage: "", section: "", shift: "", ay: "", gap: false}, SEL = new Set();
   const gap = r => !r.stage || !r.section || !r.shift;
@@ -219,24 +219,18 @@ function staffUI() {
   document.querySelectorAll("[data-goib]").forEach(a => a.onclick = e => { e.preventDefault(); $("c-inbox").scrollIntoView({behavior: "smooth", block: "start"}); });
   if (/requests/.test(location.hash)) setTimeout(() => $("c-inbox").scrollIntoView({behavior: "smooth", block: "start"}), 300);
   if (T.role !== "owner") return;
+  // only the emails the developer writes. One already verified (student or teacher) is left as it is: writing it again erased its study details.
+  // There is no «verify everyone»: a role comes from a request, a class section, a QR or the developer's own choice of that person.
   const approve = async list => {
-    let n = 0;
-    for (let i = 0; i < list.length; i += 400) { const b = T.db.batch(); list.slice(i, i + 400).forEach(e => { b.set(T.db.collection("approved").doc(e.em), {name: e.nm || "", by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()}); n++; }); await b.commit(); }
-    for (const e of list) { await X.roleCard(T.db, e.em, "stu"); await closeReqs(e.em, "stu"); }
-    return n;
+    const R = await Promise.all(list.map(e => Promise.all(["approved", "teachers"].map(c => T.db.collection(c).doc(e.em).get({source: "server"}))))), L = list.filter((e, i) => !R[i].some(d => d.exists));
+    for (let i = 0; i < L.length; i += 400) { const b = T.db.batch(); L.slice(i, i + 400).forEach(e => b.set(T.db.collection("approved").doc(e.em), {name: e.nm || "", ay: X.acadYear(), by: lowE(T.user.email), at: firebase.firestore.FieldValue.serverTimestamp()})); await b.commit(); }
+    for (const e of L) { await X.roleCard(T.db, e.em, "stu"); await closeReqs(e.em, "stu"); }
+    return L.length;
   };
   $("ap-add").onclick = async () => {
     const list = [...new Set($("ap-list").value.split(/[\s,;]+/).map(lowE).filter(e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)))].map(em => ({em}));
     if (!list.length) return say("ap-msg", bi("لم أجد بريداً صحيحاً.", "No valid email found."));
-    try { const n = await approve(list); $("ap-list").value = ""; say("ap-msg", bi(`اعتُمد ${n} بريداً.`, `${n} approved.`), true); count(); } catch (e) { say("ap-msg", esc(e.code || String(e))); }
-  };
-  $("ap-sync").onclick = async () => {
-    const su = await X.siteUser;
-    if (!su || !X.isAdmin(su)) return say("ap-msg", bi("سجّل الدخول في التطبيق بحسابك (حساب المطور) أولاً، ثم أعد المحاولة.", "Sign in to the app with the developer account first."));
-    try { const us = await firebase.firestore().collection("users").get(); const list = [];
-      us.forEach(d => { const x = d.data(), em = lowE(x.email); if (em && !X.ADMINS.includes(em)) list.push({em, nm: x.name || ""}); });
-      const n = await approve(list); say("ap-msg", bi(`اعتُمد ${n} طالباً من التطبيق.`, `${n} app students approved.`), true); count();
-    } catch (e) { say("ap-msg", esc(e.code || String(e))); }
+    try { const n = await approve(list); $("ap-list").value = ""; say("ap-msg", bi(`اعتُمد ${n} بريداً.` + (n < list.length ? ` ${list.length - n} موثّق من قبل ولم يتغيّر.` : ""), `${n} approved.` + (n < list.length ? ` ${list.length - n} already verified, unchanged.` : "")), true); count(); } catch (e) { say("ap-msg", esc(e.code || String(e))); }
   };
   const drawStaff = async () => {
     $("st-banks").innerHTML = Object.keys(T.banks).map(id => `<label><input type="checkbox" value="${esc(id)}"> ${esc(ar() ? T.banks[id].title.ar : T.banks[id].title.en)} <small dir="ltr">${esc(id)}</small></label>`).join("") || bi("لا توجد بنوك بعد.", "No banks yet.");
