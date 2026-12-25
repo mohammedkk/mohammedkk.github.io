@@ -415,11 +415,10 @@
     }
   ],
   "checked": {
-    "date": "2026-12-24",
-    "pages": 8,
+    "date": "2026-12-25",
+    "pages": 9,
     "failed": [
-      "U.S. DOE Office of Electricity – news and prizes: HTTPError",
-      "NASA – prizes and challenges: HTTPError"
+      "U.S. DOE Office of Electricity – news and prizes: HTTPError"
     ]
   }
 }
