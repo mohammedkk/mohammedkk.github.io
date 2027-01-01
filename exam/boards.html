@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://www.gstatic.com https://www.googletagmanager.com https://apis.google.com https://www.google.com https://www.recaptcha.net https://*.firebaseapp.com https://*.google-analytics.com; script-src-attr 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"><style id="mhk-fg">html{visibility:hidden}</style><script>!function(){var o=window.top===window.self;try{o=o||window.top.location.origin===location.origin}catch(o){}if(o){var t=document.getElementById("mhk-fg");t&&t.remove()}else try{window.top.location=location.href}catch(o){}}();</script><noscript><style>html{visibility:visible!important}</style></noscript>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>باركودات لوحات المختبر | Lab board codes – بوابة الهندسة الكهربائية</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/assets/sub.css">
+<link rel="stylesheet" href="/exam/exam.css">
+<script>(()=>{const t=document.documentElement;let a="ar";try{a=localStorage.getItem("mhk-lang")||"ar"}catch(t){}t.dataset.lang=a,t.lang=a,t.dir="ar"===a?"rtl":"ltr"})();</script>
+<style>
+.bds{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.bd{background:#fff;color:#000;border:1.5px dashed #888;border-radius:10px;padding:12px;text-align:center;break-inside:avoid}
+.bd b{display:block;font-size:30px;line-height:1.3}.bd small{display:block;font-size:14px;min-height:1.4em}
+.bd svg{display:block;width:100%;max-width:200px;height:auto;margin:4px auto}
+@media print{header.top,.noprint{display:none!important}body{background:#fff}.ex{padding:0;max-width:none}.bd svg{max-width:46mm}@page{size:A4;margin:12mm}}
+</style>
+</head>
+<body>
+<header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a></div></header>
+<main class="ex">
+<div class="noprint">
+<h1><span lang="ar">📍 باركودات لوحات المختبر</span><span lang="en">📍 Lab board codes</span></h1>
+<p class="lead"><span lang="ar">اطبع الأوراق وقص كل باركود والصقه على لوحته. يصلح الباركود نفسه لكل الامتحانات.</span><span lang="en">Print, cut out each code and stick it on its board. The same codes work for every exam.</span></p>
+<div class="row"><label><span lang="ar">عدد اللوحات</span><span lang="en">Boards</span><input type="number" id="n" min="1" max="40" value="10"></label>
+<label><span lang="ar">اسم المختبر (يظهر على الملصق)</span><span lang="en">Lab name (shown on the sticker)</span><input type="text" id="lab" maxlength="60"></label>
+<button class="btn" id="go" type="button">🖨️ <span lang="ar">طباعة</span><span lang="en">Print</span></button></div><br>
+</div>
+<div class="bds" id="out"></div>
+</main>
+<script src="/exam/lib/qrcode.min.js"></script>
+<script src="/exam/exam-core.js"></script>
+<script>(()=>{const n=window.EXAM,a=n=>document.getElementById(n),t=+new URLSearchParams(location.search).get("n");t>=1&&t<=40&&(a("n").value=t);const o=()=>{const t=Math.min(40,Math.max(1,Math.round(+a("n").value||10))),o=n.esc(a("lab").value.trim());a("out").innerHTML=Array.from({length:t},(a,t)=>`<div class="bd"><b>${n.bi("لوحة","Board")} ${t+1}</b>${n.qr(n.BASE+"/exam/#b="+(t+1),5)}<small>${o}</small></div>`).join("")};a("n").oninput=a("lab").oninput=o,a("go").onclick=()=>print(),o()})();</script>
+</body>
+</html>

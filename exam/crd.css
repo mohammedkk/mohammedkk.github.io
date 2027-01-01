@@ -1,0 +1,58 @@
+/* The coordinator's dashboard and the department services page */
+.crd{max-width:1180px}.crd [hidden]{display:none!important}
+.crd h2{margin-top:0}.crd h3{margin:12px 0 6px;font-size:16px}
+.crd .card{overflow-wrap:anywhere}
+.crd-top{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin:10px 0}
+.btn.sm{min-height:36px;padding:6px 14px;font-size:14.5px}
+.tnav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.tnav button{font:inherit;font-size:15px;font-weight:700;border-radius:999px;padding:7px 14px;border:1.5px solid var(--line);background:transparent;color:inherit;cursor:pointer}
+.tnav button.on{background:#0b4f6c;border-color:#0b4f6c;color:#fff}.tnav .cnt{background:#b3261e;color:#fff;border-radius:999px;padding:0 7px;font-size:12px}
+.crd .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.crd .kpi{font:inherit;font-size:14px;color:inherit;text-align:start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:transparent;cursor:pointer}.crd .kpi b{display:block;font-size:24px}
+.lnk{font:inherit;color:var(--cu);background:none;border:0;padding:4px 0;cursor:pointer;text-align:start;text-decoration:underline}
+.lvls{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.lv{border:1px solid var(--line);border-top:4px solid var(--lc);border-radius:12px;padding:10px 12px}.lv.me{outline:2px solid var(--lc)}.lv h3{margin:0 0 6px}.lv ul{list-style:none;margin:0;padding:0;font-size:14.5px}.lv li{margin:5px 0}
+.nx{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,160px) 64px;gap:10px;align-items:center;margin:6px 0}.nx progress{width:100%;accent-color:#1f7a5a}
+.it{display:flex;flex-wrap:wrap;gap:10px;align-items:end;border-bottom:1px solid var(--line);padding:10px 0}.it>div:first-child{flex:1 1 240px}.it.col{flex-direction:column;align-items:stretch}.it.col>div:first-child{flex:none}
+.grow{flex:1 1 260px!important}
+.crd textarea,.crd input[type=date],.crd input[type=time],.crd input[type=email],.crd input[type=datetime-local]{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;width:100%;box-sizing:border-box;min-height:44px}
+.crd label.ck{flex:0 0 auto;flex-direction:row;align-items:center;gap:8px;margin:4px 0}.crd label.ck input{width:20px;height:20px}
+.crd fieldset{border:1px solid var(--line);border-radius:12px;margin:0}.ab2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:12px 0}
+.tw{overflow-x:auto}.crd .tbl{width:100%;border-collapse:collapse}.crd .tbl th,.crd .tbl td{border:1px solid var(--line);padding:6px 8px;text-align:start;vertical-align:middle}
+.crd .tbl select,.crd .tbl input{min-height:36px;padding:4px 8px;font-size:15px;min-width:90px}.nw{white-space:nowrap}.nw .btn{margin-inline-end:4px}
+.crd .tt{min-width:560px;table-layout:fixed}.crd .tt th:first-child{width:78px}.crd .tt td{padding:3px;height:62px}
+.cell{font:inherit;color:inherit;display:block;width:100%;min-height:56px;text-align:center;border:1px dashed var(--line);border-radius:8px;background:transparent;padding:5px}button.cell{cursor:pointer}
+.cell.f{border:1px solid #0b4f6c55;background:color-mix(in srgb,#0b4f6c 10%,transparent)}.cell.bad{border:2px solid #b3261e}.cell b,.cell span,.cell small{display:block;font-size:14px;line-height:1.35}.cell small{font-size:12.5px;opacity:.8}
+.seats{display:grid;gap:6px}.seat{border:1px solid hsl(var(--h) 45% 55%);background:hsl(var(--h) 60% 50%/.13);border-radius:8px;padding:5px 7px;font-size:13px;line-height:1.35}.seat b{display:block;font-size:15px}.seat small{display:block;opacity:.75}
+.myseat{font-size:19px;border:2px solid #1f7a5a;border-radius:12px;padding:10px 14px;margin:6px 0 10px}
+.crd .muted{opacity:.78;font-size:14px}
+@media print{header.top,footer,.noprint,.crumb,h1,.lead,#ex-acct,#sitenav,.snav,#s-set,#site-support-shortcut,.mhk-nag,.crd-top{display:none!important}body{background:#fff;color:#000}.crd .card{border:0;padding:0;break-after:page;background:#fff}.crd .tbl{font-size:12px}.crd main{max-width:none}}
+.seatqr{width:170px;background:#fff;border-radius:12px;padding:8px;margin:10px 0 6px}.seatqr svg{display:block;width:100%;height:auto}
+.inv-hit{border-radius:14px;padding:16px;font-size:20px;margin:10px 0;border:3px solid #1f7a5a}.inv-hit.bad{border-color:#b3261e}.inv-hit b{font-size:26px}
+
+/* the student's and the invigilator's short tables fit a phone without scrolling */
+#dep-root .tbl:not(.tt),#inv-root .tbl{min-width:0}
+#dep-root .tbl:not(.tt):not(.iv) td,#inv-root .tbl td,#inv-root .tbl th{white-space:normal}
+
+/* a list read from a photo: the picture of each name beside its text */
+.crd .rp img{display:block;max-width:min(320px,42vw);max-height:44px;background:#fff;border-radius:4px}.crd .rp input{width:100%;min-width:180px;box-sizing:border-box}
+@media(max-width:640px){.crd .tbl.rp{min-width:0}.crd .rp,.crd .rp tbody{display:block}.crd .rp thead{display:none}.crd .rp tr:not([hidden]){display:grid;grid-template-columns:34px minmax(0,1fr) 40px 34px;align-items:center;border:1px solid var(--line);border-radius:10px;margin:0 0 8px;padding:4px}.crd .tbl.rp td{border:0;min-width:0}.crd .rp td:nth-child(2){grid-column:2/5}.crd .rp td:nth-child(3){grid-column:1/3;grid-row:2}.crd .rp img{max-width:100%}.crd .tbl.rp input{min-width:0}}
+
+/* the department's invigilation: one line a session, the invigilators under their own hall */
+.iv td{vertical-align:top!important}.iv td.c{text-align:center!important}.iv bdi{white-space:nowrap}
+.iv-c+.iv-c{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}.iv-c b,.iv-c small{display:block}.iv-c small{opacity:.8;font-size:13px}
+.iv-hs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;min-width:320px}
+.iv-h{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:color-mix(in srgb,currentColor 3%,transparent)}.iv-h>b{display:block;padding:4px 10px;font-size:13.5px;background:color-mix(in srgb,#2a86ad 22%,transparent)}
+.iv-h ul{list-style:none;margin:0;padding:6px 10px;font-size:14px;line-height:1.75}.iv-h li{display:block!important;padding:0!important;margin:0!important;border:0!important;background:none}.iv-h.me{border:2px solid var(--cu)}.iv-h.me>b{background:var(--cu);color:var(--on-cu,#fff)}.iv-h li.me{font-weight:800}.iv-h li.hit{background:#ffe08a;color:#222;border-radius:5px;padding:0 6px!important}.iv-h.dim{opacity:.35}
+.iv-my{display:inline-block;white-space:nowrap;font-weight:800;border-radius:999px;padding:4px 12px;background:var(--cu);color:var(--on-cu,#fff)}
+.iv-t{display:inline-block;margin-top:4px;font-size:12.5px;font-weight:700;border-radius:6px;padding:1px 8px;border:1px solid var(--line)}.iv-t.now{background:#1f7a5a;border-color:#1f7a5a;color:#fff}
+@media(max-width:760px){#dep-root .iv,#dep-root .iv tbody{display:block}.iv thead{display:none}.crd .iv tr:not([hidden]){display:block;border:1px solid var(--line);border-radius:12px;margin:0 0 12px;padding:6px 12px}.crd .iv tr.me{border:2px solid var(--cu)}.crd .iv td{display:block;border:0;text-align:start!important;padding:6px 0;background:none!important}.crd .iv td[data-l]::before{content:attr(data-l);display:block;font-size:12.5px;font-weight:700;opacity:.7}.crd .iv td:first-child{font-weight:800}.iv-hs{min-width:0;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+.row>details.grow[open]{flex:1 1 100%!important;order:9}
+
+/* the invigilator's list: one line for a student, the whole name is the button */
+.inv-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:10px 0 6px}.inv-f input{grid-column:1/-1}.inv-f input,.inv-f select{font:inherit;font-size:16px;min-height:44px;width:100%;box-sizing:border-box;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit}
+.inv-t{width:100%}#inv-root .inv-t{table-layout:fixed}#inv-root .inv-t :is(td,th):is(:first-child,:last-child){width:76px;white-space:nowrap!important;text-align:center;padding-inline:4px!important}.inv-t.mk-tb>tbody>tr>td{padding:0 8px!important}.inv-t label{display:block;min-height:44px;padding:8px 0;margin:0;cursor:pointer;font-weight:600;line-height:1.4}.inv-t label small{display:block;font-weight:400;opacity:.78}.inv-t input[type=checkbox]{width:28px;height:28px;margin:8px 4px;accent-color:#1f7a5a}.inv-t tr.here>td{background:color-mix(in srgb,#1f7a5a 15%,transparent)!important}
+
+/* the hall's record: large buttons for a busy invigilator, ready answers for the coordinator */
+.hl-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}.hl-k .btn{margin:0;min-height:48px;text-align:start}.hl-k .btn[aria-pressed=true]{background:#0b4f6c;color:#fff;border-color:#0b4f6c}
+.hl-w{border-inline-start:4px solid #b3261e;padding-inline-start:12px}.hl-w>div{flex:1}.hl-a{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.hl-o{display:flex;gap:6px;flex:1 1 240px}.hl-o input{flex:1;min-width:0;min-height:40px;font:inherit;font-size:16px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit}

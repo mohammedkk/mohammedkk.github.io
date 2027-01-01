@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://www.gstatic.com https://www.googletagmanager.com https://apis.google.com https://www.google.com https://www.recaptcha.net https://*.firebaseapp.com https://*.google-analytics.com; script-src-attr 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"><style id="mhk-fg">html{visibility:hidden}</style><script>!function(){var o=window.top===window.self;try{o=o||window.top.location.origin===location.origin}catch(o){}if(o){var t=document.getElementById("mhk-fg");t&&t.remove()}else try{window.top.location=location.href}catch(o){}}();</script><noscript><style>html{visibility:visible!important}</style></noscript>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محاكي شحن وتفريغ المتسعة | Capacitor charging and discharging</title>
+<meta name="description" content="غيّر R وC والجهد وشاهد منحنى الشحن والتفريغ والثابت الزمني τ. Change R, C and the supply and watch the charge and discharge curves and τ.">
+<link rel="canonical" href="https://mohammedkk.github.io/sim/capacitor.html">
+<meta property="og:title" content="محاكي شحن وتفريغ المتسعة | Capacitor charging and discharging">
+<meta property="og:description" content="غيّر R وC والجهد وشاهد منحنى الشحن والتفريغ والثابت الزمني τ. Change R, C and the supply and watch the charge and discharge curves and τ.">
+<meta property="og:url" content="https://mohammedkk.github.io/sim/capacitor.html">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mohammedkk.github.io/og-image.png">
+<meta property="og:locale" content="ar_IQ">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b4f6c">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Capacitor charging and discharging", "alternateName": "محاكي شحن وتفريغ المتسعة", "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "url": "https://mohammedkk.github.io/sim/capacitor.html", "author": {"@type": "Person", "name": "Mohammed Hamzah Khudhur"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://mohammedkk.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Simulators", "item": "https://mohammedkk.github.io/#teaching"}, {"@type": "ListItem", "position": 3, "name": "Capacitor charging and discharging"}]}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SZJRTMWGZW"></script>
+<script>function gtag(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],gtag("js",new Date),gtag("config","G-SZJRTMWGZW");</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/sub.css?v=c04aa69f">
+<script>(()=>{const t=document.documentElement;let a="ar",e="auto";try{a=localStorage.getItem("mhk-lang")||"ar",e=localStorage.getItem("mhk-mode")||"auto"}catch(t){}t.dataset.lang=a,t.lang=a,t.dir="ar"===a?"rtl":"ltr";const o=+new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Baghdad",hour:"numeric",hour12:!1}).format(new Date);t.dataset.theme="dark"===e||"auto"===e&&(o<6||o>=17)?"dark":"light"})();</script>
+</head>
+<body>
+<header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
+<div class="acts"><button class="instb accb" type="button" hidden>📲 <span lang="ar">ثبّت التطبيق</span><span lang="en">Install app</span></button><a class="srch" href="/quiz.html" aria-label="Test yourself" title="اختبر نفسك">📝</a><a class="srch" href="/search.html" aria-label="Search">🔍</a><span id="acc"></span><button id="lng" type="button">English</button></div></div></header><nav id="sitenav" class="snav"></nav>
+<main>
+<nav class="crumb" aria-label="breadcrumb"><a href="/"><span lang="ar">الرئيسية</span><span lang="en">Home</span></a> › <a href="/#teaching"><span lang="ar">محاكيات</span><span lang="en">Simulators</span></a> › <span lang="ar">محاكي شحن وتفريغ المتسعة</span><span lang="en">Capacitor charging and discharging</span></nav>
+<h1><span lang="ar">محاكي شحن وتفريغ المتسعة</span><span lang="en">Capacitor charging and discharging</span></h1><p class='sub'><span lang="ar">غيّر R وC والجهد وشاهد منحنى الشحن والتفريغ والثابت الزمني τ.</span><span lang="en">Change R, C and the supply and watch the charge and discharge curves and τ.</span></p>
+<div class="card" style="margin-top:16px">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px">
+<div><label for="R"><span lang="ar">المقاومة R</span><span lang="en">Resistance R</span></label> <b id="Rv" dir="ltr"></b><input id="R" type="range" min="0" max="60" value="30"></div>
+<div><label for="C"><span lang="ar">السعة C</span><span lang="en">Capacitance C</span></label> <b id="Cv" dir="ltr"></b><input id="C" type="range" min="0" max="72" value="30"></div>
+<div><label for="V"><span lang="ar">جهد المصدر V</span><span lang="en">Supply V</span></label> <b id="Vv" dir="ltr"></b><input id="V" type="range" min="1" max="24" value="10"></div>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0">
+<button class="tbtn" id="mc" type="button"><span lang="ar">شحن</span><span lang="en">Charging</span></button>
+<button class="tbtn ghost" id="md" type="button"><span lang="ar">تفريغ</span><span lang="en">Discharging</span></button>
+<button class="tbtn tpl" id="play" type="button">▶ <span lang="ar">شغّل</span><span lang="en">Run</span></button>
+</div>
+<canvas id="cv" width="900" height="380" style="width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;background:var(--bg)"></canvas>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:14px">
+<div><span lang="ar">الثابت الزمني τ = RC</span><span lang="en">Time constant τ = RC</span><div class="out" id="tau">—</div></div>
+<div><span lang="ar">زمن الشحن الكامل ≈ 5τ</span><span lang="en">Full charge ≈ 5τ</span><div class="out" id="t5">—</div></div>
+<div><span lang="ar">جهد المتسعة الآن</span><span lang="en">Capacitor voltage now</span><div class="out" id="vn">—</div></div>
+</div>
+</div>
+
+<h2><span lang="ar">النسب عند كل ثابت زمني</span><span lang="en">Values at each time constant</span></h2>
+<div style="overflow-x:auto"><table id="tb" style="border-collapse:collapse;width:100%;min-width:420px;text-align:center;direction:ltr"></table></div>
+<p><span lang="ar">عند الشحن: V<sub>C</sub>(t) = V(1 − e<sup>−t/RC</sup>). عند التفريغ: V<sub>C</sub>(t) = V·e<sup>−t/RC</sup>. بعد زمن τ واحد تصل المتسعة إلى 63.2% من جهد المصدر عند الشحن، وتنزل إلى 36.8% عند التفريغ، وبعد 5τ تعتبر مشحونة أو مفرّغة تماماً تقريباً.</span><span lang="en">Charging: V<sub>C</sub>(t) = V(1 − e<sup>−t/RC</sup>). Discharging: V<sub>C</sub>(t) = V·e<sup>−t/RC</sup>. After one τ the capacitor reaches 63.2% of the supply when charging and drops to 36.8% when discharging; after 5τ it is practically full or empty.</span></p>
+
+<script>(()=>{const t=[1,1.2,1.5,1.8,2.2,2.7,3.3,3.9,4.7,5.6,6.8,8.2],e=(e,o)=>t[e%12]*o*10**Math.floor(e/12),o=t=>document.getElementById(t),n=t=>t>=1?+t.toPrecision(3)+" s":t>=.001?+(1e3*t).toPrecision(3)+" ms":+(1e6*t).toPrecision(3)+" µs";let i=!0,l=1,r=null;function a(){const{R:t,C:r,V:a}={R:e(+o("R").value,100),C:e(+o("C").value,1e-9),V:+o("V").value},s=t*r;var c;o("Rv").textContent=(c=t)>=1e6?+(c/1e6).toPrecision(3)+" MΩ":c>=1e3?+(c/1e3).toPrecision(3)+" kΩ":+c.toPrecision(3)+" Ω",o("Cv").textContent=(t=>t>=.001?+(1e3*t).toPrecision(3)+" mF":t>=1e-6?+(1e6*t).toPrecision(3)+" µF":+(1e9*t).toPrecision(3)+" nF")(r),o("Vv").textContent=a+" V",o("tau").textContent=n(s),o("t5").textContent=n(5*s);const d=o("cv"),m=d.getContext("2d"),h=d.width,u=d.height,x=60,g=u-46,p=h-20,v=t=>{const e=document.createElement("i");e.style.color=`var(${t})`,document.body.appendChild(e);const o=getComputedStyle(e).color;return e.remove(),o},b=(v("--ink"),v("--mute")),f=v("--cu"),y=v("--line"),C=v("--ink");m.clearRect(0,0,h,u),m.font='15px "IBM Plex Sans",sans-serif',m.lineWidth=1;for(let t=0;t<=5;t++){const e=x+(p-x)*t/5;m.strokeStyle=y,m.beginPath(),m.moveTo(e,24),m.lineTo(e,g),m.stroke(),m.fillStyle=b,m.textAlign="center",m.fillText(t+"τ",e,g+20)}[0,.368,.632,1].forEach(t=>{const e=g-(g-24)*t;m.strokeStyle=y,m.setLineDash(t%1?[5,5]:[]),m.beginPath(),m.moveTo(x,e),m.lineTo(p,e),m.stroke(),m.setLineDash([]),m.fillStyle=b,m.textAlign="right",m.fillText((a*t).toFixed(t%1?2:0)+"V",54,e+5)}),m.fillStyle=b,m.textAlign="center",m.fillText("t",p-6,g+38);const P=t=>i?1-Math.exp(-t):Math.exp(-t);m.strokeStyle=C,m.globalAlpha=.25,m.lineWidth=3,m.beginPath();for(let t=0;t<=300;t++){const e=5*t/300,o=x+(p-x)*e/5,n=g-(g-24)*P(e);t?m.lineTo(o,n):m.moveTo(o,n)}m.stroke(),m.globalAlpha=1,m.strokeStyle=f,m.lineWidth=3.5,m.beginPath();const k=Math.max(1,Math.round(300*l));for(let t=0;t<=k;t++){const e=5*t/300,o=x+(p-x)*e/5,n=g-(g-24)*P(e);t?m.lineTo(o,n):m.moveTo(o,n)}m.stroke();const T=5*k/300,F=a*P(T);m.fillStyle=f,m.beginPath(),m.arc(x+(p-x)*T/5,g-(g-24)*P(T),6,0,7),m.fill(),o("vn").textContent=F.toFixed(2)+" V @ "+n(T*s);const M=[1,2,3,4,5].map(t=>(100*P(t)).toFixed(1));o("tb").innerHTML=`<tr>${["t","1τ","2τ","3τ","4τ","5τ"].map(t=>`<th style="border-bottom:2px solid var(--cu);padding:6px">${t}</th>`).join("")}</tr>\n <tr><td style="padding:6px;color:var(--mute)">${n(s)}×</td>${[1,2,3,4,5].map(t=>`<td style="padding:6px">${n(t*s)}</td>`).join("")}</tr>\n <tr><td style="padding:6px;color:var(--mute)">V<sub>C</sub></td>${M.map((t,e)=>`<td style="padding:6px;font-weight:700;color:var(--cu)">${t}% · ${(a*t/100).toFixed(2)}V</td>`).join("")}</tr>`}const s=t=>{i=t,o("mc").className="tbtn"+(t?"":" ghost"),o("md").className="tbtn"+(t?" ghost":""),l=1,a()};window.LIVEMODE={get:()=>({charge:i}),set:t=>s(!!t.charge)},o("mc").onclick=()=>s(!0),o("md").onclick=()=>s(!1),o("play").onclick=()=>{cancelAnimationFrame(r);const t=performance.now(),e=o=>{l=Math.min(1,(o-t)/3e3),a(),l<1&&(r=requestAnimationFrame(e))};r=requestAnimationFrame(e)},["R","C","V"].forEach(t=>o(t).addEventListener("input",()=>{l=1,a()})),new MutationObserver(a).observe(document.documentElement,{attributes:!0,attributeFilter:["data-theme"]}),a()})();</script>
+
+<script>document.querySelectorAll("main label:not([for])").forEach((e,t)=>{if(e.querySelector("input,select,textarea"))return;const l=e.nextElementSibling,r="input,select,textarea",n=l&&(l.matches(r)?l:l.querySelector(r));n&&(n.id||(n.id="fl"+t),e.htmlFor=n.id)});</script>
+</main>
+<footer><span lang="ar">بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، قسم الهندسة الكهربائية، جامعة واسط</span><span lang="en">Electrical Engineering Hub · by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit</span></footer>
+<script src="/assets/app.js?v=5446e9a2"></script>
+<script>(()=>{const t=document.documentElement,e=document.getElementById("lng"),a=()=>{e.textContent="ar"===t.dataset.lang?"English":"العربية"};a(),e.addEventListener("click",()=>{const e="ar"===t.dataset.lang?"en":"ar";t.dataset.lang=e,t.lang=e,t.dir="ar"===e?"rtl":"ltr";try{localStorage.setItem("mhk-lang",e)}catch(t){}a()});const n=document.getElementById("shr");n&&n.addEventListener("click",async()=>{const t=location.href.split("#")[0];try{navigator.share?await navigator.share({title:document.title,url:t}):(await navigator.clipboard.writeText(t),n.querySelector("[lang=ar]").textContent="تم نسخ الرابط ✓",n.querySelector("[lang=en]").textContent="Link copied ✓")}catch(t){}}),"serviceWorker"in navigator&&addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))})();</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
+<script src="/assets/appcheck.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=abb1ff90"></script><script src="/assets/db.js?v=d73d5f2f"></script>
+<script src="/assets/account.js?v=ea29d7ec"></script>
+</body>
+</html>

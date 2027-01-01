@@ -1,0 +1,78 @@
+/* One frame for every role's work page (exam/desk.js): the teacher's, coordinator's, head's, committee's and department pages.
+   Computer: a side list of sections. Tablet: a narrow rail of icons. Phone: a bar with the open section, and every section in a sheet. */
+body.desk{background:color-mix(in srgb,var(--pet) 5%,var(--bg))}
+body.desk #ex-acct{display:none}
+body.desk main.ex{max-width:1240px!important;padding:22px max(3vw,16px) 60px}
+body.desk main.dk-narrow{max-width:1000px!important}
+body.desk .card{border-radius:16px;margin:0 0 14px;background:var(--bg)}
+[data-theme=dark] body.desk .card{background:#0f2129;border-color:#21404d}[data-theme=dark] body.desk .card .card{background:#0c1b22}
+body.desk main h2{font-size:18.5px;line-height:1.45;border:0;padding:0;margin:0 0 10px}
+body.desk main .lead{max-width:80ch}
+body.desk .kpis{gap:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg);margin:0 0 14px}[data-theme=dark] body.desk .kpis{background:#0f2129;border-color:#21404d}
+body.desk .kpis .kpi{border:0;border-radius:0;padding:13px 16px;background:transparent;box-shadow:0 0 0 .5px var(--line)}body.desk .kpis .kpi b{font-size:24px;line-height:1.3;color:inherit}body.desk button.kpi:hover{background:var(--pet2)}
+
+.dk-top{background:var(--pet);color:#fff;border-radius:20px;padding:20px 26px;margin:0 0 16px}
+.dk-top h1{font-size:clamp(22px,2.6vw,30px);margin:0;line-height:1.35;color:#fff}
+.dk-top .lead{color:#d3e4ec!important;margin:4px 0 0!important;font-size:15px}
+.dk-top .crumb{margin:0 0 4px;color:#d3e4ec;font-size:13.5px}.dk-top .crumb a{color:#ffd3b5}
+.dk-sw{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.dk-sw:empty{display:none}
+.dk-sw button{font:inherit;font-size:14.5px;font-weight:600;color:#fff;min-height:38px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;border-radius:10px;border:1px solid #ffffff5c;background:transparent;cursor:pointer;margin-inline-start:auto;flex:none}.dk-sw button:hover{background:#ffffff2b}.dk-sw button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.dk-sw kbd{font:600 12px/1 system-ui,sans-serif;opacity:.85;direction:ltr}@media(max-width:1080px){.dk-sw kbd{display:none}}@media(max-width:700px){.dk-sw button{order:-1;margin:0}}
+.dk-sw a{color:#fff;text-decoration:none;font-size:14.5px;font-weight:600;min-height:38px;display:inline-flex;align-items:center;padding:0 14px;border-radius:10px;background:#ffffff1f}.dk-sw a:hover{background:#ffffff3b}.dk-sw a[aria-current]{background:#fff;color:#0b4f6c}
+
+/* the list of sections */
+.dk-grid{display:grid;grid-template-columns:236px minmax(0,1fr);column-gap:18px;align-items:start}
+.dk-grid>*{grid-column:2;min-width:0}
+body.desk .dk-nav{grid-column:1;position:sticky;top:12px;display:flex;flex-direction:column;flex-wrap:nowrap;gap:2px;margin:0;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:16px;max-height:calc(100vh - 24px);overflow-y:auto;scrollbar-width:thin}
+[data-theme=dark] body.desk .dk-nav{background:#0f2129;border-color:#21404d}
+body.desk .dk-nav :is(button,a){flex:none;font:inherit;font-size:15px;font-weight:500;line-height:1.35;color:inherit;background:transparent;border:0;border-radius:10px;min-height:42px;padding:5px 11px;display:flex;align-items:center;gap:11px;text-align:start;justify-content:flex-start;cursor:pointer;text-decoration:none;width:100%}
+.dk-nav svg,.dk-cur svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+body.desk .dk-nav :is(button,a):hover{background:var(--pet2)}
+body.desk .dk-nav :is(.on,[aria-current=true]){background:#0b4f6c!important;color:#fff!important;font-weight:700}
+.dk-nav .sp{display:none}.dk-nav .cnt,.dk-nav .lv-n,.dk-nav .pb-n{margin-inline-start:auto!important;background:#b3441a!important;color:#fff!important;border-radius:99px;font-size:12.5px!important;font-weight:700;min-width:22px;padding:1px 7px!important;text-align:center}
+.dk-g{font-size:12.5px;font-weight:700;color:var(--mute);padding:12px 11px 3px}
+.dk-cur,body.desk .dk-nav .dk-x{display:none}
+body.desk main .card :is(.card,fieldset){margin-top:14px}body.desk .crd-top a.btn{display:none}body.desk main.ex :is(ul,ol):not([class])>li{display:list-item;padding:4px 0;border:0}body.desk main.ex li>b:first-child{margin-inline-end:4px}
+body.desk :is(button,a,select,input):focus-visible{outline:3px solid #e48a52;outline-offset:2px}
+.dk-grid>.crd-top{margin:0 0 12px}
+/* the page's own menu waits for the frame to dress it (exam/desk.js) */
+body.desk nav.tnav:not(.dk-nav){visibility:hidden;max-height:52px;overflow:hidden}
+/* a row of actions: side by side, two to a line on a phone, all of one size */
+.cl-b{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}body.desk [data-mem]>details{border-top:1px solid var(--line);padding:9px 0 0;margin-top:9px}
+/* from one page of mine to another the header stays and the rest fades (browsers without it just open the page) */
+@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}.dk-top{view-transition-name:mhk-top}}
+
+/* tablet: a rail of icons with a short name, so the work keeps the width */
+@media(min-width:701px) and (max-width:1080px){
+ .dk-grid{grid-template-columns:96px minmax(0,1fr);column-gap:14px}
+ body.desk .dk-nav{padding:6px}
+ body.desk .dk-nav :is(button,a){flex-direction:column;justify-content:center;gap:4px;min-height:60px;padding:7px 3px;font-size:12px;line-height:1.3;text-align:center;position:relative;overflow-wrap:anywhere}
+ .dk-nav .cnt,.dk-nav .lv-n,.dk-nav .pb-n{position:absolute;top:2px;inset-inline-end:6px;margin:0!important;font-size:11px!important;min-width:18px;padding:0 5px!important}
+ .dk-g:first-child{display:none}.dk-g{font-size:0;padding:0;height:1px;background:var(--line);margin:6px 8px}
+}
+/* phone: the open section in a bar that stays in view; the others in a sheet from the bottom */
+@media(max-width:700px){
+ body.desk main.ex{padding:14px 12px 90px}
+ .dk-top{border-radius:16px;padding:14px 16px;margin-bottom:12px}.dk-top .lead{display:none}
+ .dk-sw{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:10px -16px 0;padding:0 16px}.dk-sw::-webkit-scrollbar{display:none}.dk-sw a{flex:none}
+ body.desk .card{padding:15px}
+ .dk-grid{display:block}
+ .cl-b{display:grid;grid-template-columns:1fr 1fr}.cl-b>.btn{margin:0;width:100%;box-sizing:border-box;min-height:52px;padding:6px 10px;font-size:14.5px;line-height:1.4;text-align:center;justify-content:center}.cl-b>.btn:last-child:nth-child(odd){grid-column:1/-1}
+ body.desk .crd-top{flex-wrap:nowrap;font-size:14.5px;line-height:1.6;margin:0 2px 10px}.crd-top>:last-child{flex:none}
+ .dk-cur{display:flex;align-items:center;gap:10px;width:100%;position:sticky;top:6px;z-index:40;font:inherit;font-size:16px;font-weight:700;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:14px;min-height:54px;padding:0 14px;margin:0 0 12px;box-shadow:0 6px 16px #0b4f6c1f;cursor:pointer;text-align:start}
+ [data-theme=dark] .dk-cur{background:#0f2129;border-color:#21404d}
+ .dk-cur small{margin-inline-start:auto;color:var(--cu);font-size:14px;font-weight:700;white-space:nowrap}
+ body.desk .dk-nav{position:fixed;inset:auto 0 0 0;z-index:9990;max-height:82vh;border-radius:20px 20px 0 0;padding:58px 12px max(16px,env(safe-area-inset-bottom));display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;box-shadow:0 0 0 100vmax #00000080}
+ body.desk .dk-nav.dk-open{display:grid;align-content:start}
+ body.desk .dk-nav :is(button,a){flex-direction:column;justify-content:center;gap:6px;min-height:78px;padding:8px 4px;font-size:13px;text-align:center;background:var(--pet2);position:relative}
+ .dk-nav svg{width:23px;height:23px}
+ .dk-nav .cnt,.dk-nav .lv-n,.dk-nav .pb-n{position:absolute;top:5px;inset-inline-end:5px;margin:0!important}
+ .dk-g{grid-column:1/-1;padding:6px 4px 0}
+ body.desk .dk-nav .dk-x{display:flex;position:absolute;top:10px;left:12px;width:42px;height:42px;min-height:0;border-radius:50%;font-size:19px;background:#b3261e;color:#fff;padding:0}
+ .dk-nav::before{content:attr(data-t);position:absolute;top:18px;inset-inline-start:18px;font-weight:700;font-size:17px}html[dir=ltr] body.desk .dk-nav .dk-x{left:auto;right:12px}
+ body.dk-lock{overflow:hidden}
+}
+@media print{.dk-top,.dk-nav,.dk-cur{display:none!important}.dk-grid{display:block}}
+body.desk main :is(.tw,.tblw){overflow-x:auto}
+/* a table with no scrolling box of its own never pushes the page sideways */
+@media(max-width:1080px){body.desk main :not(.tw,.tblw,.sc)>table:not(.mk-card,.tt){display:block;overflow-x:auto;max-width:100%;min-width:0!important}body.desk main :not(.tw,.tblw,.sc)>table.mk-card{max-width:100%}}
+@media(min-width:641px) and (max-width:1080px){body.desk main :not(.tw,.tblw,.sc)>table.mk-card{display:block;overflow-x:auto}}

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://www.gstatic.com https://www.googletagmanager.com https://apis.google.com https://www.google.com https://www.recaptcha.net https://*.firebaseapp.com https://*.google-analytics.com; script-src-attr 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"><style id="mhk-fg">html{visibility:hidden}</style><script>!function(){var o=window.top===window.self;try{o=o||window.top.location.origin===location.origin}catch(o){}if(o){var t=document.getElementById("mhk-fg");t&&t.remove()}else try{window.top.location=location.href}catch(o){}}();</script><noscript><style>html{visibility:visible!important}</style></noscript>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>خرائط كارنو التفاعلية | Interactive Karnaugh maps</title>
+<meta name="description" content="املأ الخريطة بالآحاد وخلايا لا يهم، واحصل على أبسط صيغة مع تلوين المجموعات. Fill the map with 1s and don&#x27;t-cares and get the simplest expression with coloured groups.">
+<link rel="canonical" href="https://mohammedkk.github.io/sim/kmap.html">
+<meta property="og:title" content="خرائط كارنو التفاعلية | Interactive Karnaugh maps">
+<meta property="og:description" content="املأ الخريطة بالآحاد وخلايا لا يهم، واحصل على أبسط صيغة مع تلوين المجموعات. Fill the map with 1s and don&#x27;t-cares and get the simplest expression with coloured groups.">
+<meta property="og:url" content="https://mohammedkk.github.io/sim/kmap.html">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mohammedkk.github.io/og-image.png">
+<meta property="og:locale" content="ar_IQ">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b4f6c">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Interactive Karnaugh maps", "alternateName": "خرائط كارنو التفاعلية", "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "url": "https://mohammedkk.github.io/sim/kmap.html", "author": {"@type": "Person", "name": "Mohammed Hamzah Khudhur"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://mohammedkk.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Simulators", "item": "https://mohammedkk.github.io/#teaching"}, {"@type": "ListItem", "position": 3, "name": "Interactive Karnaugh maps"}]}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SZJRTMWGZW"></script>
+<script>function gtag(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],gtag("js",new Date),gtag("config","G-SZJRTMWGZW");</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/sub.css?v=c04aa69f">
+<script>(()=>{const t=document.documentElement;let a="ar",e="auto";try{a=localStorage.getItem("mhk-lang")||"ar",e=localStorage.getItem("mhk-mode")||"auto"}catch(t){}t.dataset.lang=a,t.lang=a,t.dir="ar"===a?"rtl":"ltr";const o=+new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Baghdad",hour:"numeric",hour12:!1}).format(new Date);t.dataset.theme="dark"===e||"auto"===e&&(o<6||o>=17)?"dark":"light"})();</script>
+</head>
+<body>
+<header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
+<div class="acts"><button class="instb accb" type="button" hidden>📲 <span lang="ar">ثبّت التطبيق</span><span lang="en">Install app</span></button><a class="srch" href="/quiz.html" aria-label="Test yourself" title="اختبر نفسك">📝</a><a class="srch" href="/search.html" aria-label="Search">🔍</a><span id="acc"></span><button id="lng" type="button">English</button></div></div></header><nav id="sitenav" class="snav"></nav>
+<main>
+<nav class="crumb" aria-label="breadcrumb"><a href="/"><span lang="ar">الرئيسية</span><span lang="en">Home</span></a> › <a href="/#teaching"><span lang="ar">محاكيات</span><span lang="en">Simulators</span></a> › <span lang="ar">خرائط كارنو التفاعلية</span><span lang="en">Interactive Karnaugh maps</span></nav>
+<h1><span lang="ar">خرائط كارنو التفاعلية</span><span lang="en">Interactive Karnaugh maps</span></h1><p class='sub'><span lang="ar">املأ الخريطة بالآحاد وخلايا لا يهم، واحصل على أبسط صيغة مع تلوين المجموعات.</span><span lang="en">Fill the map with 1s and don&#x27;t-cares and get the simplest expression with coloured groups.</span></p>
+<div class="card" style="margin-top:16px">
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px" id="nb">
+<button class="tbtn ghost" data-n="2" type="button"><span lang="ar">متغيران</span><span lang="en">2 variables</span></button>
+<button class="tbtn ghost" data-n="3" type="button"><span lang="ar">3 متغيرات</span><span lang="en">3 variables</span></button>
+<button class="tbtn" data-n="4" type="button"><span lang="ar">4 متغيرات</span><span lang="en">4 variables</span></button>
+<button class="tbtn tpl" id="clr" type="button"><span lang="ar">مسح</span><span lang="en">Clear</span></button>
+<button class="tbtn tpl" id="rnd" type="button"><span lang="ar">مثال عشوائي</span><span lang="en">Random example</span></button>
+</div>
+<p class="note" style="margin:0 0 10px"><span lang="ar">اضغط على أي خلية لتتغير: 0 ← 1 ← X (لا يهم) ← 0.</span><span lang="en">Tap a cell to cycle 0 → 1 → X (don't care) → 0.</span></p>
+<div style="overflow-x:auto"><div id="km" style="direction:ltr;display:inline-block"></div></div>
+<p style="margin:14px 0 0"><span lang="ar">الدالة</span><span lang="en">Function</span></p>
+<div class="note" id="sig" dir="ltr" style="text-align:start"></div>
+<p style="margin:12px 0 0"><span lang="ar">أبسط صيغة (مجموع نواتج)</span><span lang="en">Simplest form (sum of products)</span></p>
+<div class="out" id="sop" style="font-size:clamp(20px,2.6vw,26px)">—</div>
+<div id="grp" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;direction:ltr"></div>
+</div>
+<p><span lang="ar">خريطة كارنو ترتّب الصفوف بشفرة غراي، فكل خليتين متجاورتين تختلفان ببت واحد فقط. نجمع الآحاد المتجاورة في مجموعات من 1 أو 2 أو 4 أو 8 خلايا (أكبر ما يمكن)، وكل مجموعة تعطي حداً يحذف منه المتغير الذي يتغير داخلها. الحواف تلتف: العمود الأول يجاور الأخير. خلايا X يمكن ضمها إذا كبّرت المجموعة.</span><span lang="en">A Karnaugh map orders rows and columns in Gray code, so neighbouring cells differ by one bit. Group adjacent 1s in blocks of 1, 2, 4 or 8 (as large as possible); each block gives a term without the variable that changes inside it. Edges wrap around, and X cells may be used when they make a group bigger.</span></p>
+<script>(()=>{const t=t=>document.getElementById(t);let e=4,n=[];const l="ABCD",r=[0,1,3,2],o=["#e48a52","#3a9bd9","#2e9e5b","#c94f9a","#d2b23b","#7a6cf0","#d2452d","#3bb5a8"];function s(){return 2===e?{rv:1,cv:1}:3===e?{rv:1,cv:2}:{rv:2,cv:2}}function c(t,e){const{rv:n,cv:l}=s();return(1===n?t:r[t])<<l|(1===l?e:r[e])}function a(t,e){return t.toString(2).padStart(e,"0")}function i(){const{rv:i,cv:p}=s(),d=1<<i,h=1<<p,f=function(){const t=[],r=[];if(n.forEach((e,n)=>{1===e&&t.push(n),2===e&&r.push(n)}),!t.length)return{expr:"0",cover:[]};if(t.length+r.length===1<<e&&t.length)return{expr:"1",cover:[{m:"-".repeat(e),cells:[...Array(1<<e).keys()]}]};let o=[...t,...r].map(t=>({m:a(t,e),cells:[t],used:!1}));const s=[];for(;o.length;){const t=[],n=new Set;for(let l=0;l<o.length;l++)for(let r=l+1;r<o.length;r++){const s=o[l].m,c=o[r].m;let a=-1,i=0;for(let t=0;t<e;t++)s[t]!==c[t]&&(i++,a=t);if(1===i&&"-"!==s[a]&&"-"!==c[a]){const e=s.slice(0,a)+"-"+s.slice(a+1);o[l].used=o[r].used=!0,n.has(e)||(n.add(e),t.push({m:e,cells:[...new Set([...o[l].cells,...o[r].cells])],used:!1}))}}o.forEach(t=>{t.used||s.some(e=>e.m===t.m)||s.push(t)}),o=t}let c=new Set(t);const i=[];for(t.forEach(t=>{const e=s.filter(e=>e.cells.includes(t));1!==e.length||i.includes(e[0])||i.push(e[0])}),i.forEach(t=>t.cells.forEach(t=>c.delete(t)));c.size;){let t=null,e=-1;if(s.forEach(n=>{if(i.includes(n))return;const l=n.cells.filter(t=>c.has(t)).length,r=n.m.split("-").length;(l>e||l===e&&t&&r>t.m.split("-").length)&&(t=n,e=l)}),!t||e<=0)break;i.push(t),t.cells.forEach(t=>c.delete(t))}const p=t=>[...t].map((t,e)=>"-"===t?"":l[e]+("0"===t?"̅":"")).join("")||"1";return i.sort((t,e)=>t.m<e.m?-1:1),{expr:i.map(t=>p(t.m)).join(" + "),cover:i,term:p}}(),u={};f.cover.forEach((t,e)=>t.cells.forEach(t=>{(u[t]=u[t]||[]).push(o[e%o.length])}));let m=`<table style="border-collapse:collapse;font-size:18px;text-align:center"><tr><td style="padding:6px 10px;font-size:14px;color:var(--mute)">${l.slice(0,i)}\\${l.slice(i,i+p)}</td>`;for(let t=0;t<h;t++)m+=`<th style="padding:6px 14px;font-size:14px;color:var(--mute)">${a(1===p?t:r[t],p)}</th>`;m+="</tr>";for(let t=0;t<d;t++){m+=`<tr><th style="padding:6px 10px;font-size:14px;color:var(--mute)">${a(1===i?t:r[t],i)}</th>`;for(let e=0;e<h;e++){const l=c(t,e),r=n[l];m+=`<td data-k="${l}" style="width:62px;height:56px;border:1px solid var(--line);cursor:pointer;font-weight:700;${1===r?"color:var(--cu)":2===r?"color:var(--mute)":"color:var(--line)"};box-shadow:${(u[l]||[]).map((t,e)=>`inset 0 0 0 ${3+3*e}px ${t}`).join(",")||"none"};position:relative">${2===r?"X":r}<small style="position:absolute;top:2px;left:4px;font-size:10px;color:var(--mute);font-weight:400">${l}</small></td>`}m+="</tr>"}t("km").innerHTML=m+"</table>";const g=n.map((t,e)=>1===t?e:-1).filter(t=>t>=0),v=n.map((t,e)=>2===t?e:-1).filter(t=>t>=0);t("sig").textContent=`F(${l.slice(0,e).split("").join(",")}) = Σm(${g.join(", ")})`+(v.length?` + d(${v.join(", ")})`:""),t("sop").textContent="F = "+f.expr,t("grp").innerHTML=f.cover.map((t,e)=>`<span class="chip" style="color:${o[e%o.length]};border-color:${o[e%o.length]}">${f.term?f.term(t.m):"1"} · ${t.cells.length}</span>`).join("")}function p(l){e=l,n=new Array(1<<e).fill(0),t("nb").querySelectorAll("[data-n]").forEach(t=>t.className="tbtn"+(+t.dataset.n===e?"":" ghost")),i()}window.LIVESYNC={get:()=>({n:e,V:n.slice()}),set:l=>{l&&([2,3,4].includes(+l.n)&&(e=+l.n),Array.isArray(l.V)&&(n=Array.from({length:1<<e},(t,e)=>[0,1,2].includes(l.V[e])?l.V[e]:0)),t("nb").querySelectorAll("[data-n]").forEach(t=>t.className="tbtn"+(+t.dataset.n===e?"":" ghost")),i())}},t("nb").addEventListener("click",t=>{const e=t.target.closest("[data-n]");e&&p(+e.dataset.n)}),t("km").addEventListener("click",t=>{const e=t.target.closest("[data-k]");if(!e)return;const l=+e.dataset.k;n[l]=(n[l]+1)%3,i()}),t("clr").onclick=()=>{n.fill(0),i()},t("rnd").onclick=()=>{n=n.map(()=>{const t=Math.random();return t<.45?1:t<.55?2:0}),i()},p(4),[1,3,5,7,9,11,13,15].forEach(t=>n[t]=1),n[0]=0,i()})();</script>
+
+<script>document.querySelectorAll("main label:not([for])").forEach((e,t)=>{if(e.querySelector("input,select,textarea"))return;const l=e.nextElementSibling,r="input,select,textarea",n=l&&(l.matches(r)?l:l.querySelector(r));n&&(n.id||(n.id="fl"+t),e.htmlFor=n.id)});</script>
+</main>
+<footer><span lang="ar">بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، قسم الهندسة الكهربائية، جامعة واسط</span><span lang="en">Electrical Engineering Hub · by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit</span></footer>
+<script src="/assets/app.js?v=5446e9a2"></script>
+<script>(()=>{const t=document.documentElement,e=document.getElementById("lng"),a=()=>{e.textContent="ar"===t.dataset.lang?"English":"العربية"};a(),e.addEventListener("click",()=>{const e="ar"===t.dataset.lang?"en":"ar";t.dataset.lang=e,t.lang=e,t.dir="ar"===e?"rtl":"ltr";try{localStorage.setItem("mhk-lang",e)}catch(t){}a()});const n=document.getElementById("shr");n&&n.addEventListener("click",async()=>{const t=location.href.split("#")[0];try{navigator.share?await navigator.share({title:document.title,url:t}):(await navigator.clipboard.writeText(t),n.querySelector("[lang=ar]").textContent="تم نسخ الرابط ✓",n.querySelector("[lang=en]").textContent="Link copied ✓")}catch(t){}}),"serviceWorker"in navigator&&addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))})();</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
+<script src="/assets/appcheck.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=abb1ff90"></script><script src="/assets/db.js?v=d73d5f2f"></script>
+<script src="/assets/account.js?v=ea29d7ec"></script>
+</body>
+</html>

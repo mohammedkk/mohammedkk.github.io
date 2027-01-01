@@ -1,0 +1,447 @@
+{
+  "updated": "2027-01-01",
+  "note": "items: checked by hand with their source; found: links the daily check (scripts/challenges/watch.py) noticed on the watched pages, to be checked at the source",
+  "items": [
+    {
+      "id": "hitachi-2027",
+      "kind": "challenge",
+      "status": "open",
+      "deadline": "2027-01-31",
+      "title": {
+        "ar": "تحدي هيتاشي إنرجي للابتكار 2027",
+        "en": "Hitachi Energy Innovation Challenge 2027"
+      },
+      "org": "Hitachi Energy",
+      "prize": {
+        "ar": "حتى 35 ألف دولار لكل فائز من الفائزين الثلاثة لتطوير نموذج أولي خلال ستة أشهر، مع فرصة تجربة أو عقد تجاري",
+        "en": "Up to USD 35,000 for each of three track winners to build an MVP in six months, with a path to a pilot or commercial deal"
+      },
+      "sum": {
+        "ar": "وحدة المحوّلات في هيتاشي إنرجي تطرح ثلاثة مسارات: تصنيع محوّلات مغمورة بالزيت دون مرحلة التجفيف، والفحص الآلي للقطع مقارنة بالرسوم أو النماذج ثلاثية الأبعاد، وتوجيه عمال المصنع بالذكاء الاصطناعي اعتماداً على خبرة الفنيين. للشركات الناشئة والنامية المسجّلة ولديها حل متاح تجارياً، والمشاركة مجانية. يُغلق التقديم في 31 كانون الثاني 2027 الساعة 3 عصراً بتوقيت وسط أوروبا، ويعرض المتأهلون حلولهم في زيورخ.",
+        "en": "Hitachi Energy's Transformers unit offers three tracks: liquid-immersed transformers built without the drying step, automated inspection of parts against drawings or 3D models, and AI guidance for factory workers drawn from expert know-how. Open free of charge to registered startups and scale-ups with a commercial product. Closes 31 January 2027 at 15:00 CET; finalists pitch in Zürich."
+      },
+      "url": "https://www.hitachienergy.com/news-and-events/events-and-webinars/2027/04/innovation-challenge-2027",
+      "tags": [
+        "transformers",
+        "grid"
+      ]
+    },
+    {
+      "id": "apec-2027-sdc",
+      "kind": "student",
+      "status": "running",
+      "deadline": null,
+      "title": {
+        "ar": "مسابقة العروض الطلابية في مؤتمر APEC 2027",
+        "en": "APEC 2027 Student Demonstration Competition"
+      },
+      "org": "IEEE PELS · IEEE IAS (APEC)",
+      "prize": {
+        "ar": "900 و700 و500 دولار مع شهادات للمراكز الثلاثة الأولى، وتسجيل مجاني وليلتا فندق لممثل كل فريق",
+        "en": "USD 900, 700 and 500 with certificates for the top three; free registration and two hotel nights for one member of each team"
+      },
+      "sum": {
+        "ar": "فرق طلابية من جامعات العالم تعرض أبحاثها في إلكترونيات القدرة. أُغلق استقبال المقترحات في 1 كانون الأول 2026، ويُختار نحو 16 فريقاً، والعروض في قاعة المعرض يومي 9 و10 آذار 2027.",
+        "en": "Student teams from around the world demonstrate power-electronics research. Proposals closed on 1 December 2026; about 16 teams are selected, with demos in the exhibition hall on 9–10 March 2027."
+      },
+      "url": "https://apec-conf.org/?p=3755",
+      "tags": [
+        "power electronics",
+        "students"
+      ]
+    },
+    {
+      "id": "ifec",
+      "kind": "student",
+      "status": "check",
+      "deadline": null,
+      "title": {
+        "ar": "تحدي الطاقة المستقبلية الدولي IFEC",
+        "en": "IEEE International Future Energy Challenge (IFEC)"
+      },
+      "org": "IEEE PELS",
+      "prize": {
+        "ar": "10 آلاف دولار للجائزة الكبرى، وجوائز أخرى بقيمة 5000 و3000 و1000 دولار",
+        "en": "USD 10,000 grand prize; other awards of USD 5,000, 3,000 and 1,000"
+      },
+      "sum": {
+        "ar": "مسابقة طلابية دولية كل سنتين لبناء نماذج أولية تحسّن استعمال الطاقة الكهربائية، مفتوحة لفرق من أقسام الهندسة في أي بلد وتبدأ بمقترح. لم تعلن صفحة الجمعية موضوع الدورة القادمة ولا موعدها.",
+        "en": "A biennial international student competition to build prototypes for better use of electrical energy, open to engineering teams anywhere and starting with a proposal. The PELS page does not yet give the next topic or dates."
+      },
+      "url": "https://www.ieee-pels.org/membership/international-future-energy-challenge/",
+      "tags": [
+        "power electronics",
+        "students"
+      ]
+    },
+    {
+      "id": "doe-step",
+      "kind": "challenge",
+      "status": "running",
+      "deadline": null,
+      "title": {
+        "ar": "جائزة STEP لتصميم خزن الطاقة القابل للتصنيع",
+        "en": "DOE Storage Design STEP Prize"
+      },
+      "org": "U.S. Department of Energy · HeroX",
+      "prize": {
+        "ar": "500,000 دولار",
+        "en": "$500,000"
+      },
+      "sum": {
+        "ar": "تقنيات خزن طاقة كثيرة تنجح في المختبر وتتعثر عند التصنيع، والجائزة تكافئ التصاميم التي تعالج التصنيع وسلاسل التوريد مبكراً. أُغلقت المرحلة الأولى في 8 تشرين الأول 2026 والتحكيم جارٍ، والمرحلة الثانية لفائزي الأولى فقط.",
+        "en": "Many storage technologies work in the lab but stall in manufacturing; the prize rewards designs that tackle manufacturing and supply chains early. Phase 1 closed on 8 October 2026 and judging is under way; Phase 2 is only for Phase 1 winners."
+      },
+      "url": "https://www.herox.com/storagedesignSTEP-prize",
+      "tags": [
+        "storage",
+        "grid"
+      ]
+    },
+    {
+      "id": "doe-btm",
+      "kind": "challenge",
+      "status": "running",
+      "deadline": null,
+      "title": {
+        "ar": "جائزة «ما وراء العدّاد» لتكامل خزن الطاقة",
+        "en": "Beyond the Meter: Energy Storage Integration Prize"
+      },
+      "org": "U.S. Department of Energy · HeroX",
+      "prize": {
+        "ar": "3.4 مليون دولار نقداً و800 ألف بقسائم مختبرات: حتى 250 ألفاً لكل فائز في المرحلة الأولى ثم 950 ألفاً في الثانية",
+        "en": "USD 3.4 million cash plus USD 800,000 in lab vouchers: up to 250,000 per Phase 1 winner, then 950,000 in Phase 2"
+      },
+      "sum": {
+        "ar": "حلول تربط أنظمة الخزن والأجهزة خلف عدّاد المستهلك بالشبكة بكلفة أقل، بمسارين سكني وتجاري صناعي. أُغلق التقديم للمرحلة الأولى، ويُتوقع إعلان فائزيها أواخر كانون الثاني 2027، ثم تفتح المرحلة الثانية لهم في 1 شباط 2027 حتى 1 شباط 2028.",
+        "en": "Lower-cost ways to integrate behind-the-meter storage and grid-edge devices, in residential and commercial-industrial tracks. Phase 1 entries are closed; winners are expected in late January 2027, and Phase 2 runs for them from 1 February 2027 to 1 February 2028."
+      },
+      "url": "https://herox.com/beyondthemeter",
+      "tags": [
+        "storage",
+        "grid edge"
+      ]
+    },
+    {
+      "id": "edc-2027",
+      "kind": "student",
+      "status": "running",
+      "deadline": "2027-01-21",
+      "title": {
+        "ar": "كأس أحياء الطاقة 2026–2027",
+        "en": "Energy District Cup 2026–2027"
+      },
+      "org": "U.S. Department of Energy",
+      "prize": {
+        "ar": "تقدير وطني وعرض أمام لجنة التحكيم في المختبر الوطني",
+        "en": "National recognition and a final presentation to judges at the national laboratory"
+      },
+      "sum": {
+        "ar": "فرق طلابية متعددة التخصصات تضع خطة طاقة عملية ومنخفضة الكلفة لحرم جامعي أو حيّ. تسجيل فرق الفصل الواحد يفتح في كانون الثاني ويُغلق في 21 كانون الثاني 2027، والمنافسة النهائية في ربيع 2027 وتنتهي في 30 نيسان.",
+        "en": "Multidisciplinary student teams plan practical, low-cost energy for a campus or district. Registration for single-semester teams opens in January and closes 21 January 2027; the final event is in spring 2027 and the competition ends 30 April."
+      },
+      "url": "https://www.energy.gov/cmei/systems/energy-district-cup",
+      "tags": [
+        "energy planning",
+        "students"
+      ]
+    },
+    {
+      "id": "xp-water",
+      "kind": "problem",
+      "status": "running",
+      "deadline": null,
+      "title": {
+        "ar": "شحّ المياه: تحلية مياه البحر بطاقة وكلفة أقل",
+        "en": "Water scarcity: cheaper, lower-energy seawater desalination"
+      },
+      "org": "XPRIZE Water Scarcity",
+      "prize": {
+        "ar": "119 مليون دولار",
+        "en": "$119 million"
+      },
+      "sum": {
+        "ar": "التحلية اليوم تستهلك طاقة كهربائية كبيرة. المسار الأول يطلب منظومة تنتج مليون لتر من ماء الشرب يومياً بأقل كلفة، والثاني مادة أو طريقة جديدة تدوم طويلاً. تأهّل 37 فريقاً لنصف النهائي (20 و17)، ويُعلن المتأهلون للنهائي في 2027، والاختبارات النهائية بين 2027 و2028، والفائزون في 2028.",
+        "en": "Desalination uses a lot of electricity. Track A wants a system making a million litres of drinking water a day at the lowest cost; Track B wants a new long-lasting material or method. 37 semifinalists (20 and 17) were named; finalists come in 2027, final testing runs 2027–2028 and winners are named in 2028."
+      },
+      "url": "https://www.xprize.org/competitions/water",
+      "tags": [
+        "water",
+        "energy"
+      ]
+    },
+    {
+      "id": "xp-quantum",
+      "kind": "problem",
+      "status": "running",
+      "deadline": null,
+      "title": {
+        "ar": "الحوسبة الكمية: إيجاد تطبيقات تحل مشكلات حقيقية",
+        "en": "Quantum computing: finding uses that solve real problems"
+      },
+      "org": "XPRIZE · Google Quantum AI",
+      "prize": {
+        "ar": "5 ملايين دولار",
+        "en": "$5 million"
+      },
+      "sum": {
+        "ar": "مسابقة تبحث عن تطبيقات عملية للحواسيب الكمية، بلغت مرحلتها الثانية مع 7 فرق نهائية تخضع لتقييم أدائها، ويُعلن الفائزون في ربيع 2027. التسجيل مغلق أمام فرق جديدة.",
+        "en": "A search for practical quantum-computer applications, now in Phase II with 7 finalist teams under performance assessment; winners are due in spring 2027. Registration is closed to new teams."
+      },
+      "url": "https://www.xprize.org/competitions/qc-apps",
+      "tags": [
+        "quantum",
+        "computing"
+      ]
+    },
+    {
+      "id": "xp-minerals",
+      "kind": "problem",
+      "status": "soon",
+      "deadline": null,
+      "title": {
+        "ar": "إعادة تدوير المعادن الحرجة للبطاريات والإلكترونيات",
+        "en": "Critical minerals circularity for batteries and electronics"
+      },
+      "org": "XPRIZE · Amazon",
+      "prize": {
+        "ar": "قيد الإعلان",
+        "en": "To be announced"
+      },
+      "sum": {
+        "ar": "الليثيوم والكوبالت والعناصر النادرة أساس البطاريات والمحرّكات والإلكترونيات. XPRIZE وأمازون تصمّمان مسابقة عالمية لاستعادتها وتدويرها، وما زالت في مرحلة التصميم وجمع التمويل دون موعد أو قيمة معلنة.",
+        "en": "Lithium, cobalt and rare earths underpin batteries, motors and electronics. XPRIZE and Amazon are designing a global competition to recover and recycle them; it is still being designed and funded, with no dates or purse announced."
+      },
+      "url": "https://www.xprize.org/prizes/criticalminerals",
+      "tags": [
+        "batteries",
+        "materials"
+      ]
+    },
+    {
+      "id": "nasa-ampere",
+      "kind": "challenge",
+      "status": "open",
+      "deadline": "2027-01-27",
+      "title": {
+        "ar": "تحدي ناسا AMPERE لمحرّكات الدفع الكهربائي متوسطة القدرة",
+        "en": "NASA AMPERE Mid-Power Electric Rocket Challenge"
+      },
+      "org": "NASA",
+      "prize": {
+        "ar": "500 ألف دولار: حتى 250 ألفاً لكل من فريقين فائزين، مع الاختبار في منشآت ناسا",
+        "en": "USD 500,000: up to 250,000 for each of two winning teams, plus testing at NASA facilities"
+      },
+      "sum": {
+        "ar": "تطوير نماذج أولية لمحرّكات هول الكهربائية بقدرة 3 إلى 7 كيلوواط وإثبات أدائها في منشآت ناسا عبر ثلاث مراحل. للشركات المسجّلة في الولايات المتحدة ومقرها الرئيس فيها فقط، ويُغلق التسجيل في 27 كانون الثاني 2027.",
+        "en": "Build and demonstrate 3–7 kW Hall-effect thruster prototypes, validated in NASA test facilities over three phases. Only for companies incorporated and based in the United States; registration closes 27 January 2027."
+      },
+      "url": "https://www.nasa.gov/directorates/stmd/prizes-challenges-crowdsourcing-program/center-of-excellence-for-collaborative-innovation-coeci/nasa-advanced-mid-power-electric-rocket-challenge/",
+      "tags": [
+        "electric propulsion",
+        "power electronics"
+      ]
+    }
+  ],
+  "watch": [
+    {
+      "name": "U.S. DOE Office of Electricity – news and prizes",
+      "url": "https://www.energy.gov/oe/articles"
+    },
+    {
+      "name": "XPRIZE – prizes",
+      "url": "https://www.xprize.org/prizes"
+    },
+    {
+      "name": "XPRIZE – news",
+      "url": "https://www.xprize.org/news"
+    },
+    {
+      "name": "Hitachi Energy – news and events",
+      "url": "https://www.hitachienergy.com/news-and-events"
+    },
+    {
+      "name": "IEEE PELS – student competitions",
+      "url": "https://www.ieee-pels.org/membership/student-competitions/"
+    },
+    {
+      "name": "IEEE Power & Energy Society",
+      "url": "https://ieee-pes.org/"
+    },
+    {
+      "name": "APEC conference",
+      "url": "https://apec-conf.org/"
+    },
+    {
+      "name": "NASA – prizes and challenges",
+      "url": "https://www.nasa.gov/prizes-challenges-and-crowdsourcing/"
+    },
+    {
+      "name": "European Innovation Council – prizes",
+      "url": "https://eic.ec.europa.eu/eic-funding-opportunities/eic-prizes_en"
+    },
+    {
+      "name": "USA.gov – federal challenges",
+      "url": "https://www.usa.gov/challenges"
+    }
+  ],
+  "found": [
+    {
+      "title": "$10 Million Registration XPRIZE Interspecies Communication Energy + Climate + Nature",
+      "url": "https://www.xprize.org/competitions/interspecies-communication",
+      "source": "XPRIZE – prizes",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "$5 Million Active XPRIZE Quantum Applications Google Quantum AI Deep Tech + Exploration",
+      "url": "https://www.xprize.org/competitions/qc-apps",
+      "source": "XPRIZE – prizes",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "$119 Million Active XPRIZE Water Scarcity Mohamed bin Zayed Water Initiative Food + Water + Waste",
+      "url": "https://www.xprize.org/competitions/water",
+      "source": "XPRIZE – prizes",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "William E. Newell Power Electronics Award",
+      "url": "https://corporate-awards.ieee.org/award/ieee-william-e-newell-power-electronics-award/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Award for Achievements in Power Electronics Education",
+      "url": "https://www.ieee-pels.org/awards/award-for-achievements-in-power-electronics-education/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Award for Achievement in Power Electronics Standards",
+      "url": "https://www.ieee-pels.org/awards/award-for-achievement-in-power-electronics-standards/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Electrical Machines, Drives and Related Automation Technical Achievement Award",
+      "url": "https://www.ieee-pels.org/awards/electrical-machines-drives-and-related-automation-technical-achievement-award/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Energy Storage Innovation Award",
+      "url": "https://www.ieee-pels.org/awards/energy-storage-innovation-award/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "McMurray Award for Industry Achievements in Power Electronics",
+      "url": "https://www.ieee-pels.org/awards/mcmurray-award-for-industry-achievements-in-power-electronics/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Milan M. Jovanović Award for Power Electronics Emerging Technology",
+      "url": "https://www.ieee-pels.org/awards/milan-m-jovanovic-award-for-power-electronics-emerging-technology/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Outstanding Achievement Award in Aerospace Power",
+      "url": "https://www.ieee-pels.org/awards/outstanding-achievement-award-on-aerospace-power/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Outstanding Achievement Award for Contributions in Electronic Power Grid Technology",
+      "url": "https://www.ieee-pels.org/awards/outstanding-achievement-award-for-contributions-in-power-electronics-grid-technology/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Richard M. Bass Outstanding Young Power Electronics Engineer Award",
+      "url": "https://www.ieee-pels.org/awards/richard-m-bass-outstanding-young-power-electronics-engineer-award/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Sustainable Energy Systems Technical Achievement Award",
+      "url": "https://www.ieee-pels.org/awards/sustainable-energy-systems-technical-achievement-award/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Technical Achievement Award for Integration and Miniaturization of Switching Power Converters",
+      "url": "https://www.ieee-pels.org/awards/technical-achievement-award-for-integration-and-miniaturization-of-switching-power-converters/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Journal of Emerging and Selected Topics in Power Electronics Prize Paper",
+      "url": "https://www.ieee-pels.org/awards/journal-of-emerging-and-selected-topics-in-power-electronics-prize-paper-award/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Power Electronics Prize Letter",
+      "url": "https://www.ieee-pels.org/awards/power-electronics-prize-letter-award/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Transactions on Power Electronics Prize Paper",
+      "url": "https://www.ieee-pels.org/awards/transactions-on-power-electronics-prize-paper-award/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Open Journal of Power Electronics Prize Paper",
+      "url": "https://www.ieee-pels.org/awards/open-journal-of-power-electronics-prize-paper/",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "Joseph John Suozzi INTELEC® Fellowship Award in Power Electronics",
+      "url": "https://www.ieee-pels.org/awards/joseph-john-suozzi-intelec-fellowship-award-in-power-electronics",
+      "source": "IEEE PELS – student competitions",
+      "seen": "2026-12-22"
+    },
+    {
+      "title": "$11 Million Impact XPRIZE Wildfire PG&E | Gordon & Betty Moore Foundation Energy + Climate + Nature",
+      "url": "https://www.xprize.org/competitions/wildfire",
+      "source": "XPRIZE – prizes",
+      "seen": "2026-12-21"
+    },
+    {
+      "title": "XPRIZE Launches Interspecies Communication, a $10 Million Competition to Unlock Two-Way Communication with Wild Animals",
+      "url": "https://www.xprize.org/news/xprize-launches-interspecies-communication",
+      "source": "XPRIZE – news",
+      "seen": "2026-12-21"
+    },
+    {
+      "title": "NASA Announces Mid-Power Electric Rocket Challenge for US Companies",
+      "url": "https://www.nasa.gov/directorates/stmd/prizes-challenges-crowdsourcing-program/nasa-announces-mid-power-electric-rocket-challenge-for-us-companies/",
+      "source": "NASA – prizes and challenges",
+      "seen": "2026-12-21"
+    },
+    {
+      "title": "NASA Launches Nuclear Power Systems Student Contest",
+      "url": "https://science.nasa.gov/centers-and-facilities/glenn/nasa-launches-nuclear-power-systems-student-contest/",
+      "source": "NASA – prizes and challenges",
+      "seen": "2026-12-21"
+    },
+    {
+      "title": "Build with Gemini XPRIZE Names Cathie Wood, Palmer Luckey, Mark Pincus, Anousheh Ansari, and Logan Kilpatrick as Judges for the $2M Global AI Competition",
+      "url": "https://www.xprize.org/news/build-with-gemini-judges",
+      "source": "XPRIZE – news",
+      "seen": "2026-12-21"
+    }
+  ],
+  "checked": {
+    "date": "2026-12-31",
+    "pages": 9,
+    "failed": [
+      "U.S. DOE Office of Electricity – news and prizes: HTTPError"
+    ]
+  }
+}

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://www.gstatic.com https://www.googletagmanager.com https://apis.google.com https://www.google.com https://www.recaptcha.net https://*.firebaseapp.com https://*.google-analytics.com; script-src-attr 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"><style id="mhk-fg">html{visibility:hidden}</style><script>!function(){var o=window.top===window.self;try{o=o||window.top.location.origin===location.origin}catch(o){}if(o){var t=document.getElementById("mhk-fg");t&&t.remove()}else try{window.top.location=location.href}catch(o){}}();</script><noscript><style>html{visibility:visible!important}</style></noscript>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>سجل أجهزة المختبر | Lab equipment register – بوابة الهندسة الكهربائية</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b4f6c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/assets/sub.css">
+<link rel="stylesheet" href="/exam/exam.css?v=02595c38">
+<link rel="stylesheet" href="/exam/desk.css?v=b42bf752">
+<script>(()=>{const t=document.documentElement;let a="ar",e="auto";try{a=localStorage.getItem("mhk-lang")||"ar",e=localStorage.getItem("mhk-mode")||"auto"}catch(t){}t.dataset.lang=a,t.lang=a,t.dir="ar"===a?"rtl":"ltr";const o=+new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Baghdad",hour:"numeric",hour12:!1}).format(new Date);t.dataset.theme="dark"===e||"auto"===e&&(o<6||o>=17)?"dark":"light"})();</script>
+<style>
+.dv-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.dv{border:1px solid rgba(127,127,127,.35);border-radius:12px;padding:12px}.dv b{font-size:16.5px}.dv .row{margin-top:10px;gap:8px}.dv .btn{min-height:44px;padding:6px 14px;font-size:15px}
+.dv-how{white-space:pre-line;line-height:1.9;margin:6px 0 14px}.dv-safe{border:1.5px solid #b3261e;border-radius:12px;padding:12px;margin:0 0 14px}.dv-safe b{color:#b3261e}[data-theme=dark] .dv-safe{border-color:#ff9d94}[data-theme=dark] .dv-safe b{color:#ff9d94}
+.ex textarea{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line,#c5d0d8);border-radius:10px;background:var(--bg,#fff);color:inherit;box-sizing:border-box;width:100%;min-height:110px;line-height:1.8}
+.ex input[type=url]{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line,#c5d0d8);border-radius:10px;background:var(--bg,#fff);color:inherit;min-height:44px;box-sizing:border-box;width:100%}
+#labels{display:none}
+@media print{body{background:#fff!important}header.top,main{display:none!important}#labels{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}.lb{border:1px dashed #888;border-radius:3mm;padding:3mm;text-align:center;color:#000;break-inside:avoid;font-size:11pt}.lb b{display:block;font-size:12pt}.lb svg{width:34mm;height:auto;display:block;margin:1mm auto}@page{size:A4;margin:10mm}}
+</style>
+</head>
+<body class="desk">
+<header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
+<div class="acts"><span id="acc"></span><button id="lng" type="button">English</button></div></div></header><nav id="sitenav" class="snav"></nav>
+<main class="ex" style="max-width:1100px">
+<h1><span lang="ar">🔧 سجل أجهزة المختبر</span><span lang="en">🔧 Lab equipment register</span></h1>
+<div id="dv-auth"></div>
+<div id="dv-root"><p class="lead"><span lang="ar">جارٍ التحميل…</span><span lang="en">Loading…</span></p></div>
+</main>
+<div id="labels"></div>
+<script src="/exam/lib/qrcode.min.js"></script>
+<script src="/exam/exam-core.js?v=988ce955"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
+<script src="/assets/appcheck.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=abb1ff90"></script><script src="/assets/db.js?v=d73d5f2f"></script>
+<script src="/assets/alerts.js?v=03e3ea3e"></script>
+<script src="/assets/live.js?v=59d6c387"></script>
+<script src="/exam/exam-fb.js?v=4396dab2"></script>
+<script src="/exam/desk.js?v=6f0c3cd0"></script>
+<script src="/assets/bell.js"></script>
+<script src="/assets/sitenav.js"></script>
+<script src="/exam/devices.js?v=4b8dc59c"></script>
+<script src="/assets/tables.js?v=b36e61b4"></script>
+<script>(()=>{const t=document.documentElement,e=document.getElementById("lng"),a=()=>{e.textContent="ar"===t.dataset.lang?"English":"العربية"};a(),e.addEventListener("click",()=>{const e="ar"===t.dataset.lang?"en":"ar";t.dataset.lang=e,t.lang=e,t.dir="ar"===e?"rtl":"ltr";try{localStorage.setItem("mhk-lang",e)}catch(t){}a()}),"serviceWorker"in navigator&&addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))})();</script>
+</body>
+</html>

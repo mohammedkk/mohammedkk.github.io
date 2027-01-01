@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://www.gstatic.com https://www.googletagmanager.com https://apis.google.com https://www.google.com https://www.recaptcha.net https://*.firebaseapp.com https://*.google-analytics.com; script-src-attr 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"><style id="mhk-fg">html{visibility:hidden}</style><script>!function(){var o=window.top===window.self;try{o=o||window.top.location.origin===location.origin}catch(o){}if(o){var t=document.getElementById("mhk-fg");t&&t.remove()}else try{window.top.location=location.href}catch(o){}}();</script><noscript><style>html{visibility:visible!important}</style></noscript>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b4f6c">
+<title>لوحة الشعبة الدراسية | Class section dashboard</title>
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/assets/sub.css">
+<link rel="stylesheet" href="/exam/exam.css?v=02595c38">
+<link rel="stylesheet" href="/exam/desk.css?v=b42bf752">
+<script>(()=>{const t=document.documentElement;try{t.dataset.lang=localStorage.getItem("mhk-lang")||"ar";const a=localStorage.getItem("mhk-mode")||"auto",e=+new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Baghdad",hour:"numeric",hour12:!1}).format(new Date);t.dataset.theme="dark"===a||"auto"===a&&(e<6||e>=17)?"dark":"light"}catch(t){}t.lang=t.dataset.lang,t.dir="ar"===t.lang?"rtl":"ltr"})();</script>
+<style>
+.sec{max-width:1180px}.sec [hidden]{display:none!important}
+.sec .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.sec .kpi{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.sec .kpi b{font-size:22px;display:block}
+.sec .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.sec .tabs button[aria-current="true"]{background:#0b4f6c;color:#fff}
+.sec .tw{overflow-x:auto}.sec table{border-collapse:collapse;width:100%;min-width:520px}.sec th,.sec td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:start;vertical-align:middle;font-size:14.5px}
+.sec select,.sec input[type=number]{padding:4px 6px;min-height:32px}
+.sec .grp{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.sec .grp .card{margin:0}
+.sec .sec-w{border-inline-start:4px solid #d9692e;padding:8px 12px;border-radius:9px;background:rgba(217,105,46,.08)}
+.sec .sg-st{margin:10px 0 0;padding:10px 14px;border-radius:10px;font-weight:700;border-inline-start:4px solid}.sec .sg-st.sg-ok{border-color:#1f7a5a;background:rgba(31,122,90,.16)}.sec .sg-st.sg-warn{border-color:#c58a00;background:rgba(197,138,0,.16)}.sec .sg-st.sg-bad{border-color:#d32f2f;background:rgba(211,47,47,.18)}
+.sec .mk-i{width:72px!important;padding:6px 4px;min-height:40px;text-align:center}.sec .mk-t th{white-space:nowrap;text-align:center}.sec .mk-t th:nth-child(2),.sec .mk-t td:nth-child(2){text-align:start;position:sticky;inset-inline-start:0;background:var(--pet2);z-index:1}.sec .mk-t td{text-align:center}.sec .mk-kind{display:inline-block;border-radius:999px;padding:0 9px;background:#0b4f6c;color:#fff}.sec input[type=date]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px}.sec .mk-ed{border:0;background:none;cursor:pointer;min-width:32px;min-height:32px}
+.tg-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tg-step{border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}.tg-in{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px}.tg-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.tg-tabs button{flex:1 1 100px;font:inherit;font-weight:700;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:inherit;cursor:pointer}.tg-tabs button[aria-selected=true]{background:var(--cu);border-color:var(--cu);color:var(--on-cu,#fff)}.tg [hidden]{display:none!important}
+.sec .muted{opacity:.75;font-size:13.5px}
+</style>
+</head>
+<body class="desk">
+<header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a><div class="acts"><span id="acc"></span><button id="lng" type="button">English</button></div></div></header><nav id="sitenav" class="snav"></nav>
+<main class="ex sec">
+<nav class="crumb" aria-label="Breadcrumb"><a href="/exam/teacher.html"><span lang="ar">لوحة الأستاذ</span><span lang="en">Teacher dashboard</span></a> › <span lang="ar">لوحة الشعبة الدراسية</span><span lang="en">Class section dashboard</span></nav>
+<h1><span lang="ar">لوحة الشعبة الدراسية</span><span lang="en">Class section dashboard</span></h1>
+<p class="lead"><span lang="ar">كل ما يخص الشعبة في شاشة واحدة: الطلبة ومجاميع المختبر والحضور والتجارب والتقارير والدرجات، من بيانات البوابة نفسها.</span><span lang="en">Everything about one section on one screen: students, lab groups, attendance, experiments, reports and marks, from the portal's own data.</span></p>
+<div id="sec-auth"></div>
+<div id="sec-root"><p role="status"><span lang="ar">جارٍ التحميل…</span><span lang="en">Loading…</span></p></div>
+</main>
+<script src="/exam/lib/qrcode.min.js"></script>
+<script src="/exam/exam-core.js?v=988ce955"></script>
+<script src="/exam/crd-core.js?v=d2a1c0ae"></script>
+<script src="/exam/labexps.js?v=c7e75045"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
+<script src="/assets/appcheck.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=abb1ff90"></script><script src="/assets/db.js?v=d73d5f2f"></script>
+<script src="/exam/exam-fb.js?v=4396dab2"></script>
+<script src="/exam/desk.js?v=6f0c3cd0"></script>
+<script src="/assets/bell.js"></script>
+<script src="/assets/sitenav.js"></script>
+<script src="/assets/merit.js"></script>
+<script src="/exam/secdist.js?v=00c789f4"></script>
+<script src="/exam/secplace.js?v=ec1d2732"></script>
+<script src="/exam/rollmatch.js?v=b2406643"></script>
+<script src="/exam/rollphoto.js?v=0526d369"></script>
+<script src="/exam/secmarks.js?v=66a29f71"></script>
+<script src="/exam/work-core.js?v=2ca6b26f"></script>
+<script src="/exam/secwork.js?v=90d09edb"></script>
+<script src="/assets/scan.js"></script>
+<script src="/assets/schedule.js"></script>
+<script src="/hub/ai.js"></script>
+<script src="/exam/section.js?v=21b2e7c9"></script>
+<script src="/assets/prelab-q.js?v=23987be3"></script>
+<script>(()=>{const n=document.documentElement,t=document.getElementById("lng"),a=()=>{t.textContent="ar"===n.lang?"English":"العربية"};a(),t.onclick=()=>{n.lang=n.dataset.lang="ar"===n.lang?"en":"ar",n.dir="ar"===n.lang?"rtl":"ltr";try{localStorage.setItem("mhk-lang",n.lang)}catch(n){}a(),window.dispatchEvent(new Event("classroom-language"))}})();</script>
+</body>
+</html>

@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://www.gstatic.com https://www.googletagmanager.com https://apis.google.com https://www.google.com https://www.recaptcha.net https://*.firebaseapp.com https://*.google-analytics.com; script-src-attr 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"><style id="mhk-fg">html{visibility:hidden}</style><script>!function(){var o=window.top===window.self;try{o=o||window.top.location.origin===location.origin}catch(o){}if(o){var t=document.getElementById("mhk-fg");t&&t.remove()}else try{window.top.location=location.href}catch(o){}}();</script><noscript><style>html{visibility:visible!important}</style></noscript>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة الأستاذ | Teacher dashboard – بوابة الهندسة الكهربائية</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b4f6c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/assets/sub.css">
+<link rel="stylesheet" href="/exam/exam.css?v=02595c38">
+<link rel="stylesheet" href="/exam/desk.css?v=b42bf752">
+<script>(()=>{const t=document.documentElement;let a="ar",e="auto";try{a=localStorage.getItem("mhk-lang")||"ar",e=localStorage.getItem("mhk-mode")||"auto"}catch(t){}t.dataset.lang=a,t.lang=a,t.dir="ar"===a?"rtl":"ltr";const o=+new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Baghdad",hour:"numeric",hour12:!1}).format(new Date);t.dataset.theme="dark"===e||"auto"===e&&(o<6||o>=17)?"dark":"light"})();</script>
+</head>
+<body class="desk">
+<header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
+<div class="acts"><span id="acc"></span><button id="lng" type="button">English</button></div></div></header><nav id="sitenav" class="snav"></nav>
+<main class="ex" style="max-width:1100px">
+<h1><span lang="ar">👨‍🏫 لوحة الأستاذ</span><span lang="en">👨‍🏫 Teacher dashboard</span></h1>
+<p class="lead"><span lang="ar">شعبك ومقرراتك وامتحاناتك ودرجات طلبتك في مكان واحد.</span><span lang="en">Your sections, courses, exams and marks in one place.</span></p>
+<p class="msg" id="no-admin" hidden><span lang="ar">👨‍🏫 لوحة الأستاذ للأساتذة الموثّقين. سجّل الدخول بحسابك في التطبيق.</span><span lang="en">The exam dashboard is for approved teachers. Sign in with your app account.</span></p>
+<div id="t-auth"></div>
+
+<div id="t-app" hidden>
+
+<section id="v-sess" hidden>
+<div class="card">
+<div class="row" style="align-items:center"><div style="flex:1"><h2 style="margin:0" id="s-title"></h2><p class="lead" style="margin:4px 0 0" id="s-sub"></p></div>
+<button class="btn ghost" id="s-close" type="button"><span lang="ar">← كل الامتحانات</span><span lang="en">← All exams</span></button></div>
+<div class="row" style="margin-top:14px;align-items:flex-start">
+<div style="flex:0 1 300px" class="center"><div class="qrbig" id="s-qr"></div><p style="margin:4px 0"><span lang="ar">الرمز:</span><span lang="en">Code:</span> <b dir="ltr" id="s-code"></b></p>
+<button class="btn blue" id="s-screen" type="button">🖥️ <span lang="ar">اعرض على شاشة المختبر</span><span lang="en">Show on the lab screen</span></button></div>
+<div style="flex:1 1 360px">
+<div class="meta" id="s-meta"></div>
+<div class="row" id="s-ctl"></div>
+<p class="msg" id="s-msg" hidden></p>
+</div></div>
+</div>
+<div class="card" id="s-scan-card" hidden>
+<h3 style="margin-top:0"><span lang="ar">📷 امسح نتائج الطلاب</span><span lang="en">📷 Scan students' results</span></h3>
+<p class="lead"><span lang="ar">بعد التسليم يظهر على هاتف كل طالب باركود. امسحه هنا فتُصحَّح الإجابات وتُضاف الدرجة إلى الجدول.</span><span lang="en">After submitting, each student's phone shows a code. Scan it here to mark the answers and add the result to the table.</span></p>
+<div class="scanbox" id="r-box" hidden><video id="r-cam" muted></video></div>
+<button class="btn ghost" id="r-stop" type="button" hidden>⏹️ <span lang="ar">إيقاف الكاميرا</span><span lang="en">Stop the camera</span></button>
+<button class="btn blue" id="r-scan" type="button">📷 <span lang="ar">ابدأ المسح</span><span lang="en">Start scanning</span></button>
+<p class="msg ok" id="r-last" hidden></p>
+<button class="btn" id="r-send" type="button">📤 <span lang="ar">أرسل النتائج إلى تطبيقات الطلاب</span><span lang="en">Send results to students' apps</span></button>
+<p class="msg" id="r-sent" hidden></p>
+</div>
+<div class="card">
+<div class="row" style="align-items:center"><h3 style="margin:0;flex:1"><span lang="ar">الطلاب</span><span lang="en">Students</span> (<span id="s-count">0</span>)</h3>
+<button class="btn ghost" id="s-min" type="button" hidden>🖨️ <span lang="ar">محضر الامتحان</span><span lang="en">Exam record</span></button>
+<button class="btn ghost" id="s-redo" type="button" hidden>🔁 <span lang="ar">امتحان إعادة</span><span lang="en">Second sitting</span></button>
+<button class="btn ghost" id="s-csv" type="button">⬇️ <span lang="ar">تصدير إلى Excel</span><span lang="en">Export to Excel</span></button></div>
+<div id="s-watch"></div>
+<div id="s-stats"></div>
+<div class="tblw"><table class="tbl"><thead><tr><th>#</th><th><span lang="ar">الاسم</span><span lang="en">Name</span></th><th><span lang="ar">المرحلة</span><span lang="en">Stage</span></th><th><span lang="ar">الحالة</span><span lang="en">Status</span></th><th><span lang="ar">أجاب</span><span lang="en">Answered</span></th><th><span lang="ar">الخروج</span><span lang="en">Exits</span></th><th><span lang="ar">الصحيح</span><span lang="en">Correct</span></th><th><span lang="ar">الدرجة</span><span lang="en">Mark</span></th><th><span lang="ar">العملي</span><span lang="en">Practical</span></th></tr></thead><tbody id="s-rows"></tbody></table></div>
+</div>
+</section>
+
+
+<section id="v-home">
+<div class="card" id="c-alerts" hidden style="border-inline-start:4px solid #b3261e">
+<div class="row" style="align-items:center;flex-wrap:wrap;gap:8px"><h2 style="margin:0;flex:1">🚨 <span lang="ar">التنبيهات</span><span lang="en">Alerts</span> <span id="al-n" class="rbadge" style="display:inline-block;padding:1px 10px;border-radius:999px;font-size:.75em;color:#fff;background:#b3261e">…</span></h2>
+<span id="al-live" style="font-size:.85em;opacity:.8"></span></div>
+<p class="lead" style="margin:4px 0 8px"><span lang="ar">كل ما يستحق انتباهك يصل هنا لحظة حدوثه: الطلبات الجديدة، ومحاولات التصوير والطباعة، وفتح أدوات المطوّر، والإجراءات المرفوضة، ودخول غيرك صفحات المطور، والحسابات المحظورة، والخروج من نافذة الامتحان. يصلك أيضاً إيميل يظهر إشعاراً على الموبايل.</span><span lang="en">Everything that needs your attention lands here as it happens: new requests, capture and print attempts, developer tools, refused actions, others opening owner pages, banned accounts and students leaving the exam window. You also get an email that shows on your phone as a notification.</span></p>
+<details id="al-setup" class="card" style="margin:6px 0;padding:10px"><summary><b>⚙️ <span lang="ar">إعداد الإشعارات (الموبايل، الإيميل، هذا الجهاز)</span><span lang="en">Notification setup (phone, email, this device)</span></b></summary><div id="al-setup-b" style="margin-top:8px"></div></details>
+<div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0"><label><span lang="ar">النوع</span><span lang="en">Kind</span> <select id="al-f"></select></label>
+<button class="btn ghost" id="al-read" type="button" style="min-height:32px;padding:2px 10px">✓ <span lang="ar">تعليم الكل كمقروء</span><span lang="en">Mark all read</span></button>
+<button class="btn ghost" id="al-clear" type="button" style="min-height:32px;padding:2px 10px">🗑️ <span lang="ar">حذف المقروء</span><span lang="en">Delete read</span></button>
+<button class="btn ghost" id="al-test" type="button" style="min-height:32px;padding:2px 10px">🔔 <span lang="ar">إرسال تنبيه تجريبي</span><span lang="en">Send a test alert</span></button></div>
+<div id="al-rows"></div>
+</div>
+<div class="card" id="c-inbox" hidden style="border-inline-start:4px solid #8a6d1f">
+<div class="row" style="align-items:center"><h2 style="margin:0;flex:1">📥 <span lang="ar">الطلبات الجديدة</span><span lang="en">New requests</span> <span id="ib-n" class="rbadge" style="display:inline-block;padding:1px 10px;border-radius:999px;font-size:.75em;color:#fff;background:#8a6d1f">…</span></h2>
+<button class="btn ghost" id="ib-ref" type="button" style="min-height:34px;padding:4px 12px">🔄 <span lang="ar">تحديث</span><span lang="en">Refresh</span></button></div>
+<p class="lead" style="margin:4px 0 8px"><span lang="ar">مسجّلون طلبوا أن يصيروا طلاباً موثّقين أو أساتذة موثّقين. اقبل أو ارفض كل طلب من هنا.</span><span lang="en">Registered users asking to become approved students or approved teachers. Accept or reject each one here.</span></p>
+<h3 style="margin:10px 0 4px">🎓 <span lang="ar">طلبات التحويل إلى طالب موثّق</span><span lang="en">Requests to become a student</span> (<span id="ib-sn">…</span>)<button class="btn ghost vfy-g" type="button" data-vfy="stu" style="min-height:32px;padding:3px 12px;margin-inline-start:8px">⚙️ <span lang="ar">الإعدادات</span><span lang="en">Settings</span> <b class="vfy-s"></b></button></h3><div id="vfy-stu" hidden></div>
+<div id="sr-rows"></div>
+<div id="ib-ph" hidden><h3 style="margin:14px 0 4px">📱 <span lang="ar">طلبات توثيق الرقم عبر واتساب</span><span lang="en">WhatsApp number checks</span> (<span id="ib-pn">…</span>)</h3><p class="note" style="margin:0 0 6px"><span lang="ar">هذا النوع يُدقَّق يدوياً دائماً: لا يعرف أن الرمز وصل من الرقم نفسه إلا من يفتح واتساب. أما التوثيق برسالة SMS فيتم آلياً.</span><span lang="en">Always checked by hand: only the WhatsApp owner can see the code came from that number. SMS verification is automatic.</span></p><div id="ph-rows"></div></div>
+<div id="ib-tch" hidden>
+<h3 style="margin:14px 0 4px">👨‍🏫 <span lang="ar">طلبات التحويل إلى أستاذ موثّق</span><span lang="en">Requests to become a teacher</span> (<span id="ib-tn">…</span>)<button class="btn ghost vfy-g" type="button" data-vfy="tch" style="min-height:32px;padding:3px 12px;margin-inline-start:8px">⚙️ <span lang="ar">الإعدادات</span><span lang="en">Settings</span> <b class="vfy-s"></b></button></h3><div id="vfy-tch" hidden></div>
+<div id="rq-rows"></div>
+<details id="rq-old" hidden style="margin-top:6px"><summary><span lang="ar">طلبات أساتذة مرفوضة سابقاً</span><span lang="en">Previously rejected teacher requests</span> (<span id="ib-rn">0</span>)</summary><div id="rq-rej"></div></details>
+</div>
+</div>
+<div class="card">
+<h2 style="margin-top:0"><span lang="ar">امتحان جديد</span><span lang="en">New exam</span></h2>
+<form id="f-new">
+<div class="row">
+<label><span lang="ar">بنك الأسئلة</span><span lang="en">Question bank</span><select id="f-bank" required></select></label>
+<label><span lang="ar">نوع الامتحان</span><span lang="en">Exam type</span><select id="f-type"><option value="quiz">كويز · Quiz</option><option value="monthly">شهري · Monthly</option><option value="final">نهائي · Final</option><option value="practice">تجريبي · Practice</option></select></label>
+<label><span lang="ar">الدرجة (الوزن)</span><span lang="en">Marks (weight)</span><input type="number" id="f-weight" value="5" min="0" max="100" step="0.5"></label>
+</div>
+<div class="row" style="margin-top:12px">
+<label><span lang="ar">عدد الأسئلة</span><span lang="en">Questions</span><input type="number" id="f-n" value="10" min="1" max="100"></label>
+<label><span lang="ar">الوقت (دقيقة)</span><span lang="en">Time (min)</span><input type="number" id="f-dur" value="10" min="1" max="180"></label>
+<label><span lang="ar">طريقة التوقيت</span><span lang="en">Timing</span><select id="f-tm"><option value="all">وقت كلي للامتحان</option><option value="q">وقت مستقل لكل سؤال</option></select></label>
+<label id="f-qtw" hidden><span lang="ar">وقت السؤال النظري (ثانية) · العملي أربعة أضعافه</span><span lang="en">Seconds per theory question · practical ×4</span><input type="number" id="f-qt" value="45" min="10" max="600" step="5"><small id="f-qti" class="note" style="display:block;margin-top:4px"></small></label>
+<label><span lang="ar">نسبة الأسئلة العملية</span><span lang="en">Practical share</span><select id="f-pr"><option value="0.5">50% عملي · 50% نظري</option><option value="0.6" selected>60% عملي · 40% نظري</option><option value="0.7">70% عملي · 30% نظري</option><option value="0.8">80% عملي · 20% نظري</option><option value="1">عملي فقط</option><option value="0">نظري فقط</option></select></label>
+<label><span lang="ar">مرات الخروج المسموحة</span><span lang="en">Exits allowed</span><select id="f-x"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label>
+<label><span lang="ar">الطلبة المشمولون بالامتحان</span><span lang="en">Who sits this exam</span><select id="f-class"><option value="">كل الطلاب الموثّقين</option></select></label>
+<label><span lang="ar">المقرر الدراسي</span><span lang="en">Course</span><input type="text" id="f-subj" maxlength="100" placeholder="اكتب اسم المقرر"></label>
+<label class="chk" style="align-self:end"><input type="checkbox" id="f-nb"> <span lang="ar">منع الرجوع إلى السؤال السابق (يستطيع الطالب تجاوز السؤال فقط)</span><span lang="en">No going back to earlier questions (students can only skip)</span></label>
+<label><span lang="ar">المرحلة</span><span lang="en">Stage</span><select id="f-stage"><option value="">—</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+</div>
+<div class="card" style="margin:14px 0 0;padding:14px;border-color:var(--cu,#d9692e)"><b style="font-size:16px"><span lang="ar">① حدّد التجارب الداخلة في الامتحان</span><span lang="en">① Choose the experiments in this exam</span></b>
+<p class="lead" style="margin:4px 0 8px"><span lang="ar">الأسئلة تُسحب من هذه التجارب فقط. الرقم بجانب كل تجربة هو عدد أسئلتها في البنك.</span><span lang="en">Questions are drawn from these experiments only. The number by each one is how many questions the bank has for it.</span></p>
+<div class="row" style="margin-bottom:8px"><button class="btn ghost" type="button" id="f-all" style="min-height:36px;padding:6px 12px"><span lang="ar">تحديد الكل</span><span lang="en">Select all</span></button><button class="btn ghost" type="button" id="f-none" style="min-height:36px;padding:6px 12px"><span lang="ar">إلغاء التحديد</span><span lang="en">Clear</span></button><span class="lead" id="f-pool" style="margin:0"></span></div>
+<div class="chk" id="f-exps"></div></div>
+<div class="card" style="margin:14px 0 0;padding:14px;border-color:#1f7a5a"><label style="flex-direction:row;align-items:center;gap:10px;font-size:16px"><input type="checkbox" id="p-on" checked style="width:22px;height:22px"> <span lang="ar">② السؤال العملي الأول (ثابت في بداية الامتحان)</span><span lang="en">② Fixed practical first question</span></label>
+<p class="lead" style="margin:6px 0 10px"><span lang="ar">تظهر للطالب دائرة: مصدر جهد ومقاومة وأميتر. يقيس المقاومة بالأوميتر ليتأكد أنها سليمة، ثم يبني الدائرة ويقيس التيار ويصوّر شاشة الأميتر. يُصحَّح الجزءان تلقائياً وتصلك الصورة.</span><span lang="en">The student sees a circuit (source, resistor, ammeter), measures the resistor with the ohmmeter, builds the circuit, measures the current and photographs the ammeter. Both parts are marked automatically and you receive the photo.</span></p>
+<div class="row" id="p-box">
+<label style="flex:1 1 100%"><span lang="ar">نوع السؤال العملي</span><span lang="en">Practical task</span><select id="p-k"><option value="I">قياس تيار مقاومة (أميتر)</option><option value="V">قياس الجهد على مقطع: مقسِّم جهد (فولتميتر)</option><option value="P">قياس تيار فرع في دائرة توازٍ (أميتر)</option></select></label>
+<label><span lang="ar">جهد المصدر (V)</span><span lang="en">Source voltage (V)</span><input type="number" id="p-v" value="5" min="1" max="30" step="0.5"></label>
+<label><span lang="ar">المقاومة R1</span><span lang="en">Resistor R1</span><select id="p-r"></select></label>
+<label id="p-r2w"><span lang="ar">المقاومة R2</span><span lang="en">Resistor R2</span><select id="p-r2"></select></label>
+<label><span lang="ar">السماحية المقبولة (%)</span><span lang="en">Accepted tolerance (%)</span><input type="number" id="p-tol" value="5" min="1" max="20"></label>
+<label style="flex-direction:row;align-items:center;gap:8px;flex:1 1 100%"><input type="checkbox" id="p-rand" style="width:20px;height:20px"> <span lang="ar">قيم مختلفة لكل طالب (جهد ومقاومات من قيم البورد، تُحسب لكل طالب على حدة)</span><span lang="en">Different values for each student</span></label>
+<label style="flex-direction:row;align-items:center;gap:8px;flex:1 1 100%"><input type="checkbox" id="p-photo" checked style="width:20px;height:20px"> <span lang="ar">صورة الدائرة كاملةً مع قراءة الجهاز (إلزامية، من الكاميرا داخل الامتحان فقط)</span><span lang="en">Photo of the whole circuit with the reading (required, in-exam camera only)</span></label>
+</div><p class="lead" id="p-exp" style="margin:8px 0 0"></p></div>
+<div class="card" id="sx-card" style="margin:14px 0 0;padding:14px;border-color:#1f5f8a"><label style="flex-direction:row;align-items:center;gap:10px;font-size:16px"><input type="checkbox" id="sx-on" style="width:22px;height:22px"> <span lang="ar">③ الامتحان الأونلاين المدمج بالمحاكي (الطالب في البيت)</span><span lang="en">③ Online exam built into the simulator (student at home)</span></label>
+<p class="lead" style="margin:6px 0 10px"><span lang="ar">ينتقل الطالب من السؤال العملي إلى المحاكي داخل شاشة الامتحان، فيوصّل الدائرة ويضبط الأجهزة ويسجّل القراءات بنفسه. التوصيل التلقائي وخطوات التنفيذ وقائمة التوصيلات والقيم النظرية محجوبة عنه. عند «إكمال وإرسال النتائج» يُقفل المحاكي، وتُصحَّح النتيجة وتصلك هنا، وينتقل الطالب إلى السؤال التالي. لا تصل الدرجة إلى الطالب إلا بعد اعتمادك.</span><span lang="en">From the practical question the student goes to the simulator inside the exam screen, wires the circuit, sets the instruments and records the readings. Auto-wiring, guided steps, the wiring list and theory values are hidden. “Finish and send” locks the simulator, marks the result, sends it here and moves on to the next question. The mark reaches the student only after you approve it.</span></p>
+<div id="sx-box" hidden><div class="row"><label><span lang="ar">المحاكي</span><span lang="en">Simulator</span><select id="sx-lab"><option value="fund">مختبر القياسات (الأسس الكهربائية)</option><option value="del003">مختبر التقنيات الرقمية (لوحة DEL 003)</option></select></label>
+<label><span lang="ar">عدد مهامّ المحاكي</span><span lang="en">Simulator tasks</span><input type="number" id="sx-k" value="2" min="1" max="12"></label>
+<label><span lang="ar">وقت كل مهمة (دقيقة)</span><span lang="en">Minutes for each</span><input type="number" id="sx-m" value="8" min="2" max="60"></label></div>
+<p class="lead" id="sx-info" style="margin:10px 0 0"></p>
+<button type="button" class="btn ghost" id="sx-list" style="margin-top:8px;min-height:44px">🧪 <span lang="ar">استعراض المهام وتجربتها</span><span lang="en">See the tasks and try them</span></button>
+<p class="lead" style="margin:6px 0 0"><span lang="ar">لكل طالب مهمة وقيم مختلفة. تُحسب كل مهمة بثلاثة أسئلة: بناء الدائرة، وضبط الأجهزة، والقراءات. يعمل مع طريقة الاتصال «بالإنترنت» فقط، ويُضاف وقت المهام إلى وقت الأسئلة.</span><span lang="en">Each student gets their own task and values. A task counts as three questions: circuit, settings and readings. Online connection only; the tasks' time is added to the questions' time.</span></p></div></div>
+<div style="margin-top:14px"><b style="font-size:14.5px"><span lang="ar">طريقة الاتصال</span><span lang="en">Connection</span></b>
+<div class="chk" style="margin-top:8px"><label><input type="radio" name="mode" value="both" checked> <span lang="ar">🔀 كلاهما (يُنصح به): من عنده إنترنت تصلك إجاباته تلقائياً، ومن ليس عنده يعرض لك باركود نتيجته</span><span lang="en">🔀 Both (recommended): students with internet are sent automatically, others show you a result code</span></label>
+<label><input type="radio" name="mode" value="on"> <span lang="ar">🌐 بالإنترنت: متابعة مباشرة وتصحيح فوري</span><span lang="en">🌐 Online: live tracking and instant marking</span></label>
+<label><input type="radio" name="mode" value="off"> <span lang="ar">📴 بدون إنترنت: النتيجة تُنقل بباركود من هاتف الطالب</span><span lang="en">📴 Offline: results come back as a code from each phone</span></label></div></div>
+<div id="f-entry" style="margin-top:14px"><b style="font-size:14.5px"><span lang="ar">خيارات الدخول إلى الامتحان (اختيارية)</span><span lang="en">Exam entry options (optional)</span></b>
+<div class="chk" style="margin-top:8px"><label><input type="checkbox" id="f-bd"> <span lang="ar">📍 تسجيل رقم اللوحة المختبرية لكل طالب (بباركود اللوحة أو من القائمة)</span><span lang="en">📍 Board code: the student gives their board, so you know where they sit</span></label>
+<label id="f-bdnw" hidden><span lang="ar">عدد اللوحات</span><span lang="en">Boards</span><input type="number" id="f-bdn" value="10" min="1" max="40" style="width:84px"></label>
+<a class="btn ghost" id="f-bdp" href="/exam/boards.html" target="_blank" rel="noopener" hidden style="min-height:36px;padding:6px 12px">🖨️ <span lang="ar">طباعة باركودات اللوحات</span><span lang="en">Print the board codes</span></a>
+<label id="f-rotw"><input type="checkbox" id="f-rot"> <span lang="ar">🔄 تجديد باركود الشاشة كل 30 ثانية (وضع «بالإنترنت» فقط)</span><span lang="en">🔄 The screen code changes every 30 seconds (online only)</span></label></div>
+<label style="display:block;margin-top:12px"><span lang="ar">🔒 تأمين هاتف الطالب قبل البدء</span><span lang="en">🔒 Securing the student's phone</span><select id="f-lk"><option value="0">بلا تأمين · None</option><option value="1" selected>إرشادات للطالب · Guidance only</option><option value="2">باعتماد الأستاذ لكل هاتف (بالإنترنت فقط) · Teacher approves each phone (online only)</option></select></label></div>
+<div id="f-lob" class="card" hidden></div>
+<div id="f-who" class="card" hidden></div>
+<div id="f-sum"></div>
+<p class="msg err" id="f-err" hidden role="alert"></p>
+<button class="btn big" type="submit" style="margin-top:14px"><span lang="ar">إنشاء الامتحان</span><span lang="en">Create the exam</span></button>
+</form>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0"><span lang="ar">الامتحانات السابقة</span><span lang="en">Past exams</span></h2>
+<div class="row" style="margin-bottom:10px"><label><span lang="ar">المقرر</span><span lang="en">Course</span><select id="h-fs"></select></label><label><span lang="ar">النوع</span><span lang="en">Type</span><select id="h-ft"><option value="">كل الأنواع</option><option value="quiz">كويز · Quiz</option><option value="monthly">شهري · Monthly</option><option value="final">نهائي · Final</option><option value="practice">تجريبي · Practice</option></select></label></div>
+<div class="tblw"><table class="tbl"><thead><tr><th><span lang="ar">التاريخ</span><span lang="en">Date</span></th><th><span lang="ar">المقرر</span><span lang="en">Course</span></th><th><span lang="ar">الطلبة</span><span lang="en">Students</span></th><th><span lang="ar">النوع</span><span lang="en">Type</span></th><th><span lang="ar">الحالة</span><span lang="en">Status</span></th><th></th></tr></thead><tbody id="h-rows"></tbody></table></div>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0"><span lang="ar">بنوك الأسئلة</span><span lang="en">Question banks</span></h2>
+<p class="lead"><span lang="ar">بنك الأسئلة ملف خاص فيه الإجابات (ينتهي بـ teacher.json). يُحفظ في حسابك وعلى هذا الجهاز فقط، ولا يصل إلى الطلاب.</span><span lang="en">A bank is a private file with the answers (ending in teacher.json). It is kept in your account and on this device only, never sent to students.</span></p>
+<div class="tblw"><table class="tbl"><thead><tr><th><span lang="ar">البنك</span><span lang="en">Bank</span></th><th><span lang="ar">الأسئلة</span><span lang="en">Questions</span></th><th></th></tr></thead><tbody id="b-rows"></tbody></table></div>
+<label class="btn ghost" id="b-imp" style="margin-top:12px;flex-direction:row;display:inline-flex">⬆️ <span lang="ar">استيراد بنك أسئلة</span><span lang="en">Import a bank</span><input type="file" id="b-file" accept=".json,application/json" hidden></label>
+<p class="msg" id="b-msg" hidden></p>
+</div>
+<div class="card" id="c-sys" hidden>
+<h2 style="margin-top:0">📨 <span lang="ar">رسائل نظام المعلومات</span><span lang="en">Information system messages</span></h2>
+<p class="lead"><span lang="ar">الترحيب والتهاني وإكمال الملف، وسجل كل ما أُرسل: لمن وصل، ومتى، ومن قرأه. من وصلته الرسالة يخرج من العدّاد، ولا يعود إليه إلا بانضمام أو صفة أو مستوى جديد.</span><span lang="en">Welcome, congratulations and profile letters, and the register of all that was sent.</span></p>
+<div class="row"><button class="btn" type="button" data-do="sys">✉️ <span lang="ar">إرسال رسالة</span><span lang="en">Send a message</span></button><button class="btn blue" type="button" data-do="syslog">📜 <span lang="ar">سجل الرسائل المُرسلة</span><span lang="en">Register of sent messages</span></button></div>
+</div>
+<div class="card" id="c-match" hidden>
+<h2 style="margin-top:0">⚖️ <span lang="ar">مطابقة بيانات الحسابات</span><span lang="en">Account comparison</span></h2>
+<p class="lead"><span lang="ar">تقارن ما عندك بما في حساب كل شخص: الصفة، والاسم، والجامعة والكلية والقسم والمرحلة والشعبة، والساعات والمستوى، والبريد، والباركود، ثم توحّد المختلف. ما يعدّله الشخص في صفحته هو المعتمد، والصفة تُعتمد من سجلك. تعمل تلقائياً مرة كل يوم، وتصل التعديلات مباشرة ولوحتك مفتوحة.</span><span lang="en">Compares your records with each account: role, name, study details, hours and level, email and QR, and brings them together. What a person edits on their page wins; the role is yours. Runs daily by itself, and edits arrive live while the dashboard is open.</span></p>
+<div class="row"><button class="btn" type="button" id="mt-go" data-refresh>🔍 <span lang="ar">مقارنة الآن</span><span lang="en">Compare now</span></button></div><p class="msg" id="mt-msg" role="status" hidden></p><div id="mt-rows"></div>
+</div>
+<div class="card" id="c-users" hidden>
+<h2 style="margin-top:0">👥 <span lang="ar">كل المستخدمين</span><span lang="en">All users</span> (<span id="us-n">…</span>) <small id="us-on" style="font-size:.6em;font-weight:600;margin-inline-start:8px"></small></h2>
+<p class="lead"><span lang="ar">كل من سجّل في التطبيق. غيّر صفة أي حساب: مستخدم، أو طالب، أو أستاذ، أو محظور (لا يستطيع الكتابة في التطبيق ولا دخول الامتحانات، ويُخرَج عند فتحه).</span><span lang="en">Everyone registered in the app. Change any account: user, student, teacher or banned.</span></p>
+<div class="row" style="flex-wrap:wrap"><label><span lang="ar">بحث</span><span lang="en">Search</span><input type="search" id="us-q" placeholder="بحث عام: اسم أو بريد"></label>
+<label><span lang="ar">الصفة</span><span lang="en">Role</span><select id="us-f"><option value="">الكل</option><option value="on">🟢 المتصلون الآن</option><option value="sub">مستخدم</option><option value="lv">⚡ طلاب المستوى 2 فأعلى</option><option value="stu">طالب</option><option value="tch">أستاذ</option><option value="crd">مقرر القسم</option><option value="head">رئيس القسم</option><option value="exc">اللجنة الامتحانية</option><option value="ban">محظور</option></select></label>
+<button class="btn ghost" id="us-load" type="button" style="align-self:end"><span lang="ar">تحديث</span><span lang="en">Refresh</span></button> <button class="btn ghost" id="us-clr" type="button" style="align-self:end"><span lang="ar">مسح الفلاتر</span><span lang="en">Clear filters</span></button> <span id="us-shown" style="align-self:end;opacity:.8"></span></div>
+<style>#c-users .tbl{table-layout:fixed;width:100%;min-width:900px;font-size:14px}#c-users .tbl td,#c-users .tbl th{padding:6px 8px;vertical-align:middle}#c-users .tbl th[data-sort]{cursor:pointer;white-space:nowrap}#c-users .tbl thead tr.flt th{position:sticky;top:34px;z-index:2}#c-users .tbl thead tr:first-child th{position:sticky;top:0;z-index:2}#c-users .usf{width:100%;min-height:30px;padding:2px 6px;font-size:13px}#c-users .em{direction:ltr;text-align:start;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#c-users .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}#c-users td select[data-em]{width:100%}#c-users td.qr{padding:3px 4px;text-align:center}#c-users td.qr button{display:inline-block;width:58px;height:58px;padding:2px;border:1px solid rgba(127,127,127,.35);border-radius:6px;background:#fff;cursor:zoom-in;line-height:0}#c-users td.qr svg{width:100%;height:100%}</style><div class="tblw" style="margin-top:8px;max-height:560px;overflow:auto"><table class="tbl own-f"><colgroup><col style="width:18%"><col style="width:72px"><col style="width:15%"><col style="width:10%"><col style="width:15%"><col style="width:14%"><col style="width:21%"></colgroup><thead><tr><th data-sort="name" title="فرز"><span lang="ar">الاسم</span><span lang="en">Name</span> <span class="srt"></span></th><th title="باركود الملف الشخصي"><span lang="ar">باركود</span><span lang="en">QR</span></th><th data-sort="em" title="فرز"><span lang="ar">البريد</span><span lang="en">Email</span> <span class="srt"></span></th><th data-sort="seen" title="فرز"><span lang="ar">الاتصال</span><span lang="en">Online</span> <span class="srt"></span></th><th data-sort="role" title="فرز"><span lang="ar">الصفة</span><span lang="en">Role</span> <span class="srt"></span></th><th data-sort="use" title="فرز"><span lang="ar">وقت الاستخدام والمستوى</span><span lang="en">Time and level</span> <span class="srt"></span></th><th data-sort="sub" title="فرز"><span lang="ar">الرصيد</span><span lang="en">Credit</span> <span class="srt"></span></th></tr><tr class="flt"><th><input id="uf-name" class="usf" type="search" placeholder="🔍 الاسم"></th><th></th><th><input id="uf-em" class="usf" type="search" placeholder="🔍 البريد" dir="ltr"></th><th><select id="uf-seen" class="usf"><option value="">الكل</option><option value="on">🟢 متصل الآن</option><option value="day">اليوم</option><option value="week">هذا الأسبوع</option><option value="old">أقدم</option><option value="never">لم يتصل</option></select></th><th><select id="uf-role" class="usf"><option value="">الكل</option><option value="sub">مستخدم</option><option value="stu">طالب</option><option value="tch">أستاذ</option><option value="crd">مقرر القسم</option><option value="head">رئيس القسم</option><option value="exc">اللجنة الامتحانية</option><option value="ban">محظور</option><option value="own">المطور</option></select></th><th><select id="uf-use" class="usf"><option value="">الكل</option><option value="most">🔥 الأكثر استخداماً</option><option value="1">🌱 المستوى 1</option><option value="2">⚡ المستوى 2</option><option value="3">🚀 المستوى 3</option><option value="4">🎯 المستوى 4</option><option value="5">🏆 المستوى 5</option><option value="h1">ساعة فأكثر</option><option value="zero">بلا استخدام</option></select></th><th><select id="uf-sub" class="usf"><option value="">الكل</option><option value="act">🔋 عنده رصيد</option><option value="end">🪫 انتهى رصيده</option><option value="none">بلا رصيد</option></select></th></tr></thead><tbody id="us-rows"></tbody></table></div>
+<p class="msg" id="us-msg" hidden></p>
+</div>
+<div class="card" id="c-credit" hidden>
+<h2 style="margin-top:0">💳 <span lang="ar">طلبات شراء الوحدات واستخدام المحاكيات</span><span lang="en">Requests to buy units and use simulators</span> (<span id="cq-n">0</span>)</h2>
+<p class="lead"><span lang="ar">افتح تطبيق كي كارد وتأكد من وصول المبلغ، ثم اختر المبلغ الذي وصل ووافق. عند الموافقة تُضاف الوحدات وتُفتح المحاكاة المطلوبة لصاحب الطلب ويصله إشعار.</span><span lang="en">Check in your Qi app that the money arrived, choose the amount and approve. The units are added, the simulator opens and the person is notified.</span></p>
+<p class="msg" id="cq-msg" hidden></p><div id="cq-rows">⏳</div>
+<label style="display:flex;flex-direction:row;gap:8px;align-items:center;justify-content:flex-start;margin:12px 0"><input type="checkbox" id="py-open" checked style="width:20px;height:20px;min-height:0;flex:none;margin:0"> <span lang="ar">موافقة المطور مطلوبة قبل استخدام الرصيد في كل محاكاة</span><span lang="en">My approval is needed before credit is used in each simulator</span></label>
+<details id="cq-logd"><summary>📜 <span lang="ar">سجل الدفعات والموافقات</span><span lang="en">Register of payments and approvals</span></summary><div id="cq-old">⏳</div></details>
+<details id="cq-accd" style="margin-top:8px"><summary>🔋 <span lang="ar">حسابات الرصيد</span><span lang="en">Credit accounts</span></summary><div id="cq-acc">⏳</div></details>
+<h3>💳 <span lang="ar">بيانات استلام الدفع</span><span lang="en">Where payments arrive</span></h3>
+<p class="lead"><span lang="ar">يظهر هذا للجميع في صفحة «آلية الدفع وشحن الرصيد». غيّر الرقم من هنا متى شئت.</span><span lang="en">Shown to everyone on the payment page. Change it here at any time.</span></p>
+<div class="row" style="flex-wrap:wrap"><label><span lang="ar">رقم الاستلام عبر كي كارد</span><span lang="en">Qi Card receiving number</span><input type="text" id="py-qi" dir="ltr" maxlength="60"></label><label><span lang="ar">ما يقابل 1$ بالدينار (اختياري)</span><span lang="en">$1 in IQD (optional)</span><input type="number" id="py-iqd" min="0" step="250"></label>
+<button class="btn" id="py-save" type="button" style="align-self:end"><span lang="ar">حفظ</span><span lang="en">Save</span></button></div><p class="msg" id="py-msg" hidden></p>
+</div>
+<div class="card" id="c-sims" hidden>
+<h2 style="margin-top:0">🎮 <span lang="ar">المحاكيات والاشتراك</span><span lang="en">Simulators and subscription</span></h2>
+<p class="lead"><span lang="ar">اختر لكل محاكاة: مجانية، أو مدفوعة (تعمل بالرصيد)، أو ساعات مجانية ثم رصيد. المحاكاة المقفلة تنفتح بالرصيد أيضاً. كل 1$ يقابل 60 وحدة، والوحدة دقيقة عمل فعلي. لإضافة رصيد لشخص مباشرة استعمل عمود «الرصيد» في قائمة المستخدمين.</span><span lang="en">Choose for each simulator: free, paid (runs on credit), or free hours and then credit. Locked simulators open with credit too. $1 is 60 units; a unit is one minute of actual work. Add credit to a person from the Credit column of the users list.</span></p>
+<div id="sm-rows" class="chk" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 14px"></div>
+<div class="row" style="margin-top:8px"><button class="btn" id="sm-save" type="button"><span lang="ar">حفظ قائمة المدفوع</span><span lang="en">Save paid list</span></button></div>
+<p class="msg" id="sm-msg" hidden></p>
+<h3>🎟️ <span lang="ar">أكواد التفعيل</span><span lang="en">Activation codes</span></h3>
+<p class="lead"><span lang="ar">بعد أن يصلك المبلغ على كي كارد، أعطِ صاحبه كوداً غير مستعمل بقيمة ما دفع. كل كود يُستعمل مرة واحدة ويضيف الوحدات المكتوبة.</span><span lang="en">When a payment reaches your Qi Card, give the payer an unused code. Each code works once.</span></p>
+<div class="row" style="flex-wrap:wrap"><label><span lang="ar">العدد</span><span lang="en">How many</span><input type="number" id="vc-n" value="5" min="1" max="50"></label><label><span lang="ar">القيمة</span><span lang="en">Value</span><select id="vc-m"><option value="1">1$ · 60</option><option value="2">2$ · 120</option><option value="5">5$ · 300</option></select></label>
+<button class="btn" id="vc-gen" type="button" style="align-self:end"><span lang="ar">إنشاء أكواد</span><span lang="en">Create codes</span></button></div>
+<div id="vc-rows" style="margin-top:8px"></div>
+</div>
+<div class="card" id="c-paper" hidden></div>
+<div class="card" id="c-saai" hidden></div>
+<div class="card" id="c-mine" hidden>
+<h2 style="margin-top:0">📚 <span lang="ar">المقررات الدراسية والشُّعب</span><span lang="en">Courses and class sections</span></h2>
+<h3><span lang="ar">المقررات الدراسية</span><span lang="en">Courses</span></h3>
+<div id="sj-tt"></div>
+<div id="sj-rows"></div>
+<div id="sj-lists"></div>
+<div class="row" style="flex-wrap:wrap"><label><span lang="ar">اسم المقرر الدراسي</span><span lang="en">Course name</span><input type="text" id="sj-name"></label><label><span lang="ar">المرحلة</span><span lang="en">Year</span><input type="text" id="sj-stage"></label><label><span lang="ar">القسم</span><span lang="en">Department</span><input type="text" id="sj-dept"></label></div>
+<button class="btn" id="sj-add" type="button" style="margin-top:8px"><span lang="ar">تسجيل المقرر</span><span lang="en">Register course</span></button>
+<h3><span lang="ar">الشُّعب الدراسية</span><span lang="en">Class sections</span></h3>
+<p class="lead"><span lang="ar">لكل شعبة دراسية رمز انضمام وباركود تعطيهما لطلابك. يكتب الطالب الرمز أو يمسح الباركود من «صفحتي»، وتُطابَق مرحلته وشعبته ودراسته مع ملفه قبل الانضمام.</span><span lang="en">Each class section has a join code and a QR for your students. A student types the code or scans the QR on My page and is in after you accept.</span></p>
+<p><a class="btn ghost" href="/team/">🗓️ <span lang="ar">جدول المحاضرات والقاعات (داخل المجموعة)</span><span lang="en">Lecture timetable and halls (inside the group)</span></a></p>
+<div id="cl-rows"></div>
+<div class="row" style="flex-wrap:wrap"><label><span lang="ar">الشعبة</span><span lang="en">Section</span><select id="cl-sec"></select></label><label><span lang="ar">الدراسة</span><span lang="en">Study</span><select id="cl-sh"></select></label><input type="hidden" id="cl-name"><label><span lang="ar">المقرر الدراسي</span><span lang="en">Course</span><select id="cl-subj"></select></label></div>
+<button class="btn" id="cl-add" type="button" style="margin-top:8px"><span lang="ar">إنشاء شعبة</span><span lang="en">Create section</span></button>
+<p class="msg" id="mine-msg" hidden></p>
+</div>
+<div class="card" id="c-bed" hidden>
+<h2 style="margin-top:0">🛠️ <span lang="ar">بنوك أسئلتي</span><span lang="en">My question banks</span></h2>
+<p class="lead"><span lang="ar">ابنِ بنك أسئلة لمادتك: الفصول أو التجارب، ثم الأسئلة مع إجاباتها. الإجابات تبقى عندك فقط، والطلاب يستلمون الأسئلة مشفّرة.</span><span lang="en">Build a question bank for your subject: chapters or experiments, then questions with answers. Answers stay with you; students get the questions encrypted.</span></p>
+<div class="row" style="flex-wrap:wrap"><label><span lang="ar">البنك</span><span lang="en">Bank</span><select id="be-pick"></select></label></div>
+<div id="be-new" class="row" style="flex-wrap:wrap;margin-top:8px"><label><span lang="ar">عنوان البنك</span><span lang="en">Bank title</span><input type="text" id="be-title"></label><label><span lang="ar">المادة</span><span lang="en">Subject</span><select id="be-subj"></select></label>
+<label style="flex:1 1 100%"><span lang="ar">الفصول أو التجارب (كل واحد في سطر)</span><span lang="en">Chapters or experiments (one per line)</span><textarea id="be-ch" rows="4"></textarea></label></div>
+<div id="be-q" hidden>
+<h3><span lang="ar">سؤال جديد</span><span lang="en">New question</span></h3>
+<div class="row" style="flex-wrap:wrap"><label><span lang="ar">الفصل</span><span lang="en">Chapter</span><select id="q-x"></select></label>
+<label><span lang="ar">النوع</span><span lang="en">Type</span><select id="q-ty"><option value="mcq">اختيار من متعدد</option><option value="tf">صح وخطأ</option><option value="num">حسابي (رقم)</option></select></label>
+<label><span lang="ar">التصنيف</span><span lang="en">Category</span><select id="q-c"><option value="p">عملي</option><option value="t">نظري</option></select></label>
+<label><span lang="ar">المستوى</span><span lang="en">Level</span><select id="q-d"><option value="1">سهل</option><option value="2" selected>متوسط</option><option value="3">صعب</option></select></label></div>
+<label style="display:block;margin-top:8px"><span lang="ar">نص السؤال</span><span lang="en">Question</span><textarea id="q-t" rows="2" style="width:100%"></textarea></label>
+<div id="q-mcq" class="row" style="flex-wrap:wrap"><label><span lang="ar">الخيار الصحيح</span><span lang="en">Correct option</span><input type="text" id="q-o0"></label><label><span lang="ar">خيار خاطئ</span><span lang="en">Wrong option</span><input type="text" id="q-o1"></label><label><span lang="ar">خيار خاطئ</span><span lang="en">Wrong option</span><input type="text" id="q-o2"></label><label><span lang="ar">خيار خاطئ</span><span lang="en">Wrong option</span><input type="text" id="q-o3"></label></div>
+<div id="q-tf" hidden><label><span lang="ar">الإجابة</span><span lang="en">Answer</span><select id="q-tfa"><option value="true">صح</option><option value="false">خطأ</option></select></label></div>
+<div id="q-num" class="row" hidden><label><span lang="ar">الإجابة (رقم)</span><span lang="en">Answer (number)</span><input type="text" id="q-na" dir="ltr" inputmode="decimal"></label><label><span lang="ar">الوحدة</span><span lang="en">Unit</span><input type="text" id="q-u" dir="ltr" placeholder="mA"></label><label><span lang="ar">السماحية %</span><span lang="en">Tolerance %</span><input type="number" id="q-tol" value="2" min="0" step="0.5"></label></div>
+<button class="btn" id="q-add" type="button" style="margin-top:8px"><span lang="ar">إضافة السؤال</span><span lang="en">Add question</span></button>
+<div id="be-list" style="margin-top:10px"></div>
+</div>
+<div class="row" style="margin-top:10px"><button class="btn blue" id="be-save" type="button"><span lang="ar">حفظ البنك ونشره لطلابي</span><span lang="en">Save and publish the bank</span></button></div>
+<p class="msg" id="be-msg" hidden></p>
+</div>
+<div class="card" id="c-qr" hidden>
+<h2>📷 <span lang="ar">باركود تسجيل الطلاب</span><span lang="en">Student sign-up QR</span></h2>
+<p class="lead"><span lang="ar">اصنع باركود وأعطه لطلابك (اعرضه على الشاشة أو اطبعه). من يمسحه وهو مسجّل الدخول يصير طالباً موثّقاً فوراً، بلا طلب ولا انتظار لموافقتك. حدّد عدد الطلاب المسموح ومدة الصلاحية، وتستطيع إيقافه متى شئت.</span><span lang="en">Make a QR code and give it to your students (show it on screen or print it). Whoever scans it while signed in becomes an approved student at once, with no request to approve. Set how many students may use it and for how long; you can stop it at any time.</span></p>
+<form id="qr-f" class="row" style="flex-wrap:wrap;align-items:flex-end">
+<label style="flex:2 1 220px"><span lang="ar">اسم الدفعة أو الشعبة *</span><span lang="en">Group or class name *</span><input id="qr-label" required maxlength="80" placeholder="المرحلة الأولى – مختبر الأسس 2026"></label>
+<label style="flex:1 1 130px"><span lang="ar">المرحلة</span><span lang="en">Year</span><select id="qr-stage"><option value="">—</option><option>الأولى</option><option>الثانية</option><option>الثالثة</option><option>الرابعة</option><option>الخامسة</option><option>ماجستير</option><option>دكتوراه</option></select></label>
+<label style="flex:1 1 110px"><span lang="ar">عدد الطلاب</span><span lang="en">Students</span><input id="qr-max" type="number" min="1" max="500" value="60"></label>
+<label style="flex:1 1 110px"><span lang="ar">الصلاحية (أيام)</span><span lang="en">Valid (days)</span><input id="qr-days" type="number" min="1" max="365" value="7"></label>
+<button class="btn" type="submit">➕ <span lang="ar">إنشاء باركود</span><span lang="en">Create QR</span></button>
+</form>
+<p class="msg" id="qr-msg" hidden></p>
+<div id="qr-rows" style="margin-top:10px">…</div>
+</div>
+<div class="card" id="c-stu" hidden>
+<h2 style="margin-top:0">🎓 <span lang="ar">الطلاب الموثّقون</span><span lang="en">Verified students</span> (<span id="ap-n">…</span>)</h2>
+<p class="note"><a href="#requests" data-goib="1"><span lang="ar">📥 طلبات توثيق الطلاب في أعلى الصفحة ←</span><span lang="en">📥 Student requests are at the top of the page →</span></a></p>
+<div id="ap-direct">
+<h3><span lang="ar">توثيق مباشر بالبريد</span><span lang="en">Approve directly by email</span></h3>
+<p class="lead"><span lang="ar">لا يدخل الامتحان إلا طالب بريده في هذه القائمة، وبنفس بريده الذي يستعمله في التطبيق. الصق البريدات (كل بريد في سطر).</span><span lang="en">Only students whose email is on this list can sit exams, with the same email they use in the app. Paste emails, one per line.</span></p>
+<textarea id="ap-list" rows="4" dir="ltr" style="width:100%" placeholder="student1@gmail.com&#10;student2@uowasit.edu.iq"></textarea>
+<div class="row" style="margin-top:8px"><button class="btn" id="ap-add" type="button"><span lang="ar">توثيق هذه البريدات</span><span lang="en">Approve these emails</span></button></div>
+<p class="msg" id="ap-msg" hidden></p>
+</div>
+<div id="ap-reg" style="margin-top:14px"></div>
+</div>
+<div class="card" id="c-crd" hidden>
+<h2 style="margin-top:0">🗂️ <span lang="ar">المقررون (منسقو الأقسام)</span><span lang="en">Department coordinators</span> (<span id="cr-n0">…</span>)</h2>
+<p class="lead"><span lang="ar">مقرر القسم يدير الشؤون الإدارية: قوائم الطلبة ونقلهم، والجداول والقاعات، والامتحانات والمقاعد، والإجازات، والنتائج. له أربعة مستويات، وأنت من يعيّنه ويعتمد ترقيته.</span><span lang="en">The coordinator runs the department's administration: lists and transfers, timetables and halls, exams and seats, leave and results. There are four levels; you appoint and promote.</span></p>
+<p class="msg" id="cr-msg" role="status" hidden></p><div id="cr-rows"></div><div id="cr-form"></div>
+</div>
+<div class="card" id="c-head" hidden>
+<h2 style="margin-top:0">🏛️ <span lang="ar">تعيين رؤساء الأقسام</span><span lang="en">Appoint heads of department</span></h2>
+<p class="lead"><span lang="ar">رئيس القسم يطّلع على التقارير والنتائج المُعلنة والغيابات، ولا يعدّل شيئاً.</span><span lang="en">A head reads the reports, released results and absences, and changes nothing.</span></p>
+<p class="msg" id="hd-msg" role="status" hidden></p><div id="hd-rows"></div><div id="hd-form"></div>
+</div>
+<div class="card" id="c-exc" hidden>
+<h2 style="margin-top:0">🧾 <span lang="ar">تعيين أعضاء اللجنة الامتحانية</span><span lang="en">Appoint the exam committee</span></h2>
+<p class="lead"><span lang="ar">تستلم اللجنة كشوف السعي من أساتذة القسم، وتعيد ما يحتاج تصحيحاً، ولا تغيّر درجة أستاذ. يجوز تعيين أكثر من عضو، ويبقى العضو أستاذاً.</span><span lang="en">The committee receives the coursework sheets and may return one; it never changes a teacher's mark. More than one member may be named.</span></p>
+<p class="msg" id="ec-msg" role="status" hidden></p><div id="ec-rows"></div><div id="ec-form"></div>
+</div>
+<div class="card" id="c-roles" hidden>
+<h2 style="margin-top:0" id="rl-h"></h2>
+<div class="rl-two" id="rl-tabs"></div>
+<div id="rl-people" hidden><div class="row"><label><span lang="ar">بحث بالاسم أو البريد</span><span lang="en">Search by name or email</span><input type="search" id="rl-q"></label><button class="btn ghost" type="button" id="rl-csv" style="align-self:end">⬇️ <span lang="ar">تصدير (Excel)</span><span lang="en">Export (Excel)</span></button></div><div id="rl-body"></div></div>
+<div id="rl-perms" hidden></div>
+<style>.rl-qr{width:58px;height:58px;padding:0;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;overflow:hidden;vertical-align:middle}.rl-qr svg{width:100%;height:100%;display:block}.rl-pp td{vertical-align:middle}.rl-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0 14px}.rl-two button{font:inherit;font-weight:700;font-size:17px;text-align:start;padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:transparent;color:inherit;cursor:pointer;display:flex;gap:10px;align-items:center}.rl-two button.on{border-color:#0b4f6c;background:color-mix(in srgb,#0b4f6c 12%,transparent)}.rl-two b{margin-inline-start:auto;font-size:20px}
+.rl-lv{border:1px solid var(--line);border-inline-start:6px solid var(--lc);border-radius:12px;margin:10px 0;padding:8px 14px}.rl-lv summary{cursor:pointer;font-weight:700;font-size:17px;padding:4px 0}.rl-lv summary small{font-weight:400;opacity:.8}.rl-lv table{width:100%;border-collapse:collapse;margin-top:6px}.rl-lv td{padding:7px 6px;border-top:1px solid var(--line);font-size:15px}.rl-lv td:first-child{width:34px;opacity:.6}.rl-lv td:last-child{text-align:end;white-space:nowrap;font-size:13.5px;opacity:.85}
+@media(max-width:560px){.rl-lv .rl-c{display:none}}</style>
+</div>
+<div class="card" id="c-prob" hidden style="border-inline-start:4px solid #b3261e">
+<h2 style="margin-top:0">🧰 <span lang="ar">مشاكل المستخدمين</span><span lang="en">Users' problems</span></h2>
+<p class="lead"><span lang="ar">كل مشكلة ومعها سببها المرجّح وخطوات حلها. أنجز ما يقع ضمن صلاحيتك، ثم أغلقها برد أو حوّلها مع ما أنجزته.</span><span lang="en">Each problem with its likely cause and the steps to solve it. Do your part, then close it with a reply or pass it on with what you did.</span></p>
+<div id="pb-box"></div>
+<div id="fx-in" hidden><h3>🔓 <span lang="ar">طلبات تعديل البيانات المثبّتة</span><span lang="en">Requests to change locked details</span></h3><div id="fx-list"></div></div>
+</div>
+<div class="card" id="c-insp" hidden>
+<h2 style="margin-top:0">🔎 <span lang="ar">فحص حساب مستخدم</span><span lang="en">Inspect an account</span></h2>
+<p class="lead"><span lang="ar">ابحث بالاسم أو البريد أو اسم المستخدم، ثم اختر الشخص لترى كل ما يخص حسابه: الصفة والتوثيق، ونواقص الملف، والمستوى ومكوّناته، والمختبرات والمكتبة، والشُّعب والمجاميع، وآخر نشاط، والرسائل التي أرسلها له النظام. الرسائل الخاصة لا تُعرض.</span><span lang="en">Search by name, email or username, then pick the person to see everything about their account. Private messages are not shown.</span></p>
+<div class="row" style="flex-wrap:wrap"><input type="search" id="in-q" placeholder="🔎" style="flex:1 1 260px" autocomplete="off"></div>
+<div id="in-res" style="display:flex;flex-direction:column;gap:4px;margin-top:6px"></div>
+<div id="in-out" style="margin-top:12px"></div>
+</div>
+<div class="card" id="c-tchs" hidden>
+<h2 style="margin-top:0">👨‍🏫 <span lang="ar">كل الأساتذة</span><span lang="en">All teachers</span> (<span id="tl-n">…</span>)</h2>
+<p class="lead"><span lang="ar">كل أستاذ موثّق في البوابة: لقبه واسمه وجهته، ومقرراته وشُعبه وعدد طلابه، وآخر ظهور له. لتعديل صلاحياته افتح «الأساتذة والصلاحيات».</span><span lang="en">Every verified teacher: title, name, institution, their courses, sections and students, and when they were last seen. To change their permissions open “Teachers and permissions”.</span></p>
+<input type="search" id="tl-q" placeholder="🔎" style="width:100%;max-width:360px;margin-bottom:8px">
+<div class="tblw"><table class="tbl"><thead><tr><th><span lang="ar">الأستاذ</span><span lang="en">Teacher</span></th><th><span lang="ar">الجهة</span><span lang="en">Institution</span></th><th><span lang="ar">المقررات</span><span lang="en">Courses</span></th><th><span lang="ar">الشُّعب والطلاب</span><span lang="en">Sections, students</span></th><th><span lang="ar">آخر ظهور</span><span lang="en">Last seen</span></th><th></th></tr></thead><tbody id="tl-rows"></tbody></table></div>
+</div>
+<div class="card" id="c-crs" hidden>
+<h2 style="margin-top:0">🏫 <span lang="ar">كل المقررات الدراسية والشُّعب</span><span lang="en">All courses and class sections</span> (<span id="crs-n">…</span>)</h2>
+<p class="lead"><span lang="ar">كل مقرر مسجّل في البوابة مع أستاذه وشُعبه: المرحلة والشعبة والدراسة ورمز الانضمام وعدد الطلاب المقبولين والطلبات المنتظرة، ورابط لوحة كل شعبة.</span><span lang="en">Every course in the portal with its teacher and sections: year, section, study, join code, accepted students and waiting requests, and a link to each section's dashboard.</span></p>
+<input type="search" id="crs-q" placeholder="🔎" style="width:100%;max-width:360px;margin-bottom:8px">
+<div id="crs-rows"></div>
+</div>
+<div class="card" id="c-staff" hidden>
+<h2 style="margin-top:0">👥 <span lang="ar">الأساتذة وصلاحياتهم</span><span lang="en">Teachers and their subjects</span></h2>
+<p class="lead"><span lang="ar">أضف بريد الأستاذ (حساب Google أو بريد مؤكَّد) واختر بنوك مواده. يرى الأستاذ لوحته وامتحاناته وبنوك مواده فقط.</span><span lang="en">Add a teacher's email and choose the banks of their subjects. A teacher sees only their own dashboard, exams and banks.</span></p>
+<div class="row"><label><span lang="ar">بريد الأستاذ</span><span lang="en">Teacher email</span><input type="email" id="st-em" dir="ltr"></label><label><span lang="ar">الاسم</span><span lang="en">Name</span><input type="text" id="st-nm"></label></div>
+<div class="chk" id="st-banks" style="margin-top:8px"></div>
+<button class="btn" id="st-add" type="button" style="margin-top:8px"><span lang="ar">إضافة أو تحديث الأستاذ</span><span lang="en">Add or update teacher</span></button>
+<div class="tblw" style="margin-top:10px"><table class="tbl"><tbody id="st-rows"></tbody></table></div>
+<p class="note"><a href="#requests" data-goib="1"><span lang="ar">📥 طلبات الأساتذة في أعلى الصفحة ←</span><span lang="en">📥 Teacher requests are at the top of the page →</span></a></p>
+<p class="msg" id="st-msg" hidden></p>
+</div>
+</section>
+</div>
+</main>
+<div class="screen" id="screen" hidden><button class="btn ghost x" id="sc-x" type="button" style="color:#fff;border-color:rgba(255,255,255,.5)">✕</button>
+<h2 id="sc-title"></h2><div class="qrbig" id="sc-qr"></div><p id="sc-sub"></p></div>
+
+<script src="/exam/lib/qrcode.min.js"></script>
+<script src="/exam/exam-core.js?v=988ce955"></script>
+<script src="/exam/simtasks.js?v=3472b401"></script>
+<script src="/exam/sim-judge.js?v=fc4e1115"></script>
+<script src="/exam/sim-teacher.js?v=96c99bd5"></script>
+<script src="/exam/handin.js?v=7da8c81f"></script>
+<script src="/exam/guard.js?v=103dedeb"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
+<script src="/assets/appcheck.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=abb1ff90"></script><script src="/assets/db.js?v=d73d5f2f"></script>
+<script src="/assets/alerts.js?v=03e3ea3e"></script>
+<script src="/assets/live.js?v=59d6c387"></script>
+<script src="/exam/exam-fb.js?v=4396dab2"></script>
+<script src="/exam/desk.js?v=6f0c3cd0"></script>
+<script src="/assets/bell.js?v=38ac893c"></script>
+<script src="/exam/courses.js?v=f1a02080"></script>
+<script src="/exam/profile-lists.js?v=63e31482"></script>
+<script src="/assets/combo.js?v=750c9dc8"></script>
+<script src="/exam/crd-core.js?v=d2a1c0ae"></script>
+<script src="/assets/merit.js"></script>
+<script src="/exam/autolists.js?v=1142a1bb"></script>
+<script src="/exam/ttme.js?v=fa5d8a41"></script>
+<script src="/exam/teacher.js?v=b5876a15"></script>
+<script src="/exam/decide.js?v=505007a2"></script>
+<script src="/exam/match-admin.js?v=eaa6f980"></script>
+<script src="/exam/role-perms.js?v=6b4ea15d"></script>
+<script src="/exam/roles-admin.js?v=41fa8970"></script>
+<script src="/exam/owner-live.js?v=360241c8"></script>
+<script src="/exam/rollmatch.js?v=b2406643"></script>
+<script src="/exam/markstate.js?v=3e4e2266"></script>
+<script src="/exam/papers.js?v=2378ed27"></script>
+<script src="/exam/saai.js?v=52adf553"></script>
+<script src="/exam/owner-profile.js?v=aebe6543"></script>
+<script src="/exam/settle.js?v=9eb9e633"></script>
+<script src="/exam/problems.js?v=18e29fc9"></script>
+<script src="/exam/teacher-ui.js?v=bd7d6c55"></script>
+<script>(()=>{const t=document.documentElement,e=document.getElementById("lng"),a=()=>{e.textContent="ar"===t.dataset.lang?"English":"العربية"};a(),e.addEventListener("click",()=>{const e="ar"===t.dataset.lang?"en":"ar";t.dataset.lang=e,t.lang=e,t.dir="ar"===e?"rtl":"ltr";try{localStorage.setItem("mhk-lang",e)}catch(t){}a()}),"serviceWorker"in navigator&&addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))})();</script>
+<script src="/assets/sitenav.js?v=a360c792"></script>
+</body>
+</html>

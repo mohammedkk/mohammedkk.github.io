@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://www.gstatic.com https://www.googletagmanager.com https://apis.google.com https://www.google.com https://www.recaptcha.net https://*.firebaseapp.com https://*.google-analytics.com; script-src-attr 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"><style id="mhk-fg">html{visibility:hidden}</style><script>!function(){var o=window.top===window.self;try{o=o||window.top.location.origin===location.origin}catch(o){}if(o){var t=document.getElementById("mhk-fg");t&&t.remove()}else try{window.top.location=location.href}catch(o){}}();</script><noscript><style>html{visibility:visible!important}</style></noscript>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محاكي البوابات المنطقية وجداول الحقيقة | Logic gates and truth tables</title>
+<meta name="description" content="شغّل المداخل وشاهد الخرج وجدول الحقيقة لكل بوابة. Toggle the inputs and see the output and the truth table of each gate.">
+<link rel="canonical" href="https://mohammedkk.github.io/sim/gates.html">
+<meta property="og:title" content="محاكي البوابات المنطقية وجداول الحقيقة | Logic gates and truth tables">
+<meta property="og:description" content="شغّل المداخل وشاهد الخرج وجدول الحقيقة لكل بوابة. Toggle the inputs and see the output and the truth table of each gate.">
+<meta property="og:url" content="https://mohammedkk.github.io/sim/gates.html">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mohammedkk.github.io/og-image.png">
+<meta property="og:locale" content="ar_IQ">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b4f6c">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Logic gates and truth tables", "alternateName": "محاكي البوابات المنطقية وجداول الحقيقة", "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "url": "https://mohammedkk.github.io/sim/gates.html", "author": {"@type": "Person", "name": "Mohammed Hamzah Khudhur"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://mohammedkk.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Simulators", "item": "https://mohammedkk.github.io/#teaching"}, {"@type": "ListItem", "position": 3, "name": "Logic gates and truth tables"}]}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SZJRTMWGZW"></script>
+<script>function gtag(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],gtag("js",new Date),gtag("config","G-SZJRTMWGZW");</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/sub.css?v=c04aa69f">
+<script>(()=>{const t=document.documentElement;let a="ar",e="auto";try{a=localStorage.getItem("mhk-lang")||"ar",e=localStorage.getItem("mhk-mode")||"auto"}catch(t){}t.dataset.lang=a,t.lang=a,t.dir="ar"===a?"rtl":"ltr";const o=+new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Baghdad",hour:"numeric",hour12:!1}).format(new Date);t.dataset.theme="dark"===e||"auto"===e&&(o<6||o>=17)?"dark":"light"})();</script>
+</head>
+<body>
+<header class="top"><div class="w"><a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30"><span lang="ar">بوابة الهندسة الكهربائية</span><span lang="en">Electrical Engineering Hub</span></a>
+<div class="acts"><button class="instb accb" type="button" hidden>📲 <span lang="ar">ثبّت التطبيق</span><span lang="en">Install app</span></button><a class="srch" href="/quiz.html" aria-label="Test yourself" title="اختبر نفسك">📝</a><a class="srch" href="/search.html" aria-label="Search">🔍</a><span id="acc"></span><button id="lng" type="button">English</button></div></div></header><nav id="sitenav" class="snav"></nav>
+<main>
+<nav class="crumb" aria-label="breadcrumb"><a href="/"><span lang="ar">الرئيسية</span><span lang="en">Home</span></a> › <a href="/#teaching"><span lang="ar">محاكيات</span><span lang="en">Simulators</span></a> › <span lang="ar">محاكي البوابات المنطقية وجداول الحقيقة</span><span lang="en">Logic gates and truth tables</span></nav>
+<h1><span lang="ar">محاكي البوابات المنطقية وجداول الحقيقة</span><span lang="en">Logic gates and truth tables</span></h1><p class='sub'><span lang="ar">شغّل المداخل وشاهد الخرج وجدول الحقيقة لكل بوابة.</span><span lang="en">Toggle the inputs and see the output and the truth table of each gate.</span></p>
+<div class="card" style="margin-top:16px">
+<div id="gb" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" id="nb"></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;align-items:center;margin-top:16px">
+<div>
+<svg id="sym" viewBox="0 0 320 170" style="width:100%;max-width:420px;display:block;direction:ltr" role="img" aria-label="gate"></svg>
+<p class="note" style="margin:4px 0 0"><span lang="ar">اضغط على المداخل A وB وC لتغيير قيمتها.</span><span lang="en">Tap inputs A, B and C to change them.</span></p>
+</div>
+<div>
+<p style="margin:0"><span lang="ar">التعبير البولياني</span><span lang="en">Boolean expression</span></p>
+<div class="out" id="ex">—</div>
+<p style="margin:12px 0 0"><span lang="ar">الخرج الآن</span><span lang="en">Output now</span></p>
+<div class="out" id="yv">—</div>
+<p class="note" id="ic" style="margin:10px 0 0"></p>
+</div>
+</div>
+</div>
+<h2><span lang="ar">جدول الحقيقة</span><span lang="en">Truth table</span></h2>
+<div style="overflow-x:auto"><table id="tt" style="border-collapse:collapse;min-width:260px;text-align:center;direction:ltr;font-size:17px"></table></div>
+<p id="desc"></p>
+<script>(()=>{const t={AND:{f:t=>t.every(Boolean),ex:"Y = A·B",ic:"7408",ar:"الخرج 1 فقط إذا كانت كل المداخل 1.",en:"Output is 1 only when every input is 1."},OR:{f:t=>t.some(Boolean),ex:"Y = A + B",ic:"7432",ar:"الخرج 1 إذا كان أي مدخل 1.",en:"Output is 1 when any input is 1."},NOT:{f:t=>!t[0],ex:"Y = A̅",ic:"7404",ar:"الخرج عكس المدخل دائماً.",en:"The output is always the inverse of the input.",one:1},NAND:{f:t=>!t.every(Boolean),ex:"Y = (A·B)̅",ic:"7400",ar:"عكس AND: الخرج 0 فقط إذا كانت كل المداخل 1. بوابة عامة يمكن بناء أي بوابة منها.",en:"Inverse of AND: output is 0 only when every input is 1. A universal gate."},NOR:{f:t=>!t.some(Boolean),ex:"Y = (A + B)̅",ic:"7402",ar:"عكس OR: الخرج 1 فقط إذا كانت كل المداخل 0. بوابة عامة أيضاً.",en:"Inverse of OR: output is 1 only when every input is 0. Also universal."},XOR:{f:t=>t.filter(Boolean).length%2==1,ex:"Y = A ⊕ B",ic:"7486",ar:"الخرج 1 إذا كان عدد المداخل التي قيمتها 1 فردياً.",en:"Output is 1 when an odd number of inputs are 1."},XNOR:{f:t=>t.filter(Boolean).length%2==0,ex:"Y = (A ⊕ B)̅",ic:"74266",ar:"عكس XOR: الخرج 1 إذا كان عدد المداخل التي قيمتها 1 زوجياً (كاشف تساوٍ).",en:"Inverse of XOR: output is 1 when an even number of inputs are 1 (an equality detector)."}};let e="AND",n=2,r=[0,0,0];const o=t=>document.getElementById(t);function i(){o("gb").innerHTML=Object.keys(t).map(t=>`<button type="button" class="tbtn${t===e?"":" ghost"}" data-g="${t}" style="direction:ltr">${t}</button>`).join(""),o("nb").innerHTML=t[e].one?"":[2,3].map(t=>`<button type="button" class="tbtn tpl" data-n="${t}" style="${t===n?"":"opacity:.55"}"><span lang="ar">${t} مداخل</span><span lang="en">${t} inputs</span></button>`).join("")}function a(){const i=t[e].one?1:n,l=r.slice(0,i),s=t[e].f(l)?1:0,c="var(--cu)",p="var(--mute)";let d=(1===i?[85]:2===i?[62,108]:[52,85,118]).map((t,n)=>`<line x1="40" y1="${t}" x2="${"NOT"===e?110:e.includes("X")?95:108}" y2="${t}" stroke="${l[n]?c:p}" stroke-width="4"/>\n <g data-i="${n}" style="cursor:pointer"><circle cx="24" cy="${t}" r="16" fill="${l[n]?c:"transparent"}" stroke="${l[n]?c:p}" stroke-width="2.5"/>\n <text x="24" y="${t+5}" text-anchor="middle" font-size="15" font-weight="700" fill="${l[n]?"#fff":"currentColor"}">${l[n]}</text>\n <text x="24" y="${t-20}" text-anchor="middle" font-size="13" fill="currentColor">${"ABC"[n]}</text></g>`).join("");o("sym").innerHTML=`<g fill="none" stroke="currentColor" stroke-width="3.5" style="color:var(--ink)">${function(){getComputedStyle(document.documentElement).getPropertyValue("--ink");let t="";const n=["NAND","NOR","XNOR","NOT"].includes(e),r=e.replace(/^N(?=AND|OR)/,"").replace("XNOR","XOR");return t="NOT"===e?'<path d="M110 45 L110 125 L190 85 Z"/>':"AND"===r?'<path d="M100 40 H150 A45 45 0 0 1 150 130 H100 Z"/>':("XOR"===r?'<path d="M88 40 Q112 85 88 130" fill="none"/>':"")+'<path d="M100 40 Q160 40 195 85 Q160 130 100 130 Q124 85 100 40 Z"/>',n&&(t+=`<circle cx="${"NOT"===e?198:203}" cy="85" r="8"/>`),t}()}</g>${d}\n <line x1="${["NAND","NOR","XNOR","NOT"].includes(e)?211:195}" y1="85" x2="270" y2="85" stroke="${s?c:p}" stroke-width="4"/>\n <circle cx="290" cy="85" r="17" fill="${s?c:"transparent"}" stroke="${s?c:p}" stroke-width="2.5" style="${s?"filter:drop-shadow(0 0 8px var(--cu))":""}"/>\n <text x="290" y="90" text-anchor="middle" font-size="15" font-weight="700" fill="${s?"#fff":"currentColor"}">${s}</text><text x="290" y="58" text-anchor="middle" font-size="13" fill="currentColor">Y</text>`,o("sym").style.color="var(--ink)",o("sym").querySelectorAll("[data-i]").forEach(t=>t.addEventListener("click",()=>{r[+t.dataset.i]^=1,a()}));let u=t[e].ex;3===i&&(u=u.replace("A·B","A·B·C").replace("A + B","A + B + C").replace("A ⊕ B","A ⊕ B ⊕ C")),o("ex").textContent=u,o("yv").textContent="Y = "+s,o("ic").innerHTML=`<span lang="ar">الشريحة الشائعة في المختبر: </span><span lang="en">Common lab chip: </span><b dir="ltr">${t[e].ic}</b>`,o("desc").innerHTML=`<span lang="ar">${t[e].ar}</span><span lang="en">${t[e].en}</span>`;const y=[];for(let n=0;n<2**i;n++){const r=[...Array(i)].map((t,e)=>n>>i-1-e&1),o=t[e].f(r)?1:0,a=r.every((t,e)=>t===l[e]);y.push(`<tr style="${a?"background:color-mix(in srgb,var(--cu) 18%,transparent);font-weight:700":""}">${r.map(t=>`<td style="padding:6px 16px;border-bottom:1px solid var(--line)">${t}</td>`).join("")}<td style="padding:6px 16px;border-bottom:1px solid var(--line);color:var(--cu);font-weight:700">${o}</td></tr>`)}o("tt").innerHTML=`<tr>${"ABC".slice(0,i).split("").map(t=>`<th style="padding:6px 16px;border-bottom:2px solid var(--cu)">${t}</th>`).join("")}<th style="padding:6px 16px;border-bottom:2px solid var(--cu)">Y</th></tr>`+y.join("")}window.LIVESYNC={get:()=>({g:e,n:n,inp:r.slice()}),set:o=>{o&&(t[o.g]&&(e=o.g),[2,3].includes(+o.n)&&(n=+o.n),Array.isArray(o.inp)&&(r=[0,1,2].map(t=>o.inp[t]?1:0)),i(),a())}},o("gb").addEventListener("click",t=>{const n=t.target.closest("[data-g]");n&&(e=n.dataset.g,i(),a())}),o("nb").addEventListener("click",t=>{const e=t.target.closest("[data-n]");e&&(n=+e.dataset.n,i(),a())}),i(),a()})();</script>
+
+<script>document.querySelectorAll("main label:not([for])").forEach((e,t)=>{if(e.querySelector("input,select,textarea"))return;const l=e.nextElementSibling,r="input,select,textarea",n=l&&(l.matches(r)?l:l.querySelector(r));n&&(n.id||(n.id="fl"+t),e.htmlFor=n.id)});</script>
+</main>
+<footer><span lang="ar">بوابة الهندسة الكهربائية · إعداد م. محمد حمزة خضر، قسم الهندسة الكهربائية، جامعة واسط</span><span lang="en">Electrical Engineering Hub · by Mohammed Hamzah Khudhur, Department of Electrical Engineering, University of Wasit</span></footer>
+<script src="/assets/app.js?v=5446e9a2"></script>
+<script>(()=>{const t=document.documentElement,e=document.getElementById("lng"),a=()=>{e.textContent="ar"===t.dataset.lang?"English":"العربية"};a(),e.addEventListener("click",()=>{const e="ar"===t.dataset.lang?"en":"ar";t.dataset.lang=e,t.lang=e,t.dir="ar"===e?"rtl":"ltr";try{localStorage.setItem("mhk-lang",e)}catch(t){}a()});const n=document.getElementById("shr");n&&n.addEventListener("click",async()=>{const t=location.href.split("#")[0];try{navigator.share?await navigator.share({title:document.title,url:t}):(await navigator.clipboard.writeText(t),n.querySelector("[lang=ar]").textContent="تم نسخ الرابط ✓",n.querySelector("[lang=en]").textContent="Link copied ✓")}catch(t){}}),"serviceWorker"in navigator&&addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))})();</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
+<script src="/assets/appcheck.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="/assets/viewas.js?v=abb1ff90"></script><script src="/assets/db.js?v=d73d5f2f"></script>
+<script src="/assets/account.js?v=ea29d7ec"></script>
+</body>
+</html>

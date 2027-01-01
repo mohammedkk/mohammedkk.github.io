@@ -1,0 +1,186 @@
+[
+ {
+  "id": "demo-solar",
+  "title": {
+   "ar": "نموذج تجريبي: دليل محاكي الطاقة الشمسية",
+   "en": "Demo: solar simulator guide"
+  },
+  "n": 47
+ },
+ {
+  "id": "vlab-solar-ar",
+  "title": {
+   "ar": "ملزمة مختبر الطاقة الشمسية (بالعربية)",
+   "en": "Solar PV lab manual (Arabic)"
+  },
+  "n": 47
+ },
+ {
+  "id": "vlab-solar-en",
+  "title": {
+   "ar": "ملزمة مختبر الطاقة الشمسية (بالإنكليزية)",
+   "en": "Solar PV lab manual (English)"
+  },
+  "n": 43
+ },
+ {
+  "id": "vlab-motor-ar",
+  "title": {
+   "ar": "ملزمة مختبر لوحات السيطرة على المحركات (بالعربية)",
+   "en": "Motor control panels lab manual (Arabic)"
+  },
+  "n": 70
+ },
+ {
+  "id": "vlab-motor-en",
+  "title": {
+   "ar": "ملزمة مختبر لوحات السيطرة على المحركات (بالإنكليزية)",
+   "en": "Motor control panels lab manual (English)"
+  },
+  "n": 67
+ },
+ {
+  "id": "vlab-gen-ar",
+  "title": {
+   "ar": "ملزمة مختبر المولدات والتزامن (بالعربية)",
+   "en": "Generators and synchronising lab manual (Arabic)"
+  },
+  "n": 34
+ },
+ {
+  "id": "vlab-gen-en",
+  "title": {
+   "ar": "ملزمة مختبر المولدات والتزامن (بالإنكليزية)",
+   "en": "Generators and synchronising lab manual (English)"
+  },
+  "n": 35
+ },
+ {
+  "id": "vlab-scope-ar",
+  "title": {
+   "ar": "ملزمة مختبر راسم الإشارة (بالعربية)",
+   "en": "Oscilloscope lab manual (Arabic)"
+  },
+  "n": 47
+ },
+ {
+  "id": "vlab-scope-en",
+  "title": {
+   "ar": "ملزمة مختبر راسم الإشارة (بالإنكليزية)",
+   "en": "Oscilloscope lab manual (English)"
+  },
+  "n": 47
+ },
+ {
+  "id": "vlab-power-ar",
+  "title": {
+   "ar": "ملزمة مختبر منظومات القدرة والحماية (بالعربية)",
+   "en": "Power systems and protection lab manual (Arabic)"
+  },
+  "n": 32
+ },
+ {
+  "id": "vlab-power-en",
+  "title": {
+   "ar": "ملزمة مختبر منظومات القدرة والحماية (بالإنكليزية)",
+   "en": "Power systems and protection lab manual (English)"
+  },
+  "n": 32
+ },
+ {
+  "id": "vlab-drive-ar",
+  "title": {
+   "ar": "ملزمة مختبر مغيّرات السرعة وإلكترونيات القدرة (بالعربية)",
+   "en": "Drives and power electronics lab manual (Arabic)"
+  },
+  "n": 32
+ },
+ {
+  "id": "vlab-drive-en",
+  "title": {
+   "ar": "ملزمة مختبر مغيّرات السرعة وإلكترونيات القدرة (بالإنكليزية)",
+   "en": "Drives and power electronics lab manual (English)"
+  },
+  "n": 32
+ },
+ {
+  "id": "vlab-xfmr-ar",
+  "title": {
+   "ar": "ملزمة مختبر فحص المحولات والمكائن (بالعربية)",
+   "en": "Transformer and machine testing lab manual (Arabic)"
+  },
+  "n": 40
+ },
+ {
+  "id": "vlab-xfmr-en",
+  "title": {
+   "ar": "ملزمة مختبر فحص المحولات والمكائن (بالإنكليزية)",
+   "en": "Transformer and machine testing lab manual (English)"
+  },
+  "n": 40
+ },
+ {
+  "id": "vlab-earth-ar",
+  "title": {
+   "ar": "ملزمة مختبر التأريض وفحص التمديدات (بالعربية)",
+   "en": "Earthing and installation testing lab manual (Arabic)"
+  },
+  "n": 32
+ },
+ {
+  "id": "vlab-earth-en",
+  "title": {
+   "ar": "ملزمة مختبر التأريض وفحص التمديدات (بالإنكليزية)",
+   "en": "Earthing and installation testing lab manual (English)"
+  },
+  "n": 32
+ },
+ {
+  "id": "vlab-modbus-ar",
+  "title": {
+   "ar": "ملزمة مختبر Modbus وRS-485 (بالعربية)",
+   "en": "Modbus and RS-485 lab manual (Arabic)"
+  },
+  "n": 32
+ },
+ {
+  "id": "vlab-modbus-en",
+  "title": {
+   "ar": "ملزمة مختبر Modbus وRS-485 (بالإنكليزية)",
+   "en": "Modbus and RS-485 lab manual (English)"
+  },
+  "n": 32
+ },
+ {
+  "id": "vlab-antenna-ar",
+  "title": {
+   "ar": "ملزمة مختبر الهوائيات (بالعربية)",
+   "en": "Antennas lab manual (Arabic)"
+  },
+  "n": 32
+ },
+ {
+  "id": "vlab-antenna-en",
+  "title": {
+   "ar": "ملزمة مختبر الهوائيات (بالإنكليزية)",
+   "en": "Antennas lab manual (English)"
+  },
+  "n": 33
+ },
+ {
+  "id": "vlab-emag-ar",
+  "title": {
+   "ar": "ملزمة مختبر الكهرومغناطيسية والفيض المغناطيسي (بالعربية)",
+   "en": "Electromagnetics lab manual (Arabic)"
+  },
+  "n": 32
+ },
+ {
+  "id": "vlab-emag-en",
+  "title": {
+   "ar": "ملزمة مختبر الكهرومغناطيسية والفيض المغناطيسي (بالإنكليزية)",
+   "en": "Electromagnetics lab manual (English)"
+  },
+  "n": 32
+ }
+]
